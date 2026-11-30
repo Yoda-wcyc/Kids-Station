@@ -102,7 +102,49 @@ async function run() {
   await shot('fa-mk-375.png');
   await ev(`localStorage.removeItem('kids_mistakes'); localStorage.removeItem('kids_daily'); return 1`);
   await carry();
+  await word();
   await paperSeed();
+}
+
+// 🧭 加還是減？（2026-11-30）：第三個按鈕；第 1 步選算式（選錯 → 說錯在哪、標出正解）、第 2 步數字鍵＋單位；選錯算式／沒單位／單位錯／算錯各有回饋；答對次數只存本機 kids_fa_word
+async function word() {
+  await width(820);
+  await go('/math/fracadd.html'); await ev(HOOK); await ev(`localStorage.removeItem('kids_fa_word'); return 1`);
+  await press('#go-word');
+  const qs = await ev(`return FAPage.R().qs.map(q => ({ k: q.k, d: q.d, u: q.u, w: q.ans.w, n: q.ans.n, dd: q.ans.d, bad: q.opts.findIndex(o => o.tag), good: q.opts.findIndex(o => !o.tag) }))`);
+  assert(qs.length === 10 && qs.every(q => q.d === 1) && await ev(`return FAPage.R().word && !document.getElementById('wq').hidden && document.getElementById('ans').hidden && !!document.querySelector('#wbar svg rect') && document.querySelectorAll('.wopt').length >= 3 && /？/.test(document.getElementById('wbar').textContent) && document.querySelectorAll('#wtext .fr').length >= 2`), 'word: 10 d1 questions, bar diagram + expression choices, answer boxes hidden until step 1');
+  await shot('fa-word-q.png');
+  const f0 = await ev(DAILY_F), A = q => ({ w: q.w || '', n: q.n || '', d: q.n ? q.dd : '' });
+  // 第 1 題：選錯算式 → 第 1 步錯了＋提示、正解綠框；照正解算對、單位對 → 還是不算對（列式錯了）
+  await press(`.wopt[data-o="${qs[0].bad}"]`);
+  assert(await ev(`return /第 1 步列式錯了/.test(document.getElementById('wmsg').textContent) && document.querySelector('.wopt.right').getAttribute('data-o') === '${qs[0].good}' && !document.getElementById('ans').hidden && !document.getElementById('units').hidden`), 'word: wrong expression → told step 1 is wrong + why, right one marked, step 2 opens');
+  await shot('fa-word-step1-wrong.png');
+  await press(`[data-u="${qs[0].u}"]`); await answer(A(qs[0]));
+  assert(await ev(`return /第 1 步列式錯了，這題先不算對/.test(document.getElementById('msg').textContent) && FAPage.R().ok === 0`), 'word: right number + unit after a wrong expression → not counted');
+  await press('#next');
+  // 第 2 題：列式對；沒選單位 → 提醒；選錯單位 → 單位錯了
+  await press(`.wopt[data-o="${qs[1].good}"]`);
+  assert(await ev(`return /列式對了/.test(document.getElementById('wmsg').textContent)`), 'word: right expression → 列式對了');
+  await answer(A(qs[1]));
+  assert(await ev(`return /還要選單位/.test(document.getElementById('msg').textContent) && !FAPage.R().done`), 'word: no unit → reminder, not graded');
+  const wrongU = qs[1].u === '公尺' ? '公分' : '公尺';
+  await press(`[data-u="${wrongU}"]`); await press('#ok');
+  assert(await ev(`return /單位錯了/.test(document.getElementById('msg').textContent) && FAPage.R().done`), 'word: wrong unit → 單位錯了');
+  await shot('fa-word-unit.png');
+  await press('#next');
+  // 第 3 題：全對 → 答對、本機次數 1；第 4 題：算錯 → 計算錯了＋算法
+  await press(`.wopt[data-o="${qs[2].good}"]`); await press(`[data-u="${qs[2].u}"]`); await answer(A(qs[2]));
+  assert(await ev(`return /答對了/.test(document.getElementById('msg').textContent) && JSON.parse(localStorage.getItem('kids_fa_word')).c['${qs[2].k}'] === 1`), 'word: all right → 答對了, local count 1');
+  await press('#next');
+  await press(`.wopt[data-o="${qs[3].good}"]`); await press(`[data-u="${qs[3].u}"]`); await answer({ w: (qs[3].w || 0) + 1, n: qs[3].n || '', d: qs[3].n ? qs[3].dd : '' });
+  assert(await ev(`return /計算錯了/.test(document.getElementById('msg').textContent) && document.querySelectorAll('.steps > li').length >= 1`), 'word: wrong number → 計算錯了 + steps');
+  await shot('fa-word-calc.png');
+  const f1 = await ev(DAILY_F);
+  assert(f1 === f0 + 4 && (await ev(`return __coin.join()`)) === 'math,math,math,math' && !(await ev(`return localStorage.getItem('kids_mistakes')`)), 'word: daily 異分母加減 +4 (' + f0 + ' → ' + f1 + '), coins math, nothing in 錯題庫');
+  await width(375); await press('#next'); await press(`.wopt[data-o="${qs[4].good}"]`);
+  assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), 'word 375: no horizontal scroll');
+  await shot('fa-word-375.png');
+  await ev(`localStorage.removeItem('kids_mistakes'); localStorage.removeItem('kids_daily'); localStorage.removeItem('kids_fa_word'); return 1`);
 }
 
 // 🔁 進位挑戰＋收尾檢查（2026-11-21）：同一頁第二個按鈕；每題分數部分相加 > 1；沒進位的答案只提醒；值錯又沒整理好 → 先提醒一次、第 2 次才判錯；每日清單「異分母加減」照算

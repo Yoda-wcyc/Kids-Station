@@ -34,6 +34,18 @@ body{background:var(--bg)}
 .end .big{font-size:3rem;margin:0}.end .score{font-size:2rem;font-weight:800}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:10px 0 0}
 .how li{line-height:1.9}
+/* 🧭 加還是減？（2026-11-30） */
+.wtext{font-size:1.25rem;line-height:2;margin:6px 0}
+.fw-svg{display:block;width:100%;max-width:560px;height:auto;margin:4px auto}
+.wstep{font-weight:800;margin:12px 0 4px}
+.wopts{display:grid;gap:10px}
+.wopt{min-height:60px;font-size:1.3rem;font-weight:800}
+.wopt:disabled{opacity:.5}.wopt.right,.wopt.wrong{opacity:1}
+.wopt.right{border-color:var(--ok);box-shadow:0 0 0 3px #b2f2bb}.wopt.wrong{border-color:var(--no)}
+.units{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:10px 0 0}
+.units .btn{min-height:52px;min-width:80px;font-size:1.15rem;font-weight:800}
+.units .btn.on{border-color:var(--pri);box-shadow:0 0 0 3px #ffd9b8}
+.steps details{font-weight:400}
 </style>
 <script src="../nocopy.js?v=3339ad6e06"></script>
 </head>
@@ -53,15 +65,18 @@ body{background:var(--bg)}
     </ol>
     <p>一輪 10 題：真分數加、減，帶分數加、減。答案要寫成<b>最簡分數</b>（或帶分數、整數）。</p>
     <p><b>🔁 進位挑戰</b>：每一題的分數部分加起來都比 1 大，要先化成帶分數、再<b>進位</b>到整數（例：2 又 3/4 ＋ 1 又 5/6 ＝ 3 又 19/12 ＝ 4 又 7/12）。</p>
-    <div class="row"><button type="button" class="btn primary big" id="go">✏️ 開始一輪 10 題</button><button type="button" class="btn primary big" id="go-carry">🔁 進位挑戰 10 題</button></div>
+    <p><b>🧭 加還是減？</b>：文字題先看線段圖、選對算式（加還是減、誰在前面），再算出答案、選單位。「比…多／比…少／還差／扣掉空瓶／原來有多少」想清楚再列式。</p>
+    <div class="row"><button type="button" class="btn primary big" id="go">✏️ 開始一輪 10 題</button><button type="button" class="btn primary big" id="go-carry">🔁 進位挑戰 10 題</button><button type="button" class="btn primary big" id="go-word">🧭 加還是減？10 題</button></div>
   </section>
   <section class="card" id="play" hidden>
     <div class="prog" id="prog"></div>
     <div class="qline" id="qline"></div>
+    <div id="wq" hidden><p class="wtext" id="wtext"></p><div id="wbar"></div><div class="wopts" id="wopts"></div></div>
     <div class="ans" id="ans">
       <button type="button" class="box" data-f="w" data-ph="整數" aria-label="整數部分（沒有就空著）"></button>
       <div class="afr"><button type="button" class="box" data-f="n" data-ph="分子" aria-label="分子"></button><div class="bar"></div><button type="button" class="box" data-f="d" data-ph="分母" aria-label="分母"></button></div>
     </div>
+    <div class="units" id="units" hidden></div>
     <div class="keys" id="keys">
       <button type="button" class="btn" data-k="1">1</button><button type="button" class="btn" data-k="2">2</button><button type="button" class="btn" data-k="3">3</button><button type="button" class="btn" data-k="4">4</button><button type="button" class="btn" data-k="5">5</button>
       <button type="button" class="btn" data-k="6">6</button><button type="button" class="btn" data-k="7">7</button><button type="button" class="btn" data-k="8">8</button><button type="button" class="btn" data-k="9">9</button><button type="button" class="btn" data-k="0">0</button>
@@ -73,6 +88,7 @@ body{background:var(--bg)}
   <section class="card end center" id="end" hidden></section>
 </main>
 <script src="fracadd.js?v=d99c4233ed"></script>
+<script src="fracadd-word.js?v=86d5424ca8"></script>
 <script src="../kids-mistakes.js?v=d9b545e2f2"></script>
 <script>
 (function () {
@@ -105,32 +121,79 @@ function mkList() {
 function mkMore() { try { return window.KidsMistakes && KidsMistakes.mathMore ? KidsMistakes.mathMore(['eq', 'gcd', 'gcdword', 'multiples', 'multiply', 'fraction'], 'fracadd') : ''; } catch (e) { return ''; } }
 var MKBACK = '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>';
 function frHTML(x) { var f = x.n ? '<span class="fr"><span class="n">' + x.n + '</span><span>' + x.d + '</span></span>' : ''; return x.w ? '<span class="mix"><span class="w">' + x.w + '</span>' + f + '</span>' : f || '0'; }
-function begin(qs, mk, carry) {
-  R = { qs: qs, i: 0, ok: 0, grad: 0, mk: mk, carry: !!carry }; N = qs.length;
+function begin(qs, mk, carry, word) {
+  R = { qs: qs, i: 0, ok: 0, grad: 0, mk: mk, carry: !!carry, word: !!word }; N = qs.length;
   $('home').hidden = true; $('end').hidden = true; $('play').hidden = false; one();
 }
 // 🔁 進位挑戰（2026-11-21）：同一頁、同一套判分和記錄（學習幣、每日清單「異分母加減」f、答錯進錯題庫），只是題目全是要進位的帶分數相加；隨機出題 → 不看「學過 2 次」、kids-lock 不鎖（同一般一輪）
+// 🧭 加還是減？（2026-11-30，start('word')）：文字題模板（fracadd-word.js FW）；學習幣、每日清單「異分母加減」f 同一般一輪；
+//   每個模板答對幾次只存本機 kids_fa_word（不同步、不進錯題庫）：答對 ≥ 2 次的模板傳 prev 2 不算今天題數，出題也排後面
 function start(carry) {
-  carry = carry === true;
-  if (!authOK() || !startAct(function () { start(carry); })) return;
-  begin(FA.round(10, null, carry ? ['carry'] : null), false, carry);
+  var word = carry === 'word'; carry = carry === true;
+  if (!authOK() || !startAct(function () { start(word ? 'word' : carry); })) return;
+  begin(word ? FW.round(10, null, wLoad()) : FA.round(10, null, carry ? ['carry'] : null), false, carry, word);
+}
+var WKEY = 'kids_fa_word';
+function wLoad() { try { return (JSON.parse(localStorage.getItem(WKEY)) || {}).c || {}; } catch (e) { return {}; } }
+function wMark(k) { try { var s = JSON.parse(localStorage.getItem(WKEY)) || {}; s.c = s.c || {}; s.c[k] = Math.min(2, (+s.c[k] || 0) + 1); localStorage.setItem(WKEY, JSON.stringify(s)); } catch (e) { } }
+function wRec(q, ok) {
+  var prev = +wLoad()[q.k] || 0;
+  try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'math'); } catch (e) { }
+  if (window.KidsDaily) q.old = KidsDaily.rec('math', ok, 'fracadd', prev) === false;   // 每日清單：數學「異分母加減」
+  if (ok) wMark(q.k);
+}
+function wOne() {
+  var q = R.qs[R.i]; R.v = { w: '', n: '', d: '' }; R.f = 'n'; R.done = false; R.tidy = 0; R.step = 1; R.bad1 = ''; R.u = '';
+  $('prog').innerHTML = '<span>第 ' + (R.i + 1) + ' / ' + N + ' 題</span><span class="muted">答對 ' + R.ok + ' 題</span><span class="muted">🧭 ' + ['', '一步', '想清楚誰多誰少', '兩步'][q.d] + '</span>';
+  $('qline').hidden = true; $('wq').hidden = false; $('ans').hidden = true; $('keys').hidden = true; $('units').hidden = true;
+  $('wtext').innerHTML = FW.qtext(q, frHTML); $('wbar').innerHTML = FW.svg(q);
+  $('wopts').innerHTML = '<p class="wstep">① 看線段圖，要怎麼列式？</p>' + q.opts.map(function (o, i) { return '<button type="button" class="btn wopt" data-o="' + i + '">' + FW.etext(o.e, q.X, frHTML) + '</button>'; }).join('');
+  $('units').innerHTML = FW.UNITS.map(function (u) { return '<button type="button" class="btn" data-u="' + u + '">' + u + '</button>'; }).join('');
+  $('msg').textContent = ''; $('msg').className = 'msg'; $('fb').innerHTML = ''; paint();
+}
+function wPick(i) {
+  if (!R || R.step !== 1) return;
+  var q = R.qs[R.i], o = q.opts[i]; R.step = 2; R.bad1 = o.tag;
+  Array.prototype.forEach.call(document.querySelectorAll('.wopt'), function (b, j) { b.disabled = true; b.classList.toggle('right', !q.opts[j].tag); b.classList.toggle('wrong', j === i && !!o.tag); });
+  $('wopts').insertAdjacentHTML('beforeend', '<p class="msg ' + (o.tag ? 'bad' : 'good') + '" id="wmsg">' + (o.tag ? '✗ 第 1 步列式錯了：' + FW.why1(q, i, frHTML) + '<br>綠框是正確的列式，照它算算看。' : '✓ 列式對了！') + '</p><p class="wstep">② 算出答案（要最簡分數），再選單位</p>');
+  $('ans').hidden = false; $('keys').hidden = false; $('units').hidden = false; paint();
+}
+function wSubmit() {
+  var q = R.qs[R.i], g = FW.grade(q, R.v, R.tidy > 0), m = $('msg');
+  if (g.st === 'fix') R.tidy++;
+  if (g.st === 'bad' || g.st === 'fix') { m.textContent = g.msg; m.className = 'msg bad'; return; }   // 只提醒（約分、進位），不算對錯
+  if (!R.u) { m.textContent = '還要選單位喔。'; m.className = 'msg bad'; return; }
+  var calc = g.st === 'ok', unit = R.u === q.u, ok = !R.bad1 && calc && unit, A = FA.txt(q.ans) + ' ' + q.u;
+  R.done = true; if (ok) R.ok++; wRec(q, ok); paint();
+  m.innerHTML = ok ? '✓ 答對了！' : !calc ? '✗ 第 2 步計算錯了。正確答案是 ' + A : !unit ? '✗ 數字算對了，但單位錯了：題目問的是「幾' + q.u + '」。正確答案是 ' + A : '✗ 答案和單位都對 👍，但第 1 步列式錯了，這題先不算對。';
+  m.className = 'msg ' + (ok ? 'good' : 'bad');
+  if (q.old && window.KidsDaily) m.insertAdjacentHTML('beforeend', KidsDaily.oldNote('fracadd.html', '這種題你已經答對 2 次了，不算今天的題數，去練新的題吧', '練新的異分母題 →'));
+  $('keys').hidden = true;
+  $('fb').innerHTML = (calc ? '' : '<ol class="steps">' + FW.steps(q).map(function (s) { return '<li>' + s.head + '<details><summary>怎麼算</summary><ul>' + s.sub.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></details></li>'; }).join('') + '</ol>') +
+    '<div class="row"><button type="button" class="btn primary big" id="next">' + (R.i + 1 < N ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
 }
 function one() {
+  if (R.word) return wOne();
+  $('qline').hidden = false; $('wq').hidden = true; $('ans').hidden = false; $('units').hidden = true;
   var q = R.qs[R.i]; R.v = { w: '', n: '', d: '' }; R.f = 'n'; R.done = false; R.tidy = 0;
   $('prog').innerHTML = '<span>第 ' + (R.i + 1) + ' / ' + N + ' 題</span><span class="muted">答對 ' + R.ok + ' 題</span><span class="muted">' + FA.KIND_NAME[q.kind] + '</span>';
   var xs = FA.nums(q), os = FA.opsOf(q);
   $('qline').innerHTML = xs.map(function (x, i) { return (i ? '<span>' + (os[i - 1] === '+' ? '＋' : '－') + '</span>' : '') + frHTML(x); }).join('') + '<span>＝</span><span>？</span>';
   $('msg').textContent = ''; $('msg').className = 'msg'; $('fb').innerHTML = ''; $('keys').hidden = false; paint();
 }
-function paint() { Array.prototype.forEach.call(document.querySelectorAll('.box'), function (b) { var f = b.getAttribute('data-f'); b.textContent = R.v[f]; b.classList.toggle('on', f === R.f && !R.done); }); }
+function paint() {
+  Array.prototype.forEach.call(document.querySelectorAll('.box'), function (b) { var f = b.getAttribute('data-f'); b.textContent = R.v[f]; b.classList.toggle('on', f === R.f && !R.done); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-u]'), function (b) { b.classList.toggle('on', b.getAttribute('data-u') === R.u); b.disabled = !!R.done; });
+}
 function key(k) {
-  if (!R || R.done) return;
+  if (!R || R.done || (R.word && R.step !== 2)) return;
   if (k === 'ok') return submit();
   if (k === 'next') { R.f = F[(F.indexOf(R.f) + 1) % 3]; return paint(); }
   if (k === 'bs') R.v[R.f] = R.v[R.f].slice(0, -1); else if (R.v[R.f].length < 3) R.v[R.f] += k;
   paint();
 }
 function submit() {
+  if (R.word) return wSubmit();
   var q = R.qs[R.i], g = FA.grade(q, R.v, R.tidy > 0), m = $('msg');
   if (g.st === 'fix') R.tidy++;   // 收尾檢查提醒過了：同一題再這樣送 → 照原本規則判（FA.grade again）
   if (g.st === 'bad' || g.st === 'fix') { m.textContent = g.msg; m.className = 'msg bad'; return; }   // 只提醒，不算對錯
@@ -147,13 +210,16 @@ function end() {
     coinReport('math:mistakes', R.ok, N);
     e.innerHTML = '<p class="big">' + (R.ok === N ? '🏆' : '💪') + '</p><p class="score" id="fa-score">' + R.ok + ' / ' + N + '</p><p id="fa-grad">' + (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p>' +
       '<div class="row">' + MKBACK + mkMore() + '</div>';
-  } else e.innerHTML = '<p class="big">' + (R.ok >= 8 ? '🏆' : '💪') + '</p><p class="score" id="fa-score">' + R.ok + ' / ' + N + '</p><p>' + (R.ok >= 8 ? '很棒！通分、約分都很熟了。' : '再來一輪，會越算越快！') + (R.ok < N ? '答錯的題在 📕 錯題庫。' : '') + '</p>' +
-    '<div class="row"><button type="button" class="btn primary big" id="again" data-carry="' + (R.carry ? 1 : 0) + '">' + (R.carry ? '再來一輪進位挑戰 ▶' : '再來一輪 ▶') + '</button><button type="button" class="btn" id="back">看算法</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div>';
+  } else e.innerHTML = '<p class="big">' + (R.ok >= 8 ? '🏆' : '💪') + '</p><p class="score" id="fa-score">' + R.ok + ' / ' + N + '</p><p>' + (R.ok >= 8 ? (R.word ? '很棒！加還是減都想清楚了。' : '很棒！通分、約分都很熟了。') : '再來一輪，會越算越快！') + (R.ok < N && !R.word ? '答錯的題在 📕 錯題庫。' : '') + '</p>' +
+    '<div class="row"><button type="button" class="btn primary big" id="again" data-carry="' + (R.carry ? 1 : 0) + '" data-word="' + (R.word ? 1 : 0) + '">' + (R.word ? '再來一輪加還是減 ▶' : R.carry ? '再來一輪進位挑戰 ▶' : '再來一輪 ▶') + '</button><button type="button" class="btn" id="back">看算法</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div>';
   R = null;
 }
 document.addEventListener('click', function (e) {
   var t = e.target.closest('button'); if (!t) return;
+  if (t.id === 'go-word' || (t.id === 'again' && t.getAttribute('data-word') === '1')) return start('word');
   if (t.id === 'go' || t.id === 'go-carry' || t.id === 'again') return start(t.id === 'go-carry' || (t.id === 'again' && t.getAttribute('data-carry') === '1'));
+  var o = t.getAttribute('data-o'); if (o != null && R && R.word) return wPick(+o);
+  var u = t.getAttribute('data-u'); if (u && R && R.word && R.step === 2 && !R.done) { R.u = u; return paint(); }
   if (t.id === 'back') { $('end').hidden = true; $('home').hidden = false; return; }
   if (t.id === 'next') { R.i++; if (R.i >= N) end(); else one(); return; }
   var f = t.getAttribute('data-f'); if (f && R && !R.done) { R.f = f; return paint(); }
