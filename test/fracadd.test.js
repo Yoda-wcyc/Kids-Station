@@ -64,6 +64,12 @@ ok(['fa:1_3+3_4x', 'fa:1_3*3_4', 'fa:0_3+1_4', 'fa:2.3_3+1_4', 'fa:1.5_4+1_4', '
   ok(FA.grade(y, { w: 2, n: 51, d: 54 }).st === 'fix' && FA.grade(y, { w: 2, n: 17, d: 18 }).st === 'ok' && FA.grade(y, { n: 53, d: 18 }).st === 'fix', '2又51/54 → 約分提醒、2又17/18 ok、53/18 → 化帶分數提醒');
   ok(FA.steps(x).join('|').includes('最小公倍數是 42') && FA.steps(x).join('|').includes('99/42') && !FA.steps(x).some(s => /帶分數先化成假分數/.test(s)), 'steps for an improper operand');
   ok(FA.fromId('fa:1_3+3_4').kind === 'add' && FA.fromId('fa:2.1_3-1_4').kind === 'msub', 'old ids keep their kind'); }
+// 整數（2026-11-30，紙本 1 － 1/15 － 1/2）：一個數只寫整數 1～9；至少要有一個分數；整數 0、兩位數、全是整數都不收
+{ const z = FA.fromId('fa:1-1_15-1_2'), e = FA.mkEntry(z), st = FA.steps(z).join('|');
+  ok(z && z.kind === 'mix3' && z.a.w === 1 && z.a.n === 0 && z.a.d === 1 && FA.txt(z.ans) === '13/30' && z.id === 'fa:1-1_15-1_2' && e.p.v.join() === '1,0,1,0,1,15,0,1,2' && e.p.q === '1 － 1/15 － 1/2', 'integer operand: 1 － 1/15 － 1/2 = 13/30, id/p round trip');
+  ok(st.includes('15 和 2 的最小公倍數是 30') && st.includes('整數 1 ＝ 30/30') && !/帶分數先化成假分數/.test(st), 'integer steps: 整數 1 ＝ 30/30');
+  ok(FA.grade(z, { n: 13, d: 30 }).st === 'ok' && FA.grade(z, { n: 11, d: 30 }).st === 'wrong' && FA.txt(FA.fromId('fa:2-1_3').ans) === '1 又 2/3', 'integer grading, 2 － 1/3');
+  ok(['fa:0-1_3', 'fa:1-2', 'fa:12-1_3', 'fa:1-1_1', 'fa:1_2-1'].every(x => FA.fromId(x) === null), 'integer ids rejected: 0, all integers, 2 digits, x/1, negative'); }
 // 三個數連算（2026-11-21）：id 後面多接一個運算符＋一個數；由左到右、每一步都要比 0 大；兩個數的舊 id 不受影響
 { const a = FA.fromId('fa:2.1_2+1.4_5-3.2_3'), b = FA.fromId('fa:8_9+3.7_15+8_9');
   ok(a && a.kind === 'mix3' && FA.KIND_NAME.mix3 && a.c.w === 3 && a.op2 === '-' && FA.txt(a.ans) === '19/30' && a.id === 'fa:2.1_2+1.4_5-3.2_3', '2又1/2＋1又4/5－3又2/3 = 19/30');
@@ -118,16 +124,17 @@ ok(KM.unitOf('math', 'fa:1_3+3_4', { type: 'fracadd' }) === 'g5a6', 'unitOf → 
   // 每一行：id 是 fracadd 標準格式、fromId 還原得出來、答案＝家長批改的正解（這裡手寫，跟 fracadd 的算法互相對）、src 只有講義回數頁題號
   const WANT = { 'fa:3.5_7+5.11_12': '9 又 53/84', 'fa:3.15_27-11_18': '2 又 17/18', 'fa:33_14-5_3': '29/42', 'fa:3.2_3+1.4_5': '5 又 7/15',
     'fa:2.1_2+1.4_5-3.2_3': '19/30', 'fa:8_9+3.7_15+8_9': '5 又 11/45',   // 2026-11-21 三個數改收原題（以前收 'fa:4.3_10-3.2_3'、'fa:4.16_45+8_9'，答案一樣）
-    'fa:8_27+7_18': '37/54', 'fa:12_15+3.4_5': '4 又 3/5', 'fa:5.1_12-3.4_6': '1 又 5/12', 'fa:3.4_9+1.5_12': '4 又 31/36' };   // 2026-11-21 講義第 12 回
+    'fa:8_27+7_18': '37/54', 'fa:12_15+3.4_5': '4 又 3/5', 'fa:5.1_12-3.4_6': '1 又 5/12', 'fa:3.4_9+1.5_12': '4 又 31/36',   // 2026-11-21 講義第 12 回
+    'fa:1.6_12+11_9': '2 又 13/18', 'fa:1-1_15-1_2': '13/30', 'fa:3.3_4-1_6': '3 又 7/12', 'fa:3.24_25-1.14_15': '2 又 2/75', 'fa:4_9+5_12': '31/36', 'fa:3.2_8+17_12': '4 又 2/3', 'fa:3.8_10-1_5-7_4': '1 又 17/20' };   // 2026-11-30 評量第 22～24 回
   const WAS = { 'fa:2.1_2+1.4_5-3.2_3': 'fa:4.3_10-3.2_3', 'fa:8_9+3.7_15+8_9': 'fa:4.16_45+8_9' };
-  ok(P.FA_ROWS.length === 10 && P.FA_ROWS.map(r => r.id).join() === Object.keys(WANT).join(), 'FA_ROWS: the 10 registered questions: ' + P.FA_ROWS.map(r => r.id).join(' '));
+  ok(P.FA_ROWS.length === 17 && P.FA_ROWS.map(r => r.id).join() === Object.keys(WANT).join(), 'FA_ROWS: the 17 registered questions: ' + P.FA_ROWS.map(r => r.id).join(' '));
   ok(P.FA_ROWS.filter(r => r.was).map(r => r.id + '<' + r.was).join() === Object.keys(WAS).map(k => k + '<' + WAS[k]).join() && Object.keys(WAS).every(k => FA.txt(FA.fromId(WAS[k]).ans) === WANT[k]), 'was: old ids of the two three-number questions, same answer');
   ok(P.FA_ROWS.find(r => r.id === 'fa:8_27+7_18').d === '2026-11-21' && P.FA_ROWS.find(r => r.id === 'fa:8_27+7_18').src === '講義第 12 回 算算看 第 (1) 題', '第 12 回 算算看 (1) 8/27＋7/18 registered 2026-11-21');
   P.FA_ROWS.forEach(r => {
     const q = FA.fromId(r.id), e = q && FA.mkEntry(q);
     ok(q && e.id === r.id && FA.txt(q.ans) === WANT[r.id], 'row ' + r.id + ' → ' + (q && FA.txt(q.ans)));
     ok(q && FA.grade(q, { w: q.ans.w || '', n: q.ans.n || '', d: q.ans.n ? q.ans.d : '' }).st === 'ok', 'row ' + r.id + ' : simplest answer graded ok');
-    ok(/^\d{4}-\d\d-\d\d$/.test(r.d) && !isNaN(Date.parse(r.d + 'T00:00:00+08:00')) && /^講義第 \d+ 回 (p\.\d+|算算看|看圖) 第 \(\d+\) 題( [①-⑨])?$/.test(r.src) && r.id.length <= 27 && Object.keys(r).sort().join() === (r.was ? 'd,id,src,was' : 'd,id,src'), 'row ' + r.id + ' : date + source only (no child info)');
+    ok(/^\d{4}-\d\d-\d\d$/.test(r.d) && !isNaN(Date.parse(r.d + 'T00:00:00+08:00')) && /^(講義第 \d+ 回 (p\.\d+|算算看|看圖)|評量第 \d+ 回 [①-⑨]) 第 \(\d+\) 題( [①-⑨])?$/.test(r.src) && r.id.length <= 27 && Object.keys(r).sort().join() === (r.was ? 'd,id,src,was' : 'd,id,src'), 'row ' + r.id + ' : date + source only (no child info)');
     ok(KM.unitOf('math', e.id, e.p) === 'g5a6', 'row ' + r.id + ' : 五上單元六');
   });
   // 4又22/15（帶分數裡還是假分數）：照 fracadd 既有規則只提醒要化成帶分數，不算對
@@ -164,7 +171,7 @@ ok(KM.unitOf('math', 'fa:1_3+3_4', { type: 'fracadd' }) === 'g5a6', 'unitOf → 
   // 沒加過紙本錯題的帳號（其他會員）不補；登錄超過 14 天不補
   ok(KM.seed({}, rows(), NOW) === 0 && KM.seed({ 'fa:1_3+3_4': { c: 0, w: 1, t: 1, u: 1, p: {} } }, rows(), NOW) === 0 && !KM.hasPaper({ 'pa:x': {} }), 'seed: accounts without pp: get nothing');
   const N21 = P.FA_ROWS.filter(r => RT[r.id] > T).length;   // 每題各自算 14 天：11-19 的過期了、11-21 的還在
-  ok(N21 === 4 &&KM.seed(JSON.parse(JSON.stringify(PP)), rows(), TL + KM.SEED_DAYS * DAY + 1) === 0 && KM.seed(JSON.parse(JSON.stringify(PP)), rows(), T + KM.SEED_DAYS * DAY + 1) === N21 && KM.seed(JSON.parse(JSON.stringify(PP)), rows(), T + KM.SEED_DAYS * DAY - 1) === N, 'seed: only within ' + KM.SEED_DAYS + ' days of each row\'s registration');
+  ok(N21 === 11 &&KM.seed(JSON.parse(JSON.stringify(PP)), rows(), TL + KM.SEED_DAYS * DAY + 1) === 0 && KM.seed(JSON.parse(JSON.stringify(PP)), rows(), T + KM.SEED_DAYS * DAY + 1) === N21 && KM.seed(JSON.parse(JSON.stringify(PP)), rows(), T + KM.SEED_DAYS * DAY - 1) === N, 'seed: only within ' + KM.SEED_DAYS + ' days of each row\'s registration');
   ok(KM.seed(JSON.parse(JSON.stringify(PP)), [null, { id: '', t: T }, { id: 'fa:1_3+3_4' }, { id: '_x', t: T, p: {} }], NOW) === 0, 'seed: bad rows ignored');
   // 換 id（2026-11-21，三個數改收原題；FA_ROWS 的 was＝舊 id）
   { const NEW1 = 'fa:2.1_2+1.4_5-3.2_3', OLD1 = 'fa:4.3_10-3.2_3', NEW2 = 'fa:8_9+3.7_15+8_9', OLD2 = 'fa:4.16_45+8_9', oldP = id => FA.mkEntry(FA.fromId(id)).p;

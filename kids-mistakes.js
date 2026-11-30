@@ -220,7 +220,7 @@
   function frItem(v, op) {
     var n3 = !!op && op.length === 2;
     if (!Array.isArray(v) || v.length !== (n3 ? 9 : 6) || !v.every(function (x) { return typeof x === 'number' && isFinite(x) && x >= 0 && Math.floor(x) === x; })) return '';
-    var f = function (w, n, d) { return (w ? '<b>' + w + '</b>' : '') + '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .15em;font-weight:700"><span style="border-bottom:2px solid currentColor;padding:0 .2em">' + n + '</span><span style="padding:0 .2em">' + d + '</span></span>'; };
+    var f = function (w, n, d) { return (w ? '<b>' + w + '</b>' : '') + (w && !n ? '' : '<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .15em;font-weight:700"><span style="border-bottom:2px solid currentColor;padding:0 .2em">' + n + '</span><span style="padding:0 .2em">' + d + '</span></span>'); };   // 整數（fracadd 'fa:1-…'，n 0）只寫整數
     var s = function (o) { return o === '-' ? ' － ' : ' ＋ '; };
     if (op) return f(v[0], v[1], v[2]) + s(op.charAt(0)) + f(v[3], v[4], v[5]) + (n3 ? s(op.charAt(1)) + f(v[6], v[7], v[8]) : '') + ' ＝ ？';
     return f(v[0], v[1], v[2]) + ' ○ ' + f(v[3], v[4], v[5]) + '　比大小';

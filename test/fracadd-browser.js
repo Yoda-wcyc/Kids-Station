@@ -141,9 +141,10 @@ async function carry() {
 
 // 📝 家長登錄的紙本錯題（math/paper.js FA_ROWS，2026-11-19）：時間固定在登錄日（__KIDS_TEST_DAYS），測試不會過了 14 天就失效
 async function paperSeed() {
-  const PAPER_IDS = ['fa:12_15+3.4_5', 'fa:3.4_9+1.5_12', 'fa:5.1_12-3.4_6', 'fa:8_27+7_18',   // 清單排序：新登錄的（11-21）在前，同一個 t → id 排
+  const PAPER_IDS = ['fa:1-1_15-1_2', 'fa:1.6_12+11_9', 'fa:3.24_25-1.14_15', 'fa:3.2_8+17_12', 'fa:3.3_4-1_6', 'fa:3.8_10-1_5-7_4', 'fa:4_9+5_12',   // 11-30 評量第 22～24 回
+    'fa:12_15+3.4_5', 'fa:3.4_9+1.5_12', 'fa:5.1_12-3.4_6', 'fa:8_27+7_18',   // 清單排序：新登錄的在前，同一個 t → id 排
     'fa:2.1_2+1.4_5-3.2_3', 'fa:3.15_27-11_18', 'fa:3.2_3+1.4_5', 'fa:3.5_7+5.11_12', 'fa:33_14-5_3', 'fa:8_9+3.7_15+8_9'];   // 三個數＝2026-11-21 改收原題
-  const NFR = id => id.split(/[+-]/).length;   // 幾個數
+  const NFR = id => id.slice(3).split(/[+-]/).filter(t => t.includes('_')).length;   // 畫成上下排的分數有幾個（整數 'fa:1-…' 不算）
   // 2026-11-24 起 seedPaper 也補線對稱紙本原題（paper.js MG_ROWS，type 'grade'，歸五上 單元七）：清單多一個單元、題數多 SYM 題；異分母的檢查照舊
   const SYM_IDS = require(path.join(SITE, 'math', 'paper.js')).MG_ROWS.map(r => r.id), NS = SYM_IDS.length;
   const T = Date.parse('2026-11-19T00:00:00+08:00') + 3600e3;

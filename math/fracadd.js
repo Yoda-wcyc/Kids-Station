@@ -50,14 +50,17 @@
      判分規則不變：答案一樣要最簡、假分數要化成帶分數（4又22/15 只提醒）。
      三個數連算（2026-11-21，紙本原題照收）：在後面再接一個運算符＋一個數，'fa:2.1_2+1.4_5-3.2_3'＝2又1/2＋1又4/5－3又2/3；由左到右算，每一步都要比 0 大。
        兩個數的舊 id 照舊還原；p.v 變 9 個數、p.op 是兩個運算符（'+-'）。隨機出題（一般一輪、進位挑戰）只出兩個數。 */
-  const tok = x => (x.w ? x.w + '.' : '') + x.n + '_' + x.d;
+  /* 整數（2026-11-30，紙本「1 － 1/15 － 1/2」）：一個數只寫整數 1～9（'fa:1-1_15-1_2'）＝{w, n:0, d:1}；至少要有一個分數。隨機出題不出整數。 */
+  const tok = x => x.d === 1 ? String(x.w) : (x.w ? x.w + '.' : '') + x.n + '_' + x.d;
   const mkId = q => 'fa:' + tok(q.a) + q.op + tok(q.b) + (q.c ? q.op2 + tok(q.c) : '');
+  const NUM = '(\\d\\.\\d{1,2}_\\d{1,2}|\\d{1,2}_\\d{1,2}|\\d)', ID_RE = new RegExp('^fa:' + NUM + '([+-])' + NUM + '(?:([+-])' + NUM + ')?$');
+  const pnum = s => { const m = /^(?:(\d)\.)?(\d{1,2})_(\d{1,2})$/.exec(s); return m ? { w: +(m[1] || 0), n: +m[2], d: +m[3] } : { w: +s, n: 0, d: 1 }; };
   function fromId(id) {
-    const m = /^fa:(?:(\d)\.)?(\d{1,2})_(\d{1,2})([+-])(?:(\d)\.)?(\d{1,2})_(\d{1,2})(?:([+-])(?:(\d)\.)?(\d{1,2})_(\d{1,2}))?$/.exec(String(id));
+    const m = ID_RE.exec(String(id));
     if (!m) return null;
-    const a = { w: +(m[1] || 0), n: +m[2], d: +m[3] }, b = { w: +(m[5] || 0), n: +m[6], d: +m[7] }, op = m[4];
-    const q = { op, a, b }; if (m[8]) { q.op2 = m[8]; q.c = { w: +(m[9] || 0), n: +m[10], d: +m[11] }; }
-    if (!nums(q).every(x => x.d >= 2 && x.n >= 1 && (!x.w || x.n < x.d))) return null;
+    const a = pnum(m[1]), b = pnum(m[3]), op = m[2];
+    const q = { op, a, b }; if (m[4]) { q.op2 = m[4]; q.c = pnum(m[5]); }
+    if (!nums(q).every(x => x.d === 1 ? x.n === 0 && x.w >= 1 : x.d >= 2 && x.n >= 1 && (!x.w || x.n < x.d)) || !nums(q).some(x => x.n)) return null;
     const ans = answer(q); if (!ans.P.every(p => p > 0)) return null;   // 減法要大減小、每一步都不出 0
     const mixed = a.w || b.w, big = a.n >= a.d || b.n >= b.d;
     q.kind = q.c ? 'mix3' : mixed ? (op === '+' ? 'madd' : 'msub') : big ? (op === '+' ? 'fadd' : 'fsub') : (op === '+' ? 'add' : 'sub');
@@ -106,11 +109,11 @@
   }
   const txt = x => (x.w ? x.w + (x.n ? ' 又 ' : '') : '') + (x.n ? x.n + '/' + x.d : x.w ? '' : '0');
   function steps(q) {
-    const A = q.ans, L = A.L, xs = nums(q), os = opsOf(q), S = xs.map(x => imp(x) * (L / x.d)), out = [], ds = [...new Set(xs.map(x => x.d))];
+    const A = q.ans, L = A.L, xs = nums(q), os = opsOf(q), S = xs.map(x => imp(x) * (L / x.d)), out = [], ds = [...new Set(xs.filter(x => x.n).map(x => x.d))];
     out.push(`找公分母：${ds.length > 2 ? ds.slice(0, -1).join('、') + ' 和 ' + ds[ds.length - 1] : ds.join(' 和 ')} 的最小公倍數是 ${L}`);
-    const mx = xs.filter(x => x.w);
+    const mx = xs.filter(x => x.w && x.n);
     if (mx.length) out.push(`帶分數先化成假分數：${mx.map(x => `${txt(x)} ＝ ${imp(x)}/${x.d}`).join('，')}`);
-    out.push(`通分：${xs.map((x, i) => `${imp(x)}/${x.d} ＝ ${S[i]}/${L}`).join('，')}`);
+    out.push(`通分：${xs.map((x, i) => `${x.n ? imp(x) + '/' + x.d : '整數 ' + x.w} ＝ ${S[i]}/${L}`).join('，')}`);
     if (q.c) out.push(`分子由左到右算（兩步都要算完）：${S[0]} ${sg(os[0])} ${S[1]} ＝ ${A.P[1]}，${A.P[1]} ${sg(os[1])} ${S[2]} ＝ ${A.N}，得到 ${A.N}/${L}`);
     else out.push(`分子${q.op === '+' ? '相加' : '相減'}：${S[0]} ${sg(q.op)} ${S[1]} ＝ ${A.N}，得到 ${A.N}/${L}`);
     const g = gcd(A.N, L);
