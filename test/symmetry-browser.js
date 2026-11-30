@@ -54,7 +54,7 @@ async function run() {
   await go('/math/grade.html?u=g5a7'); await ev(HOOK);
   // 📖 看重點
   const L = await ev(`return { h1: document.getElementById('title').textContent, cards: document.querySelectorAll('#learn .lc').length, svgs: document.querySelectorAll('#learn .lc svg').length, axis: document.querySelectorAll('#learn line[stroke-dasharray]').length, noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
-  assert(/五上 單元七/.test(L.h1) && /線對稱圖形/.test(L.h1) && L.cards === 5 && L.svgs === 5 && L.axis === 5 && L.noH, 'learn: 五上 單元七 線對稱圖形, 5 cards each with a figure and a dashed axis: ' + JSON.stringify(L));
+  assert(/五上 單元七/.test(L.h1) && /線對稱圖形/.test(L.h1) && L.cards === 6 && L.svgs === 6 && L.axis === 6 && L.noH, 'learn: 五上 單元七 線對稱圖形, 6 cards (2026-11-30 +軸上的點) each with a figure and a dashed axis: ' + JSON.stringify(L));
   await shot('sym-learn.png');
   // ✏️ 練習：第 1 題答錯
   await press('#tab-prac'); await press('#p-go');
@@ -81,7 +81,8 @@ async function run() {
   assert(d2.m === d1.m + 1 && d2.r === d1.r && c2 === 1, 'new question answered right → counted (m ' + d1.m + '→' + d2.m + '), kids_mg count 1');
 
   // 📝 紙本兩題（paper.js MG_ROWS）：加過紙本錯題的帳號（pp: 墓碑也算）→ 首頁載入就補進錯題庫
-  await go('/index.html'); await ev(`localStorage.setItem('kids_mistakes', JSON.stringify({ math: { 'pp:A': { d: 1, w: 1, t: 5, u: 5 } } })); return 1`);
+  // 2026-11-30 的 pp3（評量 7-2 同型題，選擇題）先放墓碑：這段只走第 13 回兩題的流程，pp3 的答案與補題規則在 symmetry.test.js
+  await go('/index.html'); await ev(`localStorage.setItem('kids_mistakes', JSON.stringify({ math: { 'pp:A': { d: 1, w: 1, t: 5, u: 5 }, 'mg:g5a7-pp3': { d: 1, w: 1, t: 5, u: 5 } } })); return 1`);
   await go('/index.html?reload=1#s/math/mistakes'); await sleep(500);
   const M = await ev(`const u = [...document.querySelectorAll('#mk-list ul[data-u="g5a7"] li[data-id]')]; return { ids: u.map(li => li.dataset.id), head: [...document.querySelectorAll('#mk-list .mk-uh')].map(h => h.textContent).filter(t => /單元七/.test(t)), badge: u.map(li => li.querySelector('.badge').textContent), txt: u.map(li => li.textContent), bk: JSON.parse(localStorage.getItem('kids_mistakes')).math, noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
   assert(M.ids.join() === 'mg:g5a7-pp1,mg:g5a7-pp2' && M.head.length === 1 && /線對稱圖形/.test(M.head[0]) && M.badge.every(b => b === '五上 單元七・第 13 回紙本') && /AH＝8 公分，AM 是幾公分/.test(M.txt[0]) && /周長是 40 公分/.test(M.txt[1]) && M.noH, 'paper seed: the 2 questions in 錯題庫 → 五上 單元七 線對稱圖形: ' + JSON.stringify({ ids: M.ids, head: M.head, badge: M.badge }));

@@ -188,7 +188,7 @@ async function paperSeed() {
     'fa:2.1_2+1.4_5-3.2_3', 'fa:3.15_27-11_18', 'fa:3.2_3+1.4_5', 'fa:3.5_7+5.11_12', 'fa:33_14-5_3', 'fa:8_9+3.7_15+8_9'];   // 三個數＝2026-11-21 改收原題
   const NFR = id => id.slice(3).split(/[+-]/).filter(t => t.includes('_')).length;   // 畫成上下排的分數有幾個（整數 'fa:1-…' 不算）
   // 2026-11-24 起 seedPaper 也補線對稱紙本原題（paper.js MG_ROWS，type 'grade'，歸五上 單元七）：清單多一個單元、題數多 SYM 題；異分母的檢查照舊
-  const SYM_IDS = require(path.join(SITE, 'math', 'paper.js')).MG_ROWS.map(r => r.id), NS = SYM_IDS.length;
+  const SYM_IDS = require(path.join(SITE, 'math', 'paper.js')).MG_ROWS.slice().sort((a, b) => b.d.localeCompare(a.d) || (a.id < b.id ? -1 : 1)).map(r => r.id), NS = SYM_IDS.length;   // 清單排序：新登錄的在前
   const T = Date.parse('2026-11-19T00:00:00+08:00') + 3600e3;
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `window.__KIDS_TEST_DAYS = (${T} - Date.now()) / 864e5;` });
   await width(820);

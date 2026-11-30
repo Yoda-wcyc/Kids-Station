@@ -19,6 +19,34 @@ function fig(v) {
   return { pts, mirror: k => at(flip(pts[k])), segs, key };
 }
 const segOf = (F, name) => F.segs.find(s => F.key(s[0], s[1]) === F.key(name[0], name[1]));
+// 七邊形（2026-11-30）：頂點 0 在甲線上、M＝邊 3（頂點 3、4）的中點；同樣照座標對摺找疊到哪裡
+const PH = [[0, -100], [72, -48], [96, 22], [46, 92], [-46, 92], [-96, 22], [-72, -48]], ABC7 = 'ABCDEFG';
+function fig7(v) {
+  const P = PH.map(p => (v.h ? [p[1], p[0]] : p.slice())), pts = {};
+  P.forEach((p, i) => { pts[ABC7[(i + v.s) % 7]] = p; });
+  pts.M = [(P[3][0] + P[4][0]) / 2, (P[3][1] + P[4][1]) / 2];
+  const flip = p => (v.h ? [p[0], -p[1]] : [-p[0], p[1]]);
+  const at = p => Object.keys(pts).find(k => Math.abs(pts[k][0] - p[0]) < 1e-9 && Math.abs(pts[k][1] - p[1]) < 1e-9);
+  const ring = []; for (let i = 0; i < 7; i++) ring.push(ABC7[(i + v.s) % 7]);
+  ring.splice(4, 0, 'M');   // 外框一圈 8 段（M 把邊 3 切成兩半）
+  return { pts, mirror: k => at(flip(pts[k])), segs: ring.map((a, i) => [a, ring[(i + 1) % ring.length]]), key: (a, b) => [a, b].sort().join('') };
+}
+// 周長：每一段和它對摺後的那一段一樣長；兩端互為對稱點的（被甲線切開的邊）兩半各一半
+function peri7(v) {
+  const F = fig7(v), len = {};
+  v.giv.forEach(([n, x]) => {
+    const a = n[0], b = n[1];
+    if (b !== 'M' && F.mirror(a) === b) { len[F.key(a, 'M')] = x / 2; len[F.key(b, 'M')] = x / 2; return; }
+    if (!segOf(F, n)) { len.bad = 1; return; }
+    len[F.key(a, b)] = x; len[F.key(F.mirror(a), F.mirror(b))] = x;
+  });
+  if (len.bad) return null;
+  const left = F.segs.filter(s => len[F.key(s[0], s[1])] == null).map(s => F.key(s[0], s[1])).sort();
+  let k = 0; Object.keys(len).forEach(s => { k += len[s]; });
+  if (!v.ask) return left.length ? null : R(k * 2, 2);
+  const want = [F.key(v.ask[0], v.ask[1]), F.key(F.mirror(v.ask[0]), F.mirror(v.ask[1]))].sort();
+  return left.join() === want.join() ? div(sub(v.P, R(k * 2, 2)), 2) : null;
+}
 module.exports = {
   mid: v => (v.whole ? div(v.whole, 2) : mul(v.half, 2)),
   pair: (v, q) => {
@@ -52,5 +80,10 @@ module.exports = {
   },
   // 箏形：沿對稱軸切成兩個三角形，一個三角形 180°：旁邊的角＝180－a/2－c/2
   kite: v => sub(sub(180, R(v.a, 2)), R(v.c, 2)),
-  kite2: v => mul(2, sub(sub(180, v.x), R(v.a, 2)))
+  kite2: v => mul(2, sub(sub(180, v.x), R(v.a, 2))),
+  // 七邊形：軸上的點（頂點 0、M）對摺後還是自己
+  axp: (v, q) => { const F = fig7(v), k = v.p === 7 ? 'M' : ABC7[(v.p + v.s) % 7]; return q.q.includes('點 ' + k + ' ') ? F.mirror(k) : null; },
+  axe: (v, q) => { const F = fig7(v); return segOf(F, v.a + v.b) && q.q.includes(F.key(v.a, v.b) + ' 的對稱邊') ? F.key(F.mirror(v.a), F.mirror(v.b)) : null; },
+  axh: v => (v.whole ? div(v.whole, 2) : mul(v.half, 2)),
+  axr: peri7
 };

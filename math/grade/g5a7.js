@@ -1,7 +1,8 @@
 /* 五上 單元七 線對稱圖形（2026-11-24，待課本核對）。重點與題目全部原創；答案由程式算，驗算在 test/mg-verify/g5a7.js（另一種算法：把頂點座標對摺找對稱點）。
    圖：八邊形以甲線（虛線）為對稱軸，M、N＝甲線和上下（或左右）兩條邊的交點（中點）；箏形以一條對角線為對稱軸。數字隨機，圖不照比例。
    八邊形頂點 0～7 照圖繞一圈（0＝左上），頂點 i 的對稱點＝7－i；邊 j＝頂點 j 到 j+1，邊 3、邊 7 被甲線平分，其他邊 j 的對稱邊＝(14－j)%8。字母可以整圈轉（s），圖可以橫放（h）。
-   fixed＝第 13 回紙本上錯的兩題原題（id g5a7-pp1、g5a7-pp2，不進練習題庫；math/paper.js MG_ROWS 補進錯題庫）。 */
+   fixed＝第 13 回紙本上錯的兩題原題（id g5a7-pp1、g5a7-pp2）＋評量 7-2 的同型改寫題（g5a7-pp3，2026-11-30），不進練習題庫；math/paper.js MG_ROWS 補進錯題庫。
+   2026-11-30 加七邊形「軸上的點對摺不動」17 題（axp、axh、axe、axr；頂點 0 和 M 在甲線上）。 */
 (function (MG) {
   'use strict';
   var H = MG.H, INK = H.INK, RED = '#d6336c', BLUE = '#1864ab', PUR = '#5f3dc4';
@@ -44,6 +45,42 @@
     var LO = [[0, -17], [-17, 0], [0, 17], [17, 0]], GI = [[0, 24], [26, 0], [0, -22], [-26, 0]];
     P.forEach(function (p, i) { b += tx(C([p[0] + LO[i][0] + (i % 2 ? 0 : 14), p[1] + LO[i][1]]), Lt[i]); if (g && g[i]) b += tx(C([p[0] + GI[i][0], p[1] + GI[i][1]]), g[i], { fs: 13, c: g[i] === '?' ? RED : PUR, halo: 1 }); });
     return H.svg(W, Ht, b, '箏形');
+  }
+
+  /* 七邊形（2026-11-30「軸上的點對摺不動」專練；紙本連兩週錯：一端在軸上的邊，對稱邊要留住軸上那一點）：
+     頂點 0 在甲線上（對稱點是自己），甲線再通過邊 3（頂點 3、4）的中點 M；頂點 i 的對稱點＝(7－i)%7，邊 j（頂點 j 到 j+1）的對稱邊＝6－j（邊 3 自己被切成兩半）。
+     圖 o＝{s:字母轉幾格, h:橫放, hl:要畫粗的邊, e:[[點, 點, 字]]（點 7＝M）}。 */
+  var PH = [[0, -100], [72, -48], [96, 22], [46, 92], [-46, 92], [-96, 22], [-72, -48]], ABC7 = 'ABCDEFG';
+  function Lof7(s) { return function (i) { return ABC7.charAt((((i + s) % 7) + 7) % 7); }; }
+  function en7(L, j) { var a = L(j), b = L(j + 1); return a < b ? a + b : b + a; }
+  function hep(o) {
+    o = o || {};
+    var P = PH.map(function (p) { return o.h ? [p[1], p[0]] : p; }); P.push(mid(P[3], P[4]));
+    var L = Lof7(o.s || 0), C = function (p) { return [150 + p[0], 140 + p[1]]; };
+    var b = '<polygon points="' + P.slice(0, 7).map(function (p) { var q = C(p); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" fill="#f3f0ff" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>';
+    if (o.hl != null) b += line(C(P[o.hl]), C(P[(o.hl + 1) % 7]), 'stroke="#f08c00" stroke-width="7" stroke-linecap="round"');
+    var T = P[0], M = P[7], dl = Math.sqrt(Math.pow(M[0] - T[0], 2) + Math.pow(M[1] - T[1], 2)), u = [(M[0] - T[0]) / dl, (M[1] - T[1]) / dl], pp = [-u[1], u[0]];
+    b += line(C([T[0] - u[0] * 26, T[1] - u[1] * 26]), C([M[0] + u[0] * 26, M[1] + u[1] * 26]), 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"');
+    b += tx(C([M[0] + u[0] * 39, M[1] + u[1] * 39]), '甲', { c: RED });
+    [T, M].forEach(function (p) { var q = C(p); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + RED + '"/>'; });
+    b += tx(C([M[0] - u[0] * 15 + pp[0] * 13, M[1] - u[1] * 15 + pp[1] * 13]), 'M', { fs: 14, c: RED });
+    for (var i = 0; i < 7; i++) { var q = out(P[i], 17); if (!i) q = [q[0] + pp[0] * 15, q[1] + pp[1] * 15]; b += tx(C(q), L(i)); }   // 軸上的點：字母往旁邊挪，不壓在虛線上
+    (o.e || []).forEach(function (x) { b += tx(C(out(mid(P[x[0]], P[x[1]]), 15)), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    return H.svg(300, 280, b, '以甲線為對稱軸的七邊形');
+  }
+  // 一端在軸上的邊（j 0 或 6，軸上那點＝頂點 0）／被甲線切開的一半（m 3 或 4，軸上那點＝M），問對稱邊：o＝{s, h, j | m}
+  function edgeQ(o) {
+    var L = Lof7(o.s), head = '下圖以甲線為對稱軸，';
+    if (o.m) {
+      var vi = o.m, ask = L(vi) + 'M', ans = L(7 - vi) + 'M', bot = en7(L, 3);
+      return H.Q(head + '甲線通過 ' + bot + ' 的中點 M。' + ask + ' 的對稱邊是哪一條？',
+        'M 在甲線上，沿著甲線對摺時<b>M 不會動</b>；點 ' + L(vi) + ' 疊到點 ' + L(7 - vi) + '。<br>所以 ' + ask + ' 疊到 ' + ans + '：<b>' + ask + ' 和 ' + ans + ' 是對稱邊，一樣長</b>，各是 ' + bot + ' 的一半。',
+        H.mc(ans, [ask, bot, en7(L, vi === 3 ? 4 : 2)]), { h: o.h, s: o.s, a: L(vi), b: 'M' }, { svg: hep({ h: o.h, s: o.s }) });
+    }
+    var j = o.j, k = j === 0 ? 1 : 6, en = en7(L, j), an = en7(L, 6 - j), trap = en7(L, j === 0 ? 5 : 1);
+    return H.Q(head + '邊 ' + en + ' 的對稱邊是哪一條？',
+      '點 ' + L(0) + ' 在甲線上，沿著甲線對摺時<b>它不會動</b>（對稱點就是自己）；點 ' + L(k) + ' 疊到點 ' + L(7 - k) + '。<br>所以邊 ' + en + ' 疊到邊 ' + an + '：<b>' + en + ' 和 ' + an + ' 是對稱邊，一樣長</b>。' + L(0) + ' 沒有搬家，所以不是 ' + trap + '。',
+      H.mc(an, [trap, en7(L, j === 0 ? 1 : 5), en7(L, j === 0 ? 4 : 2), en7(L, 3)]), { h: o.h, s: o.s, a: L(j), b: L(j + 1) }, { svg: hep({ h: o.h, s: o.s, hl: j }) });
   }
 
   // ---- 題目（gens 和 fixed 共用） ----
@@ -98,7 +135,10 @@
       { t: '箏形有一條對稱軸；不在對稱軸上的兩個角一樣大。',
         ex: '箏形 ABCD，AC 是對稱軸，∠A＝70°、∠C＝110°：<br>∠B＝∠D＝(360－70－110)÷2＝180÷2＝<b>90°</b>。',
         why: '四邊形四個角加起來是 360°；扣掉對稱軸上的兩個角，剩下的平分給兩個一樣大的角。',
-        svg: kite(70, 110, ['A', 'B', 'C', 'D'], ['70°', '?', '110°', '?']) }
+        svg: kite(70, 110, ['A', 'B', 'C', 'D'], ['70°', '?', '110°', '?']) },
+      { t: '在對稱軸上的點，對摺時不會動：它的對稱點就是自己。',
+        ex: '下圖 A 和 M 都在甲線上。A 的對稱點是 <b>A</b>、M 的對稱點是 <b>M</b>；B 疊到 G。<br>所以邊 AB 的對稱邊是 <b>AG</b>（A 留在原地），不是 FG。<br>DE 被甲線從中點 M 切開：DM＝EM，DE＝8 → DM＝<b>4</b>。',
+        why: '對摺是沿著甲線折，甲線上的點本來就在折線上，不會跑到別的地方；只有不在線上的點才會換到另一邊。', svg: hep({ s: 0, hl: 0, e: [[3, 4, '8']] }) }
     ],
     gens: [
       // d1 ① 甲線通過邊的中點：整條求一半（也有一半求整條）
@@ -163,12 +203,58 @@
         var a = ac[0], c = ac[1], x = 180 - (a + c) / 2, Lt = i % 2 ? ['B', 'C', 'D', 'A'] : ['A', 'B', 'C', 'D'];
         return H.Q('下圖是一個箏形，直線 ' + Lt[0] + Lt[2] + ' 是它的對稱軸。∠' + Lt[0] + '＝' + a + '°、∠' + Lt[1] + '＝' + x + '°，∠' + Lt[2] + ' 是幾度？',
           '沿著對稱軸對摺，點 ' + Lt[1] + ' 會疊到點 ' + Lt[3] + '，兩個角一樣大：<b>∠' + Lt[3] + '＝∠' + Lt[1] + '＝' + x + '°</b>。<br>四個角合起來是 360°：∠' + Lt[2] + '＝360－' + a + '－' + x + '－' + x + '＝' + c + '（度）',
-          H.mc(c, [360 - a - x, x, a, 180 - x], deg), { a: a, x: x }, { svg: kite(a, c, Lt, [deg(a), deg(x), '?', '']) }); } }
+          H.mc(c, [360 - a - x, x, a, 180 - x], deg), { a: a, x: x }, { svg: kite(a, c, Lt, [deg(a), deg(x), '?', '']) }); } },
+      // ---- 2026-11-30「軸上的點對摺不動」專練（七邊形，題號只能往後加；新題型的答對次數不在 syncmerge MG_K → 只存本機） ----
+      // d1 找對稱點：軸上的頂點、M（對稱點是自己），夾一題普通的點對照
+      { k: 'axp', d: 1, n: 4, f: function (r, _, i) {
+        var s = H.ri(r, 0, 6), h = r() < 0.5, L = Lof7(s), p = i % 2 === 0 ? 0 : i === 1 ? 7 : H.ri(r, 1, 6);
+        var nm = function (x) { return x === 7 ? 'M' : L(x); }, a = nm(p === 7 ? 7 : (7 - p) % 7), on = p === 0 || p === 7;
+        return H.Q('下圖以甲線為對稱軸，點 ' + nm(p) + ' 的對稱點是哪一個？',
+          on ? '點 ' + nm(p) + ' 在甲線（對稱軸）上，沿著甲線對摺時<b>它不會動</b>，所以點 ' + nm(p) + ' 的對稱點<b>就是它自己</b>。' : '沿著甲線對摺，點 ' + nm(p) + ' 會疊到點 ' + a + '：<b>' + nm(p) + ' 和 ' + a + ' 是對稱點</b>。只有在甲線上的點（' + L(0) + ' 和 M），對稱點才是自己。',
+          H.mc(a, p === 0 ? [L(1), L(6), 'M', L(3)] : p === 7 ? [L(3), L(4), L(0)] : [L(p), L((8 - p) % 7), L((6 - p) % 7), 'M']), { h: h, s: s, p: p }, { svg: hep({ h: h, s: s }) }); } },
+      // d1 被甲線平分的邊：整條求一半（也有一半求整條）
+      { k: 'axh', d: 1, n: 3, f: function (r, _, i) {
+        var s = H.ri(r, 0, 6), h = r() < 0.5, L = Lof7(s), vi = r() < 0.5 ? 3 : 4, e = en7(L, 3), hn = L(vi) + 'M', on = L(7 - vi) + 'M', head = '下圖以甲線為對稱軸，甲線通過點 ' + L(0) + ' 和 ' + e + ' 的中點 M。';
+        if (i === 2) { var m = H.ri(r, 2, 9);
+          return H.Q(head + hn + '＝' + m + ' 公分，' + e + ' 是幾公分？', '沿著甲線對摺，M 不會動、' + L(vi) + ' 疊到 ' + L(7 - vi) + '，所以 <b>' + hn + ' 和 ' + on + ' 一樣長</b>。<br>' + e + '＝' + hn + '＋' + on + '＝' + m + '×2＝' + m * 2 + '（公分）',
+            H.num(m * 2, { suf: '公分', err: E(m * 2, [[m, '這只是 ' + hn + '，' + e + ' 還要加上一樣長的 ' + on + '。']]) }), { half: m }, { svg: hep({ h: h, s: s, e: [[vi, 7, String(m)]] }) }); }
+        var n = 2 * H.ri(r, 3, 9);
+        return H.Q(head + e + '＝' + n + ' 公分，' + hn + ' 是幾公分？', '沿著甲線對摺，M 不會動、' + L(vi) + ' 疊到 ' + L(7 - vi) + '，所以 <b>' + hn + ' 和 ' + on + ' 一樣長</b>，各是 ' + e + ' 的一半。<br>' + hn + '＝' + n + '÷2＝' + n / 2 + '（公分）',
+          H.num(n / 2, { suf: '公分', err: E(n / 2, [[n, '這是整條 ' + e + ' 的長，M 是中點，要除以 2。'], [n * 2, '要的是一半，不是兩倍喔。']]) }), { whole: n }, { svg: hep({ h: h, s: s, e: [[3, 4, String(n)]] }) }); } },
+      // d2 一端在軸上的邊（或被切開的一半），對稱邊是哪一條：軸上的點留在原地
+      { k: 'axe', d: 2, n: 5, f: function (r, _, i) {
+        var o = { s: H.ri(r, 0, 6), h: r() < 0.5 }; if (i < 3) o.j = i === 1 ? 6 : 0; else o.m = i === 3 ? 3 : 4;
+        return edgeQ(o); } },
+      // d3 周長：對稱邊沒寫出來也要算、被平分的邊只有一條（i 0、2、4 求周長；i 1、3 已知周長求一條邊，i 1 問軸上那點旁邊的邊）
+      { k: 'axr', d: 3, n: 5, f: function (r, _, i) {
+        var s = H.ri(r, 0, 6), h = r() < 0.5, L = Lof7(s), len = [H.ri(r, 3, 9), H.ri(r, 2, 9), H.ri(r, 2, 9)], bo = 2 * H.ri(r, 2, 6), P = 2 * (len[0] + len[1] + len[2]) + bo, bn = en7(L, 3);
+        var side = function (k) { return r() < 0.5 ? k : 6 - k; }, nm = function (g) { return g[2] || en7(L, g[0]); };
+        if (i % 2 === 0) {
+          var giv = [0, 1, 2].map(function (k) { return [side(k), len[k]]; }), half = i === 4, vi = r() < 0.5 ? 3 : 4, bg = half ? [vi, bo / 2, L(vi) + 'M'] : [3, bo], S3 = len[0] + len[1] + len[2];
+          var mis = giv.map(function (g) { return en7(L, 6 - g[0]); }).join('、');
+          return H.Q('下圖以甲線為對稱軸，' + giv.concat([bg]).map(function (g) { return nm(g) + '＝' + g[1] + ' 公分'; }).join('、') + '。這個七邊形的周長是幾公分？',
+            '先找一樣長的邊（對稱邊）：<b>' + giv.map(function (g) { return en7(L, g[0]) + '＝' + en7(L, 6 - g[0]) + '＝' + g[1]; }).join('、') + '</b>（' + L(0) + ' 在甲線上，' + L(0) + ' 旁邊的兩條邊是一對）。<br>' +
+            (half ? L(vi) + 'M 是 ' + bn + ' 的一半：' + bn + '＝' + bo / 2 + '×2＝' + bo + '（公分），' + bn + ' 只有一條。<br>' : bn + ' 被甲線平分，只有一條。<br>') +
+            '周長＝(' + len.join('＋') + ')×2＋' + bo + '＝' + S3 * 2 + '＋' + bo + '＝' + P + '（公分）',
+            H.num(P, { suf: '公分', err: E(P, [[S3 + bo, '對稱邊沒寫出來也一樣長：' + mis + ' 也要算進周長。'], [2 * (S3 + bo), bn + ' 被甲線切成兩半，整條只有一條，不用乘 2。'], [2 * S3 + bo / 2, half ? L(vi) + 'M 只是 ' + bn + ' 的一半，要乘 2 才是整條。' : '']].filter(function (x) { return x[1]; })) }),
+            { h: h, s: s, giv: giv.concat([bg]).map(function (g) { return [nm(g), g[1]]; }) },
+            { svg: hep({ h: h, s: s, e: giv.map(function (g) { return [g[0], (g[0] + 1) % 7, String(g[1])]; }).concat([half ? [vi, 7, String(bo / 2)] : [3, 4, String(bo)]]) }) });
+        }
+        var u = i === 1 ? 0 : (r() < 0.5 ? 1 : 2), ask = side(u), gv = [0, 1, 2].filter(function (k) { return k !== u; }).map(function (k) { return [side(k), len[k]]; }), an = en7(L, ask), mn = en7(L, 6 - ask);
+        var K1 = bo + gv[0][1] + gv[1][1], K = bo + 2 * (gv[0][1] + gv[1][1]), D = P - K;
+        return H.Q('下圖以甲線為對稱軸，周長是 ' + P + ' 公分，' + gv.map(function (g) { return en7(L, g[0]) + '＝' + g[1] + ' 公分'; }).join('、') + '、' + bn + '＝' + bo + ' 公分，' + an + ' 是幾公分？',
+          '先找一樣長的邊（對稱邊）：<b>' + gv.map(function (g) { return en7(L, g[0]) + '＝' + en7(L, 6 - g[0]) + '＝' + g[1]; }).join('、') + '</b>；<b>' + an + '＝' + mn + '</b>，兩條都還不知道' + (u === 0 ? '（' + L(0) + ' 在甲線上不會動，所以 ' + an + ' 的對稱邊是 ' + mn + '）' : '') + '。' + bn + ' 被甲線平分，只有一條。<br>' +
+          '知道的加起來：' + bo + '＋' + gv.map(function (g) { return g[1] + '＋' + g[1]; }).join('＋') + '＝' + K + '（公分）<br>剩下 ' + an + '＋' + mn + '＝' + P + '－' + K + '＝' + D + '（公分）<br>兩條一樣長：' + an + '＝' + D + '÷2＝' + D / 2 + '（公分）',
+          H.num(D / 2, { suf: '公分', err: E(D / 2, [[D, an + '＋' + mn + ' 才是 ' + D + '，兩條一樣長，要再除以 2。'], [P - K1, '別忘了對稱邊也一樣長，沒寫出來的也要算進周長。'], [(P - K1) / 2, '別忘了對稱邊也一樣長，沒寫出來的也要算進周長。']]) }),
+          { h: h, s: s, P: P, giv: gv.map(function (g) { return [en7(L, g[0]), g[1]]; }).concat([[bn, bo]]), ask: an },
+          { svg: hep({ h: h, s: s, e: gv.map(function (g) { return [g[0], (g[0] + 1) % 7, String(g[1])]; }).concat([[3, 4, String(bo)], [ask, (ask + 1) % 7, '?']]) }) }); } }
     ],
     // 第 13 回紙本（線對稱圖形）八邊形 ABCDEFGH、甲線＝MN（直放，A、H 在上）：錯的兩題原題
     fixed: [
       Object.assign(midQ({ s: 0, h: false, top: true, end: 0, n: 8 }), { k: 'pp1', src: '第 13 回紙本' }),
-      Object.assign(periQ({ s: 0, h: false, P: 40, giv: [[7, 8, 'AH'], [5, 4, 'GF'], [4, 4, 'EF'], [3, 8, 'DE']], ask: 0 }), { k: 'pp2', d: 3, src: '第 13 回紙本' })
+      Object.assign(periQ({ s: 0, h: false, P: 40, giv: [[7, 8, 'AH'], [5, 4, 'GF'], [4, 4, 'EF'], [3, 8, 'DE']], ask: 0 }), { k: 'pp2', d: 3, src: '第 13 回紙本' }),
+      // 評量 7-2 第 1 題 (2)（2026-11-30）：一端在軸上的邊找對稱邊（孩子把軸上的點也搬走了）；原卷圖文不收，改成原創同型題（七邊形、字母不同）
+      Object.assign(edgeQ({ s: 3, h: false, j: 6 }), { k: 'pp3', d: 2, src: '評量 7-2 紙本' })
     ]
   });
 })(typeof window !== 'undefined' ? window.MG : require('../grade.js'));

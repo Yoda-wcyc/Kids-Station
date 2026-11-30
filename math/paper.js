@@ -484,7 +484,10 @@
      走 math/grade.html?mistakes=1 重練。p＝錯題庫要存的，跟 MG.mkEntry 一樣（首頁沒載 grade.js，照抄在這裡；test/symmetry.test.js 逐字對）。src 只寫回數、題目，不寫孩子的任何資料。 */
   var MG_ROWS = [
     { id: 'mg:g5a7-pp1', d: '2026-11-24', src: '第 13 回 線對稱圖形 八邊形 第 1 題', p: { type: 'grade', qid: 'g5a7-pp1', b: '五上 單元七・第 13 回紙本', q: '下圖以甲線為對稱軸，甲線通過 AH 的中點 M。AH＝8 公分，AM 是幾公分？' } },   // 正解 4（答 3）
-    { id: 'mg:g5a7-pp2', d: '2026-11-24', src: '第 13 回 線對稱圖形 八邊形 第 2 題', p: { type: 'grade', qid: 'g5a7-pp2', b: '五上 單元七・第 13 回紙本', q: '下圖以甲線為對稱軸，周長是 40 公分，AH＝8 公分、GF＝4 公分、EF＝4 公分、DE＝8 公分，AB 是幾公分？' } }   // 正解 4（答 60）
+    { id: 'mg:g5a7-pp2', d: '2026-11-24', src: '第 13 回 線對稱圖形 八邊形 第 2 題', p: { type: 'grade', qid: 'g5a7-pp2', b: '五上 單元七・第 13 回紙本', q: '下圖以甲線為對稱軸，周長是 40 公分，AH＝8 公分、GF＝4 公分、EF＝4 公分、DE＝8 公分，AB 是幾公分？' } },   // 正解 4（答 60）
+    // 2026-11-30 評量 7-2 第 1 題 (2)：一端在軸上的邊（EF，F 在軸上）的對稱邊，答 GH（正解 GF）；原卷圖文不收，pp3 是原創同型題（七邊形 CD → DE）。
+    //   AM（AH＝8 → 4）、AB（八邊形周長）兩題已經收在上面的 pp1、pp2，不重複加
+    { id: 'mg:g5a7-pp3', d: '2026-11-30', src: '評量 7-2 第 1 題 (2) 同型題', p: { type: 'grade', qid: 'g5a7-pp3', b: '五上 單元七・評量 7-2 紙本', q: '下圖以甲線為對稱軸，邊 CD 的對稱邊是哪一條？' } }
   ];
   function unitOfMistake(p) { return unitOf(fromMistake(p)); }
   function animOfMistake(p) { return animOf(fromMistake(p)); }
