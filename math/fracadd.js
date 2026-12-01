@@ -1,5 +1,6 @@
 /* fracadd.js — 異分母分數加減（2026-11-09，每日清單數學「異分母加減 10 題」）。純函式，瀏覽器 window.FA／Node 共用。
    出題（五年級程度）：分母 2～12、兩個分母不一樣；四種題型輪流：真分數＋真分數、真分數－真分數、帶分數＋帶分數、帶分數－帶分數（整數 1～3）。
+     2026-12-01 起約兩成難一點（HARD）：公分母不是兩分母相乘（6 和 8 → 24），帶分數一定要借位／進位。
      減法一定大減小、答案不會是 0 或負的；大約一半的題目答案要約分（以公分母寫出來還能再約）。一輪 10 題同一輪不重複。
    判分 grade(q, {w, n, d})（整數、分子、分母，空白＝0／沒填）：
      寫法沒整理好（沒約分、假分數沒化成帶分數、分數部分 ≥ 1 沒進位、分子 0）→ 'fix'（只提醒、不算對錯，改好再送；2026-11-21 起值錯也先提醒一次，見 tidyMsg）；值不對 → 'wrong'；最簡 → 'ok'。
@@ -29,15 +30,20 @@
     return { N, L, P, w: Math.floor(n / d), n: n % d, d, reduce: g > 1 };
   }
   // kind 'carry'（🔁 進位挑戰）：帶分數＋帶分數（或＋真分數），分數部分加起來一定比 1 大 → 一定要化成帶分數再進位到整數
+  // 難一點點（2026-12-01，家長：「改難一點點」）：一般一輪約 HARD＝兩成的題，公分母不是兩分母相乘也不是大的那個（6 和 8 → 24），
+  //   帶分數再加上一定要借位（減）／進位（加）；分母範圍、題數、判分都不變。🔁 進位挑戰不受影響。
   function gen(kind, rnd) {
     rnd = rnd || Math.random;
-    for (let t = 0; t < 200; t++) {
+    const hard = kind !== 'carry' && rnd() < FA.HARD;
+    for (let t = 0; t < 1000; t++) {
       const d1 = ri(rnd, 2, 12); let d2 = ri(rnd, 2, 12); if (d2 === d1) continue;
+      if (hard && (gcd(d1, d2) === 1 || lcm(d1, d2) === Math.max(d1, d2))) continue;
       const carry = kind === 'carry', mixed = carry || kind === 'madd' || kind === 'msub', op = carry || kind === 'add' || kind === 'madd' ? '+' : '-';
       const a = { w: mixed ? ri(rnd, 1, 3) : 0, n: ri(rnd, 1, d1 - 1), d: d1 }, b = { w: carry ? ri(rnd, 0, 3) : mixed ? ri(rnd, op === '-' ? 0 : 1, op === '-' ? 2 : 3) : 0, n: ri(rnd, 1, d2 - 1), d: d2 };
       if (gcd(a.n, a.d) > 1 || gcd(b.n, b.d) > 1) continue;   // 題目本身是最簡分數
       if (op === '-' && imp(a) * d2 <= imp(b) * d1) continue;   // 大減小、不出 0
       if (carry && a.n * d2 + b.n * d1 <= d1 * d2) continue;   // 分數部分相加 ≤ 1 → 不用進位
+      if (hard && mixed && (op === '+' ? a.n * d2 + b.n * d1 <= d1 * d2 : a.n * d2 >= b.n * d1)) continue;   // 難題的帶分數：要進位／要借位
       const q = { kind, op, a, b }, ans = answer(q);
       if (!mixed && op === '+' && ans.w > 1) continue;
       return Object.assign(q, { id: mkId(q), ans });
@@ -122,7 +128,7 @@
     out.push(`答案：${txt(A)}`);
     return out;
   }
-  const FA = { gcd, lcm, KINDS, KIND_NAME, gen, round, answer, parse, grade, steps, txt, qtxt, imp, nums, opsOf, mkId, fromId, mkEntry };
+  const FA = { HARD: 0.2, gcd, lcm, KINDS, KIND_NAME, gen, round, answer, parse, grade, steps, txt, qtxt, imp, nums, opsOf, mkId, fromId, mkEntry };
   if (typeof module !== 'undefined' && module.exports) module.exports = FA;
   G.FA = FA;
 })(typeof window !== 'undefined' ? window : globalThis);

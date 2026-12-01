@@ -25,6 +25,19 @@ for (let r = 0; r < 300; r++) {
 }
 ok(reduce / total > 0.35 && reduce / total < 0.65, 'about half need reducing: ' + reduce + '/' + total);
 ok(mixedAns > 0, 'some answers are mixed numbers');
+// 難一點點（2026-12-01）：各抽 1 萬題比新舊（HARD=0＝改前）；「難題」＝公分母不是相乘也不是大的那個（6、8 → 24），帶分數還要借位／進位
+{ const stat = h => { const was = FA.HARD; FA.HARD = h; let hard = 0, n = 0, bad = 0, t0 = Date.now();
+    for (let r = 0; r < 1000; r++) { const qs = FA.round(10, rnd); if (qs.length !== 10) bad++;
+      qs.forEach(q => { n++; const { a, b } = q, L = FA.lcm(a.d, b.d), mixed = q.kind === 'madd' || q.kind === 'msub';
+        const regroup = q.op === '+' ? a.n * b.d + b.n * a.d > a.d * b.d : a.n * b.d < b.n * a.d;
+        if (FA.gcd(a.d, b.d) > 1 && L !== Math.max(a.d, b.d) && (!mixed || regroup)) hard++;
+        if (a.d > 12 || b.d > 12 || (q.ans.n && FA.gcd(q.ans.n, q.ans.d) !== 1) || q.ans.n >= q.ans.d) bad++; }); }
+    FA.HARD = was; return { p: hard / n, n, bad, ms: Date.now() - t0 }; };
+  const before = stat(0), after = stat(FA.HARD), up = after.p - before.p;
+  ok(before.n === 10000 && after.n === 10000 && !before.bad && !after.bad, '1 萬題：一輪都 10 題、分母 ≤ 12、答案最簡');
+  ok(FA.HARD === 0.2 && up > 0.15 && up < 0.26 && after.ms < 5000, '難題 ' + (before.p * 100).toFixed(1) + '% → ' + (after.p * 100).toFixed(1) + '%（多約兩成）, ' + after.ms + ' ms');
+  const was = FA.HARD; FA.HARD = 1; let nul = 0; for (let i = 0; i < 4000; i++) if (!FA.gen(FA.KINDS[i % 4], rnd)) nul++; FA.HARD = was;
+  ok(nul === 0, 'every kind can always make a hard question (no null, no endless retry): ' + nul); }
 
 // 判分
 const q = { kind: 'add', op: '+', a: { w: 0, n: 1, d: 2 }, b: { w: 0, n: 1, d: 4 } }; q.ans = FA.answer(q);   // 1/2+1/4 = 3/4
