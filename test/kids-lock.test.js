@@ -29,7 +29,9 @@ const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u
   ok(PS.filter(p => /^gp:/.test(p.id)).length === Object.keys(gept).filter(lv => lv !== 'u').reduce((n, lv) => n + Object.keys(gept[lv]).length, 0) && !PS.some(p => /^gp:u/.test(p.id)) && ids('gp:eL1')[0] === 'e-L1-01' && /gept\/mock\.html\?set=e-M-01$/.test(PS.find(p => p.id === 'gp:eM').items[0].href) && /task\.html/.test(PS.find(p => p.id === 'gp:eW1').items[0].href), 'paths: 英檢每個級別×部分一條（練習／模擬考／寫作口說各自的頁面）');
   ok(ids('mx').join() === 'mx:nn,mx:d21,mx:d22,mx:d31' && ids('pat').join() === 'pat:1,pat:2,pat:3' && ids('ph').join() === 'ph:1,ph:2,ph:3', 'paths: 乘法快算 九九 → 二位×一位 → 二位×二位 → 三位×一位；句型／片語 1 → 3');
   const MXJ = fs.readFileSync(path.join(root, 'math', 'multiply.js'), 'utf8');
-  ok(MXJ.includes("var LV = ['nn', 'd21', 'd22t', 'd22', 'd31'];") && KL.MXL.every(k => MXJ.includes(k + ": '" + KL.MX_NAME[k] + "'")), 'MXL／MX_NAME 跟 math/multiply.js 的 LV／LV_NAME 一樣');
+  ok(MXJ.includes("var LV = ['" + KL.MXL.concat('d32').join("', '") + "'];") && KL.MXL.every(k => MXJ.includes(k + ": '" + KL.MX_NAME[k] + "'")), 'MXL／MX_NAME 跟 math/multiply.js 的 LV／LV_NAME 一樣（d32 三位×二位例外：不進路徑）');
+  // 2026-12-01 每日清單「乘法」＝三位×二位：不在任何路徑、沒有格子 → 永遠不鎖，做幾次都一樣
+  ok(!KL.slot('mx:d32') && !PS.some(p => p.items.some(u => u.key === 'mx:d32')) && !KL.lookup({}, { done: {} }).state('mx:d32').locked && KL.evOf('mx', 'd32', { acc: 100, sec: 5 }) === null, 'mx:d32 never locked (no slot, not on a path, challenge not counted)');
 }
 
 // ---------- 計數：第 1 次＝第一次完成；之後收尾達標 +1；沒達標、只打開不算 ----------

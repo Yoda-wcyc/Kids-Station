@@ -130,7 +130,7 @@
       return Object.assign(r, { subs }, miss ? { done: false, left: Math.max(r.left, subLeft), subLeft, href: miss.href } : {});
     };
     const en = withSubs(row('e', 'english', '英文', e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
-    const msub = goal[5] > 0 || goal[6] > 0;   // 有數學子目標：清單只認乘法快算（兩位×兩位）＋異分母加減
+    const msub = goal[5] > 0 || goal[6] > 0;   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
     const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
     const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: HREF.er })].filter(r => r.goal > 0);
@@ -204,7 +204,7 @@
       + `<div class="dg-row">${f('dgE', '英文', g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgM', '數學', g[1], '題', 1, 999)}${f('dgU', '其中乘法', g[5], '題', 0, 99)}${f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', 1, 20)}${f('dgH', '歷史漫畫', g[7], '話', 0, 9)}${f('dgG', '地理', g[8], '組', 0, 9)}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
-      + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。數學有設「其中」時，清單只算乘法快算（兩位數×兩位數以上，1 題算 1 題）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。閱讀文章、成語故事讀完一篇都算 1 篇；歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）。歷史、地理、英文閱讀填 0＝清單不列。</p></details>`;
+      + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。數學有設「其中」時，清單只算乘法快算（三位數×二位數，1 題算 1 題；12/01 起，以前是兩位數×兩位數以上）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。閱讀文章、成語故事讀完一篇都算 1 篇；歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）。歷史、地理、英文閱讀填 0＝清單不列。</p></details>`;
   }
   // GOAL_DEF 的順序；「其中」加起來不能超過那一科
   const GOAL_IDS = ['dgE', 'dgM', 'dgR', 'dgJ', 'dgP', 'dgU', 'dgF', 'dgH', 'dgG', 'dgW', 'dgB'];
@@ -237,7 +237,7 @@
     localStorage.setItem('ke_sync_ctr', JSON.stringify(Object.assign(obj(m), { dev, ctr: obj(obj(m).ctr) })));
     return dev;
   }
-  // kind：英文 'word'（單字）／'sentence'（句型）／'phrase'（片語）、數學 'mul'（乘法快算兩位×兩位）／'fracadd'（異分母加減），其他不傳
+  // kind：英文 'word'（單字）／'sentence'（句型）／'phrase'（片語）、數學 'mul'（乘法快算三位×二位，12/01 起）／'fracadd'（異分母加減），其他不傳
   // prev：這一題這次之前答對過幾次（≥ 2＝舊題，記代碼 r、不算那一科和清單）；作答前已是「已學會」（英文按過學會了）也傳 2（2026-11-26）；不傳＝照舊算。回 true 計入／false 舊題／null 沒記（沒登入、壞掉）
   function rec(subj, ok, kind, prev) {
     try {

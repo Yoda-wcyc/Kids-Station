@@ -167,10 +167,10 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   ['words', 'words-2', 'words-3', 'words-4', 'words-5', 'words-6', 'words-7', 'words-8', 'phrases', 'phrases-2', 'roots', 'grammar', 'patterns', 'patterns-2', 'textbook', 'oral'].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), ctx));
   const w = ctx.window, E = new KE.Engine({ words: w.DATA_WORDS, phrases: w.DATA_PHRASES, roots: w.DATA_ROOTS, grammar: w.DATA_GRAMMAR, patterns: w.DATA_PATTERNS, textbook: w.DATA_TEXTBOOK });
   const k = { e: 0, d: 0, j: 0, p: 0, speak: 0 }; E.meta.forEach(m => { k.e++; if (m.type === 'speak') k.speak++; const d = KE.dailyKind(Object.assign({ oral: /:oral:/.test(m.id) }, m)); if (d === 'word') k.d++; if (d === 'sentence') k.j++; if (d === 'phrase') k.p++; });
-  const d22t = 81 * 8, d22 = 81 * 81 / 2;
+  const d32 = 810 * 81;   // 三位×二位（2026-12-01 起清單「乘法」）：101～999 個位不是 0 × 11～99 個位不是 0
   console.log('norepeat: capacity (×2 per question) → days at the default goal: english ' + k.e + ' q (' + k.speak + ' 🎤) → ' + Math.floor(k.e * 2 / G[0]) + ' d; 單字 ' + k.d + ' → ' + Math.floor(k.d * 2 / G[9]) + ' d; 句型 ' + k.j + ' → ' + Math.floor(k.j * 2 / G[3]) + ' d; 片語 ' + k.p + ' → ' + Math.floor(k.p * 2 / G[4]) + ' d; ' +
     'reading ' + (zhCat.length + cyCat.idioms.length + (cyCat.readings || []).length) + ' (first read only) → ' + Math.floor((zhCat.length + cyCat.idioms.length + (cyCat.readings || []).length) / G[2]) + ' d; history ' + KD.COMIC_N + ' eps ×2 → ' + KD.COMIC_N * 2 + ' d; geo 72 sets (≥2 counted rounds each when all right) → ' + 72 * 2 + ' d; ' +
-    '乘法 二位×整十 ' + d22t + ' pairs → ' + Math.floor(d22t * 2 / G[5]) + ' d (二位×二位 ~' + Math.round(d22) + ' more pairs)');
+    '乘法 三位×二位 ' + d32 + ' pairs → ' + Math.floor(d32 * 2 / G[5]) + ' d');
 }
 
 console.log('norepeat: ' + pass + ' passed, ' + fail + ' failed');

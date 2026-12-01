@@ -78,7 +78,7 @@ body{background:var(--bg)}
 </main>
 
 <script src="../kids-mistakes.js?v=d9b545e2f2"></script>
-<script src="multiply.js?v=42675591e0"></script>
+<script src="multiply.js?v=fd9f3834c1"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
 (function () {
@@ -91,15 +91,17 @@ body{background:var(--bg)}
    📝 應用題（2026-11-01，題型列最後一顆）：MX.WCTX 生活故事，寫答案（單位顯示在後面），不開直式格子；錯題 id 'mxw:<故事>:<a>x<b>'，p 多帶 c（故事）原題重做；
      一樣送 practice_round 'math:multiply'，但挑戰不送 KidsDone（不算單元完成）。
    每次作答 KidsCoins.answer(ok,'math')；練習／挑戰一輪結束送 practice_round 'math:multiply'；挑戰結束 KidsDone.record('mx', 題型, {acc, sec})。
-   每日清單（2026-11-09 家長定）：只有兩個數都至少兩位數的題（MX.daily）記進每日紀錄，算清單數學的「乘法」1 題 1 題；九九、二位×一位、三位×一位照樣練、給學習幣，但不算今日題數（題型按鈕上有標）。預設題型 d22。
-     挑戰沒有倒數計時（只算平均秒數，二位×二位 ≤20 秒是單元完成門檻，照舊）。 */
+   每日紀錄（2026-11-09 家長定）：兩個數都至少兩位數的題（MX.logged）記進每日紀錄的數學題數；九九、二位×一位、三位×一位照樣練、給學習幣，但不記。
+   清單「乘法」（MX.daily）：2026-12-01 起（家長定）只算三位數×二位數（d32，1 題算 1 題）；二位×二位、整十照樣記在數學題數，但不算清單（題型按鈕上有標）。預設題型 d32（今日清單的連結一打開就是這一階）。
+     直式：練習可開「📐 直式格子」（三位×二位一樣有兩列部分積＋加起來），挑戰不開格子（提示拿紙筆列直式）。
+     挑戰沒有倒數計時（只算平均秒數，二位×二位 ≤20 秒是單元完成門檻，照舊；三位×二位達標記號 30 秒，completion.js MX_SEC）。 */
 var $ = function (id) { return document.getElementById(id); };
 var X = window.MX, MK = /[?&]mistakes=1(?:&|$)/.test(location.search);
 var N_PRAC = 10, N_CHAL = 20, UIK = 'kids_mx_ui';
 function ld() { try { return JSON.parse(localStorage.getItem(UIK)) || {}; } catch (e) { return {}; } }
 var LVS = X.LV.concat(['word']);   // 應用題（2026-11-01）：放在題型列最後；不算單元完成（挑戰也不記達標）
-// 預設二位數×二位數（2026-11-09：每日清單只算兩位×兩位以上）；以前存的是不算題數的題型就回到 d22，還是可以自己點回去練
-var S = { lv: X.DAILY_LV[ld().lv] || ld().lv === 'word' ? ld().lv : 'd22', mode: 'prac', grid: !!ld().grid };
+// 預設三位數×二位數（2026-12-01：每日清單「乘法」只算這一階）；以前存的是不算清單的題型（含應用題）就回到 d32，還是可以自己點回去練
+var S = { lv: X.DAILY_LV[ld().lv] ? ld().lv : 'd32', mode: 'prac', grid: !!ld().grid };
 var R = null;
 window.MXPage = { S: S, R: function () { return R; } };   // 測試用
 function saveUI() { try { localStorage.setItem(UIK, JSON.stringify({ lv: S.lv, grid: S.grid })); } catch (e) { } }
@@ -118,7 +120,7 @@ function isOld(q) { return okOf(q) >= 2; }
 function oldNote() { return R && R.Q && R.Q.old && window.KidsDaily ? KidsDaily.oldNote(null, '這組數字你已經算對 2 次了，不算今天的題數；接下來會先出新的組合') : ''; }
 function mkRec(q, ok) {
   var prev = q.c != null ? null : okOf(q); if (ok && q.c == null) okBump(q);
-  if (window.KidsDaily && X.daily(q.a, q.b)) q.old = KidsDaily.rec('math', ok, 'mul', prev) === false;   // 每日學習紀錄（2026-11-09）：兩位數×兩位數以上才算，1 題算 1 題（今日清單「乘法」）；九九、二位×一位等不算；學過 2 次的組合不算
+  if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev) === false;   // 每日學習紀錄：兩位數×兩位數以上才記（2026-11-09）；今日清單「乘法」2026-12-01 起只算三位×二位（1 題算 1 題）；學過 2 次的組合不算
   try {
     if (!window.KidsMistakes) return null;
     if (q.c != null) return KidsMistakes.record('math', 'mxw:' + q.c + ':' + q.a + 'x' + q.b, ok, { type: 'multiply', a: q.a, b: q.b, lv: 'word', c: q.c, q: X.wordText(q) });   // 應用題：c＝故事，原題重做
@@ -139,8 +141,9 @@ function now() { return (window.performance && performance.now) ? performance.no
 function msg(t, kind) { var m = $('msg'); m.innerHTML = t || ''; m.className = 'msg' + (kind ? ' ' + kind : ''); }
 
 /* ---------- 題型、分頁 ---------- */
-$('lv').insertAdjacentHTML('beforeend', LVS.map(function (k) { return '<button type="button" class="btn sm" data-lv="' + k + '" aria-pressed="' + (k === S.lv) + '">' + X.LV_NAME[k] + '<small style="opacity:.75">　' + X.LV_EG[k] + '</small>' + (X.DAILY_LV[k] ? '' : '<small class="lv-nd" style="display:block;opacity:.75">' + (k === 'word' ? '兩位×兩位的題才算今日題數' : '不算今日題數') + '</small>') + '</button>'; }).join(''));
-/* 做過幾次（../kids-lock.js）：每個題型「挑戰達標一輪」算 1 次；較簡單的題型做滿 2 次就鎖、帶去更難的（二位×整十、二位×二位是每日清單的題、三位×一位最難：都不鎖；應用題、錯題重練不算） */
+$('lv').insertAdjacentHTML('beforeend', LVS.map(function (k) { return '<button type="button" class="btn sm" data-lv="' + k + '" aria-pressed="' + (k === S.lv) + '">' + X.LV_NAME[k] + '<small style="opacity:.75">　' + X.LV_EG[k] + '</small>' + (X.DAILY_LV[k] ? '' : '<small class="lv-nd" style="display:block;opacity:.75">' + '不算今日題數' + '</small>') + '</button>'; }).join(''));
+/* 做過幾次（../kids-lock.js）：每個題型「挑戰達標一輪」算 1 次；較簡單的題型做滿 2 次就鎖、帶去更難的（二位×整十、二位×二位（11/30 以前的每日清單題）、三位×一位（路徑最後一個）都不鎖；
+   三位×二位（每日清單、最難）不在 kids-lock 路徑上，永遠不鎖、不記次數；應用題、錯題重練不算） */
 function lvLocked(k) { try { return k !== 'word' && window.KidsLock && KidsLock.state('mx:' + k).locked; } catch (e) { return false; } }
 function lvGate(k) { return lvLocked(k) && KidsLock.gate('mx:' + k, { go: function (nx) { pickLv(nx.key.split(':')[1]); }, back: { href: 'index.html#s/math', label: '← 回數學' } }); }
 function paintLvLock() {
@@ -184,9 +187,9 @@ function home() {
     '<p class="muted" id="lvnote">' + esc(wlNote()) + '</p><p class="muted">應用題是加強練習，不算在單元完成條件裡。</p><button type="button" class="btn primary big" id="go">開始這一輪 ▶</button>';
   else if (S.mode === 'prac') h = '<h2>✏️ 練習：' + X.LV_NAME[S.lv] + '</h2><p>一輪 ' + N_PRAC + ' 題。答錯會告訴你怎麼拆著算（例：' + esc(X.hint(15, 57)) + '）。</p>' +
     '<div class="row"><button type="button" class="btn sm" id="grid-tg" aria-pressed="' + S.grid + '">📐 直式格子（一位一位寫，抓進位錯誤）</button></div>' +
-    '<p class="muted">直式格子：從個位開始寫，寫完一格會自動跳到左邊那一格。</p><button type="button" class="btn primary big" id="go">開始這一輪 ▶</button>';
+    '<p class="muted">直式格子：從個位開始寫，寫完一格會自動跳到左邊那一格。' + (S.lv === 'd32' ? '三位數×二位數建議打開直式格子，或拿紙筆列直式算。' : '') + '</p><button type="button" class="btn primary big" id="go">開始這一輪 ▶</button>';
   else if (S.mode === 'chal') h = '<h2>⏱️ 挑戰：' + X.LV_NAME[S.lv] + '</h2><p>一輪 ' + N_CHAL + ' 題，計時、不給提示，打完按 Enter 或「確定」就換下一題。</p>' +
-    '<p class="muted" id="chal-rule">「二位數×一位數」答對 90% 以上、平均每題 10 秒內；「二位數×二位數」答對 90% 以上、平均每題 20 秒內。兩個都達標，就算學完這個單元。</p><button type="button" class="btn primary big" id="go">開始挑戰 ▶</button>';
+    '<p class="muted" id="chal-rule">「二位數×一位數」答對 90% 以上、平均每題 10 秒內；「二位數×二位數」答對 90% 以上、平均每題 20 秒內。兩個都達標，就算學完這個單元。' + (S.lv === 'd32' ? '三位數×二位數：拿紙筆列直式算，平均每題 30 秒內就是達標。' : '') + '</p><button type="button" class="btn primary big" id="go">開始挑戰 ▶</button>';
   else { var n = mkList().length; $('start').className = 'card center mk-mark'; h = '<h2>📕 錯題重練</h2>' + (n ? '<p>乘法錯題有 <b>' + n + '</b> 題。同一題連續答對 3 次就會畢業 🎓</p><button type="button" class="btn primary big" id="go">開始重練（' + n + ' 題）▶</button>' : '<p id="mk-empty">目前沒有乘法錯題 🎉</p>' + mkMore()); }
   $('start').innerHTML = h;
 }
@@ -374,11 +377,11 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=42d7c72a13"></script>
 <script src="../kids-coins.js?v=26c755dd90"></script>
-<script src="../syncmerge.js?v=4a16c9494a"></script>
-<script src="../kids-daily.js?v=02ef5b4dff"></script>
-<script src="../completion.js?v=37ef183e06"></script>
+<script src="../syncmerge.js?v=1185aa4b0e"></script>
+<script src="../kids-daily.js?v=f1de5b4542"></script>
+<script src="../completion.js?v=6de1726928"></script>
 <script src="../kids-done.js?v=6c3dfa8aeb"></script>
-<script src="../kids-lock.js?v=923677cdf3"></script>
+<script src="../kids-lock.js?v=baefb90226"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=534a7219cf"></script>
 <script>if (window.MXPage && MXPage.paintDone) MXPage.paintDone();</script>

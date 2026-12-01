@@ -22,6 +22,7 @@
   const EXEMPT = { 'math:mx': 1, 'mx:d22t': 1, 'mx:d22': 1 };
   const MATH = ['balance', 'sd', 'gw', 'mul', 'mx', 'frc'], AIS = ['hallucinate', 'ask-well', 'secrets'];
   // 乘法快算題型（要跟 math/multiply.js 的 LV、LV_NAME 一樣，test 會對）；由易到難
+  // 例外：d32 三位×二位（2026-12-01 每日清單「乘法」、最難）故意不放：不在路徑上＝永遠不鎖、不記次數（done.n 不多一格，同步不變大）
   const MXL = ['nn', 'd21', 'd22t', 'd22', 'd31'], MX_NAME = { nn: '九九乘法', d21: '二位數×一位數', d22t: '二位數×整十', d22: '二位數×二位數', d31: '三位數×一位數' };
   const PAT_LV = ['簡單', '基本', '進階'], PH_LV = ['必會', '基本', '進階'];   // app.js 句型／片語頁的等級（1～3）
 
@@ -168,7 +169,7 @@
       const pg = pt === 'M' ? 'mock' : /^[SW]/.test(pt) ? 'task' : 'practice';
       out.push({ id: 'gp:' + lv + pt, back: back('gept/index.html?lv=' + lv, '← 回英檢準備區'), items: gp[lv][pt].map(s => ({ key: s.id, title: s.t || s.id, href: 'gept/' + pg + '.html?set=' + s.id })) });
     }));
-    // 乘法快算的路徑：九九 → 二位×一位 → 二位×二位 → 三位×一位（「二位×整十」也是每日清單的題、永遠不鎖，不放進路徑：二位×一位鎖了直接帶去二位×二位）
+    // 乘法快算的路徑：九九 → 二位×一位 → 二位×二位 → 三位×一位（「二位×整十」11/30 以前是每日清單的題、永遠不鎖，不放進路徑：二位×一位鎖了直接帶去二位×二位；三位×二位見 MXL 註解）
     out.push({ id: 'mx', back: back('index.html#s/math', '← 回數學'), items: MXL.filter(k => k !== 'd22t').map(k => ({ key: 'mx:' + k, title: '乘法快算：' + MX_NAME[k], href: 'index.html#s/math/multiply' })) });
     out.push({ id: 'pat', back: back('index.html#learn/patterns', '← 回句型'), items: PAT_LV.map((t, i) => ({ key: 'pat:' + (i + 1), title: '句型隨機 10 題：' + t, href: 'index.html#learn/patterns' })) });
     out.push({ id: 'ph', back: back('index.html#learn/phrases', '← 回片語'), items: PH_LV.map((t, i) => ({ key: 'ph:' + (i + 1), title: '片語隨機 10 題：' + t, href: 'index.html#learn/phrases' })) });

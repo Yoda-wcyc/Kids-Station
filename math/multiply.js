@@ -5,6 +5,7 @@
      d22t 二位數 × 整十（例：15×50）
      d22  二位數 × 二位數（三成是整十、七成是一般題，例：15×57）
      d31  三位數 × 一位數（例：345×6）
+     d32  三位數 × 二位數（2026-12-01，最難；個位都不是 0，例：345×57）：每日清單「乘法」只認這一階
    應用題（2026-11-01）：WCTX 20 個生活故事（難度 1／2／3，見 ctxD），a×b 在二位數×一位數／二位數×二位數範圍；genWord／wordRound 出題，{a,b,lv:'word',c}；不在 LV 裡（不算完成）。
    hint(a,b)：答錯時的拆解提示（不直接給答案，例：「15×57 再算一次：15×50=750、15×7=105，加起來是多少？」）
    full(a,b)：完整拆解（看結果、考卷正解用，例：「15×57 ＝ 15×50 ＋ 15×7 ＝ 750 ＋ 105 ＝ 855」）
@@ -12,9 +13,9 @@
    colSteps／addSteps：直式某一列每一位怎麼算（含進位），答錯那一位就說那一位。 */
 (function (G) {
   'use strict';
-  var LV = ['nn', 'd21', 'd22t', 'd22', 'd31'];
-  var LV_NAME = { nn: '九九乘法', d21: '二位數×一位數', d22t: '二位數×整十', d22: '二位數×二位數', d31: '三位數×一位數', word: '應用題' };
-  var LV_EG = { nn: '8×4', d21: '78×3', d22t: '15×50', d22: '15×57', d31: '345×6', word: '一包 24 顆，買 8 包' };
+  var LV = ['nn', 'd21', 'd22t', 'd22', 'd31', 'd32'];
+  var LV_NAME = { nn: '九九乘法', d21: '二位數×一位數', d22t: '二位數×整十', d22: '二位數×二位數', d31: '三位數×一位數', d32: '三位數×二位數', word: '應用題' };
+  var LV_EG = { nn: '8×4', d21: '78×3', d22t: '15×50', d22: '15×57', d31: '345×6', d32: '345×57', word: '一包 24 顆，買 8 包' };
   function ri(rnd, a, b) { return a + Math.floor(rnd() * (b - a + 1)); }
   function isInt(n) { return typeof n === 'number' && isFinite(n) && Math.floor(n) === n; }
 
@@ -31,6 +32,7 @@
       do { b = ri(rnd, 11, 99); } while (b % 10 === 0);
     }
     else if (lv === 'd31') { do { a = ri(rnd, 101, 999); } while (a % 100 === 0); b = ri(rnd, 2, 9); }
+    else if (lv === 'd32') { do { a = ri(rnd, 101, 999); } while (a % 10 === 0); do { b = ri(rnd, 11, 99); } while (b % 10 === 0); }
     else return null;
     return { a: a, b: b, lv: lv };
   }
@@ -47,11 +49,20 @@
     }
     return out;
   }
-  // 每日清單（2026-11-09 家長定）：兩個數都至少兩位數（含二位數×整十）才算今日數學題數；九九、二位×一位、三位×一位不算
+  // 每日紀錄（2026-11-09 家長定）：兩個數都至少兩位數（logged）才記進每日紀錄的數學題數；九九、二位×一位、三位×一位不記
+  // 清單「乘法」子目標（daily）：11/09～11/30 同 logged；MUL32_FROM（2026-12-01 家長定）起只算三位數×二位數（100～999 × 10～99，兩個順序都算）
+  //   day＝那一天（台北 YYMMDD）；不給＝用現行規則。紀錄是作答當下記的，舊日子不回頭改
   // 同一題＝同一組數字（a×b 和 b×a 一樣）
+  var MUL32_FROM = '261201';
   function pairKey(a, b) { return Math.min(a, b) + 'x' + Math.max(a, b); }
-  function daily(a, b) { return isInt(a) && isInt(b) && a >= 10 && b >= 10; }
-  var DAILY_LV = { d22t: 1, d22: 1 };   // 題型列標「算今日題數」的（應用題看那一題的數字）
+  function logged(a, b) { return isInt(a) && isInt(b) && a >= 10 && b >= 10; }
+  function daily(a, b, day) {
+    if (!logged(a, b)) return false;
+    if (day && day < MUL32_FROM) return true;
+    var lo = Math.min(a, b), hi = Math.max(a, b);
+    return lo <= 99 && hi >= 100 && hi <= 999;
+  }
+  var DAILY_LV = { d32: 1 };   // 題型列標「算今日題數」的
   // 錯題庫重做：檢查數字合理
   function valid(a, b) { return isInt(a) && isInt(b) && a >= 1 && b >= 1 && a <= 9999 && b <= 999; }
 
@@ -223,7 +234,7 @@
     return { n: n, ok: ok, acc: n ? Math.round(ok / n * 100) : 0, total: Math.round(tot * 10) / 10, avg: n ? Math.round(tot / n * 10) / 10 : 0 };
   }
 
-  var MX = { LV: LV, LV_NAME: LV_NAME, LV_EG: LV_EG, gen: gen, round: round, valid: valid, daily: daily, pairKey: pairKey, DAILY_LV: DAILY_LV, split: split, parts: parts, hint: hint, full: full,
+  var MX = { LV: LV, LV_NAME: LV_NAME, LV_EG: LV_EG, gen: gen, round: round, valid: valid, daily: daily, logged: logged, MUL32_FROM: MUL32_FROM, pairKey: pairKey, DAILY_LV: DAILY_LV, split: split, parts: parts, hint: hint, full: full,
     vertical: vertical, rowDigits: rowDigits, colSteps: colSteps, addSteps: addSteps, checkRow: checkRow, parseNum: parseNum, summarize: summarize,
     WCTX: WCTX, ctxD: ctxD, distract: distract, validWord: validWord, genWord: genWord, wordText: wordText, wordUnit: wordUnit, wordRound: wordRound };
   if (typeof module !== 'undefined' && module.exports) module.exports = MX;

@@ -67,8 +67,8 @@
   const MP_G = [['circle', '圈圈看'], ['both', '想一想'], ['fill', '填填看'], ['lcm', '最小公倍數'], ['word', '應用題'], ['lit', '素養題']];
   // 分數比較大小：練習題型（要跟 math/fraction.js 的 GROUPS 一樣，test 會對）
   const FR_G = [['basic', '同分母・同分子'], ['bench', '跟 1、跟一半比'], ['lcd', '通分再比'], ['red', '先約分再比'], ['mix', '假分數・帶分數']];
-  // MX_SEC：各題型「平均每題秒數」門檻（沒列的題型用 MX_SEC0）；二位×二位 20 秒（Yoda 2026-10-21）
-  const MX_REQ = [['d21', '二位數×一位數'], ['d22', '二位數×二位數']], MX_ACC = 90, MX_SEC = { d21: 10, d22: 20 }, MX_SEC0 = 10, MX_N = 20;
+  // MX_SEC：各題型「平均每題秒數」門檻（沒列的題型用 MX_SEC0）；二位×二位 20 秒（Yoda 2026-10-21）；三位×二位 30 秒（2026-12-01，只是挑戰結果的達標記號，不算單元完成）
+  const MX_REQ = [['d21', '二位數×一位數'], ['d22', '二位數×二位數']], MX_ACC = 90, MX_SEC = { d21: 10, d22: 20, d32: 30 }, MX_SEC0 = 10, MX_N = 20;
   const mxSec = lv => MX_SEC[lv] || MX_SEC0;
   const mxPass = (acc, sec, lv) => num(acc) != null && num(sec) != null && +acc >= MX_ACC && +sec <= mxSec(lv);
   const AI = [['hallucinate', 'AI 會唬爛', '🤥'], ['ask-well', '怎麼問得好', '💬'], ['secrets', '秘密不能說', '🔒']];

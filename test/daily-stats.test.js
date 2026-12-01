@@ -380,7 +380,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ['數學 天平應用題', 'math/balance.html', "function bwRec(Q, ok){ if (window.KidsDaily) KidsDaily.rec('math', ok)"],
       ['數學 分數練習＋考試', 'math/fraction.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok)"],
       ['數學 倍數練習＋考試', 'math/multiples.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok)"],
-      ['數學 乘法練習＋挑戰（兩位×兩位以上才記，清單「乘法」）', 'math/multiply.html', /function mkRec\(q, ok\) \{\s*var prev = [^\n]*\n\s*if \(window\.KidsDaily && X\.daily\(q\.a, q\.b\)\) q\.old = KidsDaily\.rec\('math', ok, 'mul', prev\)/],
+      ['數學 乘法練習＋挑戰（兩位×兩位以上才記；清單「乘法」12/01 起只算三位×二位）', 'math/multiply.html', /function mkRec\(q, ok\) \{\s*var prev = [^\n]*\n\s*if \(window\.KidsDaily && X\.logged\(q\.a, q\.b\)\) q\.old = KidsDaily\.rec\('math', ok, X\.daily\(q\.a, q\.b, window\.KESyncMerge \? KESyncMerge\.ddDay\(Date\.now\(\)\) : null\) \? 'mul' : null, prev\)/],
       ['數學 異分母分數加減（清單「異分母加減」）', 'math/fracadd.html', "KidsDaily.rec('math', ok, 'fracadd', R && R.mk ? mkPrev(q) : null)"],
       ['英文 全民英檢準備區（題型練習、模擬考、錯題；詞彙 R1、單字聽寫另算「單字」）', 'gept/gept.js', "KidsDaily.rec('english', !!ok, kind || null, prev)"],
       ['數學 短除法換你算', 'math/short-division.html', /function mkRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok\)/],

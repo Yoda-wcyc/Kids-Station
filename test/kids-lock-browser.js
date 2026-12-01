@@ -4,7 +4,7 @@
 //   1. 在單元頁真的記 2 次（KidsDone.record：練習＋測驗 → 1 次、再考一次 → 2 次）→ 數學科卡片 ✓2 🔒＋變灰、課程地圖、學習島說明卡也標
 //   2. 點卡片 → iframe 裡是「這個你已經練 2 次了，去挑戰 → 下一個」卡，連結到下一個單元；直接打網址也被擋；1 次的單元照常進得去
 //   3. 家長頁「已上鎖單元」解鎖 → 卡片恢復、單元頁進得去（再做 1 次又會鎖）
-//   4. 每日清單 5 項（英文句型／片語、乘法二位×二位＋異分母、閱讀、歷史、地理）在「能鎖的全部都鎖」時都還做得到；乘法二位×二位不鎖
+//   4. 每日清單 5 項（英文句型／片語、乘法三位×二位＋異分母、閱讀、歷史、地理）在「能鎖的全部都鎖」時都還做得到；乘法三位×二位（12/01 起）、二位×二位不鎖
 //   5. 其他頁的進頁檢查：課本單元、國語一篇、漫畫一話、英檢一組、乘法題型、句型等級；錯題庫／今天要複習不擋；0 JS 錯誤
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -173,16 +173,17 @@ async function run() {
   const cyAll = Array.from({ length: 100 }, (_, i) => 'cy' + String(i + 1).padStart(3, '0'));
   await ev(L(every.concat(zhAll, comicAll, geoAll, cyAll, ['mx:d22t'])));
   await go('/math/multiply.html'); await ev(HOOK); await sleep(300);
-  const mx = await ev(`const b = k => document.querySelector('#lv [data-lv="' + k + '"]'); return { d21: [b('d21').textContent, b('d21').classList.contains('kl-off')], d22: [b('d22').textContent, b('d22').classList.contains('kl-off')], d22t: b('d22t').classList.contains('kl-off'), lv: MXPage.S.lv }`);
-  assert(/✓2 🔒/.test(mx.d21[0]) && mx.d21[1] && /✓2/.test(mx.d22[0]) && !/🔒/.test(mx.d22[0]) && !mx.d22[1] && !mx.d22t && mx.lv === 'd22', '乘法快算：二位×一位 ✓2 🔒（灰）；二位×二位、二位×整十 ✓2 不鎖，預設就是二位×二位 ' + JSON.stringify(mx));
+  const mx = await ev(`const b = k => document.querySelector('#lv [data-lv="' + k + '"]'); return { d21: [b('d21').textContent, b('d21').classList.contains('kl-off')], d22: [b('d22').textContent, b('d22').classList.contains('kl-off')], d22t: b('d22t').classList.contains('kl-off'), d32: [b('d32').textContent, b('d32').classList.contains('kl-off')], lv: MXPage.S.lv }`);
+  assert(/✓2 🔒/.test(mx.d21[0]) && mx.d21[1] && /✓2/.test(mx.d22[0]) && !/🔒/.test(mx.d22[0]) && !mx.d22[1] && !mx.d22t && !/[✓🔒]/.test(mx.d32[0]) && !mx.d32[1] && mx.lv === 'd32', '乘法快算：二位×一位 ✓2 🔒（灰）；二位×二位、二位×整十 ✓2 不鎖；三位×二位（每日清單）不鎖、預設就是它 ' + JSON.stringify(mx));
   await ev(`document.querySelector('#lv [data-lv="d21"]').click(); return 1`); await sleep(200);
   const mxg = await ev(`const k = document.getElementById('kl-gate'); return k ? k.querySelector('.kl-go').textContent : ''`);
   assert(/去挑戰 → 乘法快算：二位數×二位數/.test(mxg), '點二位×一位 → 「去挑戰 → 二位數×二位數」' + mxg);
   await shot('9-multiply-tier-locked');
   await ev(`document.querySelector('#kl-gate .kl-go').click(); return 1`); await sleep(200);
   assert(await ev(`return !document.getElementById('kl-gate') && MXPage.S.lv === 'd22' && document.querySelector('#lv [data-lv="d22"]').getAttribute('aria-pressed') === 'true'`), '按「去挑戰」→ 選到二位×二位');
+  await ev(`document.querySelector('#lv [data-lv="d32"]').click(); return 1`); await sleep(200);
   await ev(`document.getElementById('go').click(); return 1`); await sleep(300);
-  assert(await ev(`return !document.getElementById('kl-gate') && !!MXPage.R() && MXPage.R().lv === 'd22'`), '每日清單：數學乘法二位×二位照常開始一輪');
+  assert(await ev(`return !document.getElementById('kl-gate') && !!MXPage.R() && MXPage.R().lv === 'd32'`), '每日清單：數學乘法三位×二位照常開始一輪');
   await go('/math/fracadd.html'); assert(await ev(`return !document.getElementById('kl-gate')`), '每日清單：異分母加減不鎖');
   // 英文句型／片語：全部等級不鎖；進階不鎖；簡單鎖住 → 去挑戰基本
   await go('/index.html#learn/patterns'); await ev(HOOK); await sleep(200);

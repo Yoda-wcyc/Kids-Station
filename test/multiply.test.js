@@ -9,14 +9,14 @@ function rng(seed) { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>>
 const rnd = rng(1021);
 // 獨立的直式乘法（逐位、進位）—— 不用 multiply.js
 function longMul(a, b) { const da = String(a).split('').reverse().map(Number), db = String(b).split('').reverse().map(Number), r = new Array(da.length + db.length).fill(0); for (let i = 0; i < da.length; i++) for (let j = 0; j < db.length; j++) r[i + j] += da[i] * db[j]; for (let k = 0; k < r.length - 1; k++) { r[k + 1] += Math.floor(r[k] / 10); r[k] %= 10; } return +r.reverse().join(''); }
-const RANGE = { nn: [[2, 9], [2, 9]], d21: [[12, 99], [2, 9]], d22t: [[11, 99], [20, 90]], d22: [[11, 99], [11, 99]], d31: [[101, 999], [2, 9]] };
+const RANGE = { nn: [[2, 9], [2, 9]], d21: [[12, 99], [2, 9]], d22t: [[11, 99], [20, 90]], d22: [[11, 99], [11, 99]], d31: [[101, 999], [2, 9]], d32: [[101, 999], [11, 99]] };
 
 X.LV.forEach(lv => {
   let bad = 0, first = '';
   for (let i = 0; i < 500; i++) {
     const q = X.gen(lv, rnd), [ra, rb] = RANGE[lv], P = longMul(q.a, q.b);
     const inR = q.a >= ra[0] && q.a <= ra[1] && q.b >= rb[0] && q.b <= rb[1];
-    const shape = lv === 'd22t' ? q.b % 10 === 0 && q.a % 10 !== 0 : lv === 'd21' ? q.a % 10 !== 0 : lv === 'd31' ? q.a % 100 !== 0 : lv === 'd22' ? q.a % 10 !== 0 : true;
+    const shape = lv === 'd22t' ? q.b % 10 === 0 && q.a % 10 !== 0 : lv === 'd21' ? q.a % 10 !== 0 : lv === 'd31' ? q.a % 100 !== 0 : lv === 'd22' ? q.a % 10 !== 0 : lv === 'd32' ? q.a % 10 !== 0 && q.b % 10 !== 0 && X.vertical(q.a, q.b).rows.length === 3 : true;   // d32：直式兩列部分積＋加起來
     const V = X.vertical(q.a, q.b), last = V.rows[V.rows.length - 1];
     // 拆解：部分積加起來＝乘積；完整算法最後是乘積；直式最後一列＝乘積，每一列逐位比對都過
     const ps = X.parts(q.a, q.b), sum = ps ? ps.reduce((s, p) => s + p[1], 0) * (q.b >= 10 && q.b % 10 === 0 ? 10 : 1) : P;
@@ -61,11 +61,19 @@ ok(X.parseNum('８５５') === 855 && X.parseNum(' 1,020 ') === 1020 && X.parseN
 const s = X.summarize([8, 9.5, 12, 6.5], [true, true, false, true]);
 ok(s.acc === 75 && s.total === 36 && s.avg === 9 && s.n === 4 && s.ok === 3, 'summarize: ' + JSON.stringify(s));
 ok(X.valid(15, 57) && !X.valid(0, 3) && !X.valid('15', 3) && !X.valid(15, 1000), 'valid');
-// 每日清單（2026-11-09）：兩個數都至少兩位數才算；九九、二位×一位、三位×一位不算；題型列只有 d22t、d22 標「算」
-ok(X.daily(15, 57) && X.daily(15, 50) && X.daily(99, 99) && !X.daily(8, 4) && !X.daily(78, 3) && !X.daily(345, 6) && !X.daily('15', 57), 'daily: 2-digit × 2-digit only');
-ok(Object.keys(X.DAILY_LV).sort().join() === 'd22,d22t' && X.round('d22', 200, rnd).every(q => X.daily(q.a, q.b)) && X.round('nn', 50, rnd).every(q => !X.daily(q.a, q.b)) && X.round('d21', 50, rnd).every(q => !X.daily(q.a, q.b)), 'daily levels');
+// 每日紀錄（2026-11-09）：兩個數都至少兩位數才記（logged）；九九、二位×一位、三位×一位不記
+ok(X.logged(15, 57) && X.logged(15, 50) && X.logged(345, 57) && !X.logged(8, 4) && !X.logged(78, 3) && !X.logged(345, 6) && !X.logged('15', 57), 'logged: both ≥ 2 digits');
+// 清單「乘法」子目標（daily）：生效日 2026-12-01 起只算三位×二位（100～999 × 10～99，兩個順序都算）；以前的日子照舊（兩位×兩位以上）
+ok(X.MUL32_FROM === '261201', 'MUL32_FROM 2026-12-01');
+ok(X.daily(345, 57) && X.daily(57, 345) && X.daily(100, 10) && X.daily(999, 99) && X.daily(10, 100) && X.daily(345, 57, '261201') && X.daily(345, 57, '261215'), 'daily (new): 3-digit × 2-digit, either order, from 12/01');
+ok(!X.daily(15, 57) && !X.daily(15, 50) && !X.daily(99, 99) && !X.daily(345, 6) && !X.daily(345, 100) && !X.daily(1000, 57) && !X.daily(345, 9) && !X.daily(8, 4) && !X.daily('345', 57) && !X.daily(15, 57, '261201'), 'daily (new): 2×2, 整十, 3×1, 3×3, 4×2 do not count');
+ok(X.daily(15, 57, '261130') && X.daily(15, 50, '261109') && X.daily(345, 57, '261130') && !X.daily(78, 3, '261130') && !X.daily(345, 6, '261130'), 'daily (before 12/01): old rule, both ≥ 2 digits');
+ok(Object.keys(X.DAILY_LV).join() === 'd32' && X.round('d32', 200, rnd).every(q => X.daily(q.a, q.b) && X.logged(q.a, q.b)) && ['nn', 'd21', 'd22t', 'd22', 'd31'].every(lv => X.round(lv, 50, rnd).every(q => !X.daily(q.a, q.b))) && X.round('d22', 50, rnd).every(q => X.logged(q.a, q.b)), 'daily levels: only d32; d22 still logged');
+ok(X.LV[X.LV.length - 1] === 'd32' && X.LV_NAME.d32 === '三位數×二位數', 'd32 is the top level');
+const V32 = X.vertical(345, 57);
+ok(V32.rows.map(r => r.k + ':' + r.val + ':' + r.shift).join() === 'p1:2415:0,p2:1725:1,sum:19665:0' && V32.width === 5 && X.full(345, 57) === '345×57 ＝ 345×50 ＋ 345×7 ＝ 17250 ＋ 2415 ＝ 19665', 'vertical 345×57: 2415 / 1725_ / 19665');
 const mh = require('fs').readFileSync(path.join(__dirname, '..', 'math', 'multiply.html'), 'utf8');
-ok(mh.includes("if (window.KidsDaily && X.daily(q.a, q.b)) q.old = KidsDaily.rec('math', ok, 'mul', prev) === false") && !mh.includes("rec('mathx'") && /: 'd22', mode: 'prac'/.test(mh), 'page: only 2×2 recorded as 乘法, default d22');
+ok(mh.includes("if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev) === false") && !mh.includes("rec('mathx'") && /: 'd32', mode: 'prac'/.test(mh), 'page: ≥2-digit logged, only 3×2 counted as 乘法 (by today), default d32');
 
 console.log(`multiply: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;
