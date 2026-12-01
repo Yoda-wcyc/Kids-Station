@@ -131,7 +131,7 @@ async function run() {
   await ev(`document.getElementById('td-more').scrollIntoView({ block: 'center' }); return 1`); await sleep(150); await shot('15-home-assistant-locked');
 
   // ---- 5. 其他頁的進頁檢查 ----
-  const lockAll = `const KL = KidsLock, keys = ${'%KEYS%'}; let d = JSON.parse(localStorage.getItem('kids_done') || '{}'); keys.forEach(k => { d = KL.setV(d, k, 2); }); localStorage.setItem('kids_done', JSON.stringify(d)); return keys.length`;
+  const lockAll = `const KL = KidsLock, keys = ${'%KEYS%'}; let d = JSON.parse(localStorage.getItem('kids_done') || '{}'); keys.forEach(k => { d = KL.setV(d, k, KL.RELOCK[k] ? 5 : 2); }); localStorage.setItem('kids_done', JSON.stringify(d)); return keys.length`;
   const L = k => lockAll.replace('%KEYS%', JSON.stringify(k));
   // 課本（index.html#tb）
   await go('/index.html'); await ev(L(['tb:hanlin-5-u1'])); await go('/index.html#tb/hanlin-5-u1/practice'); await ev(HOOK); await sleep(200);
@@ -171,16 +171,29 @@ async function run() {
   const comicAll = Array.from({ length: 7 }, (_, v) => Array.from({ length: 6 }, (_, e) => 'v' + (v + 1) + 'e' + (e + 1))).flat();
   const geoAll = ['m1', 'm2', 'm3', 'm4', 'm5', 't1', 't2', 't3', 't4', 't5', 't6', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'].map(x => 'geo:' + x);
   const cyAll = Array.from({ length: 100 }, (_, i) => 'cy' + String(i + 1).padStart(3, '0'));
-  await ev(L(every.concat(zhAll, comicAll, geoAll, cyAll, ['mx:d22t'])));
+  // 2026-12-01：12/01 以前記的二位×二位 2 次（第 0 輪）只算 1 次 → 上線不鎖
+  await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV(JSON.parse(localStorage.getItem('kids_done') || '{}'), 'mx:d22', 2))); return 1`);
   await go('/math/multiply.html'); await ev(HOOK); await sleep(300);
-  const mx = await ev(`const b = k => document.querySelector('#lv [data-lv="' + k + '"]'); return { d21: [b('d21').textContent, b('d21').classList.contains('kl-off')], d22: [b('d22').textContent, b('d22').classList.contains('kl-off')], d22t: b('d22t').classList.contains('kl-off'), d32: [b('d32').textContent, b('d32').classList.contains('kl-off')], lv: MXPage.S.lv }`);
-  assert(/✓2 🔒/.test(mx.d21[0]) && mx.d21[1] && /✓2/.test(mx.d22[0]) && !/🔒/.test(mx.d22[0]) && !mx.d22[1] && !mx.d22t && !/[✓🔒]/.test(mx.d32[0]) && !mx.d32[1] && mx.lv === 'd32', '乘法快算：二位×一位 ✓2 🔒（灰）；二位×二位、二位×整十 ✓2 不鎖；三位×二位（每日清單）不鎖、預設就是它 ' + JSON.stringify(mx));
-  await ev(`document.querySelector('#lv [data-lv="d21"]').click(); return 1`); await sleep(200);
+  const mx0 = await ev(`const b = document.querySelector('#lv [data-lv="d22"]'); return [b.textContent, b.classList.contains('kl-off')]`);
+  assert(/✓1/.test(mx0[0]) && !/🔒/.test(mx0[0]) && !mx0[1], '舊紀錄：二位×二位以前記 2 次 → ✓1、不鎖 ' + JSON.stringify(mx0));
+  await go('/index.html');
+  await ev(L(every.concat(zhAll, comicAll, geoAll, cyAll)));
+  await go('/math/multiply.html'); await ev(HOOK); await sleep(300);
+  const mx = await ev(`const b = k => document.querySelector('#lv [data-lv="' + k + '"]'), s = k => [b(k).textContent, b(k).classList.contains('kl-off')]; return { d21: s('d21'), d22: s('d22'), d22t: s('d22t'), d31: s('d31'), d32: s('d32'), lv: MXPage.S.lv }`);
+  assert(['d21', 'd22t', 'd22', 'd31'].every(k => /✓2 🔒/.test(mx[k][0]) && mx[k][1]) && !/[✓🔒]/.test(mx.d32[0]) && !mx.d32[1] && mx.lv === 'd32', '乘法快算：二位×一位、二位×整十、二位×二位、三位×一位 ✓2 🔒（灰）；三位×二位（每日清單、最後一階）不鎖、預設就是它 ' + JSON.stringify(mx));
+  await ev(`document.querySelector('#lv [data-lv="d22"]').click(); return 1`); await sleep(200);
   const mxg = await ev(`const k = document.getElementById('kl-gate'); return k ? k.querySelector('.kl-go').textContent : ''`);
-  assert(/去挑戰 → 乘法快算：二位數×二位數/.test(mxg), '點二位×一位 → 「去挑戰 → 二位數×二位數」' + mxg);
+  assert(/去挑戰 → 乘法快算：三位數×二位數/.test(mxg), '點二位×二位 → 「去挑戰 → 三位數×二位數」' + mxg);
   await shot('9-multiply-tier-locked');
   await ev(`document.querySelector('#kl-gate .kl-go').click(); return 1`); await sleep(200);
-  assert(await ev(`return !document.getElementById('kl-gate') && MXPage.S.lv === 'd22' && document.querySelector('#lv [data-lv="d22"]').getAttribute('aria-pressed') === 'true'`), '按「去挑戰」→ 選到二位×二位');
+  assert(await ev(`return !document.getElementById('kl-gate') && MXPage.S.lv === 'd32' && document.querySelector('#lv [data-lv="d32"]').getAttribute('aria-pressed') === 'true'`), '按「去挑戰」→ 選到三位×二位');
+  await go('/index.html#parent'); await sleep(600);
+  const kp = await ev(`const p = document.getElementById('kl-parent'); return p ? p.textContent : ''`);
+  assert(/乘法快算：二位數×二位數/.test(kp) && /乘法快算：二位數×整十/.test(kp) && !/三位數×二位數 ✓/.test(kp), '家長頁：二位×二位、二位×整十列在已上鎖、可以解鎖 ' + kp.slice(0, 120));
+  await ev(`document.querySelector('[data-kl-unlock="mx:d22"]').click(); return 1`); await sleep(400);
+  await go('/math/multiply.html'); await ev(HOOK); await sleep(300);
+  const mxu = await ev(`const b = document.querySelector('#lv [data-lv="d22"]'); return [b.textContent, b.classList.contains('kl-off'), document.querySelector('#lv [data-lv="d22t"]').classList.contains('kl-off')]`);
+  assert(/✓1/.test(mxu[0]) && !mxu[1] && mxu[2], '家長解鎖二位×二位 → ✓1、能練；二位×整十還鎖著 ' + JSON.stringify(mxu));
   await ev(`document.querySelector('#lv [data-lv="d32"]').click(); return 1`); await sleep(200);
   await ev(`document.getElementById('go').click(); return 1`); await sleep(300);
   assert(await ev(`return !document.getElementById('kl-gate') && !!MXPage.R() && MXPage.R().lv === 'd32'`), '每日清單：數學乘法三位×二位照常開始一輪');

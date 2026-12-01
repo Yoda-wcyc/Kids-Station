@@ -39,6 +39,8 @@ body{background:var(--bg)}
 .vg input:focus{outline:none;border-style:solid;background:#fff}
 .vg input.bad{border-color:var(--no);background:var(--no-bg);border-style:solid}
 .vg input.ok{border-color:var(--ok);background:var(--ok-bg);border-style:solid}
+.vg input.warn{border-color:#d99a00;background:#fff1bf;border-style:solid}
+.msg .warn-t{display:block;color:#6b4f00;font-size:1.02rem;margin-top:6px}
 .end .big{font-size:3rem;margin:0}
 .end .score{font-size:2rem;font-weight:800}
 .stat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
@@ -78,14 +80,14 @@ body{background:var(--bg)}
 </main>
 
 <script src="../kids-mistakes.js?v=d9b545e2f2"></script>
-<script src="multiply.js?v=fd9f3834c1"></script>
+<script src="multiply.js?v=9a5727705a"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
 (function () {
 'use strict';
 /* 〈乘法快算〉頁面。出題、拆解、直式（純函式）在 multiply.js（window.MX）。全部要登入（requireLogin＋一輪開始 startActivity('math')）。
    ✏️ 練習：一輪 10 題，答錯給拆解提示（「15×57 再算一次：15×50=750、15×7=105，加起來是多少？」），第二次再錯給完整算法；
-     可開「📐 直式格子」逐位作答，哪一位、哪個進位錯就說哪一位。
+     可開「📐 直式格子」逐位作答，哪一位、哪個進位錯就說哪一位。2026-12-01（家長定）起只看最後的積：積對＝答對，中間列（部分積）寫錯的格子標黃提醒（不判錯、不扣幣、不進錯題庫）；積錯照舊。
    ⏱️ 挑戰：一輪 20 題、計時、不給提示；結束看答對率、平均每題秒數。一輪 ≥90% 且平均每題在秒數內＝達標：二位數×一位數 ≤10 秒、二位數×二位數 ≤20 秒（Yoda 2026-10-21），其他題型 ≤10 秒（completion.js 的 mxPass／mxSec 判定）。
    📕 錯題重練（?mistakes=1 也是）：數學錯題庫裡 type 'multiply' 的題（id 'mx:<a>x<b>'），做完送 practice_round 'math:mistakes'。
    📝 應用題（2026-11-01，題型列最後一顆）：MX.WCTX 生活故事，寫答案（單位顯示在後面），不開直式格子；錯題 id 'mxw:<故事>:<a>x<b>'，p 多帶 c（故事）原題重做；
@@ -142,8 +144,8 @@ function msg(t, kind) { var m = $('msg'); m.innerHTML = t || ''; m.className = '
 
 /* ---------- 題型、分頁 ---------- */
 $('lv').insertAdjacentHTML('beforeend', LVS.map(function (k) { return '<button type="button" class="btn sm" data-lv="' + k + '" aria-pressed="' + (k === S.lv) + '">' + X.LV_NAME[k] + '<small style="opacity:.75">　' + X.LV_EG[k] + '</small>' + (X.DAILY_LV[k] ? '' : '<small class="lv-nd" style="display:block;opacity:.75">' + '不算今日題數' + '</small>') + '</button>'; }).join(''));
-/* 做過幾次（../kids-lock.js）：每個題型「挑戰達標一輪」算 1 次；較簡單的題型做滿 2 次就鎖、帶去更難的（二位×整十、二位×二位（11/30 以前的每日清單題）、三位×一位（路徑最後一個）都不鎖；
-   三位×二位（每日清單、最難）不在 kids-lock 路徑上，永遠不鎖、不記次數；應用題、錯題重練不算） */
+/* 做過幾次（../kids-lock.js）：每個題型「挑戰達標一輪」算 1 次；做滿 2 次就鎖、帶去更難的（2026-12-01 起二位×整十、二位×二位、三位×一位也會鎖，12/01 以前的次數算 1 次）；
+   三位×二位（每日清單、最難）是 kids-lock 乘法路徑的最後一個，永遠不鎖、不記次數；應用題、錯題重練不算） */
 function lvLocked(k) { try { return k !== 'word' && window.KidsLock && KidsLock.state('mx:' + k).locked; } catch (e) { return false; } }
 function lvGate(k) { return lvLocked(k) && KidsLock.gate('mx:' + k, { go: function (nx) { pickLv(nx.key.split(':')[1]); }, back: { href: 'index.html#s/math', label: '← 回數學' } }); }
 function paintLvLock() {
@@ -263,16 +265,17 @@ function draw() {
   var f = $('ans') || $('qcard').querySelector('.vg input:last-of-type') || $('next');
   if (gridOn() && !Q.done) { var ins = $('qcard').querySelectorAll('.vg input[data-r="0"]'); f = ins[ins.length - 1]; }
   if (f) try { f.focus({ preventScroll: true }); } catch (e) { }
+  if (Q.done && Q.keep) { var qb = $('qcard').querySelector('.qbig'); qb.parentNode.insertBefore(Q.keep, qb.nextSibling); }   // 中間列寫錯的格子（標黃）做完還看得到
 }
 function readGrid(ri) { var w = R.Q.V.width, out = []; for (var c = 0; c < w; c++) { var el = $('qcard').querySelector('input[data-r="' + ri + '"][data-c="' + c + '"]'); out.push(el ? el.value.trim() : ''); } return out; }
+// 只看最後的積（2026-12-01 家長定）：積錯照舊標紅、說第一個錯的列；積對＝答對，中間列寫錯的格子標黃提醒
 function checkGrid() {
-  var Q = R.Q, V = Q.V, first = null;
+  var V = R.Q.V, g = X.gridCheck(V, V.rows.map(function (r, ri) { return readGrid(ri); }));
   V.rows.forEach(function (r, ri) {
-    var res = X.checkRow(V, ri, readGrid(ri));
-    for (var c = 0; c < V.width; c++) { var el = $('qcard').querySelector('input[data-r="' + ri + '"][data-c="' + c + '"]'); if (!el) continue; el.classList.toggle('bad', res.bad.indexOf(c) >= 0); el.classList.toggle('ok', res.ok); }
-    if (!res.ok && !first) first = res;
+    var res = g.res[ri], w = g.warn[ri] || [];
+    for (var c = 0; c < V.width; c++) { var el = $('qcard').querySelector('input[data-r="' + ri + '"][data-c="' + c + '"]'); if (!el) continue; el.classList.toggle('bad', !g.ok && res.bad.indexOf(c) >= 0); el.classList.toggle('warn', w.indexOf(c) >= 0); el.classList.toggle('ok', g.ok ? w.indexOf(c) < 0 : res.ok); }
   });
-  return first;
+  return g;
 }
 function wrongOnce() { var Q = R.Q; if (!Q.wrong) { Q.wrong = true; mkRec(Q, false); } }
 function submit() {
@@ -287,15 +290,20 @@ function submit() {
     msg((ok ? '✓ 對' : '✗ ' + Q.a + '×' + Q.b + ' ＝ ' + (Q.a * Q.b)) + oldNote(), ok ? 'good' : 'bad');
     return;
   }
-  var right;
+  var right, warn = '';
   if (gridOn()) {
-    var bad = checkGrid(); right = !bad;
+    var g = checkGrid(); right = g.ok;
     coinAnswer(right);
     if (!right) {
       Q.tries++; wrongOnce();
       if (Q.tries >= 3 && $('gfull')) { Q.showFull = true; $('gfull').hidden = false; }   // 錯三次：給完整算法（格子裡寫的不清掉）
-      msg('再看一次 👀 ' + esc(bad.text), 'bad');
+      msg('再看一次 👀 ' + esc(g.first.text), 'bad');
       return;
+    }
+    if (g.warnText) {   // 積對、中間列有寫錯：答對（不扣幣、不進錯題庫），格子留著給孩子看黃色那一格
+      warn = '<span class="warn-t" id="gwarn">⚠️ 中間這一列有一位寫錯，答案還是對的。看黃色那一格：' + esc(g.warnText) + '</span>';
+      Q.keep = $('qcard').querySelector('.vg-wrap');
+      Array.prototype.forEach.call(Q.keep.querySelectorAll('input'), function (el) { el.readOnly = true; });
     }
   } else {
     var val = X.parseNum($('ans').value);
@@ -311,7 +319,7 @@ function submit() {
   }
   Q.done = true;
   if (!Q.wrong) { R.ok++; if (mkRec(Q, true) === 'graduated') R.grad++; wlAdd(Q); }
-  msg('答對了！🎉' + oldNote(), 'good'); draw();
+  msg('答對了！🎉' + oldNote() + warn, 'good'); draw();
 }
 function end() {
   stopClock();
@@ -378,10 +386,10 @@ if (MK) {
 <script src="../kids-auth.js?v=42d7c72a13"></script>
 <script src="../kids-coins.js?v=26c755dd90"></script>
 <script src="../syncmerge.js?v=1185aa4b0e"></script>
-<script src="../kids-daily.js?v=f1de5b4542"></script>
+<script src="../kids-daily.js?v=53df65c321"></script>
 <script src="../completion.js?v=6de1726928"></script>
 <script src="../kids-done.js?v=6c3dfa8aeb"></script>
-<script src="../kids-lock.js?v=baefb90226"></script>
+<script src="../kids-lock.js?v=455c4aabf2"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=534a7219cf"></script>
 <script>if (window.MXPage && MXPage.paintDone) MXPage.paintDone();</script>

@@ -19,11 +19,14 @@
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const pad = (n, w) => String(n).padStart(w, '0');
   // 每日清單指定的那一階、本身就是每日清單的單元：永遠不鎖
-  const EXEMPT = { 'math:mx': 1, 'mx:d22t': 1, 'mx:d22': 1 };
+  const EXEMPT = { 'math:mx': 1 };
+  // 12/01 起才會鎖的乘法題型（二位×整十、二位×二位以前是每日清單的題，三位×一位以前是路徑最後一個；次數照記但不鎖）：
+  // 12/01 以前記的（第 0 輪）一律算 1 次，不會一上線就鎖；這之後再記一次就搬到第 1 輪照常數（2026-12-01 家長定）
+  const RELOCK = { 'mx:d22t': 1, 'mx:d22': 1, 'mx:d31': 1 };
   const MATH = ['balance', 'sd', 'gw', 'mul', 'mx', 'frc'], AIS = ['hallucinate', 'ask-well', 'secrets'];
   // 乘法快算題型（要跟 math/multiply.js 的 LV、LV_NAME 一樣，test 會對）；由易到難
-  // 例外：d32 三位×二位（2026-12-01 每日清單「乘法」、最難）故意不放：不在路徑上＝永遠不鎖、不記次數（done.n 不多一格，同步不變大）
-  const MXL = ['nn', 'd21', 'd22t', 'd22', 'd31'], MX_NAME = { nn: '九九乘法', d21: '二位數×一位數', d22t: '二位數×整十', d22: '二位數×二位數', d31: '三位數×一位數' };
+  // 例外：d32 三位×二位（2026-12-01 每日清單「乘法」、最難）不放進 MXL＝沒有格子、不記次數（done.n 不多一格，同步不變大）；放在路徑最後一個＝安全閥，永遠不鎖
+  const MXL =['nn', 'd21', 'd22t', 'd22', 'd31'], MX_NAME = { nn: '九九乘法', d21: '二位數×一位數', d22t: '二位數×整十', d22: '二位數×二位數', d31: '三位數×一位數' };
   const PAT_LV = ['簡單', '基本', '進階'], PH_LV = ['必會', '基本', '進階'];   // app.js 句型／片語頁的等級（1～3）
 
   // ---------- 單元 id ↔ 存放位置（組, 第幾格）----------
@@ -84,7 +87,7 @@
     d.n = n; return SM.normDone(d);
   }
   // 這一輪做過幾次（0～2）；floor＝completion 判定已完成（舊紀錄回推＝至少 1 次）
-  const times = (done, key, floor) => Math.max(getV(done, key) % 3, floor ? 1 : 0);
+  const times = (done, key, floor) => { const v = getV(done, key); return Math.max(RELOCK[key] && v < 3 ? Math.min(v, 1) : v % 3, floor ? 1 : 0); };
 
   // ---------- 一筆完成紀錄（KidsDone.record 的 sec/key/val）→ 哪個單元、是不是收尾 ----------
   // 回 null＝不算次數（沒達標、不是單元的一部分）；fin＝收尾（已完成後再做到就 +1）；self＝這件事本身就是完成（不看 completion）
@@ -108,7 +111,7 @@
   }
   // 記一次：wasDone／isDone＝這筆紀錄之前／之後 completion 判定完成了沒
   function step(done, ev, wasDone, isDone) {
-    const v = getV(done, ev.unit), k = Math.floor(v / 3); let e = Math.max(v % 3, wasDone ? 1 : 0);
+    const v = getV(done, ev.unit), re = RELOCK[ev.unit] && v < 3, k = re ? 1 : Math.floor(v / 3); let e = Math.max(re ? Math.min(v, 1) : v % 3, wasDone ? 1 : 0);   // re：12/01 以前的舊次數最多算 1，寫到第 1 輪
     if (e === 0) { if (!isDone) return done; e = 1; }
     else if (ev.fin) e = Math.min(MAX, e + 1);
     const nv = 3 * k + e;
@@ -169,8 +172,8 @@
       const pg = pt === 'M' ? 'mock' : /^[SW]/.test(pt) ? 'task' : 'practice';
       out.push({ id: 'gp:' + lv + pt, back: back('gept/index.html?lv=' + lv, '← 回英檢準備區'), items: gp[lv][pt].map(s => ({ key: s.id, title: s.t || s.id, href: 'gept/' + pg + '.html?set=' + s.id })) });
     }));
-    // 乘法快算的路徑：九九 → 二位×一位 → 二位×二位 → 三位×一位（「二位×整十」11/30 以前是每日清單的題、永遠不鎖，不放進路徑：二位×一位鎖了直接帶去二位×二位；三位×二位見 MXL 註解）
-    out.push({ id: 'mx', back: back('index.html#s/math', '← 回數學'), items: MXL.filter(k => k !== 'd22t').map(k => ({ key: 'mx:' + k, title: '乘法快算：' + MX_NAME[k], href: 'index.html#s/math/multiply' })) });
+    // 乘法快算的路徑（2026-12-01）：九九 → 二位×一位 → 二位×整十 → 二位×二位 → 三位×一位 → 三位×二位（每日清單、最後一個＝永遠不鎖）
+    out.push({ id: 'mx', back: back('index.html#s/math', '← 回數學'), items: MXL.concat('d32').map(k => ({ key: 'mx:' + k, title: '乘法快算：' + (MX_NAME[k] || '三位數×二位數'), href: 'index.html#s/math/multiply' })) });
     out.push({ id: 'pat', back: back('index.html#learn/patterns', '← 回句型'), items: PAT_LV.map((t, i) => ({ key: 'pat:' + (i + 1), title: '句型隨機 10 題：' + t, href: 'index.html#learn/patterns' })) });
     out.push({ id: 'ph', back: back('index.html#learn/phrases', '← 回片語'), items: PH_LV.map((t, i) => ({ key: 'ph:' + (i + 1), title: '片語隨機 10 題：' + t, href: 'index.html#learn/phrases' })) });
     return out;
@@ -228,7 +231,7 @@
     return key;
   }
 
-  const KL = { MAX, PASS, EXEMPT, MXL, MX_NAME, PAT_LV, PH_LV, alias, slot, keyOf, getV, setV, times, evOf, step, unlock, floorOf, onRecord, paths, view, lookup, badgeText, keyFromUrl, nameOf };
+  const KL = { MAX, PASS, EXEMPT, RELOCK, MXL, MX_NAME, PAT_LV, PH_LV, alias, slot, keyOf, getV, setV, times, evOf, step, unlock, floorOf, onRecord, paths, view, lookup, badgeText, keyFromUrl, nameOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = KL;
   root.KidsLock = KL;
   if (typeof document === 'undefined' || typeof window === 'undefined') return;
@@ -323,7 +326,7 @@
   }
   function parentHtml() {
     let L = []; try { L = lockedList(); } catch (e) { }
-    return `<section class="card" id="kl-parent"><h2>🔒 已上鎖單元（${L.length}）</h2><p class="muted">同一個單元做滿 2 次就會鎖住，帶孩子去挑戰更難的下一個（最後一個、每日清單指定的乘法題型不鎖）。段考前要複習可以在這裡解鎖：解鎖後算做過 1 次，再做 1 次又會鎖住；會同步到其他裝置。錯題庫、🔁 今天要複習、遊戲都不受影響。</p>`
+    return `<section class="card" id="kl-parent"><h2>🔒 已上鎖單元（${L.length}）</h2><p class="muted">同一個單元做滿 2 次就會鎖住，帶孩子去挑戰更難的下一個（最後一個不鎖，例如乘法快算的三位×二位）。段考前要複習可以在這裡解鎖：解鎖後算做過 1 次，再做 1 次又會鎖住；會同步到其他裝置。錯題庫、🔁 今天要複習、遊戲都不受影響。</p>`
       + (L.length ? `<ul class="list">${L.map(x => `<li><span>${esc(x.title)}</span> <span class="kl-b kl-lk">✓${x.n} 🔒</span> <button type="button" class="btn" data-kl-unlock="${esc(x.key)}">🔓 解鎖</button></li>`).join('')}</ul>` : '<p class="muted" id="kl-none">目前沒有上鎖的單元。</p>') + '</section>';
   }
   function bindParent(el, rerender) {

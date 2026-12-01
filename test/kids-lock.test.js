@@ -16,7 +16,7 @@ const comics = W.window.COMIC_CATALOG || W.COMIC_CATALOG, gept = W.window.GEPT_C
 const DATA = { textbook: W.window.DATA_TEXTBOOK, zhCatalog: zhCat, cyCatalog: cyCat, comics, gept };
 
 // ---------- 每個單元都有自己的一格、而且算得回來 ----------
-const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u.key)).concat(['mx:d22t', 'cyall']))];
+const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u.key)).filter(k => k !== 'mx:d32').concat(['cyall']))];   // mx:d32 在路徑最後但沒有格子（見下面）
 {
   const bad = keys.filter(k => !KL.slot(k) || KL.keyOf(...KL.slot(k)) !== k), seen = new Map(), dup = [];
   keys.forEach(k => { const s = KL.slot(k); if (!s) return; const id = s.join('#'); if (seen.has(id)) dup.push(k + '=' + seen.get(id)); seen.set(id, k); });
@@ -27,11 +27,11 @@ const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u
   ok(ids('math')[0] === 'math:balance' && ids('math').indexOf('mg:g5b1') > ids('math').indexOf('math:frc') && ids('math').slice(-1)[0] === 'mg:g6bR', 'paths: 數學 五上 → 五下 → 六上 → 六下（照課程地圖）');
   ok(ids('zh').length === 100 && ids('zh')[0] === 'zh1-01' && ids('zh')[99] === 'zh4-25' && ids('cy').length === 100 && ids('cyu').length === 10 && ids('comic').length === comics.vols.reduce((n, v) => n + v.eps.filter(e => e.ready).length, 0), 'paths: 國語篇目、成語、單元測驗、漫畫照目錄順序');
   ok(PS.filter(p => /^gp:/.test(p.id)).length === Object.keys(gept).filter(lv => lv !== 'u').reduce((n, lv) => n + Object.keys(gept[lv]).length, 0) && !PS.some(p => /^gp:u/.test(p.id)) && ids('gp:eL1')[0] === 'e-L1-01' && /gept\/mock\.html\?set=e-M-01$/.test(PS.find(p => p.id === 'gp:eM').items[0].href) && /task\.html/.test(PS.find(p => p.id === 'gp:eW1').items[0].href), 'paths: 英檢每個級別×部分一條（練習／模擬考／寫作口說各自的頁面）');
-  ok(ids('mx').join() === 'mx:nn,mx:d21,mx:d22,mx:d31' && ids('pat').join() === 'pat:1,pat:2,pat:3' && ids('ph').join() === 'ph:1,ph:2,ph:3', 'paths: 乘法快算 九九 → 二位×一位 → 二位×二位 → 三位×一位；句型／片語 1 → 3');
+  ok(ids('mx').join() === 'mx:nn,mx:d21,mx:d22t,mx:d22,mx:d31,mx:d32' && ids('pat').join() === 'pat:1,pat:2,pat:3' && ids('ph').join() === 'ph:1,ph:2,ph:3', 'paths: 乘法快算 九九 → 二位×一位 → 二位×整十 → 二位×二位 → 三位×一位 → 三位×二位（12/01）；句型／片語 1 → 3');
   const MXJ = fs.readFileSync(path.join(root, 'math', 'multiply.js'), 'utf8');
   ok(MXJ.includes("var LV = ['" + KL.MXL.concat('d32').join("', '") + "'];") && KL.MXL.every(k => MXJ.includes(k + ": '" + KL.MX_NAME[k] + "'")), 'MXL／MX_NAME 跟 math/multiply.js 的 LV／LV_NAME 一樣（d32 三位×二位例外：不進路徑）');
-  // 2026-12-01 每日清單「乘法」＝三位×二位：不在任何路徑、沒有格子 → 永遠不鎖，做幾次都一樣
-  ok(!KL.slot('mx:d32') && !PS.some(p => p.items.some(u => u.key === 'mx:d32')) && !KL.lookup({}, { done: {} }).state('mx:d32').locked && KL.evOf('mx', 'd32', { acc: 100, sec: 5 }) === null, 'mx:d32 never locked (no slot, not on a path, challenge not counted)');
+  // 2026-12-01 每日清單「乘法」＝三位×二位：乘法路徑最後一個（安全閥）、沒有格子 → 永遠不鎖，做幾次都一樣
+  ok(!KL.slot('mx:d32') && ids('mx').slice(-1)[0] === 'mx:d32' && !KL.lookup({}, { done: {} }).state('mx:d32').locked && KL.evOf('mx', 'd32', { acc: 100, sec: 5 }) === null && !KL.lookup({}, { done: {} }).of('mx:d32'), 'mx:d32 never locked (last on the path, no slot, challenge not counted, no badge)');
 }
 
 // ---------- 計數：第 1 次＝第一次完成；之後收尾達標 +1；沒達標、只打開不算 ----------
@@ -93,9 +93,18 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   let all = {}; mpath.items.forEach(u => { all = KL.setV(all, u.key, 2); });
   ok(mpath.items.every((u, i) => !V(all, u.key).locked === (i === mpath.items.length - 1 || u.key === 'math:mx')) && V(all, 'math:balance').next.key === 'math:mx', '全部 2 次：只剩最後一個和每日清單的乘法快算沒鎖，前面的都帶到最近的那個');
   const mx = PS.find(p => p.id === 'mx'), XV = (done, k) => KL.view(mx, k, kk => T(done, kk));
-  let x = KL.setV(KL.setV({}, 'mx:d21', 2), 'mx:d22', 2);
-  ok(XV(x, 'mx:d21').locked && XV(x, 'mx:d21').next.key === 'mx:d22' && !XV(x, 'mx:d22').locked, '乘法：二位×一位 2 輪 → 鎖、帶去二位×二位；二位×二位（每日清單那一階）2 輪也不鎖');
-  ok(!KL.view(null, 'mx:d22t', () => 2).locked && !XV(KL.setV({}, 'mx:d31', 2), 'mx:d31').locked, '乘法：二位×整十（每日清單）、三位×一位（最高階）不鎖');
+  // 2026-12-01：二位×整十、二位×二位、三位×一位也做滿 2 次就鎖；三位×二位（路徑最後）不鎖。12/01 以前的次數（第 0 輪）一律算 1 次
+  ok(!XV(KL.setV({}, 'mx:d22', 2), 'mx:d22').locked && XV(KL.setV({}, 'mx:d22', 2), 'mx:d22').n === 1 && !XV(KL.setV({}, 'mx:d22t', 2), 'mx:d22t').locked && !XV(KL.setV({}, 'mx:d31', 2), 'mx:d31').locked, '舊紀錄：二位×二位／二位×整十／三位×一位以前記了 2 次 → 算 1 次、上線不鎖');
+  let x = KL.setV({}, 'mx:d21', 2);
+  ok(XV(x, 'mx:d21').locked && XV(x, 'mx:d21').next.key === 'mx:d22t', '乘法：二位×一位 2 輪 → 鎖、帶去二位×整十');
+  let y = KL.setV({}, 'mx:d22', 2); y = rec(y, 'mx', 'd22', { acc: 100, sec: 10 });
+  ok(KL.getV(y, 'mx:d22') === 5 && XV(y, 'mx:d22').locked && XV(y, 'mx:d22').n === 2 && XV(y, 'mx:d22').next.key === 'mx:d31', '二位×二位：舊的（算 1 次）＋12/01 起挑戰達標 1 輪 → 2 次（記在第 1 輪）→ 鎖、帶去三位×一位');
+  let z = rec({}, 'mx', 'd22t', { acc: 100, sec: 5 }); ok(KL.getV(z, 'mx:d22t') === 4 && !XV(z, 'mx:d22t').locked, '二位×整十：12/01 起第一次達標 → 1 次（第 1 輪），不鎖');
+  z = rec(z, 'mx', 'd22t', { acc: 95, sec: 6 }); ok(KL.getV(z, 'mx:d22t') === 5 && XV(z, 'mx:d22t').locked && XV(z, 'mx:d22t').next.key === 'mx:d22', '二位×整十：再一輪 → 2 次 → 鎖、帶去二位×二位');
+  let mall = {}; ['nn', 'd21', 'd22t', 'd22', 'd31'].forEach(k => { mall = KL.setV(mall, 'mx:' + k, 5); });
+  ok(['nn', 'd21', 'd22t', 'd22', 'd31'].every(k => XV(mall, 'mx:' + k).locked && XV(mall, 'mx:' + k).next.key === 'mx:d32') && !XV(mall, 'mx:d32').locked, '全部 2 次：前面都鎖、都帶去三位×二位；三位×二位（最後）不鎖');
+  const u = KL.unlock(z, 'mx:d22t'); ok(KL.getV(u, 'mx:d22t') === 7 && !XV(u, 'mx:d22t').locked && XV(u, 'mx:d22t').n === 1, '家長解鎖二位×整十 → 下一輪 1 次');
+  ok(KL.unlock({}, 'mx:d22') && KL.getV(KL.unlock({}, 'mx:d22'), 'mx:d22') === 4, '從沒鎖過的也能解（第 0 輪 → 第 1 輪 1 次）');
   const pat = PS.find(p => p.id === 'pat'), PV = (done, k) => KL.view(pat, k, kk => T(done, kk));
   let p = KL.setV({}, 'pat:1', 2); ok(PV(p, 'pat:1').locked && PV(p, 'pat:1').next.key === 'pat:2' && !PV(KL.setV({}, 'pat:3', 2), 'pat:3').locked, '句型隨機 10 題：簡單 2 回 → 鎖、帶去基本；進階（最高階）不鎖');
   const zp = PS.find(x => x.id === 'zh'), ZV = (done, k) => KL.view(zp, k, kk => T(done, kk));

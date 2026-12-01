@@ -182,9 +182,10 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
   // ---------- 每日進度清單 ----------
   {
     // G＝11/09～11/23 的預設（下面的舊測試照它判）；G3＝11/24 起的預設（第 10 個＝單字）
-    const G = KD.GOAL_V2D, G3 = KD.GOAL_DEF, OLD = [60, 30, 1, 0, 0, 0, 0, 0, 0, 0, 1], chk = (d, reads, goal) => KD.checkDay(d, reads, goal || OLD);
+    const G = KD.GOAL_V2D, G3 = KD.GOAL_V3D, G4 = KD.GOAL_DEF, OLD = [60, 30, 1, 0, 0, 0, 0, 0, 0, 0, 1], chk = (d, reads, goal) => KD.checkDay(d, reads, goal || OLD);
     ok(same(G, [100, 30, 2, 30, 10, 20, 10, 1, 1, 0, 1]) && KD.GOAL_V2 === '261109', 'default goals 11/09～11/23: 英文 100（句型 30、片語 10）、數學 30（乘法 20、異分母 10）、閱讀 2、歷史 1、地理 1');
-    ok(same(G3, [30, 30, 2, 5, 5, 20, 10, 1, 1, 20, 1]) && KD.GOAL_V3 === '261124', 'default goals from 11/24: 英文 30（單字 20、句型 5、片語 5）、數學 30（乘法 20、異分母 10）、閱讀 2、歷史 1、地理 1');
+    ok(same(G3, [30, 30, 2, 5, 5, 20, 10, 1, 1, 20, 1]) && KD.GOAL_V3 === '261124', 'default goals 11/24～11/30: 英文 30（單字 20、句型 5、片語 5）、數學 30（乘法 20、異分母 10）、閱讀 2、歷史 1、地理 1');
+    ok(same(G4, [30, 20, 2, 5, 5, 10, 10, 1, 1, 20, 1]) && KD.GOAL_V4 === '261201', 'default goals from 12/01: 數學 20（乘法 10、異分母 10），其他同 11/24');
     // ---------- 舊規則（11/08 以前的日子、或數學子目標都設 0）：計數與折算：答錯也算；快算 3 題折 1 題 ----------
     let dd = add({}, 'iPad', NOW, 'e', false, 12); dd = add(dd, 'iPad', NOW, 'm', true, 10); dd = add(dd, 'iPad', NOW, 'x', false, 8);
     let c = chk(SM.ddSum(dd)[today], 0);
@@ -280,7 +281,16 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(same(KD.readDays(null, SM.ddDay), {}), 'no reading data');
 
     // ---------- 目標生效日：改目標不追溯；11/09 換新預設 ----------
-    ok(same(KD.goalOn({}, '261108'), OLD) && same(KD.goalOn({}, '261109'), G) && same(KD.goalOn({}, '261123'), G) && same(KD.goalOn({}, '261124'), G3) && same(KD.goalOn({}, '261201'), G3), 'no saved goal: old default before 11/09, 11/09 default to 11/23, new default from 11/24');
+    ok(same(KD.goalOn({}, '261108'), OLD) && same(KD.goalOn({}, '261109'), G) && same(KD.goalOn({}, '261123'), G) && same(KD.goalOn({}, '261124'), G3) && same(KD.goalOn({}, '261130'), G3) && same(KD.goalOn({}, '261201'), G4), 'no saved goal: old default before 11/09, 11/09 default to 11/23, 11/24 default to 11/30, 12/01 default');
+    // 12/01 換數學預設：12/01 以前存的（任何格式）數學那一組還是 30／20／10＝沒改過 → 12/01 起 20／10／10，其他欄照存的；11/30 以前照舊；改過的、12/01 起存的不換
+    { const s25 = { 261125: '40,30,2,0,5,5,20,10,1,1,25,0' }, s10 = { 261112: '80,30,2,0,30,10,20,10,1,1' }, s4 = { 261104: '60,30,1,0' }, mine = { 261125: '30,30,2,0,5,5,15,15,1,1,20,1' };
+      ok(same(KD.goalOn(s25, '261130'), [40, 30, 2, 5, 5, 20, 10, 1, 1, 25, 0]) && same(KD.goalOn(s25, '261201'), [40, 20, 2, 5, 5, 10, 10, 1, 1, 25, 0]) && same(KD.goalOn(s25, '261215'), [40, 20, 2, 5, 5, 10, 10, 1, 1, 25, 0]), '12-field saved before 12/01 at math 30/20/10 → 20/10/10 from 12/01, rest kept, 11/30 unchanged');
+      ok(same(KD.goalOn(s10, '261201'), [80, 20, 2, 30, 10, 10, 10, 1, 1, 0, 1]) && same(KD.goalOn(s4, '261201'), G4), '10-field / 4-field old defaults → math 20/10/10 from 12/01');
+      ok(same(KD.goalOn(mine, '261201'), [30, 30, 2, 5, 5, 15, 15, 1, 1, 20, 1]) && same(KD.goalOn({ 261104: '60,25,1,0' }, '261201')[1], 25), 'parent-changed math (15/15, or total 25) kept');
+      const s12 = KD.setGoal(s25, '261201', [40, 30, 2, 5, 5, 20, 10, 1, 1, 25, 0]);
+      ok(same(KD.goalOn(s12, '261201'), [40, 30, 2, 5, 5, 20, 10, 1, 1, 25, 0]) && same(KD.goalOn(s12, '261130'), [40, 30, 2, 5, 5, 20, 10, 1, 1, 25, 0]), 'saved on/after 12/01 as 30/20/10 is kept (parent chose it); earlier days unchanged');
+      const m10 = KD.checkDay({ u: [10, 10], f: [10, 10] }, 0, KD.goalOn({}, '261201')).rows[1], m30 = KD.checkDay({ u: [10, 10], f: [10, 10] }, 0, KD.goalOn({}, '261130')).rows[1];
+      ok(m10.done && m10.goal === 20 && !m30.done && m30.left === 10, '乘法 10＋異分母 10 → math ✓ on 12/01; same work on 11/30 still judged by 30'); }
     let dg = KD.setGoal({}, '261110', [80, 30, 1, 20, 5, 15, 15, 2, 0, 0, 1]);
     ok(dg[261110] === '80,30,1,0,20,5,15,15,2,0,0,1' && same(KD.goalOn(dg, '261109'), G) && same(KD.goalOn(dg, '261110'), [80, 30, 1, 20, 5, 15, 15, 2, 0, 0, 1]) && same(KD.goalOn(dg, '261130'), [80, 30, 1, 20, 5, 15, 15, 2, 0, 0, 1]), 'goal applies from its effective day ' + dg[261110]);
     dg = KD.setGoal(dg, '261115', [40, 20, 2, 10, 10, 10, 10, 1, 1, 0, 1]);

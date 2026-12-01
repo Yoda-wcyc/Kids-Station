@@ -75,5 +75,25 @@ ok(V32.rows.map(r => r.k + ':' + r.val + ':' + r.shift).join() === 'p1:2415:0,p2
 const mh = require('fs').readFileSync(path.join(__dirname, '..', 'math', 'multiply.html'), 'utf8');
 ok(mh.includes("if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev) === false") && !mh.includes("rec('mathx'") && /: 'd32', mode: 'prac'/.test(mh), 'page: ≥2-digit logged, only 3×2 counted as 乘法 (by today), default d32');
 
+// 直式格子只看最後的積（2026-12-01 家長定）：345×57 → 2415 / 1725_ / 19665
+{
+  const g = rows => X.gridCheck(V32, rows), P1 = ['', '2', '4', '1', '5'], P2 = ['1', '7', '2', '5', ''], SUM = ['1', '9', '6', '6', '5'];
+  let r = g([P1, P2, SUM]);
+  ok(r.ok && !r.warnText && !Object.keys(r.warn).length, 'all rows right → ok, no warning');
+  r = g([['', '2', '4', '2', '5'], P2, SUM]);
+  ok(r.ok && JSON.stringify(r.warn) === '{"0":[3]}' && /345×7 的十位/.test(r.warnText), 'partial product wrong (tens of 2415) but product right → ok, that cell flagged: ' + r.warnText);
+  r = g([P1, ['1', '7', '3', '5', ''], SUM]);
+  ok(r.ok && JSON.stringify(r.warn) === '{"1":[2]}', 'second partial product wrong (carry) but product right → ok, flagged ' + JSON.stringify(r.warn));
+  r = g([[], [], SUM]);
+  ok(r.ok && !r.warnText, 'partial rows left blank, product right → ok, nothing flagged (blank is not wrong)');
+  r = g([['', '2', '4', '2', '5'], P2, ['1', '9', '6', '7', '5']]);
+  ok(!r.ok && r.first === r.res[0] && /345×7/.test(r.first.text) && !Object.keys(r.warn).length, 'product wrong → wrong (old rule), says the first wrong row');
+  r = g([P1, P2, ['1', '9', '6', '6', '4']]);
+  ok(!r.ok && r.first === r.res[2], 'only product wrong → wrong');
+  const V21 = X.vertical(78, 3), r21 = X.gridCheck(V21, [['2', '3', '4']]);
+  ok(V21.rows.length === 1 && r21.ok && X.gridCheck(V21, [['2', '3', '5']]).ok === false, 'one-row grid (78×3): the row is the product');
+  ok(mh.includes('X.gridCheck(V, V.rows.map(') && mh.includes('中間這一列有一位寫錯，答案還是對的') && /var g = checkGrid\(\); right = g\.ok;/.test(mh) && mh.includes('.vg input.warn{'), 'page: grid judged by the product only; middle-row slip flagged in yellow');
+}
+
 console.log(`multiply: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

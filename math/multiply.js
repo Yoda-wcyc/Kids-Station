@@ -10,7 +10,8 @@
    hint(a,b)：答錯時的拆解提示（不直接給答案，例：「15×57 再算一次：15×50=750、15×7=105，加起來是多少？」）
    full(a,b)：完整拆解（看結果、考卷正解用，例：「15×57 ＝ 15×50 ＋ 15×7 ＝ 750 ＋ 105 ＝ 855」）
    vertical(a,b)：直式格子（每一列＝部分積或加起來；逐位比對，抓出哪一位、哪個進位算錯）
-   colSteps／addSteps：直式某一列每一位怎麼算（含進位），答錯那一位就說那一位。 */
+   colSteps／addSteps：直式某一列每一位怎麼算（含進位），答錯那一位就說那一位。
+   gridCheck(V,rows)：整格判定，只看最後的積（2026-12-01）；積對時中間列寫錯只提醒。 */
 (function (G) {
   'use strict';
   var LV = ['nn', 'd21', 'd22t', 'd22', 'd31', 'd32'];
@@ -222,6 +223,17 @@
     }
     return { ok: false, bad: bad, text: text };
   }
+  // 直式整格判定（2026-12-01 家長定）：只看最後一列（積），積對＝答對。積對時中間列（部分積）寫錯的格子另外標出來提醒、不判錯（空著的格子不算寫錯）
+  // rows＝每一列小孩寫的（checkRow 的 typed 格式）；回 {ok, res:[每一列 checkRow], first:第一個錯的列（積錯時說它）, warn:{列: [格子]}, warnText}
+  function gridCheck(V, rows) {
+    var last = V.rows.length - 1, res = V.rows.map(function (r, ri) { return checkRow(V, ri, rows[ri] || []); }), out = { ok: res[last].ok, res: res, first: null, warn: {}, warnText: '' };
+    if (!out.ok) { out.first = res.filter(function (x) { return !x.ok; })[0]; return out; }
+    for (var ri = 0; ri < last; ri++) {
+      var want = rowDigits(V.rows[ri].val, V.rows[ri].shift, V.width), typed = want.map(function (w, i) { var t = String((rows[ri] || [])[i] == null ? '' : rows[ri][i]).trim(); return t === '' ? w : t; }), x = checkRow(V, ri, typed);
+      if (!x.ok) { out.warn[ri] = x.bad; if (!out.warnText) out.warnText = x.text; }
+    }
+    return out;
+  }
 
   // ---------- 判讀 ----------
   function parseNum(s) {
@@ -235,7 +247,7 @@
   }
 
   var MX = { LV: LV, LV_NAME: LV_NAME, LV_EG: LV_EG, gen: gen, round: round, valid: valid, daily: daily, logged: logged, MUL32_FROM: MUL32_FROM, pairKey: pairKey, DAILY_LV: DAILY_LV, split: split, parts: parts, hint: hint, full: full,
-    vertical: vertical, rowDigits: rowDigits, colSteps: colSteps, addSteps: addSteps, checkRow: checkRow, parseNum: parseNum, summarize: summarize,
+    vertical: vertical, rowDigits: rowDigits, colSteps: colSteps, addSteps: addSteps, checkRow: checkRow, gridCheck: gridCheck, parseNum: parseNum, summarize: summarize,
     WCTX: WCTX, ctxD: ctxD, distract: distract, validWord: validWord, genWord: genWord, wordText: wordText, wordUnit: wordUnit, wordRound: wordRound };
   if (typeof module !== 'undefined' && module.exports) module.exports = MX;
   G.MX = MX;
