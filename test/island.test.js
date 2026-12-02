@@ -82,6 +82,20 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(css.includes('prefers-reduced-motion') && css.includes('.isl-pause') && /body\.home-page #island\{display:block\}/.test(css), 'css: reduced motion, pause when hidden, only on #home');
   const kb = (Buffer.byteLength(js) + Buffer.byteLength(css)) / 1024;
   ok(kb < 60, 'island.js + island.css < 60KB: ' + kb.toFixed(1) + ' KB');
+  // 2026-12-02 3D 版：island3d.css／island3d.js 接在平面版後面；three 子集在 vendor/（版本號在網址上）；SVG 照畫、失敗退回
+  const j3 = fs.readFileSync(path.join(root, 'island3d.js'), 'utf8');
+  ok(/<link rel="stylesheet" href="island3d\.css(\?v=[0-9a-f]+)?">/.test(idx) && idx.indexOf('island3d.js') > idx.indexOf('island.js"') && fs.existsSync(path.join(root, 'vendor', 'three-island.js')) && j3.includes("'vendor/three-island.js?v=0.186.1'") && /three\.js 0\.186\.1/.test(fs.readFileSync(path.join(root, 'vendor', 'three-island.js'), 'utf8').slice(0, 200)), 'index.html loads island3d after island.js; vendor three 0.186.1 subset');
+  ok(['nowebgl', "'load'", "'init'", "'slow'", "'lost'"].every(s => j3.includes(s)) && /f < 20\) off\('slow'\)/.test(j3) && j3.includes('Math.min(2, G.devicePixelRatio'), '3D fallbacks: no WebGL / load / init / <20fps / context lost; pixelRatio ≤ 2');
+  ok(/G\.KidsIsland = \{[^\n]*BY, PZ, PORTALS, SUBJ/.test(js) && !/'(chinese|math|english)'/.test(j3.replace(/BUILD = \{[\s\S]*?\n    \};/, '').replace(/k === 'science'|'game'|'geo'/g, '')), '3D reads islands from island.js (no own subject list)');
+}
+
+// ---------- 全站分享罐集滿 → 放煙火（2026-12-02；假資料，不連網） ----------
+{
+  ok(I.poolFull({ ok: true, pool: { done: 1000, goal: 1000, title: 't' } }) && I.poolFull({ ok: true, pool: { done: 1234, goal: 1000 } }), 'pool.done ≥ goal → celebrate');
+  ok(!I.poolFull({ ok: true, pool: { done: 999, goal: 1000 } }) && !I.poolFull({ pool: { done: 0, goal: 1000 } }), 'pool.done < goal → nothing');
+  ok(I.poolFull({ total: 50, goal: 50 }) && !I.poolFull({ total: 49, goal: 50 }), 'also accepts {total, goal}');
+  ok([null, undefined, {}, { pool: null }, { pool: { done: 5, goal: 0 } }, { pool: { done: 'x', goal: 10 } }, { pool: { done: 5 } }, 'oops'].every(r => !I.poolFull(r)), 'bad / empty / goal 0 → no fireworks, no throw');
+  ok(/api\('sharePool', \{\}\)\.then\([\s\S]{0,300}\}, \(\) => \{ \}\)/.test(fs.readFileSync(path.join(root, 'island.js'), 'utf8')),'sharePool failure swallowed (offline → nothing)');
 }
 
 console.log(`island: ${pass} passed, ${fail} failed`);

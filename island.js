@@ -4,7 +4,9 @@
    - 成長 0～4 階：每次從已同步的紀錄現算（kids_done 各科完成度、kids_daily 每科練習天數＋連續天數、ke_learned 學會數），不新增任何同步狀態。
    - 只寫一個本機 key kids_island_ui（看過導覽、今天放過煙火、手動時段；不同步，讀不到就照常顯示）。
    - iPad：動畫全用 CSS（頁面隱藏時暫停、prefers-reduced-motion 關掉），不跑 requestAnimationFrame、不攔捲動、觸控目標 ≥44px。
-   需要先載入 subjects.js；登入後才有任務旗和成長（completion.js、kids-done.js、kids-daily.js、syncmerge.js），未登入給預設樣子。 */
+   需要先載入 subjects.js；登入後才有任務旗和成長（completion.js、kids-done.js、kids-daily.js、syncmerge.js），未登入給預設樣子。
+   2026-12-02：畫面預設換成 3D（island3d.js，讀這裡的 G.KidsIsland 版面與狀態；zoom／draw／applyTime 會叫它同步）。這支的 SVG 一直照畫，3D 失敗就直接露出來。
+   2026-12-02：全站分享罐（GAS sharePool，不用登入）集滿 → 打開學習島放煙火（3D 用粒子、平面用 SVG）＋一條靜態橫幅；減少動態效果只留橫幅；讀不到就什麼都不做。 */
 (function (G) {
   'use strict';
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -54,7 +56,9 @@
     rows.forEach(r => { if (r && KS.indexOf(r.k) >= 0) q[r.k] = q[r.k] === 'todo' || !r.done ? 'todo' : 'done'; });   // 同一座島兩列（英文＋英文閱讀）：都完成才插 ✓
     return { q, next: T && T.next && KS.indexOf(T.next.k) >= 0 ? T.next.k : null, all: !!(T && T.allDone && rows.length) };
   }
-  const core = { KS, TIMES, phase, CODE, shift, ddStats, pctOf, learnedN, score, stage, townStage, growth, quests };
+  // sharePool 的回應（finance/jars.js 同一支：{ok, pool:{done, goal, title}}）→ 全站分享罐集滿了沒；格式不對、goal 不是正數都當沒滿
+  function poolFull(r) { const p = obj(obj(r).pool || r), d = +(p.done != null ? p.done : p.total), g = +p.goal; return g > 0 && d >= g; }
+  const core = { KS, TIMES, phase, CODE, shift, ddStats, pctOf, learnedN, score, stage, townStage, growth, quests, poolFull };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
   const sec = document.getElementById('island');
@@ -159,6 +163,7 @@
     });
     return o + ppl;
   }
+  const i3 = (m, a) => { try { const T = G.KidsIsland3D; if (T && T[m]) T[m](a); } catch (e) { } };   // 3D 版還在才同步（退回平面版時是 null）
   const BOATS = [[540, 612], [300, 600], [960, 560], [40, 470], [560, 30], [960, 60]];
   const boats = town => BOATS.slice(0, 1 + town).map((b, i) => `<g transform="translate(${b[0]} ${b[1]})"><g class="isl-boat" style="animation-delay:-${i * 0.9}s"><path d="M-16 0h32l-6 8h-20z" fill="${['#d6634a', '#3d6fb4', '#f2f2f2'][i % 3]}"/><path d="M0 -2v-20l13 17z" fill="#fff"/></g></g>`).join('');
   const WAVES = [[60, 60], [290, 40], [770, 40], [960, 310], [520, 450], [330, 380], [60, 600], [800, 620], [600, 250]];
@@ -193,6 +198,7 @@
   sec.innerHTML = `<header class="isl-top"><h1>🏝️ 小朋友學習島</h1><a class="isl-b isl-coin" id="isl-coin" href="account.html" hidden></a>`
     + `<button type="button" class="isl-b" id="isl-time" aria-label="切換時段"></button><button type="button" class="isl-b" id="isl-help" aria-label="看導覽">？</button>`
     + `<button type="button" class="isl-b" id="isl-listbtn" aria-expanded="false" aria-controls="isl-list">☰ 清單</button></header>`
+    + `<p class="isl-pool" id="isl-pool" role="status" hidden></p>`
     + `<div class="isl-body"><div class="isl-stage"><div class="isl-map" id="isl-map"><svg id="isl-svg" viewBox="0 0 1000 640" role="group" aria-label="學習島地圖：點一座島看看有什麼"></svg>`
     + `<div class="isl-tour" id="isl-tour" hidden></div></div><div class="isl-card" id="isl-card" hidden></div></div>`
     + `<aside class="isl-list" id="isl-list" aria-label="全部活動清單"><div class="isl-lh"><b>全部活動</b><button type="button" class="isl-b isl-x" id="isl-listx" aria-label="關閉清單">✕</button></div>`
@@ -238,6 +244,7 @@
     svg.innerHTML = `<g class="isl-world">${world}</g><rect class="isl-tint" width="1000" height="640"/><g class="isl-lights">${lights}</g>${beam}${top}<g class="isl-pins" id="isl-pins"></g><g id="isl-fw"></g>`;
     svg.setAttribute('data-z', cur || '');
     if (cur) pins(cur);
+    i3('sync');
   }
   // 🦉 的連結＝小助理的「接著做」（#td-next）；小助理還沒畫好就用今日清單那一列的入口
   function owlHref() {
@@ -252,6 +259,7 @@
   function zoom(k) {
     cur = k && BY[k] ? k : null;
     sec.classList.toggle('isl-zoomed', !!cur); svg.setAttribute('data-z', cur || '');
+    i3('focus', cur);
     if (!cur) { svg.style.transform = ''; card.hidden = true; $('isl-pins').innerHTML = ''; return; }
     place(); pins(cur); cardHtml(cur);
     card.hidden = false;   // 直式：卡片接在地圖下面，不自動捲動（拉近的鏡頭要看得到）
@@ -308,6 +316,7 @@
     const t = timeMode === 'auto' ? phase(new Date().getHours()) : timeMode, T = TIMES.find(x => x[0] === t);
     sec.setAttribute('data-time', t);
     $('isl-time').textContent = T[1] + ' ' + (timeMode === 'auto' ? '自動・' : '') + T[2];
+    i3('sync');
   }
 
   // ---------- 導覽（3 步，看過記在本機；按 ？ 可以再看） ----------
@@ -327,10 +336,30 @@
   function party() {
     if (!D.Q.all || !D.T || ldUI().party === D.T.day) return;
     saveUI({ party: D.T.day });
+    fireworks();
+  }
+  // 煙火：3D 版用粒子（island3d.js），平面版用 SVG；減少動態效果時不放
+  function fireworks() {
     if (reduced()) return;
+    if (sec.getAttribute('data-i3') === 'loading') return void setTimeout(fireworks, 400);   // 3D 還在載入：等它決定要 3D 還是平面
+    if (G.KidsIsland3D && G.KidsIsland3D.fireworks) return i3('fireworks');
     const L = BY.geo, at = [[L.x - 60, L.y - 150], [L.x - 140, L.y - 110], [PZ.x + 10, PZ.y - 120]];
     $('isl-fw').innerHTML = at.map((p, i) => `<g transform="translate(${p[0]} ${p[1]})"><g class="isl-fwb" style="animation-delay:${i * 0.45}s">${Array.from({ length: 10 }, (_, j) => { const a = j * Math.PI / 5; return `<path d="M${f1(Math.cos(a) * 8)} ${f1(Math.sin(a) * 8)}L${f1(Math.cos(a) * 26)} ${f1(Math.sin(a) * 26)}" stroke="${['#ffd65a', '#ff8fb3', '#8ad3ff'][i]}" stroke-width="3.5" stroke-linecap="round"/>`; }).join('')}</g></g>`).join('');
     setTimeout(() => { const f = $('isl-fw'); if (f) f.innerHTML = ''; }, 4500);
+  }
+  // 全站分享罐集滿：每次載入首頁問一次 sharePool（跟 finance/jars.js 同一支、不用登入）；失敗、離線、沒設定都安靜略過
+  let poolAsked = false;
+  function pool() {
+    if (poolAsked || !onHome()) return;
+    poolAsked = true;
+    try {
+      G.KidsAuth.api('sharePool', {}).then(r => {
+        if (!poolFull(r)) return;
+        const b = $('isl-pool'); b.hidden = false;
+        b.textContent = '🎉 全站的分享罐集滿了！謝謝每一個願意分享的小朋友。';
+        fireworks();
+      }, () => { });
+    } catch (e) { }
   }
 
   // ---------- 學習幣 ----------
@@ -365,7 +394,7 @@
   // 資料變了（同步合併、完成紀錄、別的分頁）→ 閒下來重算重畫；不在首頁就不畫
   let tm = null;
   const onHome = () => document.body.classList.contains('home-page');
-  function refresh() { if (!onHome()) return; D = gather(); draw(); coins(); party(); if (listDone) listHtml(); }   // 清單上的 ✓1／✓2 🔒 也跟著重畫（搜尋字保留）
+  function refresh() { if (!onHome()) return; D = gather(); draw(); coins(); party(); pool(); if (listDone) listHtml(); }   // 清單上的 ✓1／✓2 🔒 也跟著重畫（搜尋字保留）
   function later(ms) { clearTimeout(tm); tm = setTimeout(() => { if (G.requestIdleCallback) G.requestIdleCallback(refresh, { timeout: 800 }); else refresh(); }, ms); }
   // 從活動按上一頁回來：還停在剛才那座島（地圖藏起來時量不到大小，回來再對位一次）
   G.addEventListener('hashchange', () => { if (onHome()) { applyTime(); place(); later(40); } });
@@ -378,5 +407,6 @@
   if (onHome() && !ldUI().tour) tour(0);
   if (document.readyState === 'complete') later(60); else G.addEventListener('load', () => later(60));
   setInterval(() => { if (!document.hidden && timeMode === 'auto') applyTime(); }, 6e5);
-  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }) };
+  // BY…owlHref：給 island3d.js 讀版面、連結（3D 版不另寫一份科目）
+  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf };
 })(typeof window !== 'undefined' ? window : globalThis);

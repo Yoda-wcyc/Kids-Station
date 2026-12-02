@@ -1,0 +1,21 @@
+/* island3d.css — 首頁 3D 學習島（island3d.js）。.isl-3d＝3D 版接手：藏 SVG、canvas 吃觸控（拖曳轉、捏合縮放）；退回平面版就拿掉 .isl-3d */
+.isl-3d .isl-map{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}
+.isl-3d .isl-map:active{cursor:grabbing}
+.isl-3d #isl-svg{display:none}
+.i3-cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block;outline:none}
+.i3-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:2}
+.i3-ov>*{position:absolute;left:0;top:0;pointer-events:auto;will-change:transform}
+.i3-lb,.i3-pl,.i3-pt,.i3-owl,.i3-pin{font:inherit;font-weight:700;color:#1f2a37;text-decoration:none;white-space:nowrap;cursor:pointer;touch-action:none;-webkit-tap-highlight-color:transparent}
+.i3-lb{min-height:40px;padding:6px 14px;border-radius:20px;border:2px solid rgba(31,42,55,.18);background:#fff;font-size:1rem;box-shadow:0 2px 0 rgba(38,52,69,.12);transition:opacity .4s}
+.i3-lb.dim{opacity:.55}
+.i3-pl{display:inline-flex;align-items:center;min-height:40px;padding:4px 14px;border-radius:20px;background:#fff;border:2.5px solid #3f9a4f;font-size:.98rem}
+.i3-pr{border-color:#e0614f}
+.i3-pt{display:inline-flex;align-items:center;min-height:36px;padding:2px 12px;border-radius:18px;background:#fff;border:2px solid;font-size:.9rem}
+.i3-flag{display:inline-flex;align-items:center;justify-content:center;width:30px;height:24px;margin-left:6px;color:#fff;font-weight:900;font-size:1rem;pointer-events:none;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%)}
+.i3-flag.todo{background:#ff8a3d}.i3-flag.done{background:#2fb36d}
+.i3-owl{display:inline-flex;align-items:center;gap:4px}
+.i3-o{display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;border-radius:50%;background:#fff;border:3px solid #8a6236;font-size:1.8rem;line-height:1}
+.i3-owl b{padding:4px 10px;border-radius:13px;background:#1f2a37;color:#fff;font-size:.9rem}
+.i3-pin{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#ff8a3d;border:3px solid #fff;color:#fff;font-weight:800;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.i3-lb:focus-visible,.i3-ov a:focus-visible{outline:3px solid #2b6cb0;outline-offset:2px}
+@media (max-width:600px){.i3-lb{min-height:34px;padding:4px 10px;font-size:.85rem}.i3-pl{min-height:34px;font-size:.85rem}}
