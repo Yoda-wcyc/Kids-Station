@@ -1,4 +1,4 @@
-// test/finance.test.js — 💰 小小巴菲特（finance/）資料與頁面檢查（2026-12-02 樣品：f1u1）。node test/finance.test.js
+// test/finance.test.js — 💰 小小巴菲特（finance/）資料與頁面檢查（2026-12-02 上架 20 單元）。node test/finance.test.js（smoke 也會跑）
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const root = path.join(__dirname, '..'), F = path.join(root, 'finance');
@@ -9,7 +9,8 @@ const Fin = require(path.join(F, 'finance.js'));
 const ctx = { window: {} }; vm.createContext(ctx);
 
 const units = fs.readdirSync(path.join(F, 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f));
-ok(units.includes('f1u1.js'), 'f1u1 data exists');
+const IDS = [[1, 4], [2, 5], [3, 6], [4, 5]].reduce((a, [l, n]) => a.concat(Array.from({ length: n }, (_, i) => 'f' + l + 'u' + (i + 1))), []);
+ok(units.length === 20 && IDS.every(id => units.includes(id + '.js')), 'all 20 unit data files exist');
 units.forEach(f => vm.runInContext(fs.readFileSync(path.join(F, 'data', f), 'utf8'), ctx));
 Object.values(ctx.window.FIN_DATA).forEach(u => {
   const e = Fin.check(u);
@@ -26,7 +27,10 @@ Object.values(ctx.window.FIN_DATA).forEach(u => {
 });
 // calc 判分
 const cq = { type: 'calc', a: 60 };
-ok(Fin.calcOk(cq, '60') && Fin.calcOk(cq, ' ６０ ') && !Fin.calcOk(cq, '61') && !Fin.calcOk(cq, '60元') && !Fin.calcOk(cq, ''), 'calc: integers incl. full-width, nothing else');
+ok(Fin.calcOk(cq, '60') && Fin.calcOk(cq, ' ６０ ') && Fin.calcOk(cq, '60元') && Fin.calcOk(cq, '６０ 元') && !Fin.calcOk(cq, '61') && !Fin.calcOk(cq, '61元') && !Fin.calcOk(cq, '60個') && !Fin.calcOk(cq, '元') && !Fin.calcOk(cq, ''), 'calc: integers incl. full-width and a trailing 元, nothing else');
+// 及格訊息：每單元自己的 passMsg（QA #7）
+Object.values(ctx.window.FIN_DATA).forEach(u => ok(typeof u.passMsg === 'string' && u.passMsg.length >= 8 && u.passMsg.length <= 40, u.id + ' passMsg: ' + u.passMsg));
+ok(new Set(Object.values(ctx.window.FIN_DATA).map(u => u.passMsg)).size === 20, 'passMsg differs per unit');
 // check 抓得到壞資料
 const bad = JSON.parse(JSON.stringify(ctx.window.FIN_DATA.f1u1)); bad.prac[3].d = 1; bad.prac[2].d = 3; bad.exam[1].q = '利率 2% 是多少';
 ok(Fin.check(bad).some(m => /由易到難/.test(m)) && Fin.check(bad).some(m => /百分率/.test(m)), 'check catches difficulty order and percent');
@@ -35,9 +39,23 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   const h = fs.readFileSync(path.join(F, f), 'utf8');
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'finance/' + f + ' loads ../nocopy.js in <head>');
 });
-// 2026-12-02 家長要學習島上看得到：入口只有學習島那一座島（subjects.js ACTS.finance＋KidsIslandsExtra），首頁科目卡、分頁列、課程地圖、每日清單都不接
-['index.html', 'app.js', 'map.html', 'kids-daily.js'].forEach(f => ok(!/finance\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to finance/ from ' + f));
-{ const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'); ok(!/k: 'finance'/.test(sj.match(/const SUBJ = \[(.*)\];/)[1]) && /finance: \[\{ id: 'f1u1'/.test(sj), 'finance only on the island (ACTS), not a subject tab/card'); }
+// 2026-12-02 家長要學習島上看得到：入口＝學習島那一座島（subjects.js ACTS.finance＋KidsIslandsExtra）＋每日清單「財商 1 單元」（kids-daily.js）；首頁科目卡、分頁列、課程地圖不接
+['index.html', 'app.js', 'map.html'].forEach(f => ok(!/finance\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to finance/ from ' + f));
+{ const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'); ok(!/k: 'finance'/.test(sj.match(/const SUBJ = \[(.*)\];/)[1]) && /finance: \[\{ id: 'f1u1'/.test(sj) && sj.includes("href: 'finance/index.html'"), 'finance only on the island (ACTS, with the hub card), not a subject tab/card'); }
+// 上架（2026-12-02）：finance/index.html 20 單元都是連結、標題跟資料檔一樣；四個模擬入口卡都可以點
+{ const h = fs.readFileSync(path.join(F, 'index.html'), 'utf8'), D = ctx.window.FIN_DATA;
+  const L = JSON.parse('[' + h.match(/var L = \[([\s\S]*?)\n  \];/)[1].replace(/\/\/[^\n]*/g, '').replace(/'/g, '"') + ']');
+  ok(L.length === 4 && L.every((lv, i) => lv[1].every((t, j) => D['f' + (i + 1) + 'u' + (j + 1)] && D['f' + (i + 1) + 'u' + (j + 1)].title === t)) && L.reduce((n, lv) => n + lv[1].length, 0) === 20, 'index lists 20 units with the data titles');
+  ok(!/準備中<\/small><\/div>'[^\n]*unit\.html|READY/.test(h) && /'<a class="fh-u" href="unit\.html\?u=f'/.test(h), 'every unit is a link (no 準備中 gate)');
+  ['jars.html', 'boss.html', 'stocktown.html', 'timemachine.html', 'scam.html'].forEach(f => ok(h.includes("['" + f + "'") && fs.existsSync(path.join(F, f)), 'index card links ' + f)); }
+// 單元頁接學習幣＋每日清單：syncmerge 在 head、資料之後載 kids-auth → kids-coins → kids-daily → sync（daily-stats.test 也會對）
+{ const h = fs.readFileSync(path.join(F, 'unit.html'), 'utf8'), at = s => h.indexOf(s);
+  ok(at('../syncmerge.js') > 0 && at('../syncmerge.js') < at('</head>') && at('finance.js"') < at('../kids-auth.js') && at('../kids-auth.js') < at('../kids-coins.js') && at('../kids-coins.js') < at('../kids-daily.js') && at('../kids-daily.js') < at('../sync.js'), 'unit.html loads syncmerge, kids-auth, kids-coins, kids-daily, sync');
+  ok(/\.fi-back\{[^}]*min-height:44px/.test(h), 'back link ≥44px (QA #14)');
+  const js = fs.readFileSync(path.join(F, 'finance.js'), 'utf8');
+  ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok)") && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
+  ok(/Date\.now\(\) < hold/.test(js) && /hold = Date\.now\(\) \+ 350/.test(js), 'double tap guard 350ms after a question change (QA #2)');
+  ok(js.includes('esc(u.passMsg'), 'pass message reads u.passMsg (QA #7)'); }
 // 🫙 三個罐子：預估利息跟後端同一條規則（每 100 幣每週 2 幣、最多算 500、無條件捨去、利滾利）
 const J = require(path.join(F, 'jars.js'));
 ok(J.weekly(0, 500, 2) === 0 && J.weekly(49, 500, 2) === 0 && J.weekly(50, 500, 2) === 1 && J.weekly(500, 500, 2) === 10 && J.weekly(900, 500, 2) === 10 && J.weekly(-5, 500, 2) === 0, 'jars weekly interest');

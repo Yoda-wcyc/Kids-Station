@@ -6,6 +6,7 @@
   'use strict';
   const ROUND = 10, SAFE_N = 3;
   const ASK = '👉 遇到不確定的，先問家長。';
+  const HOTLINE = '👉 不確定就先問家長，或打 165 反詐騙專線。';   // 結算畫面；165 是台灣官方反詐騙專線（test 只放行這一句裡的 165）
   const FLAGS = {
     guarantee: ['💰 保證賺、保證贏', '說「保證」的通常是騙人的，賺錢一定有風險。'],
     secret: ['🤫 叫你保密、不讓你問', '叫你別跟爸媽說、別打電話確認，就是怕被拆穿。'],
@@ -54,7 +55,7 @@
     if (all.filter(c => !c.scam).length < SAFE_N) e.push('安全的不夠一回合');
     return e;
   }
-  const core = { ROUND, SAFE_N, ASK, FLAGS, KIND, flagsOf, chunks, pickRound, check, esc };
+  const core = { ROUND, SAFE_N, ASK, HOTLINE, FLAGS, KIND, flagsOf, chunks, pickRound, check, esc };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
 
@@ -120,7 +121,7 @@
     if (i < round.length) { st = { phase: 'judge', found: {}, right: false }; draw(); return; }
     const ok = log.filter(r => r.right).length, got = log.reduce((s, r) => s + r.got, 0), need = log.reduce((s, r) => s + (r.c.scam ? r.need : 0), 0);
     $('stage').innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + log.length + '</p><p>判斷對 ' + ok + ' 則，找到 ' + got + ' / ' + need + ' 個紅旗</p>' +
-      '<p class="fs-badge">' + (ok === log.length ? '🕵️ 你是「小偵探」！全部都看穿了！' : ok >= 8 ? '好厲害！差一點就全破了 👍' : '多玩幾次，紅旗會越來越好認。') + '</p><p class="fs-ask">' + ASK + '</p>' +
+      '<p class="fs-badge">' + (ok === log.length ? '🕵️ 你是「小偵探」！全部都看穿了！' : ok >= 8 ? '好厲害！差一點就全破了 👍' : '多玩幾次，紅旗會越來越好認。') + '</p><p class="fs-ask">' + HOTLINE + '</p>' +
       '<div class="row"><button type="button" class="btn primary big" id="again">🔁 再玩一回合</button><a class="btn big" href="index.html">← 小小巴菲特</a></div></div>' +
       '<div class="card">' + log.map((r, k) => '<div class="ri ' + (r.right ? 'ok' : 'no') + '"><span class="mk">' + (r.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + KIND[r.c.k] + '・' + esc(r.c.from) + '：' + (r.c.scam ? '🚨 詐騙' : '✅ 安全') + '</div>').join('') + '</div>';
     $('again').onclick = start;

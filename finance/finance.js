@@ -1,14 +1,15 @@
-/* finance/finance.js — 💰 小小巴菲特 單元頁（2026-12-02 樣品）。規格：kids-member/docs/FINANCE_SPEC.md §2。
+/* finance/finance.js — 💰 小小巴菲特 單元頁（2026-12-02 上架 20 單元）。規格：kids-member/docs/FINANCE_SPEC.md §2、§5、§6。
    四個分頁：📖 學（漫畫 iframe comic.html＋重點卡）→ ✏️ 練（10 題，答一題看一題）→ 📝 考（5 題，交卷才看對錯）→ 📕 錯題。
-   題型：QuizKit（mc／tf／order／match）＋這支自己的 calc（填整數）。
-   樣品不接每日清單、學習幣、錯題本：錯題只記在這一頁（sessionStorage，關掉分頁就清掉）——第一批照規格 §6 接 kids-mistakes.js。
+   題型：QuizKit（mc／tf／order／match）＋這支自己的 calc（填整數，結尾帶「元」也收）。
+   每題：KidsCoins.answer（有效分鐘）＋KidsDaily.rec('finance')；一輪送 practice_round；看完漫畫＋測驗及格＝KidsDaily.finUnit（每日清單「財商 1 單元」）。
+   錯題本還沒接（規格 §6 kids-mistakes.js）：錯題只記在這一頁（sessionStorage，關掉分頁就清掉）。
    上半部純函式（Node 測試 test/finance.test.js 共用）。 */
 (function (root) {
   'use strict';
   const PASS = 4;   // 測驗 5 題對 4 題＝及格（規格 §5）
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  // calc：填整數，前後空白、全形數字都收
-  const calcOk = (q, v) => { const s = String(v == null ? '' : v).trim().replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); return /^-?\d+$/.test(s) && +s === q.a; };
+  // calc：填整數，前後空白、全形數字、結尾的「元」都收
+  const calcOk = (q, v) => { const s = String(v == null ? '' : v).trim().replace(/\s*元$/, '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); return /^-?\d+$/.test(s) && +s === q.a; };
   // 資料檢查（測試用）：回錯誤字串陣列
   function check(u) {
     const e = [], QK = root.QuizKit || (typeof require === 'function' ? require('../quizkit.js') : null);
@@ -16,6 +17,7 @@
     if (!u.comic || !Array.isArray(u.comic.pages) || !u.comic.pages.length) e.push('沒有漫畫');
     else { const n = u.comic.pages.reduce((a, p) => a + p.panels.length, 0); if (n < 4 || n > 8) e.push('漫畫要 4～8 格（' + n + '）'); }
     if (!Array.isArray(u.recap) || u.recap.length < 3 || u.recap.length > 5) e.push('重點卡要 3～5 點');
+    if (typeof u.passMsg !== 'string' || !u.passMsg.trim()) e.push('沒有 passMsg（測驗及格的鼓勵句）');
     [['prac', 10, 'p'], ['exam', 5, 't']].forEach(([k, n, c]) => {
       const qs = u[k] || [];
       if (qs.length !== n) e.push(k + ' 要 ' + n + ' 題');
@@ -40,9 +42,20 @@
 
   // ---------- 瀏覽器 ----------
   const $ = id => document.getElementById(id);
-  const MK = 'fin_mk_sample';   // 樣品：這一頁答錯的題（sessionStorage）
+  const MK = 'fin_mk_sample';   // 這一頁答錯的題（sessionStorage；key 名沿用樣品時的）
   const mkGet = () => { try { return JSON.parse(sessionStorage.getItem(MK) || '[]'); } catch (e) { return []; } };
   const mkAdd = id => { try { const a = mkGet(); if (a.indexOf(id) < 0) { a.push(id); sessionStorage.setItem(MK, JSON.stringify(a)); } } catch (e) { } };
+  // 每日清單「財商 1 單元」（規格 §5）：同一單元 c＝看完漫畫、p＝測驗及格，兩個都有＝完成一次 → KidsDaily.finUnit，清掉重來（這台 localStorage，不同步）
+  const FK = 'kids_fin_step';
+  function finStep(id, k) {
+    let o = {}, r = false; try { o = JSON.parse(localStorage.getItem(FK) || '{}') || {}; } catch (e) { }
+    const s = String(o[id] || ''); o[id] = s.indexOf(k) < 0 ? s + k : s;
+    if (/c/.test(o[id]) && /p/.test(o[id])) { delete o[id]; r = true; try { if (root.KidsDaily && root.KidsDaily.finUnit) root.KidsDaily.finUnit(id); } catch (e) { } }
+    try { localStorage.setItem(FK, JSON.stringify(o)); } catch (e) { }
+    return r;
+  }
+  // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起）
+  const tick = ok => { try { if (root.KidsCoins) root.KidsCoins.answer(!!ok, 'finance'); } catch (e) { } if (root.KidsDaily) KidsDaily.rec('finance', !!ok); };
 
   function page(u) {
     if (!u) { $('title').textContent = '💰 小小巴菲特'; $('lede').textContent = '這個單元準備中。'; return null; }
@@ -64,7 +77,9 @@
     $('recap').innerHTML = '<h2>📌 重點卡</h2><ol class="fi-recap">' + u.recap.map(r => '<li><b>' + esc(r.h) + '</b>' + esc(r.t) + '</li>').join('') + '</ol>' +
       '<div class="row"><button type="button" class="btn primary big" id="go-prac">看完了，去練習 ✏️</button></div>';
     $('go-prac').onclick = () => { setTab('prac'); scrollTo(0, 0); };
-    window.addEventListener('message', ev => { const d = ev.data; if (ev.origin === location.origin && d && d.finComic === u.id && d.k === 'end' && frame && ev.source === frame.contentWindow) $('recap').scrollIntoView({ behavior: 'smooth' }); });
+    window.addEventListener('message', ev => { const d = ev.data; if (ev.origin === location.origin && d && d.finComic === u.id && d.k === 'end' && frame && ev.source === frame.contentWindow) { finStep(u.id, 'c'); $('recap').scrollIntoView({ behavior: 'smooth' }); } });
+    let hold = 0;   // 換題後 350ms 內不收點擊：連點兩下不會一次答掉兩題（QA #2）
+    const holdNext = () => { hold = Date.now() + 350; };
 
     // 一題的畫面：QuizKit 題或 calc
     function qHtml(st, n, total) {
@@ -76,7 +91,7 @@
     }
     function bindQ(box, st, onDone) {
       box.onclick = ev => {
-        const b = ev.target.closest('[data-qk],[data-fc]'); if (!b || st.done) return;
+        const b = ev.target.closest('[data-qk],[data-fc]'); if (!b || st.done || Date.now() < hold) return;
         if (b.dataset.fc) { const v = $('fi-in').value; if (!String(v).trim()) { $('fi-msg').textContent = '先填答案'; return; } st.val = v.trim(); st.done = true; st.right = calcOk(st.q, v); onDone(); return; }
         const r = root.QuizKit.act(st, b.dataset.qk, b.dataset.v);
         if (r.msg) $('fi-msg').textContent = r.msg;
@@ -86,8 +101,7 @@
     }
     const prep = q => q.type === 'calc' ? { q, done: false, right: false } : root.QuizKit.prep(q);
     const answer = q => q.type === 'calc' ? q.a + (q.unit || '') : root.QuizKit.answerText(q);
-    // 學習幣（後端 kids-2026-12-02-d 認 finance）：一輪做完送 practice_round；頁面沒載 kids-coins.js 時什麼都不做。
-    // 每題的有效分鐘（KidsCoins.answer）要跟 KidsDaily.rec 一起接（daily-stats.test 規定），留給接每日清單那一批
+    // 學習幣（後端 kids-2026-12-02-d 認 finance）：一輪做完送 practice_round；頁面沒載 kids-coins.js 時什麼都不做
     const coinRound = (item, ok, total) => { try { root.KidsCoins && root.KidsCoins.report({ type: 'practice_round', item, correct: ok, total }); } catch (e) { } };
 
     // ✏️ 練：一題一題，答完馬上看對錯＋解析
@@ -106,8 +120,8 @@
         }
         const st = sts[i];
         box.innerHTML = '<div class="card">' + qHtml(st, i + 1, u.prac.length) + (st.done ? '<div class="fb ' + (st.right ? 'ok' : 'no') + '"><b>' + (st.right ? '✓ 答對了！' : '✗ 再想想：答案是「' + esc(answer(st.q)) + '」') + '</b><br>' + esc(st.q.why) + '</div>' + (root.QuizKit.extra && st.q.type !== 'calc' ? root.QuizKit.extra(st) : '') + '<div class="row"><button type="button" class="btn primary big" id="p-next">' + (i + 1 < u.prac.length ? '下一題 ▶' : '看成績') + '</button></div>' : '') + '</div>';
-        bindQ(box, st, rerender => { if (!rerender && !st.right) mkAdd(st.q.id); draw(); });
-        if (st.done) $('p-next').onclick = () => { i++; draw(); scrollTo(0, 0); };
+        bindQ(box, st, rerender => { if (!rerender) { holdNext(); tick(st.right); if (!st.right) mkAdd(st.q.id); } draw(); });
+        if (st.done) $('p-next').onclick = () => { if (Date.now() < hold) return; i++; holdNext(); draw(); scrollTo(0, 0); };
       }
       function start() { if (started) return; started = true; i = 0; sts = u.prac.map(prep); draw(); }
       return { start };
@@ -122,7 +136,9 @@
           const ok = sts.filter(s => s.right).length, pass = ok >= PASS;
           sts.forEach(s => { if (!s.right) mkAdd(s.q.id); });
           coinRound('finance:quiz', ok, u.exam.length);
-          box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.exam.length + '</p><p>' + (pass ? (ok === u.exam.length ? '全對！你是小小巴菲特 🏅' : '及格了！你分得出需要和想要 🎉') : '差一點！去 📕 錯題看看，再考一次。') + '</p><div class="row"><button type="button" class="btn" id="x-again">🔁 再考一次</button></div></div>' +
+          const unitDone = pass && finStep(u.id, 'p');
+          box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.exam.length + '</p><p>' + (pass ? (ok === u.exam.length ? '全對！你是小小巴菲特 🏅<br>' + esc((u.passMsg || '').replace(/^及格了！/, '')) : esc(u.passMsg || '及格了！🎉')) : '差一點！去 📕 錯題看看，再考一次。') + '</p>' +
+            (pass && !unitDone ? '<p class="muted">看完 📖 學 的漫畫（最後一格按「看完了」），這個單元才算完成。</p>' : '') + '<div class="row"><button type="button" class="btn" id="x-again">🔁 再考一次</button></div></div>' +
             '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + '<br>' + (s.right ? '' : '<span class="right">答案：' + esc(answer(s.q)) + '</span><br>') + '<small>' + esc(s.q.why) + '</small></div>').join('') + '</div>';
           $('x-again').onclick = () => { started = false; start(); };
           return;
@@ -130,7 +146,7 @@
         const st = sts[i];
         box.innerHTML = '<div class="card">' + qHtml(st, i + 1, u.exam.length) + '</div>';
         // 考試不給即時對錯：答完（選了／確定了）就換下一題
-        bindQ(box, st, rerender => { if (rerender) { draw(); return; } i++; draw(); scrollTo(0, 0); });
+        bindQ(box, st, rerender => { if (rerender) { draw(); return; } tick(st.right); i++; holdNext(); draw(); scrollTo(0, 0); });
       }
       function start() { if (started) return; started = true; i = 0; sts = u.exam.map(prep); draw(); }
       return { start };
@@ -141,7 +157,7 @@
       const all = u.prac.concat(u.exam), ids = mkGet(), qs = all.filter(q => ids.indexOf(q.id) >= 0);
       $('mk').innerHTML = '<div class="card"><h2>📕 這個單元的錯題</h2>' + (qs.length
         ? qs.map(q => '<div class="ri no"><span class="mk">✗</span>' + esc(q.q) + '<br><span class="right">答案：' + esc(answer(q)) + '</span><br><small>' + esc(q.why) + '</small></div>').join('') + '<div class="row"><button type="button" class="btn" id="mk-clear">都會了，清掉</button></div>'
-        : '<p>目前沒有錯題 👍</p>') + '<p class="muted">樣品：錯題只留在這個分頁（關掉就清掉）。正式版會收進全站的錯題本。</p></div>';
+        : '<p>目前沒有錯題 👍</p>') + '<p class="muted">錯題只留在這個分頁（關掉就清掉），之後會收進全站的錯題本。</p></div>';
       const c = $('mk-clear'); if (c) c.onclick = () => { try { sessionStorage.removeItem(MK); } catch (e) { } drawMk(); };
     }
 

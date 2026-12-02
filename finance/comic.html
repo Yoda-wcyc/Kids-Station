@@ -7,6 +7,8 @@
 <title>小小巴菲特 漫畫</title>
 <link rel="stylesheet" href="../style.css?v=eed64bdac4">
 <link rel="stylesheet" href="../comics/comic.css?v=790b7524b6">
+<style>/* 手機直向（unit.html 裡 iframe 約 343 寬）：comic.css 的三顆按鈕加起來約 400 寬會被切掉 → 平分一列 */
+@media (max-width:480px) and (max-aspect-ratio:11/10){.cm-bot{gap:6px;padding-left:8px;padding-right:8px}.cm-bot .btn{flex:1 1 0;min-width:0!important;padding-left:4px;padding-right:4px;font-size:1rem;white-space:nowrap}}</style>
 <script src="../nocopy.js?v=3339ad6e06"></script>
 </head>
 <body>
@@ -29,7 +31,13 @@ if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
   var K = window.ComicArt && ComicArt.k;
   if (K) ComicArt.extend({ props: {
     // Yoda 老師：剪影圖 260×430，底部置中
-    f_yoda: function (x) { var H = x.H || 300, W = Math.round(H * 260 / 430); return K.place(x, '<image href="yoda.png" x="' + (-W / 2) + '" y="' + (-H) + '" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMax meet"/>'); }
+    f_yoda: function (x) { var H = x.H || 300, W = Math.round(H * 260 / 430); return K.place(x, '<image href="yoda.png" x="' + (-W / 2) + '" y="' + (-H) + '" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMax meet"/>'); },
+    // 玻璃罐（花用／存錢／分享三個罐子）：原點＝底部中央，高約 132；t 標籤字、f 罐身顏色、fs 標籤字級
+    f_jar: function (x) {
+      return K.place(x, K.groundShadow(0, 2, 46, 6) +
+        K.both(K.path('M-38 -118 L38 -118 L42 -104 Q52 -98 52 -84 L52 -12 Q52 0 40 0 L-40 0 Q-52 0 -52 -12 L-52 -84 Q-52 -98 -42 -104Z', K.col(x.f) || K.C.cream), 'cm-warm') +
+        K.rect(-42, -132, 84, 16, K.C.wood, 4) + K.rect(-40, -80, 80, 40, K.C.cream, 6) + K.txt(0, -50, x.t || '', x.fs || 26, K.C.ink));
+    }
   } });
 })();
 </script>

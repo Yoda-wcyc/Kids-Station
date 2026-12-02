@@ -21,7 +21,7 @@ a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
 </head>
 <body>
 <main class="fh">
-  <!-- 💰 小小巴菲特島（2026-12-02 樣品）：還沒掛任何入口（首頁、subjects.js、學習島都沒連過來），網址直接打開才看得到。規格 kids-member/docs/FINANCE_SPEC.md。 -->
+  <!-- 💰 小小巴菲特首頁（2026-12-02 上架 20 單元＋四個模擬）：入口＝學習島的財商島（subjects.js ACTS.finance）、每日清單「財商 1 單元」。規格 kids-member/docs/FINANCE_SPEC.md。 -->
   <div class="fh-hero"><img src="yoda.png" alt="Yoda 老師的剪影"><div><h1>💰 小小巴菲特</h1><p class="muted" style="margin:0">跟 Yoda 老師、阿凱、小禾一起學會管好自己的錢。</p></div></div>
   <div id="levels"></div>
   <p class="muted">巴菲特是一位很會投資的美國人，這裡借他的名字當課程名，他沒有參與這個網站。</p>
@@ -29,19 +29,19 @@ a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
 <script>
 (function () {
   var L = [
-    ['錢從哪裡來', ['需要 vs 想要', '工作換錢', '價格', '零用錢三個罐子']],
-    ['存錢的魔法', ['存錢目標', '延遲滿足', '利息', '複利雪球', '通膨']],
-    ['讓錢幫你工作', ['公司', '股票＝買公司的一小塊', '股息', '風險', '分散', '長期投資 vs 賭博']],
-    ['聰明的大人', ['銀行與信用卡', '借錢的利息', '防詐', '做生意', '分享']]
-  ], READY = { f1u1: 1 };
+    // 標題跟 data/f*u*.js 的 title 一樣（test/finance.test.js 會對）
+    ['錢從哪裡來', ['需要 vs 想要', '工作換錢', '東西為什麼有價格', '零用錢三個罐子']],
+    ['存錢的魔法', ['存錢目標', '忍一下再買', '利息', '複利雪球', '東西為什麼越來越貴']],
+    ['讓錢幫你工作', ['公司是什麼', '股票＝買下公司的一小塊', '股息', '風險', '雞蛋不要放同一個籃子', '長期投資 vs 賭博']],
+    ['聰明的大人', ['銀行與信用卡', '借錢要付利息', '詐騙怎麼認', '做生意', '分享']]
+  ];
   document.getElementById('levels').innerHTML = L.map(function (lv, i) {
     return '<section class="card"><h2>第 ' + (i + 1) + ' 級　' + lv[0] + '</h2><div class="fh-lv">' + lv[1].map(function (t, j) {
-      var id = 'f' + (i + 1) + 'u' + (j + 1);
-      return READY[id] ? '<a class="fh-u" href="unit.html?u=' + id + '">' + (j + 1) + '. ' + t + '<small>📖 學 ✏️ 練 📝 考</small></a>' : '<div class="fh-u off">' + (j + 1) + '. ' + t + '<small>準備中</small></div>';
+      return '<a class="fh-u" href="unit.html?u=f' + (i + 1) + 'u' + (j + 1) + '">' + (j + 1) + '. ' + t + '<small>📖 學 ✏️ 練 📝 考</small></a>';
     }).join('') + '</div></section>';
   }).join('') + '<section class="card"><h2>🎮 動手玩</h2><div class="fh-lv">' + [
-    ['jars.html', '🫙 三個罐子', '用真的學習幣：花用、存錢、分享'], ['', '⛄ 雪球銀行', '存錢罐的利息（第一批）'], ['', '🍋 小小老闆', '準備中'],
-    ['', '🏙️ 股票小鎮', '準備中'], ['timemachine.html', '⏳ 物價時光機', '東西會越來越貴？坐時光機看看'], ['', '🕵️ 防詐小偵探', '準備中']
+    ['jars.html', '🫙 三個罐子', '用真的學習幣：花用、存錢、分享'], ['', '⛄ 雪球銀行', '準備中'], ['boss.html', '🍋 小小老闆', '開一家小店：算成本、定價和利潤'],
+    ['stocktown.html', '🏙️ 股票小鎮', '買下公司的一小塊，看看會怎麼變'], ['timemachine.html', '⏳ 物價時光機', '東西會越來越貴？坐時光機看看'], ['scam.html', '🕵️ 防詐小偵探', '找出訊息裡的詐騙警訊']
   ].map(function (s) { return s[0] ? '<a class="fh-u" href="' + s[0] + '">' + s[1] + '<small>' + s[2] + '</small></a>' : '<div class="fh-u off">' + s[1] + '<small>' + s[2] + '</small></div>'; }).join('') + '</div></section>';
 })();
 </script>

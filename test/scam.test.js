@@ -20,8 +20,11 @@ ok(all.every(c => typeof c.scam === 'boolean' && c.why.length >= 15), 'every cas
 // 沒有真的電話號碼、網址、品牌、遊戲名
 const text = JSON.stringify(all.map(c => [c.from, c.m, c.why]));
 ok(!/https?:|www\.|\.(com|net|org|tw|io)\b|@\w/i.test(text), 'no url-like strings');
-ok(!/\d{5,}|\d{2,4}[-－ ]\d{3,4}|09\d\d/.test(text), 'no phone-number-like digits');
-ok(!/165|110|119/.test(text), 'no real hotline numbers');
+// 唯一例外：結算畫面那句「打 165 反詐騙專線」裡獨立的 165；其他號碼、別處的 165 照擋
+const hasPhone = t => /\d{5,}|\d{2,4}[-－ ]\d{3,4}|09\d\d|165|110|119/.test(t.replace(/(^|\D)打 165 反詐騙專線(?!\d)/g, '$1打反詐騙專線'));
+ok(!hasPhone(text), 'no phone-number-like digits or hotline numbers in cases');
+ok(S.HOTLINE.includes('不確定就先問家長，或打 165 反詐騙專線') && !hasPhone(S.HOTLINE), 'end-screen 165 line exists and passes the phone check');
+ok(['0912345678', '02-1234-5678', '請打165', '打 165 反詐騙專線，或打 0912345678', '打 1650 反詐騙專線', '打 165 反詐騙專線 110'].every(hasPhone), 'phone check still blocks other numbers / 165 out of context');
 ok(!/LINE|Facebook|臉書|IG|Instagram|YouTube|Google|Apple|蘋果|Roblox|Minecraft|麥塊|寶可夢|Pokemon|Fortnite|Steam|任天堂|Nintendo|Switch|PlayStation|蝦皮|露天|momo|7-?11|全家|萊爾富|抖音|TikTok|街口|中華電信|台灣大哥大|遠傳|傳說對決|楓之谷|天堂/i.test(text), 'no real brands or games');
 // 一回合：10 則、3 安全 7 詐騙、由易到難、不重複；多抽幾次都成立
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -35,7 +38,8 @@ for (let t = 0; t < 200; t++) {
 Object.keys(S.FLAGS).forEach(k => ok(all.some(c => S.flagsOf(c).includes(k)), 'flag used: ' + k));
 // 回饋一律帶到「先問家長」；學習幣送 finance:detective
 const js = fs.readFileSync(path.join(F, 'scam.js'), 'utf8');
-ok(/先問家長/.test(S.ASK) && (js.match(/ASK/g) || []).length >= 3, 'feedback and end screen show ASK');
+ok(/先問家長/.test(S.ASK) && /'<p>' \+ esc\(c\.why\) \+ '<\/p><p class="fs-ask">' \+ ASK/.test(js), 'feedback shows ASK');
+ok(/越來越好認。'\) \+ '<\/p><p class="fs-ask">' \+ HOTLINE/.test(js), 'end screen shows HOTLINE (先問家長＋165)');
 ok(/type: 'practice_round', item: 'finance:detective'/.test(js) && /try \{ if \(root\.KidsCoins\)/.test(js), 'coins: one practice_round finance:detective, wrapped in try');
 // check 抓得到壞資料
 const bad = JSON.parse(JSON.stringify(all)); bad[0].d = 3; bad[3].why = ''; bad[4].m = [['沒事', ['怪怪的', 'pay']]];

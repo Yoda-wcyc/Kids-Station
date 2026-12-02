@@ -105,9 +105,10 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     console.log('daily stats doc size: 90 天 iPad 5 科＋電腦每週一天 ' + b + ' B（上限 ' + SM.DD_MAX + ' B）');
     // 2026-11-09 清單天天做滿五項（英文 100 含句型片語、數學 30 含乘法異分母＋別的數學、閱讀 2 篇、歷史 1 話、地理 1 組）＋電腦每週一天：
     // 上限 DD_MAX 不放寬 → 最舊的幾天先丟；最新的天一定在，家長頁預設看的 14 天、每日完成紀錄一定都在
-    const full5 = []; for (let i = 0; i < 90; i++) full5.push(SM.ddDay(NOW - i * DAY) + 'c12,2d20e100,10f10g10,2h5,1j30m40,6o2p10u20v1w1');   // 11/24 起多 d（單字），英文照 100 題算（偏大）
+    // 2026-12-02 多財商：每天 i10,1（10 題、錯 1）＋k1（1 單元）→ 留的天數從 60 多降到 55 以上（FINANCE_SPEC §5-1，開發方定案：門檻 60 → 55，上限不放寬）
+    const full5 = []; for (let i = 0; i < 90; i++) full5.push(SM.ddDay(NOW - i * DAY) + 'c12,2d20e100,10f10g10,2h5,1i10,1j30k1m40,6o2p10u20v1w1');   // 11/24 起多 d（單字），英文照 100 題算（偏大）
     const nf = SM.normDd({ d0abcdefgh12345: full5.reverse().join(';'), d0abcdefgh54321: pc.slice().join(';') }, NOW), kf = Object.keys(SM.ddSum(nf)).sort();
-    ok(SM.bytes(nf) <= SM.DD_MAX && kf.length >= 60 && kf[kf.length - 1] === today && kf.length >= 14, 'full checklist every day: cap kept, ' + kf.length + ' newest days stay');
+    ok(SM.bytes(nf) <= SM.DD_MAX && kf.length >= 55 && kf[kf.length - 1] === today && kf.length >= 14, 'full checklist every day (with 財商): cap kept, ' + kf.length + ' newest days stay');
     console.log('daily stats checklist: 五項天天做滿＋電腦每週一天 → 留 ' + kf.length + ' 天（' + SM.bytes(nf) + ' B，上限 ' + SM.DD_MAX + ' B 不放寬）');
     // 最壞：90 天、5 台、8 個代碼全部封頂 → 上限內，留最新的；合併順序不影響
     const full = {}; for (let k = 0; k < 5; k++) { const s = []; for (let i = 0; i < 90; i++) s.push(SM.ddDay(NOW - i * DAY) + 'emcsnhao'.split('').map(c => c + '9999,9999').join('')); full['d' + k + 'abcdefgh12345'] = s.reverse().join(';'); }
@@ -328,11 +329,11 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     // 同步：目標合併（新舊格式混著）
     const g1 = { 261110: '80,30,1,0' }, g2 = { 261110: '70,30,1,1,20,5,20,10,1,1', 261112: '50,30,1,0,30,10,20,10,1,1' };
     ok(same(SM.mergeDg(g1, g2), SM.mergeDg(g2, g1)) && SM.mergeDg(g1, g2)[261110] === '70,30,1,1,20,5,20,10,1,1' && same(SM.mergeDg(SM.mergeDg(g1, g2), g2), SM.mergeDg(g1, g2)), 'goals merge: higher edit count wins; commutative, idempotent; old/new format mix');
-    ok(same(SM.normalize({ dg: { 261110: '80,30,1,0', 261111: '80,30,1,0,30,10,20,10,1,1', 261124: '30,30,2,0,5,5,20,10,1,1,20', bad: 'x', 261112: 'nope', 261113: '80,30,1,0,30,10', 261114: '30,30,2,0,5,5,20,10,1,1,200', 261115: '30,30,2,0,5,5,20,10,1,1,2,0,1', 261116: '30,30,2,0,5,5,20,10,1,1,2,10' } }).dg, { 261110: '80,30,1,0', 261111: '80,30,1,0,30,10,20,10,1,1', 261124: '30,30,2,0,5,5,20,10,1,1,20' }) && same(SM.normDg({ 261110: '80,30,1,0', 261126: '30,30,2,0,5,5,20,10,1,1,20,0' }), { 261110: '80,30,1,0', 261126: '30,30,2,0,5,5,20,10,1,1,20,0' }) && same(SM.normalize({}).dg, {}), 'goals normalized (4, 10, 11 or 12 fields; 13 fields / 英文閱讀 ≥ 10 dropped); old doc has none');
-    const many = {}; for (let i = 10; i < 20; i++) many['2611' + i] = '999,999,20,99,99,99,99,99,9,9,99,9';
-    ok(Object.keys(SM.normDg(many)).length === 3 && SM.normDg(many)[261119] && SM.bytes(SM.normDg(many)) <= SM.DG_MAX_BYTES, 'keep newest 3 goals (12 fields, longest) within the unchanged 160 B budget: ' + SM.bytes(SM.normDg(many)));
-    console.log('daily goals dg: 3 筆最長（12 欄）' + SM.bytes(SM.normDg(many)) + ' B（上限 ' + SM.DG_MAX_BYTES + ' B 不放寬）');
-    ok(same(KD.setGoal({ 261110: '80,30,1,3' }, '261110', [70, 30, 1, 30, 10, 20, 10, 1, 1, 0, 1]), { 261110: '70,30,1,4,30,10,20,10,1,1,0,1' }), 'editing again the same day bumps the edit count');
+    ok(same(SM.normalize({ dg: { 261110: '80,30,1,0', 261111: '80,30,1,0,30,10,20,10,1,1', 261124: '30,30,2,0,5,5,20,10,1,1,20', bad: 'x', 261112: 'nope', 261113: '80,30,1,0,30,10', 261114: '30,30,2,0,5,5,20,10,1,1,200', 261115: '30,30,2,0,5,5,20,10,1,1,2,0,1,1', 261116: '30,30,2,0,5,5,20,10,1,1,2,10', 261117: '30,30,2,0,5,5,20,10,1,1,2,1,10' } }).dg, { 261110: '80,30,1,0', 261111: '80,30,1,0,30,10,20,10,1,1', 261124: '30,30,2,0,5,5,20,10,1,1,20' }) && same(SM.normDg({ 261110: '80,30,1,0', 261126: '30,30,2,0,5,5,20,10,1,1,20,0', 261202: '30,20,2,0,5,5,10,10,1,1,20,1,0' }), { 261110: '80,30,1,0', 261126: '30,30,2,0,5,5,20,10,1,1,20,0', 261202: '30,20,2,0,5,5,10,10,1,1,20,1,0' }) && same(SM.normalize({}).dg, {}), 'goals normalized (4, 10, 11, 12 or 13 fields; 14 fields / 英文閱讀、財商 ≥ 10 dropped); old doc has none');
+    const many = {}; for (let i = 10; i < 20; i++) many['2611' + i] = '999,999,20,99,99,99,99,99,9,9,99,9,9';
+    ok(Object.keys(SM.normDg(many)).length === 3 && SM.normDg(many)[261119] && SM.bytes(SM.normDg(many)) <= SM.DG_MAX_BYTES, 'keep newest 3 goals (13 fields, longest) within the unchanged 160 B budget: ' + SM.bytes(SM.normDg(many)));
+    console.log('daily goals dg: 3 筆最長（13 欄）' + SM.bytes(SM.normDg(many)) + ' B（上限 ' + SM.DG_MAX_BYTES + ' B 不放寬）');
+    ok(same(KD.setGoal({ 261110: '80,30,1,3' }, '261110', [70, 30, 1, 30, 10, 20, 10, 1, 1, 0, 1]), { 261110: '70,30,1,4,30,10,20,10,1,1,0,1' }) && same(KD.setGoal({}, '261203', KD.GOAL_DEF.concat(0)), { 261203: '30,20,2,0,5,5,10,10,1,1,20,1,0' }), 'editing again the same day bumps the edit count; 財商 saved as the 13th field only when given');
     // 新舊格式互收：10、11 欄混著合併；舊版裝置（11/09～11/23 的 DG_VAL）收到 11 欄 → 只丟那一筆、別筆照留、不會壞；新版下次同步補回
     const g11 = { 261124: '30,30,2,1,5,5,20,10,1,1,20' }, g10 = { 261124: '100,30,2,0,30,10,20,10,1,1', 261120: '90,30,2,0,30,10,20,10,1,1' };
     ok(same(SM.mergeDg(g10, g11), SM.mergeDg(g11, g10)) && SM.mergeDg(g10, g11)[261124] === g11[261124] && SM.mergeDg(g10, g11)[261120] && same(SM.mergeDg(SM.mergeDg(g10, g11), g11), SM.mergeDg(g10, g11)), '10/11-field mix: higher edit count wins; commutative, idempotent');
@@ -350,7 +351,25 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ok(!cd(g0, 0).rows.some(r => r.key === 'b') && cd(g0, 0).allDone && cd(g0, 0).total === 5 && !KD.checkText(cd(g0, 0)).includes('英文閱讀'), '英文閱讀 0 → not listed, does not block all-done');
       ok(!cd(g2, 1).allDone && cd(g2, 1).rows.find(r => r.key === 'b').left === 1 && cd(g2, 2).allDone && KD.checkText(cd(g2, 1)).endsWith('英文閱讀 1/2'), '英文閱讀 2 → needs 2 first-time reads');
       const hf = KD.cardHtml({ rows: [] }, '261126', false, g2);
-      ok(hf.includes('id="dgB"') && hf.includes('、英文閱讀 2 篇）') && same(KD.validGoal(g0.map(String)), g0) && !KD.validGoal(KD.GOAL_DEF.slice(0, 10).concat(10).map(String)) && !KD.validGoal(KD.GOAL_DEF.slice(0, 10).map(String)), 'goal form has 英文閱讀 0～9 篇'); }
+      ok(hf.includes('id="dgB"') && hf.includes('、英文閱讀 2 篇、財商 1 單元）') && same(KD.validGoal(g0.map(String)), g0) && !KD.validGoal(KD.GOAL_DEF.slice(0, 10).concat(10).map(String)) && !KD.validGoal(KD.GOAL_DEF.slice(0, 10).map(String)), 'goal form has 英文閱讀 0～9 篇'); }
+    // 2026-12-02 財商 1 單元（FINANCE_SPEC §5）：FIN_FROM 起才列、預設 1、家長可改 0～9（dg 第 13 欄）、單元次數在 done.n f1～f4、全部做滿 2 次＝🎉
+    { const F = KD.FIN_FROM, before = KD.shift(F, -1), base = { e: [30, 30], j: [5, 5], p: [5, 5], d: [20, 20], u: [10, 10], f: [10, 10], v: [1, 1], w: [1, 1], b: [1, 1] }, G4 = KD.GOAL_DEF;
+      const cd = (D, g, full, day) => KD.checkDay(Object.assign({}, base, D), 2, g || G4, full || null, day || F);
+      ok(F === '261203' && !cd({}, G4, null, before).rows.some(r => r.key === 'k') && cd({}, G4, null, before).allDone, 'before FIN_FROM: no 財商 row, past verdicts unchanged');
+      ok(!cd({}).allDone && cd({}).rows.find(r => r.key === 'k').left === 1 && cd({}).rows.find(r => r.key === 'k').href === 'finance/index.html' && cd({ k: [1, 1] }).allDone && cd({ k: [1, 1] }).total === 7 && KD.checkText(cd({})).endsWith('、財商 0/1'), 'from FIN_FROM: 財商 1 單元 (default) listed last');
+      ok(cd({}, G4.concat(0)).allDone && !cd({}, G4.concat(0)).rows.some(r => r.key === 'k') && !cd({ k: [1, 1] }, G4.concat(2)).allDone && cd({ k: [2, 2] }, G4.concat(2)).allDone, '財商 goal 0 → not listed; 2 → needs 2');
+      ok(cd({}, G4, { k: true }).allDone && KD.checkText(cd({}, G4, { k: true })).includes('財商 🎉 全部學會了'), 'all units done twice → 🎉 counts as done');
+      const g13 = KD.setGoal({}, F, G4.concat(3));
+      ok(g13[F] === '30,20,2,0,5,5,10,10,1,1,20,1,3' && same(KD.goalOn(g13, F), G4.concat(3)) && same(SM.normDg(g13), g13) && same(KD.validGoal(G4.concat(3).map(String)), G4.concat(3)) && !KD.validGoal(G4.concat(10).map(String)) && same(KD.validGoal(G4.map(String)), G4), 'goal 13th field saved/read/validated (0～9; old 11-field form still OK)');
+      const hf = KD.cardHtml({ rows: [] }, F, false, G4);
+      ok(hf.includes('id="dgK"') && hf.includes('、財商 1 單元）') && hf.includes('財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格'), 'goal form has 財商 0～9 單元 and its rule');
+      // 單元次數：done.n f1～f4，一格一字封頂 2；下一個入口＝第一個還沒做滿 2 次的
+      let dn = {}; ok(KD.FIN_UNITS.length === 20 && KD.FIN_UNITS[0] === 'f1u1' && KD.FIN_UNITS[19] === 'f4u5' && KD.nextFin(dn) === 'finance/unit.html?u=f1u1', '20 units in order; first entry f1u1');
+      dn = KD.finAdd(dn, 'f1u1'); ok(KD.finTimes(dn, 'f1u1') === 1 && KD.nextFin(dn) === 'finance/unit.html?u=f1u1' && dn.n.f1 === '1', 'one time → still f1u1');
+      dn = KD.finAdd(KD.finAdd(dn, 'f1u1'), 'f1u1'); ok(KD.finTimes(dn, 'f1u1') === 2 && dn.n.f1 === '2' && KD.nextFin(dn) === 'finance/unit.html?u=f1u2', 'capped at 2 → next f1u2');
+      KD.FIN_UNITS.forEach(id => { dn = KD.finAdd(KD.finAdd(dn, id), id); });
+      ok(KD.finFull(dn) && KD.fullOf({ done: dn }).k && KD.nextFin(dn) === 'finance/index.html' && same(dn.n, { f1: '2222', f2: '22222', f3: '222222', f4: '22222' }) && same(SM.mergeDone(dn, {}).n, dn.n) && !KD.fullOf({ done: {} }).k, 'all 20 done twice → full; synced through done.n (merge keeps it)');
+      ok(KD.finTimes({ n: { f2: '01' } }, 'f2u2') === 1 && KD.finTimes({}, 'f9u1') === 0 && same(KD.finAdd({}, 'x'), SM.normDone({})), 'bad ids ignored'); }
     const V = a => KD.validGoal(a.map(String));
     ok(same(V(G), G) && same(V(G3), G3) && same(V([40, 30, 2, 0, 0, 0, 0, 0, 0, 0, 1]), [40, 30, 2, 0, 0, 0, 0, 0, 0, 0, 1]) && !V([0, 30, 1, 0, 0, 0, 0, 1, 1, 0, 1]) && !KD.validGoal(['60', 'x', '1', '0', '0', '0', '0', '1', '1', '0']) && !V([60, 30, 21, 0, 0, 0, 0, 1, 1, 0, 1]) && !V([50, 30, 2, 45, 10, 20, 10, 1, 1, 0, 1]) && !V([100, 30, 2, 30, 10, 25, 10, 1, 1, 0, 1]) && !V([100, 30, 2, -1, 10, 20, 10, 1, 1, 0]) && !V([100, 30, 2, 30, 10, 20, 10, 10, 1, 0, 1]) && !V([100, 200, 2, 30, 10, 100, 10, 1, 1, 0, 1]) && !KD.validGoal(['60', '30', '1']) && !V([100, 30, 2, 30, 10, 20, 10, 1, 1]), 'goal validation (其中 ≤ 那一科, 0～99; 歷史地理 0～9)');
     ok(!V([30, 30, 2, 5, 5, 20, 10, 1, 1, 21, 1]) && !V([300, 30, 2, 5, 5, 20, 10, 1, 1, 100, 1]) && same(V([30, 30, 2, 0, 0, 20, 10, 1, 1, 30, 1]), [30, 30, 2, 0, 0, 20, 10, 1, 1, 30, 1]), '單字＋句型＋片語 ≤ 英文; 單字 0～99');
@@ -417,6 +436,8 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ['歷史漫畫測驗', 'comics/comic.js', "KidsDaily.rec('history', r.result, null, epPrev())"],
       // 地理（2026-11-08）：練習、測驗每題都記（geo/geo.js page → rec）
       ['地理單元', 'geo/geo.js', "KidsDaily.rec('geo', !!ok, null, prev)"],
+      // 財商（2026-12-02）：練習、測驗每題都記（finance/finance.js tick）
+      ['財商單元', 'finance/finance.js', "if (root.KidsDaily) KidsDaily.rec('finance', !!ok);"],
       // 遊戲（算英文）：勇者島戰鬥／夜襲／競技場都走 askQ.finish；方塊世界石碑／錯題怪／任務都走 recordAnswer；小朋友鎮只有執照考試／工作任務（閒聊不算）
       ['勇者島', 'game/hero-island/game.js', "root.KidsDaily.rec('english', ok, null, oldQ(q) ? 2 : 0)"],
       ['方塊世界（打包檔）', 'game/hero-world/assets/hw.js', /KidsDaily\.rec\("english",/],
@@ -443,7 +464,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const entryFiles = found.filter(f => f !== 'kids-coins.js' && /KidsCoins\.answer\(/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')));
     ok(entryFiles.length >= 12, 'found entry files: ' + entryFiles.length);
     entryFiles.forEach(f => { const s = read(f); ok(s.includes(R) || s.includes('dailyRec(') || f === 'chinese/reading-core.js', 'file with KidsCoins.answer must record too: ' + f); });
-    const PAGES = ['index.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/fraction.html', 'math/multiples.html', 'math/multiply.html', 'math/short-division.html', 'math/paper.html', 'math/grade.html', 'math/fracadd.html', 'gept/practice.html', 'gept/mock.html', 'gept/task.html', 'english-reading/index.html', 'geo/unit.html', 'chinese/reading.html', 'chinese/idioms/idioms.html', 'ai/ask-well.html', 'ai/hallucinate.html', 'ai/secrets.html', 'game/hero-island/index.html', 'game/hero-world/index.html', 'game/kids-town/index.html']
+    const PAGES = ['index.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/fraction.html', 'math/multiples.html', 'math/multiply.html', 'math/short-division.html', 'math/paper.html', 'math/grade.html', 'math/fracadd.html', 'gept/practice.html', 'gept/mock.html', 'gept/task.html', 'english-reading/index.html', 'geo/unit.html', 'finance/unit.html', 'chinese/reading.html', 'chinese/idioms/idioms.html', 'ai/ask-well.html', 'ai/hallucinate.html', 'ai/secrets.html', 'game/hero-island/index.html', 'game/hero-world/index.html', 'game/kids-town/index.html']
       .concat(fs.readdirSync(path.join(root, 'comics')).filter(f => /^v\d+e\d+\.html$/.test(f)).map(f => 'comics/' + f));   // 漫畫每一話（comic.js 記錄）自動列進來
     PAGES.forEach(f => { const s = read(f), a = s.indexOf('syncmerge.js"'), a2 = s.indexOf('syncmerge.js?'), m = a >= 0 ? a : a2, b = s.search(/kids-daily\.js["?]/); ok(m >= 0 && b > m, 'page loads syncmerge.js then kids-daily.js: ' + f); });
     // 每個有記錄的 html 都在清單裡（新頁面忘了載 kids-daily.js 會擋）
