@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<style>
+body{background:var(--bg)}
+.fh{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.fh h1{font-size:clamp(1.4rem,1rem + 1.6vw,2rem);margin:6px 0 4px}
+.fh-hero{display:flex;gap:14px;align-items:center}
+.fh-hero img{width:72px;height:auto;flex:none}
+.fh-lv{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:8px 0 0}
+.fh-u{display:flex;flex-direction:column;gap:2px;border:2px solid var(--line);border-radius:16px;padding:10px 12px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;min-height:64px}
+.fh-u small{color:var(--muted);font-weight:400}
+a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
+.fh-u.off{opacity:.55}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<main class="fh">
+  <!-- 💰 小小巴菲特島（2026-12-02 樣品）：還沒掛任何入口（首頁、subjects.js、學習島都沒連過來），網址直接打開才看得到。規格 kids-member/docs/FINANCE_SPEC.md。 -->
+  <div class="fh-hero"><img src="yoda.png" alt="Yoda 老師的剪影"><div><h1>💰 小小巴菲特</h1><p class="muted" style="margin:0">跟 Yoda 老師、阿凱、小禾一起學會管好自己的錢。</p></div></div>
+  <div id="levels"></div>
+  <p class="muted">巴菲特是一位很會投資的美國人，這裡借他的名字當課程名，他沒有參與這個網站。</p>
+</main>
+<script>
+(function () {
+  var L = [
+    ['錢從哪裡來', ['需要 vs 想要', '工作換錢', '價格', '零用錢三個罐子']],
+    ['存錢的魔法', ['存錢目標', '延遲滿足', '利息', '複利雪球', '通膨']],
+    ['讓錢幫你工作', ['公司', '股票＝買公司的一小塊', '股息', '風險', '分散', '長期投資 vs 賭博']],
+    ['聰明的大人', ['銀行與信用卡', '借錢的利息', '防詐', '做生意', '分享']]
+  ], READY = { f1u1: 1 };
+  document.getElementById('levels').innerHTML = L.map(function (lv, i) {
+    return '<section class="card"><h2>第 ' + (i + 1) + ' 級　' + lv[0] + '</h2><div class="fh-lv">' + lv[1].map(function (t, j) {
+      var id = 'f' + (i + 1) + 'u' + (j + 1);
+      return READY[id] ? '<a class="fh-u" href="unit.html?u=' + id + '">' + (j + 1) + '. ' + t + '<small>📖 學 ✏️ 練 📝 考</small></a>' : '<div class="fh-u off">' + (j + 1) + '. ' + t + '<small>準備中</small></div>';
+    }).join('') + '</div></section>';
+  }).join('');
+})();
+</script>
+</body>
+</html>

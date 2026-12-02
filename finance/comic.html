@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E4DFCC">
+<title>小小巴菲特 漫畫</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<link rel="stylesheet" href="../comics/comic.css?v=beea9d7dcb">
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<!-- 💰 小小巴菲特 單元短漫畫（2026-12-02）：finance/unit.html 的 📖 學 分頁用 iframe 開這一頁（?u=f1u1）。
+     借用漫畫引擎（comics/CONTRACT.md §13，comics/ 底下一個檔都不改）：comic.css 會接管整頁，所以放在自己的 iframe。
+     Yoda 老師＝f_yoda 道具：finance/yoda.png（家長的 Yoda 頭像剪影，品牌素材\yoda頭像-透明.png 裁切縮小），底部置中、H＝高度。
+     看完（最後一格按「看完了 ✓」）用 postMessage 告訴上一層。 -->
+<header class="cm-top"><span id="cm-ep"></span><span id="cm-count"></span><div class="cm-track"><div id="cm-bar"></div></div></header>
+<main id="cm-stage" aria-label="漫畫"><div id="cm-book"></div></main>
+<main id="cm-sheet" hidden></main>
+<footer class="cm-bot" id="cm-chrome"><button type="button" class="btn" id="cm-prev">◀ 上一格</button><button type="button" class="btn" id="cm-tts">🔊 朗讀</button><button type="button" class="btn" id="cm-next">下一格 ▶</button></footer>
+<script src="../quizkit.js?v=a6ae14fac8"></script>
+<script src="../chinese/reading-core.js?v=80ae912d04"></script>
+<script src="../comics/art.js?v=a26fd61e36"></script>
+<script src="../comics/comic.js?v=6a56b49733"></script>
+<script>
+var FIN_U = (/[?&]u=(f[1-4]u[1-6])\b/.exec(location.search) || [])[1] || '';
+if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
+(function () {
+  var K = window.ComicArt && ComicArt.k;
+  if (K) ComicArt.extend({ props: {
+    // Yoda 老師：剪影圖 260×430，底部置中
+    f_yoda: function (x) { var H = x.H || 300, W = Math.round(H * 260 / 430); return K.place(x, '<image href="yoda.png" x="' + (-W / 2) + '" y="' + (-H) + '" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMax meet"/>'); }
+  } });
+})();
+</script>
+<script>
+(function () {
+  var u = window.FIN_DATA && FIN_DATA[FIN_U], ep = u && u.comic;
+  if (!ep) { document.getElementById('cm-ep').textContent = '這一段漫畫準備中'; return; }
+  function tell(m) { try { if (window.parent !== window) window.parent.postMessage(Object.assign({ finComic: FIN_U }, m), location.origin); } catch (e) { } }
+  KidsComic.mount(ep, { short: 1, onEnd: function () { tell({ k: 'end' }); } });
+})();
+</script>
+</body>
+</html>
