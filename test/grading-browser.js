@@ -23,8 +23,8 @@ async function ready() { for (let i = 0; i < 80 && (await ev('return document.re
 const assert = (c, m) => { if (!c) throw new Error(m); log.push('ok ' + m); };
 // 進頁：等 init 完、把模擬時鐘接到 window.__off（重開頁面後由測試再接一次，時間才連得上）
 let OFF = 0;
-async function open() {
-  await cdp('Page.navigate', { url: ORIGIN + '/grading/index.html' }); await sleep(300); await ready();
+async function open(qs = '') {
+  await cdp('Page.navigate', { url: ORIGIN + '/grading/index.html' + qs }); await sleep(300); await ready();
   await ev(`await PGApp.started; GradingAPI.mock.latency = 0; GradingAPI.mock.now = () => Date.now() + ${OFF}; return 1`); await sleep(200);
 }
 const skip = async ms => { OFF += ms; await ev(`GradingAPI.mock.now = () => Date.now() + ${OFF}; return 1`); };
@@ -119,11 +119,15 @@ async function run() {
   const so = await ev(`return { soon: (document.getElementById('shop-soon') || {}).textContent, btn: !!document.getElementById('shop-open') }`);
   assert(/即將開放/.test(so.soon) && !so.btn, 'shop_open=false → 顯示「即將開放」、沒有加購按鈕');
   await ev(`GradingAPI.mock.set({ shop: true }); const q = await GradingAPI.quota(); localStorage.setItem('kids_pg_buy', JSON.stringify({ before: q.pack_left, pack: '120', at: Date.now() })); return 1`);
-  await open();
+  await open('?paid=1');   // 綠界 ClientBackURL＝grading/?paid=1
   assert(/正在確認加購的點數/.test(await ev(`return document.getElementById('msg').textContent`)), '付款回來、點數還沒入：說明可能晚幾秒、自動再確認');
+  assert(await ev(`return location.search`) === '', '?paid=1 回來後網址拿掉 paid（重新整理不再觸發）');
   await ev(`GradingAPI.mock.buyPack(120); return 1`);   // 綠界回拋入點（晚了幾秒）
   let paid = ''; for (let i = 0; i < 30 && !/已經入帳/.test(paid); i++) { await sleep(400); paid = await ev(`return document.getElementById('msg').textContent`); }
   assert(/已經入帳/.test(paid) && await ev(`return localStorage.getItem('kids_pg_buy')`) === null, '幾秒後重問 photoQuota：pack_left 變多 → 已入帳、清掉記號 ' + paid);
+  await open('?paid=1');   // 沒有付款前的記號（換了瀏覽器）：直接講目前加購剩幾點
+  const nb = await ev(`return { msg: document.getElementById('msg').textContent, left: (await GradingAPI.quota()).pack_left }`);
+  assert(/付款完成/.test(nb.msg) && nb.msg.includes('加購 剩 ' + nb.left + ' 點'), '?paid=1 沒記號 → 付款完成＋目前加購點數 ' + JSON.stringify(nb));
 
   // ---- 6. 家長完整報告：家長密碼（parent-pin.js 以後端為準）在沒登入、以及登入但連不上後端時都進得去 ----
   const jwt = 'eyJhbGciOiJub25lIn0.' + Buffer.from(JSON.stringify({ sub: 'K001', exp: Math.floor(Date.now() / 1000) + 90 * 864e2 })).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_') + '.x';

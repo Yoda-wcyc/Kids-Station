@@ -7,6 +7,9 @@
   const C = window.PGCore, A = window.GradingAPI, PIN = window.KSParentPin;
   let K_JOBS = 'kids_pg_jobs', K_RES = 'kids_pg_results';   // boot() 依模式定
   const K_BUY = 'kids_pg_buy', BUY_RETRY_MS = 5000;          // 加購付款前記下的加購點數（回來確認入點用，1 小時內有效）
+  // 綠界付完加購會帶 ?paid=1 回這頁（kids-member ClientBackURL）：開頁就確認入點；參數拿掉，重新整理不會再觸發
+  const PAID_BACK = new URLSearchParams(location.search).get('paid') === '1';
+  if (PAID_BACK) { const u = new URL(location.href); u.searchParams.delete('paid'); history.replaceState(history.state, '', u.href); }
   const $ = id => document.getElementById(id);
   function h(tag, at, ...kids) {
     const e = document.createElement(tag);
@@ -349,7 +352,10 @@
       if (!q.paid) return showStop('photo_not_paid');
       if (!q.open) return showStop('photo_closed');
       if (!q.consent) return showConsent();
-      show('v-home'); renderHome(); poll(); checkBuy(q);
+      show('v-home'); renderHome(); poll();
+      // 付款前的記號不在（例如換了瀏覽器）就比不出有沒有入帳，直接講現在加購剩幾點
+      if (PAID_BACK && !LS.get(K_BUY, null)) say('付款完成：加購的點數會自動入帳，有時會晚幾秒；目前加購 剩 ' + q.pack_left + ' 點。', 'ok');
+      checkBuy(q);
     }, e => { if (!showStop(e)) say(errText(e), 'no'); });
   }
   window.addEventListener('pageshow', e => { if (e.persisted && S.quota) refreshQuota().then(checkBuy, () => { }); });   // 從綠界按「上一頁」回來（bfcache）
