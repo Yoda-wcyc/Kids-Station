@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特：物價時光機</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<style>
+body{background:var(--bg)}
+[hidden]{display:none!important}
+.tm{max-width:1100px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.tm h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
+.tm-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--muted);text-decoration:none}
+.tm-tip{display:flex;gap:12px;align-items:center}
+.tm-tip img{width:54px;height:auto;flex:none}
+.tm-tip p{margin:0;line-height:1.8}
+.tm-grid{display:grid;gap:0 14px;grid-template-columns:1fr}
+@media(min-width:900px){.tm-grid{grid-template-columns:1fr 1fr}}   /* iPad 橫向：左選東西＋年份、右看結果 */
+#tm-items{display:grid;gap:10px;grid-template-columns:repeat(3,1fr)}
+.tm-it{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:76px;border:3px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-weight:700;color:var(--ink);cursor:pointer;padding:6px;touch-action:manipulation;box-shadow:0 3px 0 var(--line)}
+.tm-it span{font-size:1.8rem;line-height:1.2}
+.tm-it[aria-pressed="true"]{border-color:var(--pri);background:#fff4e5;box-shadow:0 3px 0 #f3c39c}
+.tm-y{font-size:1.5rem;font-weight:900;text-align:center;margin:4px 0}
+.tm-row{display:flex;gap:10px;align-items:center}
+#tm-year{flex:1;min-width:0;height:44px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:manipulation}
+#tm-year::-webkit-slider-runnable-track{height:12px;border-radius:99px;background:linear-gradient(90deg,#f3e6cf,#ffb347)}
+#tm-year::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;margin-top:-16px;border-radius:50%;background:var(--pri);border:4px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#tm-year::-moz-range-track{height:12px;border-radius:99px;background:linear-gradient(90deg,#f3e6cf,#ffb347)}
+#tm-year::-moz-range-thumb{width:36px;height:36px;border-radius:50%;background:var(--pri);border:4px solid #fff}
+.tm-ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.9rem;padding:0 62px}
+.tm-say{font-size:clamp(1.1rem,1rem + .5vw,1.3rem);font-weight:700;line-height:1.8;margin:0 0 10px}
+.tm-big{font-size:2.2rem;color:#d2601a}
+.tm-bar{margin:6px 0}.tm-bar div{height:30px;border-radius:99px;background:#f3e6cf;overflow:hidden}
+.tm-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd27a,#ffb347);transition:width .5s}
+.tm-bar.now i{background:linear-gradient(90deg,#ffadad,#ff8a3d)}
+.tm-bar small{font-weight:700}
+.tm-price{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-weight:700}
+.tm-price b{min-width:2.4em;text-align:center;font-size:1.4rem}
+#tm-ans{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#fff4e5;border:2px solid #f3c39c;line-height:1.9}
+#tm-ans p{margin:6px 0}.tm-bowls{font-size:1.5rem;letter-spacing:2px;word-break:break-all}
+.q-text{font-size:clamp(1.05rem,1rem + .4vw,1.2rem);line-height:1.8;font-weight:700;margin:12px 0 8px}
+.tm-d{color:#d9a400;letter-spacing:2px;white-space:nowrap}
+.tm-q+.tm-q{border-top:2px dashed var(--line);margin-top:12px}
+.fb{border-radius:12px;padding:10px 14px;margin:10px 0;line-height:1.9}.fb.ok{background:var(--ok-bg)}.fb.no{background:var(--no-bg)}
+.tm-score{font-size:1.4rem;font-weight:900;text-align:center;margin:12px 0 0}
+#tm-src{font-size:.88rem;line-height:1.8;word-break:break-all}
+@media(prefers-reduced-motion:reduce){.tm-bar i{transition:none}.tm-it,.opt,.btn{transition:none}}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<main class="tm">
+  <!-- ⏳ 物價時光機（2026-12-02 第一批；規格 kids-member/docs/FINANCE_SPEC.md）。資料 data/cpi-tw.json＝主計總處 CPI 基本分類指數，只用指數換算，不寫任何當年的實際售價。 -->
+  <a class="tm-back" href="index.html">← 小小巴菲特</a>
+  <h1>⏳ 物價時光機</h1>
+  <div class="card tm-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>同樣一碗麵，爸爸小時候比較便宜，現在比較貴。東西慢慢變貴，叫做「通貨膨脹」。選一樣東西，拉動年份，坐上時光機看看！</p></div>
+  <div id="tm-main">
+    <div class="tm-grid">
+      <div>
+        <section class="card"><h2>① 選一樣東西</h2><div id="tm-items"></div></section>
+        <section class="card"><h2>② 拉動年份</h2>
+          <p class="tm-y" id="tm-y"></p>
+          <div class="tm-row"><button type="button" class="btn icon" id="tm-prev" aria-label="前一年">◀</button><input type="range" id="tm-year" step="1" aria-label="年份"><button type="button" class="btn icon" id="tm-next" aria-label="後一年">▶</button></div>
+          <div class="tm-ends"><span>1990</span><span>2025</span></div>
+        </section>
+      </div>
+      <section class="card" aria-live="polite"><h2>③ 看看差多少</h2>
+        <p class="tm-say" id="tm-say"></p>
+        <div class="tm-bar"><small id="tm-l0"></small><div><i id="tm-bar0"></i></div></div>
+        <div class="tm-bar now"><small id="tm-l1"></small><div><i id="tm-bar1"></i></div></div>
+        <p class="muted" id="tm-idx"></p>
+      </section>
+    </div>
+    <section class="card"><h2>👨 爸爸小時候（<span id="tm-dad-y"></span> 年）的 100 元，現在能買到幾碗陽春麵？</h2>
+      <div class="tm-price">現在一碗陽春麵 <button type="button" class="btn icon" id="tm-pm" aria-label="少 5 元">－</button><b id="tm-price"></b><button type="button" class="btn icon" id="tm-pp" aria-label="多 5 元">＋</button> 元 <button type="button" class="btn primary" id="tm-show">揭曉 🔍</button></div>
+      <div id="tm-ans" hidden></div>
+    </section>
+    <section class="card"><h2>📝 小測驗</h2><div id="tm-quiz"></div></section>
+    <p class="muted" id="tm-src"></p>
+  </div>
+</main>
+<script src="../quizkit.js?v=a6ae14fac8"></script>
+<script src="timemachine.js?v=ba20ff6e7b"></script>
+<script>TimeMachine.load();</script>
+</body>
+</html>
