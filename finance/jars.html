@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特：三個罐子</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<style>
+body{background:var(--bg)}
+[hidden]{display:none!important}
+.fj{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.fj h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
+.fj-back{display:inline-block;margin:0 0 4px;font-weight:700;color:var(--muted);text-decoration:none}
+.fj-tip{display:flex;gap:12px;align-items:center}
+.fj-tip img{width:54px;height:auto;flex:none}
+.fj-tip p{margin:0;line-height:1.8}
+#jars{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));margin:0 0 14px}
+.jr{border-radius:22px;padding:14px 16px;border:3px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+.jr-spend{background:#fff7d6;border-color:#f1d27a}.jr-save{background:#e9f5ff;border-color:#9fcdf0}.jr-share{background:#ffeef0;border-color:#f3b5bd}
+.jr-h{font-weight:900;font-size:1.1rem}.jr-n{font-size:2.4rem;font-weight:900;line-height:1.2}
+.jr small{color:var(--muted)}.jr-note{margin:6px 0 0;font-size:.92rem;line-height:1.7}
+.mv{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mv label{display:flex;gap:6px;align-items:center;font-weight:700}
+.mv-step{display:flex;align-items:center;gap:6px}.mv-step b{min-width:3.2em;text-align:center;font-size:1.4rem}
+.msg{min-height:1.4em;margin:10px 0 0;font-weight:700;line-height:1.7;color:var(--no)}.msg.ok{color:var(--ok)}
+.mv-sure{margin:10px 0 0;padding:10px 14px;border-radius:14px;background:#fff4e5;border:2px solid #f3c39c}
+.jp-bar{height:26px;border-radius:99px;background:#f3e6cf;overflow:hidden}
+.jp-bar div{height:100%;background:linear-gradient(90deg,#ffadad,#ff8a3d);border-radius:99px;transition:width .6s}
+.jp-num{margin:8px 0 0;font-size:1.1rem}
+.jp-party{font-size:1.2rem;font-weight:900;color:#d2601a}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<main class="fj">
+  <!-- 🫙 三個罐子（真的學習幣，2026-12-02 樣品；規格 kids-member/docs/FINANCE_SPEC.md §3-1、§4）。不掛任何入口。 -->
+  <a class="fj-back" href="index.html">← 小小巴菲特</a>
+  <h1>🫙 三個罐子</h1>
+  <div class="card fj-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>拿到學習幣，先分再花。花用罐是在遊戲裡花的；存錢罐會慢慢長利息；分享罐會加進全站一起完成的目標。</p></div>
+  <section class="card" id="login" hidden><p>登入後，你賺的學習幣會出現在這三個罐子裡。</p><p><a class="btn primary" href="../login.html">去登入</a></p></section>
+  <section id="mine" hidden>
+    <div id="jars"></div>
+    <div class="card">
+      <h2>搬家</h2>
+      <div class="mv">
+        <label>從 <select id="mv-from"><option value="spend">🪙 花用罐</option><option value="save">⛄ 存錢罐</option></select></label>
+        <label>到 <select id="mv-to"><option value="save">⛄ 存錢罐</option><option value="spend">🪙 花用罐</option><option value="share">💝 分享罐</option></select></label>
+        <div class="mv-step"><button type="button" class="btn icon" id="mv-minus" aria-label="少 10">－</button><b id="mv-amt">10</b><span>幣</span><button type="button" class="btn icon" id="mv-plus" aria-label="多 10">＋</button></div>
+        <button type="button" class="btn primary big" id="mv-go">搬過去 ➜</button>
+      </div>
+      <div class="mv-sure" id="mv-sure" hidden><p style="margin:0 0 8px">分享出去就拿不回來囉，也不能再拿去花。確定要分享嗎？</p><button type="button" class="btn primary" id="mv-yes">確定分享 💝</button> <button type="button" class="btn" id="mv-no">再想想</button></div>
+      <p class="msg" id="mv-msg"></p>
+    </div>
+  </section>
+  <section class="card" id="pool"><h2>🌱 全站一起完成目標</h2><p class="muted">讀取中…</p></section>
+</main>
+<script src="../kids-auth.js?v=42d7c72a13"></script>
+<script src="../kids-coins.js?v=26c755dd90"></script>
+<script src="jars.js?v=70c1e879f4"></script>
+<script>FinJars.init();</script>
+</body>
+</html>

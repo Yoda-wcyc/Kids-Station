@@ -36,6 +36,13 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'finance/' + f + ' loads ../nocopy.js in <head>');
 });
 ['index.html', 'subjects.js', 'island.js', 'app.js', 'map.html'].forEach(f => ok(!/finance\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to finance/ from ' + f + ' (sample is unlinked)'));
+// 🫙 三個罐子：預估利息跟後端同一條規則（每 100 幣每週 2 幣、最多算 500、無條件捨去、利滾利）
+const J = require(path.join(F, 'jars.js'));
+ok(J.weekly(0, 500, 2) === 0 && J.weekly(49, 500, 2) === 0 && J.weekly(50, 500, 2) === 1 && J.weekly(500, 500, 2) === 10 && J.weekly(900, 500, 2) === 10 && J.weekly(-5, 500, 2) === 0, 'jars weekly interest');
+ok(J.project(100, 500, 2, 1) === 102 && J.project(100, 500, 2, 2) === 104 && J.project(500, 500, 2, 52) === 1020 && J.project(0, 500, 2, 52) === 0, 'jars 52-week projection (compound, capped base)');
+ok(J.pct(0, 10000) === 0 && J.pct(65, 10000) === 0 && J.pct(5000, 10000) === 50 && J.pct(12000, 10000) === 100 && J.pct(5, 0) === 0, 'pool percent');
+// 畫面不用「捐」字（家長 12-02：沒有要捐款，用「分享」「一起完成目標」）
+fs.readdirSync(F).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(F, 'data')).map(f => 'data/' + f)).forEach(f => ok(!/捐/.test(fs.readFileSync(path.join(F, f), 'utf8')), 'no 捐 wording in finance/' + f));
 // Yoda 頭像檔
 ok(fs.existsSync(path.join(F, 'yoda.png')) && fs.statSync(path.join(F, 'yoda.png')).size < 200e3, 'finance/yoda.png exists and is small');
 console.log('finance: ' + pass + ' passed, ' + fail + ' failed');
