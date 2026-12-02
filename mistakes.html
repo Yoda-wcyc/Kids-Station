@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ec">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>我的錯題本 · 小朋友學習站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%95%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=bc1bec7c10">
+<style>
+/* 📕 我的錯題本（全科合一，2026-12-02）：讀取轉接在 mistakes-hub.js；重練一律接各科現有流程 */
+.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar-in{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mbar-in .brand{flex:1;min-width:0;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
+.mh-h1{margin:6px 0 12px;font-size:1.5rem}
+.mh-due{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mh-due b{font-size:1.15rem;margin-right:auto}
+.mwrap a.btn,.mbar a.btn{text-decoration:none}
+.mh-tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 14px}
+.mh-tab{min-width:0;min-height:56px;border:2px solid var(--line);border-radius:16px;background:#fff;font:inherit;font-size:1.05rem;font-weight:700;color:var(--ink);cursor:pointer;box-shadow:0 3px 0 var(--line);touch-action:manipulation;padding:6px 10px}
+.mh-tab[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);box-shadow:0 3px 0 #d96a22}
+.mh-tab .c{display:inline-block;min-width:1.6em;margin-left:4px;border-radius:999px;background:rgba(38,52,69,.08);font-size:.85rem;padding:0 6px}
+.mh-g h2{margin:0 0 8px;font-size:1.2rem}
+.mh-g h2 small{color:var(--muted);font-weight:600;font-size:.9rem;margin-left:6px}
+.mh-g .list{padding:0 4px;margin:0 0 10px}
+.mh-g .list li .q{flex:1 1 220px;min-width:0;word-break:break-word}
+.mh-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mh-row .big{flex:1 1 260px}
+@media (max-width:900px){.mh-tabs{grid-template-columns:repeat(3,1fr)}}
+</style>
+<script src="nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
+<main class="mwrap">
+  <h1 class="mh-h1">📕 我的錯題本</h1>
+  <div class="card mh-due" id="mh-due"></div>
+  <nav class="mh-tabs" id="mh-tabs" role="tablist" aria-label="分科"></nav>
+  <section id="mh-pane" role="tabpanel"><p class="center muted">載入中…</p></section>
+</main>
+<script src="data/words.js?v=e9f4a12584"></script>
+<script src="data/words-2.js?v=0f919101d3"></script>
+<script src="data/words-3.js?v=35ba80ed16"></script>
+<script src="data/words-4.js?v=e250bdba75"></script>
+<script src="data/words-5.js?v=69b52ab0b8"></script>
+<script src="data/words-6.js?v=fd9cb63b43"></script>
+<script src="data/words-7.js?v=6ccd79782a"></script>
+<script src="data/words-8.js?v=3b653b967f"></script>
+<script src="data/phrases.js?v=903ca33528"></script>
+<script src="data/phrases-2.js?v=625311bc44"></script>
+<script src="data/roots.js?v=745ba139e8"></script>
+<script src="data/grammar.js?v=f3717a15da"></script>
+<script src="data/patterns.js?v=041ed5722a"></script>
+<script src="data/patterns-2.js?v=0591511aeb"></script>
+<script src="data/textbook.js?v=3f927f9ce5"></script>
+<script src="data/oral.js?v=0b25183302"></script>
+<script src="engine.js?v=0e502a2bbe"></script>
+<script src="kids-auth.js?v=42d7c72a13"></script>
+<script src="kids-mistakes.js?v=d9b545e2f2"></script>
+<script src="syncmerge.js?v=1185aa4b0e"></script>
+<script src="syncauto.js?v=d7ed49f73e"></script>
+<script src="sync.js?v=534a7219cf"></script>
+<script src="mistakes-hub.js?v=c59581337d"></script>
+<script>
+/* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
+   同步進來（kids-sync-updated）、別的分頁改了錯題（storage）、從重練頁按上一頁回來（pageshow）就重畫。 */
+(function () {
+  'use strict';
+  var H = window.KidsMistakesHub, $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var EN = null;
+  function en() {
+    if (EN) return EN;
+    var D = { words: window.DATA_WORDS || [], phrases: window.DATA_PHRASES || [], roots: window.DATA_ROOTS || [], grammar: window.DATA_GRAMMAR || [], patterns: window.DATA_PATTERNS || [], textbook: window.DATA_TEXTBOOK || [] };   // 同 app.js
+    try { EN = { byId: new KE.Engine(D).byId, types: KE.TYPES, canSpeak: !!(window.SpeechRecognition || window.webkitSpeechRecognition) }; } catch (e) { EN = {}; }
+    return EN;
+  }
+  var tab = '';
+  var dots = function (c) { var s = ''; for (var i = 0; i < 3; i++) s += i < c ? '●' : '○'; return s; };
+  function group(g) {
+    var head = '<h2>' + esc(g.label) + '<small>' + g.n + ' 題</small></h2>';
+    if (!g.n) return '<section class="card mh-g" data-g="' + esc(g.key) + '">' + head + '<p class="muted">目前沒有錯題 🎉</p></section>';
+    var li = g.items.map(function (x) {
+      return '<li><span class="badge">' + esc(x.badge) + '</span><span class="q">' + esc(x.text) + '</span><span class="dots" aria-label="答對 ' + x.c + ' 次">' + dots(x.c) + '</span><small class="muted">錯 ' + x.w + ' 次</small></li>';
+    }).join('');
+    return '<section class="card mh-g" data-g="' + esc(g.key) + '">' + head +
+      (g.due ? '<p><a class="btn primary" href="' + esc(g.review) + '">🔁 今天要複習 ' + g.due + ' 題</a></p>' : '') +
+      '<ul class="list">' + li + '</ul>' + (g.n > g.items.length ? '<p class="muted">…還有 ' + (g.n - g.items.length) + ' 題</p>' : '') +
+      '<div class="mh-row"><a class="btn primary big" data-go data-gate="' + esc(g.gate) + '" href="' + esc(g.go) + '">▶ 開始重練（' + (g.twoStep ? g.n : g.round) + ' 題）</a>' +
+      (g.all && g.all !== g.go ? '<a class="btn" href="' + esc(g.all) + '">看全部 ›</a>' : '') + '</div>' +
+      (g.twoStep ? '<p class="muted">會打開英文錯題庫，再按「只練錯題」開始。</p>' : '') + '</section>';
+  }
+  function render() {
+    var d; try { d = H.load({ en: en() }); } catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }
+    $('mh-due').innerHTML = d.due ? '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('')
+      : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉（社會、自然的錯題隔 1、3、7 天複習）</span>';
+    var want = (location.hash || '').slice(1);
+    if (!d.tabs.some(function (t) { return t.k === want; })) want = tab || ((d.tabs.filter(function (t) { return t.total; })[0] || d.tabs[0]).k);
+    tab = want;
+    $('mh-tabs').innerHTML = d.tabs.map(function (t) {
+      return '<button type="button" class="mh-tab" role="tab" data-tab="' + t.k + '" aria-selected="' + (t.k === tab) + '">' + t.i + ' ' + t.n + '<span class="c">' + t.total + '</span></button>';
+    }).join('');
+    var cur = d.tabs.filter(function (t) { return t.k === tab; })[0];
+    $('mh-pane').innerHTML = cur.groups.map(group).join('') + (cur.k === 'explore' ? '<p class="muted center">歷史漫畫的小測驗還沒有錯題本。</p>' : '');
+  }
+  $('mh-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tab]'); if (!b) return;
+    tab = b.getAttribute('data-tab'); try { history.replaceState(null, '', '#' + tab); } catch (x) { } render();
+  });
+  // 開始重練：首頁的「只練錯題」要先登入＋練習額度（同 kids-mistakes page()），過了才跳轉；英文、英檢、閱讀頁自己會擋
+  $('mh-pane').addEventListener('click', function (e) {
+    var a = e.target.closest('[data-go]'); if (!a) return;
+    var kind = a.getAttribute('data-gate'), href = a.getAttribute('href'); if (!kind) return;
+    e.preventDefault();
+    (function start() {
+      var K = window.KidsAuth;
+      try { if (K && !K.requireLogin('練錯題')) return; if (K && K.startActivity && !K.startActivity(kind, start)) return; } catch (x) { }
+      location.href = href;
+    })();
+  });
+  var t = null; function soon() { clearTimeout(t); t = setTimeout(render, 200); }
+  window.addEventListener('kids-sync-updated', soon);
+  window.addEventListener('storage', function (e) { if (!e.key || e.key === 'kids_mistakes' || e.key === 'ke_mistakes') soon(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
+  window.addEventListener('hashchange', render);
+  render();
+})();
+</script>
+</body>
+</html>
