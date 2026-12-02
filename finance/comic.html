@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E4DFCC">
 <title>小小巴菲特 漫畫</title>
-<link rel="stylesheet" href="../style.css?v=eed64bdac4">
+<link rel="stylesheet" href="../style.css?v=b26d6c0fc5">
 <link rel="stylesheet" href="../comics/comic.css?v=790b7524b6">
 <style>/* 手機直向（unit.html 裡 iframe 約 343 寬）：comic.css 的三顆按鈕加起來約 400 寬會被切掉 → 平分一列 */
-@media (max-width:480px) and (max-aspect-ratio:11/10){.cm-bot{gap:6px;padding-left:8px;padding-right:8px}.cm-bot .btn{flex:1 1 0;min-width:0!important;padding-left:4px;padding-right:4px;font-size:1rem;white-space:nowrap}}</style>
+@media (max-width:480px) and (max-aspect-ratio:11/10){.cm-bot{gap:6px;padding-left:8px;padding-right:8px}.cm-bot .btn{flex:1 1 0;min-width:0!important;padding-left:4px;padding-right:4px;font-size:1rem;white-space:nowrap}}
+/* 手機直向：泡泡字原本只剩約 9px → 下面的 zoom() 一次放大一格；整寬（780）的格子寬度就是螢幕寬、放大不了，字再加大 */
+@media (max-width:600px) and (max-aspect-ratio:11/10){.cm-panel[style*="width:780px"] .cm-b span{font-size:1.25em}.cm-panel[style*="width:780px"] .cm-card p{font-size:29px}}</style>
 <script src="../nocopy.js?v=3339ad6e06"></script>
 </head>
 <body>
@@ -37,6 +39,16 @@ if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
       return K.place(x, K.groundShadow(0, 2, 46, 6) +
         K.both(K.path('M-38 -118 L38 -118 L42 -104 Q52 -98 52 -84 L52 -12 Q52 0 40 0 L-40 0 Q-52 0 -52 -12 L-52 -84 Q-52 -98 -42 -104Z', K.col(x.f) || K.C.cream), 'cm-warm') +
         K.rect(-42, -132, 84, 16, K.C.wood, 4) + K.rect(-40, -80, 80, 40, K.C.cream, 6) + K.txt(0, -50, x.t || '', x.fs || 26, K.C.ink));
+    },
+    // 攤位（冰淇淋店、雨傘小鋪、檸檬水攤的背景，取代書櫃 shelf）：原點＝底部中央；W 寬、H 高、c 遮陽棚條紋色（預設紅）
+    f_stall: function (x) {
+      var W = x.W || 240, H = x.H || 260, C = K.C, c = K.col(x.c) || C.red, n = 6, sw = W / n, s = '', i;
+      s += K.rect(-W / 2 + 10, -H + 40, 9, H - 40, C.wood) + K.rect(W / 2 - 19, -H + 40, 9, H - 40, C.wood);
+      for (i = 0; i < n; i++) s += K.circ(-W / 2 + (i + .5) * sw, -H + 44, sw / 2, i % 2 ? '#FFFFFF' : c);
+      for (i = 0; i < n; i++) s += K.rect(-W / 2 + i * sw, -H, sw, 46, i % 2 ? '#FFFFFF' : c);
+      s += K.rect(-W / 2 - 6, -H - 10, W + 12, 12, C.wood, 3);
+      s += K.both(K.rect(-W / 2, -H * .42, W, H * .42, C.wood, 6), 'cm-warm') + K.rect(-W / 2 - 6, -H * .42 - 12, W + 12, 14, C.cream, 4);
+      return K.place(x, K.groundShadow(0, 2, W / 2, 7) + s);
     }
   } });
 })();
@@ -46,7 +58,19 @@ if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
   var u = window.FIN_DATA && FIN_DATA[FIN_U], ep = u && u.comic;
   if (!ep) { document.getElementById('cm-ep').textContent = '這一段漫畫準備中'; return; }
   function tell(m) { try { if (window.parent !== window) window.parent.postMessage(Object.assign({ finComic: FIN_U }, m), location.origin); } catch (e) { } }
-  KidsComic.mount(ep, { short: 1, onEnd: function () { tell({ k: 'end' }); } });
+  // 手機直向也一次放大一格（comic.js 的 fit() 只在寬高比 > 1.12 才這樣做；不改 comics/ 共用檔，在 fit() 之後蓋掉它的整頁縮放）
+  var stg = document.getElementById('cm-stage'), bk = document.getElementById('cm-book'), nar = matchMedia('(max-width:600px) and (max-aspect-ratio:11/10)'), now = null;
+  function zoom() {
+    var SW = stg.clientWidth, SH = stg.clientHeight, r = now && now.slot;
+    if (!r || now.kind !== 'panel' || !SW || !SH || !nar.matches) return;
+    var s = Math.min((SW - 8) / r.w, (SH - 8) / r.h);
+    bk.style.transform = 'translate(' + (SW / 2 - (r.x + r.w / 2) * s) + 'px,' + (SH / 2 - (r.y + r.h / 2) * s) + 'px) scale(' + s + ')';
+    bk.style.setProperty('--s', s); bk.dataset.mode = 'focus';
+    bk.querySelectorAll('.cm-panel').forEach(function (p) { p.classList.toggle('off', +p.dataset.ci !== now.i); });
+  }
+  KidsComic.mount(ep, { short: 1, onStep: function (st) { now = st; zoom(); }, onEnd: function () { tell({ k: 'end' }); } });
+  addEventListener('resize', zoom);
+  if (window.visualViewport) visualViewport.addEventListener('resize', zoom);
 })();
 </script>
 </body>

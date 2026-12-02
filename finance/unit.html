@@ -12,6 +12,7 @@ body{background:var(--bg)}
 .fi-head h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
 .fi-head p{margin:0 0 10px;line-height:1.7}
 .fi-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 4px;font-weight:700;color:var(--muted);text-decoration:none}
+.btn{text-decoration:none}
 .btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
 .fi-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .fi-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.05rem;padding-left:6px;padding-right:6px}
@@ -66,7 +67,7 @@ var FIN_MK = /[?&]mistakes=1\b/.test(location.search), FIN_U = (/[?&]u=(f[1-4]u[
   .forEach(function (u) { document.write('<script src="data/' + u + '.js"><\/script>'); });
 </script>
 <script>window.FinUnit = FIN_MK ? FinPage.mistakes(window.FIN_DATA || {}, FIN_U) : FinPage.page(window.FIN_DATA && FIN_DATA[FIN_U]);</script>
-<script src="../kids-auth.js?v=372656cafd"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=0645482ca8"></script>
 <script src="../kids-daily.js?v=ff5b1c52d6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
