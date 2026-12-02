@@ -7,7 +7,7 @@
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex, nofollow">
-<title>學期會員 · 小朋友學習站</title>
+<title>年繳會員 · 小朋友學習站</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=bc1bec7c10">
 <style>
@@ -30,7 +30,7 @@
 <body data-kids-widget="off">
 <header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="account.html">我的帳號</a></div></header>
 <main class="wrapm">
-  <div class="hero"><div class="big-i">🎒</div><h1 id="title">學期會員</h1></div>
+  <div class="hero"><div class="big-i">🎒</div><h1 id="title">年繳會員</h1></div>
   <p class="msg" id="msg" role="status" aria-live="polite" hidden></p>
 
   <section class="card center" id="s-login" hidden>
@@ -45,16 +45,16 @@
   </section>
 
   <section class="card" id="s-plan" hidden>
-    <h2 id="p-name">學期會員</h2>
+    <h2 id="p-name">年繳會員</h2>
     <div class="price"><b id="p-amount"></b><small id="p-per"></small><small id="p-month"></small></div>
     <ul class="rules">
-      <li><b>每學期自動扣款</b>：用信用卡定期定額，每學期扣一次，金額同上。</li>
-      <li><b>扣款後 7 天內可以退款</b>：來信 <a href="mailto:iamtwispin@gmail.com">iamtwispin@gmail.com</a> 申請。</li>
-      <li><b>隨時可以取消</b>：到「我的帳號」取消後不會再扣下一期，這一期可以用到期末。</li>
+      <li><b>每年自動扣款</b>：用信用卡定期定額，每年扣一次，金額同上。</li>
+      <li><b>每年扣款後 7 天內可以退款</b>：來信 <a href="mailto:iamtwispin@gmail.com">iamtwispin@gmail.com</a> 申請。</li>
+      <li><b>隨時可以取消</b>：到「我的帳號」取消後不會再扣下一年，已付的這一年可以用到期滿。</li>
       <li>信用卡卡號由爸爸媽媽在綠界科技的付款頁輸入，本站不經手、也不保存卡號。</li>
     </ul>
     <p class="muted" style="margin:0 0 12px">完整規則請看<a href="terms.html#s8">使用條款第八節</a>。</p>
-    <label class="agree"><input type="checkbox" id="agree"><span>我是爸爸或媽媽，已經看過使用條款，同意每學期自動扣款。</span></label>
+    <label class="agree"><input type="checkbox" id="agree"><span>我是爸爸或媽媽，已經看過使用條款，同意每年自動扣款。</span></label>
     <button class="btn primary big wide" type="button" id="pay">前往綠界付款 ➜</button>
   </section>
 </main>
@@ -77,10 +77,10 @@
     if (r.reason === 'already_active') { location.replace(A.base + 'account.html'); return; }
     var amount = Number(r.amount);
     if (r.allowed !== true || r.reason === 'not_open' || !(amount > 0)) { show('#s-soon'); return; } // 不在預覽名單：只說即將開放，不露價格
-    $('#p-name').textContent = (r.plan ? r.plan + ' · ' : '') + '學期會員';
+    $('#p-name').textContent = (r.plan ? r.plan + ' · ' : '') + '年繳會員';
     $('#p-amount').textContent = money(amount);
     var months = Number(r.period_months);
-    $('#p-per').textContent = months > 0 ? '每學期（' + months + ' 個月）' : '每學期';
+    $('#p-per').textContent = months > 0 ? '每年（' + months + ' 個月）' : '每年';
     $('#p-month').textContent = months > 0 ? '平均每月約 ' + money(Math.round(amount / months)) : '';
     show('#s-plan');
   }, function (x) {
