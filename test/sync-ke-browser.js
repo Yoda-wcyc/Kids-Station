@@ -76,7 +76,7 @@ const ACT = (learn, unlearn, ids, wrong) => `const ld = k => JSON.parse(localSto
 // 兩台要一樣的東西：已學會、錯題庫（沒畢業的）、學過 2 次的題、家長頁「學會紀錄（N 項」
 const VIEW = `const ld = k => JSON.parse(localStorage.getItem(k) || 'null'), L = ld('ke_learned') || {}, M = ld('ke_mistakes') || {}, A = (ld('ke_agg') || {}).agg || {};
   const two = [...KidsDaily._core.okCounts(ld('ke_log') || [], A)].filter(x => x[1] >= 2).map(x => x[0]).sort();
-  location.hash = '#parent'; await new Promise(r => setTimeout(r, 300)); const h2 = [...document.querySelectorAll('h2')].map(h => h.textContent).find(t => /學會紀錄/.test(t)) || '';
+  location.hash = '#parent'; await new Promise(r => setTimeout(r, 300)); if (!KSParentPin.isSet()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); const h2 = [...document.querySelectorAll('h2')].map(h => h.textContent).find(t => /學會紀錄/.test(t)) || '';
   return { learned: Object.keys(L).filter(k => L[k] && L[k].at).sort().join(), removed: Object.keys(L).filter(k => L[k] && L[k].removedAt).sort().join(), mistakes: Object.keys(M).filter(k => !M[k].d).sort().join(), two: two.join(), parent: h2 }`;
 const docNow = () => JSON.parse(SYNC.docs.get('ABCDEFGH').text);
 const full = D => D.ev(`await KESync.syncNow('full'); return 1`);

@@ -187,7 +187,7 @@
       let n = 0, ok = 0, den = 0;
       SUBJ.forEach(s => {
         const c0 = D[s[1]] || [0, 0], mx = s[1] === 'm' && D[MX] ? D[MX] : [0, 0], c = [c0[0] + mx[0], c0[1] + mx[1]], op = s[1] === 'c' && D[OPEN] ? D[OPEN][0] : 0, t = c[0] + op;
-        if (t > 0) { subj.push({ k: s[0], name: s[2], n: t, pct: c[0] ? Math.round(c[1] / c[0] * 100) : null }); n += t; ok += c[1]; den += c[0]; }
+        if (t > 0) { subj.push({ k: s[0], name: s[2], n: t, pct: c[0] ? Math.round(c[1] / c[0] * 100) : null, bad: c[0] - c[1] }); n += t; ok += c[1]; den += c[0]; }
         else if (E[s[0]]) noted.push(s[2]);
       });
       const old = (D[OLDC] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）
@@ -220,9 +220,45 @@
       + (goal ? goalForm(goal) : '') + '</section>';
   }
 
-  function goalForm(g) {
+  // ---------- 家長區「📊 這週報告」（2026-12-02）：由 view() 的 rows 現算最近 7 天和前 7 天，不新增存檔、不新增同步欄位 ----------
+  // 有練習＝那天有算題數、重做舊題或（上線前）看得出有練；連續天數從今天往回數，今天還沒練就從昨天數
+  function week(v, today) {
+    const by = {}; v.rows.forEach(r => { if (!r.gap) by[r.day] = r; });
+    const did = d => !!by[d] && (by[d].n > 0 || by[d].old > 0 || by[d].noted.length > 0);
+    const sum = end => {
+      const o = { days: 0, n: 0, bad: 0, subj: {} };
+      for (let i = 0; i < 7; i++) {
+        const d = shift(end, -i), r = by[d]; if (did(d)) o.days++; if (!r) continue; o.n += r.n;
+        r.subj.forEach(s => { const x = o.subj[s.k] || (o.subj[s.k] = { n: 0, bad: 0 }); x.n += s.n; x.bad += s.bad || 0; o.bad += s.bad || 0; });
+      }
+      return o;
+    };
+    const cur = sum(today), prev = sum(shift(today, -7)), bars = [];
+    for (let i = 6; i >= 0; i--) { const d = shift(today, -i); bars.push({ day: d, n: by[d] ? by[d].n : 0 }); }
+    let streak = 0; for (let d = did(today) ? today : shift(today, -1); did(d); d = shift(d, -1)) streak++;
+    const subj = SUBJ.filter(s => cur.subj[s[0]] || prev.subj[s[0]]).map(s => ({ k: s[0], name: s[2], n: (cur.subj[s[0]] || {}).n || 0, bad: (cur.subj[s[0]] || {}).bad || 0, prevN: (prev.subj[s[0]] || {}).n || 0 }));
+    return { from: shift(today, -6), to: today, bars, days: cur.days, prevDays: prev.days, streak, n: cur.n, prevN: prev.n, bad: cur.bad, prevBad: prev.bad, subj };
+  }
+  // 英文「學會了」（ke_learned 的 at）：最近 7 天、前 7 天各幾個
+  function learnedWeek(L, today, dayOf) {
+    const o = { n: 0, prev: 0 }, a = shift(today, -6), b = shift(today, -13);
+    Object.values(obj(L)).forEach(x => { const t = Date.parse(obj(x).at); if (!(t > 0)) return; const d = dayOf(t); if (d >= a && d <= today) o.n++; else if (d >= b && d < a) o.prev++; });
+    return o;
+  }
+  const more = (a, b, u) => a > b ? `多 ${a - b} ${u}` : a < b ? `少 ${b - a} ${u}` : '一樣多';
+  function weekHtml(w, lw) {
+    const mx = Math.max(1, ...w.bars.map(x => x.n)), wd = d => '日一二三四五六'[new Date(toMs(d)).getUTCDay()];
+    if (!w.days && !w.prevDays) return `<p class="muted" id="wkEmpty">最近兩週還沒有紀錄。登入後開始作答，這裡就會出現每天做了幾題。</p>`;
+    return `<div id="wkReport"><p class="wk-line">${fmtD(w.from)}～${fmtD(w.to)} 這 7 天，練習了 <b>${w.days}</b> 天（再前 7 天是 ${w.prevDays} 天）。${w.streak ? `已經連續練習 <b>${w.streak}</b> 天。` : '這兩天還沒有練習。'}</p>`
+      + `<p class="wk-line">一共做了 <b>${w.n}</b> 題，比再前 7 天${more(w.n, w.prevN, '題')}；答錯 <b>${w.bad}</b> 題（再前 7 天 ${w.prevBad} 題）。${lw ? `英文學會了 <b>${lw.n}</b> 個（再前 7 天 ${lw.prev} 個）。` : ''}</p>`
+      + `<h3>每天做幾題</h3><div class="week" id="wkBars">${w.bars.map(x => `<div class="day"><div class="col"><i style="height:${x.n / mx * 100}%"></i></div><b>${x.n}</b><small>${fmtD(x.day)} ${wd(x.day)}</small></div>`).join('')}</div>`
+      + `<h3>各科</h3>${w.subj.length ? `<div class="tblwrap"><table class="tbl" id="wkSubj"><thead><tr><th>科目</th><th>這 7 天做了幾題</th><th>答錯幾題</th><th>再前 7 天做了幾題</th></tr></thead><tbody>${w.subj.map(s => `<tr><td>${s.name}</td><td>${s.n}</td><td>${s.bad}</td><td>${s.prevN}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">這兩週沒有各科題數。</p>'}`
+      + `<p class="muted">題數跟下面「每日學習紀錄」同一套算法：已經做對過 2 次的舊題再做不算；國語「想一想」算題數、不算答錯；閃卡不算題目。</p></div>`;
+  }
+
+  function goalForm(g, open) {
     const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11];
-    return `<details class="dg" id="dgBox"><summary>🎯 改每日目標（現在：英文 ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）、數學 ${g[1]} 題（乘法 ${g[5]}、異分母加減 ${g[6]}）、閱讀 ${g[2]} 篇、歷史 ${g[7]} 話、地理 ${g[8]} 組、英文閱讀 ${g[10]} 篇、財商 ${fg} 單元）</summary>`
+    return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（現在：英文 ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）、數學 ${g[1]} 題（乘法 ${g[5]}、異分母加減 ${g[6]}）、閱讀 ${g[2]} 篇、歷史 ${g[7]} 話、地理 ${g[8]} 組、英文閱讀 ${g[10]} 篇、財商 ${fg} 單元）</summary>`
       + `<div class="dg-row">${f('dgE', '英文', g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgM', '數學', g[1], '題', 1, 999)}${f('dgU', '其中乘法', g[5], '題', 0, 99)}${f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', 1, 20)}${f('dgH', '歷史漫畫', g[7], '話', 0, 9)}${f('dgG', '地理', g[8], '組', 0, 9)}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}${f('dgK', '財商', fg, '單元', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
@@ -235,7 +271,7 @@
     return (a.length === 11 || (a.length === 12 && inR(g[11], 0, 9))) && inR(g[10], 0, 9) && inR(g[0], 1, 999) && inR(g[1], 1, 999) && inR(g[2], 1, 20) && [3, 4, 5, 6, 9].every(i => inR(g[i], 0, 99)) && inR(g[7], 0, 9) && inR(g[8], 0, 9) && g[9] + g[3] + g[4] <= g[0] && g[5] + g[6] <= g[1] ? g : null;
   }
 
-  const core = { evidence, view, cardHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin,
     LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -306,12 +342,21 @@
     return fullOf({ left: ld('kids_daily_left', {}), done: ld('kids_done', {}), seen: obj(ld('kids_comic', {})).seen, geoQ: geoQ(), units: KC && KC.GEO_UNITS });
   }
   let openMore = false;
-  function html() {
+  // noGoal＝不附「改每日目標」（家長區把它放在 🎯 每日目標 那一組，用 goalHtml()）
+  function html(noGoal) {
     try {
       const SM = window.KESyncMerge, now = Date.now(), today = SM.ddDay(now);
       const ev = evidence({ seen: ld('kids_coin_seen', {}), mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), mm: ld('kids_mm_progress', {}), done: ld('kids_done', {}), exam: ld('kids_mm_exam', {}), zhRead: ld('kids_zh_reading', {}), zhIdiom: ld('kids_zh_idioms', {}) }, SM.ddDay);
       const dg = ld(K_GOAL, {});
-      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), ev, today, dg, done: ld('kids_done', {}), full: fullNow() }), today, openMore, goalOn(dg, today));
+      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), ev, today, dg, done: ld('kids_done', {}), full: fullNow() }), today, openMore, noGoal ? null : goalOn(dg, today));
+    } catch (e) { return ''; }
+  }
+  function goalHtml() { try { return goalForm(goalOn(ld(K_GOAL, {}), window.KESyncMerge.ddDay(Date.now())), true); } catch (e) { return ''; } }
+  function reportHtml() {
+    try {
+      const SM = window.KESyncMerge, today = SM.ddDay(Date.now());
+      const v = view({ dd: ld(K, {}), log: ld('ke_log', []), ev: {}, today, dg: ld(K_GOAL, {}), done: ld('kids_done', {}) });
+      return weekHtml(week(v, today), learnedWeek(ld('ke_learned', {}), today, SM.ddDay));
     } catch (e) { return ''; }
   }
   function bind(root, redraw) {
@@ -346,5 +391,5 @@
   }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }
-  G.KidsDaily = { rec, finish, finUnit, html, bind, today, party, saveGoal, oldNote, geoQ, geoBump, fullNow, isNew, _core: core };
+  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, bind, today, party, saveGoal, oldNote, geoQ, geoBump, fullNow, isNew, _core: core };
 })(typeof window !== 'undefined' ? window : globalThis);

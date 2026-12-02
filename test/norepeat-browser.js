@@ -14,6 +14,8 @@ const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS 
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.NR_PS || 8931, PD = +process.env.NR_PD || 9461;
 const ORIGIN = `http://127.0.0.1:${PS}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 家長區要先輸入家長密碼（2026-12-02）：沒設過就設 1234，輸入後打開，5 組全部展開
+const PIN_OK = `if (!KSParentPin.isSet()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
@@ -127,7 +129,7 @@ async function run() {
   const ug = ui.find(r => r.k === 'g'), uh = ui.find(r => r.k === 'h');
   assert(ug && /🎉 這裡全部學會了/.test(ug.t) && ug.done && uh && /🎉 這裡全部學會了/.test(uh.t), '首頁今日清單：地理、歷史 ✅「🎉 這裡全部學會了」 ' + JSON.stringify(ui.map(r => r.k + ':' + r.t.replace(/\s+/g, ' '))));
   await ev(`const t = document.getElementById('td'); if (t) t.scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('6-home-all-learned');
-  await go('/index.html#parent'); await sleep(400);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
   const pc = await ev(`const c = document.querySelector('#dailyCard .dl-check'); return c ? c.textContent : (document.getElementById('dailyCard') || {}).textContent || ''`);
   assert(/歷史 🎉 全部學會了/.test(pc) && /地理 🎉 全部學會了/.test(pc) && /完成 2\/6/.test(pc) && /、英文閱讀 0\/1$/.test(pc), '家長頁今天：完成 2/6 項（歷史、地理 🎉 全部學會了；11/24 起多英文閱讀） ' + pc);
   await ev(`document.getElementById('dailyCard').scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('7-parent-daily-card');

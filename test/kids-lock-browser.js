@@ -12,6 +12,8 @@ const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS 
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.KL_PS || 8897, PD = +process.env.KL_PD || 9437;
 const ORIGIN = `http://127.0.0.1:${PS}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 家長區要先輸入家長密碼（2026-12-02）：沒設過就設 1234，輸入後打開，5 組全部展開
+const PIN_OK = `if (!KSParentPin.isSet()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
@@ -96,7 +98,7 @@ async function run() {
   await shot('13-island-list-click-locked');
 
   // ---- 3. 家長頁解鎖 ----
-  await go('/index.html#parent'); await sleep(400);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
   const p1 = await ev(`const s = document.getElementById('kl-parent'); return s ? { h: s.querySelector('h2').textContent, items: [...s.querySelectorAll('li')].map(l => l.textContent) } : null`);
   assert(p1 && /已上鎖單元（1）/.test(p1.h) && p1.items.length === 1 && /單元一/.test(p1.items[0]), '家長頁：已上鎖單元（1）＝五下單元一 ' + JSON.stringify(p1));
   await ev(`document.getElementById('kl-parent').scrollIntoView({ block: 'center' }); return 1`); await sleep(150); await shot('6-parent-before-unlock');
@@ -187,7 +189,7 @@ async function run() {
   await shot('9-multiply-tier-locked');
   await ev(`document.querySelector('#kl-gate .kl-go').click(); return 1`); await sleep(200);
   assert(await ev(`return !document.getElementById('kl-gate') && MXPage.S.lv === 'd32' && document.querySelector('#lv [data-lv="d32"]').getAttribute('aria-pressed') === 'true'`), '按「去挑戰」→ 選到三位×二位');
-  await go('/index.html#parent'); await sleep(600);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(600);
   const kp = await ev(`const p = document.getElementById('kl-parent'); return p ? p.textContent : ''`);
   assert(/乘法快算：二位數×二位數/.test(kp) && /乘法快算：二位數×整十/.test(kp) && !/三位數×二位數 ✓/.test(kp), '家長頁：二位×二位、二位×整十列在已上鎖、可以解鎖 ' + kp.slice(0, 120));
   await ev(`document.querySelector('[data-kl-unlock="mx:d22"]').click(); return 1`); await sleep(400);
@@ -223,7 +225,7 @@ async function run() {
   await go('/index.html'); await ev(HOOK); await sleep(300);
   const T = await ev(`const T = KidsDaily.today(); return T.rows.map(r => r.key + ':' + r.href)`);
   assert(T.length === 6 && T[5] === 'b:english-reading/index.html', '每日清單 6 項都在（11/24 起多英文閱讀 1 篇）：' + T.join(' '));
-  await go('/index.html#parent'); await sleep(300);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   const many = await ev(`return document.querySelectorAll('#kl-parent li').length`);
   assert(many > 100, '全部鎖住時家長頁列出 ' + many + ' 個上鎖單元');
 }

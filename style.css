@@ -240,3 +240,21 @@ a.tile{text-decoration:none}
 b.syl[data-syl]{display:inline-block}   /* 字根例字在 .say 裡：inline-block 才不會吃到外層的虛線 */   /* 畫了音節線就拿掉「點了會唸」的虛線，不要疊在一起 */
 .fb .okw{margin:2px 0 10px}   /* 拼字聽寫答對秀的字（2026-11-24）：底線下面留空，不被「聽英文」按鈕蓋住 */
 .sy0{background-image:linear-gradient(#e8590c,#e8590c)}.sy1{background-image:linear-gradient(#1c7ed6,#1c7ed6)}
+/* 家長區 5 組可收合（2026-12-02 新地圖第 4 階段；樣品 _demo/kids-sitemap-v2/demo.css .pg） */
+.pg{background:#fff;border:2px solid var(--line);border-radius:22px;margin:0 0 12px;box-shadow:var(--shadow)}
+.pg>summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:64px;padding:8px 20px;cursor:pointer;list-style:none;font-size:1.25rem;font-weight:800}
+.pg>summary::-webkit-details-marker{display:none}
+.pg>summary small{font-size:.92rem;font-weight:600;color:var(--muted)}
+.pg>summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+.pg[open]>summary::after{content:'▴'}
+.pg[open]>summary{border-bottom:2px dashed var(--line)}
+.pg-b{padding:14px 16px 6px}
+.pg-b .card{box-shadow:none}
+.pg-b h3{font-size:1.05rem;margin:16px 0 8px}
+.pg-more>summary{cursor:pointer;font-weight:700;margin:4px 0 12px}
+.pg-top{justify-content:flex-end;margin:0 0 10px}
+.pg-gate{max-width:520px;margin:30px auto}
+.pg-gate .code-in{min-width:0;flex:1 1 160px}
+.pg-gate .pg-mail{text-transform:none;letter-spacing:0;font-size:1rem}
+.pg-b select,#wsc{max-width:100%}
+.wk-line{line-height:1.7}

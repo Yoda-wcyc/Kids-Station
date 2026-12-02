@@ -13,6 +13,8 @@ const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS 
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.WC_PS || 8977, PD = +process.env.WC_PD || 9477;
 const ORIGIN = `http://127.0.0.1:${PS}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 家長區要先輸入家長密碼（2026-12-02）：沒設過就設 1234，輸入後打開，5 組全部展開
+const PIN_OK = `if (!KSParentPin.isSet()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const reqs = [];
 const srv = http.createServer((req, res) => {
@@ -151,7 +153,7 @@ async function run() {
   await go('/index.html#practice'); await ev(HOOK);
   const pr = await ev(`return { lv: document.querySelectorAll('input[name="lv"]').length, src: document.querySelectorAll('input[name="src"]').length, auto: (document.getElementById('wauto') || {}).textContent || '' }`);
   assert(pr.lv === 0 && pr.src === 0 && /自動由易到難/.test(pr.auto), 'practice page: no level / source choice, says automatic ' + JSON.stringify(pr));
-  await go('/index.html#parent'); await sleep(300);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   const opts = await ev(`const s = document.getElementById('wsc'); return s ? [...s.options].map(o => o.value + '=' + o.textContent) : null`);
   assert(opts && opts[0].startsWith('=自動') && opts.some(o => o.startsWith('tb=')) && opts.some(o => o.startsWith('src:gept1=')) && opts.some(o => o.startsWith('src:cefrj-a2=')), 'parent page: word scope select ' + JSON.stringify(opts));
   assert(['lv:2=只背等級 2', 'lv:3=只背等級 3', 'lv:4=只背國中（lv4）'].every(t => opts.some(o => o.startsWith(t))) && !opts.some(o => o.startsWith('lv:1')), 'parent page: single-level options lv2 / lv3 / lv4 (no lv1) ' + JSON.stringify(opts.filter(o => /^lv:/.test(o))));
@@ -161,7 +163,7 @@ async function run() {
   const l3 = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.lv === 3).length;
     return { all: cards.length > 0 && cards.every(w => w && w.lv === 3), prog: document.getElementById('prog').textContent, n }`);
   assert(l3.all && l3.prog === `單字 0/${l3.n} 已學會`, 'scope lv:3 → only level-3 cards, denominator = level-3 words ' + JSON.stringify(l3));
-  await go('/index.html#parent'); await sleep(300);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   await ev(`const s = document.getElementById('wsc'); s.value = 'src:gept1'; s.dispatchEvent(new Event('change')); return 1`);
   await go('/index.html#learn/words'); await sleep(300);
   const sc = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.src === 'gept1' && x.lv !== 1).length;
@@ -171,7 +173,7 @@ async function run() {
   await go('/index.html#learn/words/moe800'); await sleep(300);
   const u = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); return { all: cards.length && cards.every(w => w && w.src === 'moe800'), note: (document.getElementById('wscope-note') || {}).textContent || '' }`);
   assert(u.all && /只看/.test(u.note), '#learn/words/moe800 (gept links) still opens that source ' + JSON.stringify(u));
-  await go('/index.html#parent'); await sleep(300); await ev(`const s = document.getElementById('wsc'); s.value = ''; s.dispatchEvent(new Event('change')); return 1`);
+  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300); await ev(`const s = document.getElementById('wsc'); s.value = ''; s.dispatchEvent(new Event('change')); return 1`);
   const wide = await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`);
   assert(wide, 'iPad 820px: no horizontal scroll');
 }

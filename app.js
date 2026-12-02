@@ -156,6 +156,7 @@
   window.addEventListener('hashchange', () => { if (location.hash !== rendered) render(); });
   function render() {
     const h = location.hash || '#home'; rendered = h; redraw = null; stopRec();
+    if (!/^#parent(\/|$)/.test(h)) parentOk = false;   // 離開家長區就鎖回去
     // 自動同步（sync.js）：英文作答中先不重畫別台合併進來的紀錄，這一輪結束（離開作答頁）才重畫
     try { const K = window.KESync; if (K && K.hold) { if (/^#quiz/.test(h) && Q && !Q.result) K.hold('english'); else setTimeout(() => K.release('english'), 0); } } catch (e) { }
     if (/^#s\//.test(h)) return; // 其他科目由 subjects.js 負責
@@ -858,7 +859,46 @@
     return `<section class="card" id="wscope"><h2>🔤 單字卡範圍</h2><select id="wsc" aria-label="單字卡範圍">${opts.map(([v, t, n]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}（${n} 字）</option>`).join('')}</select>
       <p class="muted">預設「自動」：孩子不用選，等級 2、等級 3、國中三級交錯出（大約 3 : 2 : 1），每一級裡由易到難、先出還沒學會的字；某一級學完就換另外兩級（等級 1 已下架，學會紀錄和錯題都留著，錯題庫照樣可以練）。想只背課本、某一級或某一個來源的字，在這裡選；單字卡和練習都照這個範圍。</p></section>`;
   }
-  function pParent() {
+  // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
+  // 先驗家長密碼（parent-pin.js 的 ks_parent_pin，跟勇者島同一組）；沒設過＝先設定。打開後只在這一頁有效：離開 #parent、重新整理、按「鎖上」就鎖回去
+  let parentOk = false;
+  const PG_IDS = ['report', 'goals', 'scope', 'photo', 'account'], PG_OPEN = new Set(['report']);
+  const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
+  const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
+  function pGate() {
+    const P = window.KSParentPin, on = P.isSet(), A = window.KidsAuth, inA = !!(A && A.isLoggedIn()), m = (inA && A.member()) || {};
+    app.innerHTML = top('家長專區', '#home') + `<section class="card pg-gate" id="pgGate">${on
+      ? `<h2>🔒 請輸入家長密碼</h2><p class="muted">家長的報告、設定、帳號都在這裡。</p><div class="row wrap">${pinIn('pgPin', '家長密碼')}<button class="btn primary" id="pgGo">打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
+        <details id="pgForgot"><summary>忘記家長密碼？</summary>${inA
+          ? `<p>輸入登入學習站用的帳號 email 和密碼，確認是家長，就可以重新設定家長密碼。學習紀錄不會動。</p><div class="row wrap"><input type="email" class="code-in pg-mail" id="pgEmail" autocomplete="username" placeholder="帳號 email" aria-label="帳號 email" value="${esc(m.email || '')}"><input type="password" class="code-in pg-mail" id="pgAcct" autocomplete="current-password" placeholder="帳號密碼" aria-label="帳號密碼"><button class="btn" id="pgReset">確認並重設</button></div><p class="muted" id="pgMsg2" role="status" aria-live="polite"></p>`
+          : `<p>請先 <a href="${esc(A ? A.loginUrl() : 'login.html')}">登入學習站帳號</a>，再回到這裡用帳號密碼重設家長密碼。</p>`}
+          <p class="muted">家長密碼只鎖家長區和勇者島「延長遊戲時間」，小朋友練習、看錯題、做每日任務都不受影響。</p></details>`
+      : `<h2>🔒 先設定家長密碼</h2><p>第一次進家長區，請設定一組 4～6 位數字的家長密碼，之後進家長區都要輸入。</p><div class="row wrap">${pinIn('pgPin1', '新密碼')}${pinIn('pgPin2', '再輸入一次')}<button class="btn primary" id="pgSet">設定並打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
+        <p class="muted">只存加密後的雜湊，只存在這台裝置；勇者島延長遊戲時間也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}</section>`;
+    const msg = t => { $('#pgMsg').textContent = t; }, open = () => { parentOk = true; render(); };
+    if (on) {
+      $('#pgGo').onclick = () => { if (P.verify($('#pgPin').value.trim())) open(); else { msg('密碼不對，再試一次'); $('#pgPin').value = ''; } };
+      $('#pgPin').onkeydown = e => { if (e.key === 'Enter') $('#pgGo').click(); };
+      const rb = $('#pgReset');
+      if (rb) rb.onclick = () => {
+        const em = $('#pgEmail').value.trim(), pw = $('#pgAcct').value, say = t => { $('#pgMsg2').textContent = t; };
+        if (!em || !pw) return say('請輸入帳號 email 和密碼');
+        rb.disabled = true; say('確認中…');
+        // 用 email＋密碼重新驗一次（不帶 token，打錯不會被登出；後端有試太多次的限制）；只接受「現在登入的這個帳號」，換別的帳號不能拿來重設
+        A.api('memberLogin', { email: em, password: pw }).then(r => {
+          if (!jwtSub(r.token) || jwtSub(r.token) !== jwtSub(A.token())) { rb.disabled = false; return say('這不是這台登入的帳號，請用這台登入的帳號'); }
+          try { localStorage.removeItem(P.KEY); } catch (e) { }
+          alert('已確認是家長，請設定新的家長密碼'); render();
+        }, x => { rb.disabled = false; say(A.errorText(x && x.code)); });
+      };
+    } else {
+      $('#pgSet').onclick = () => { const r = P.set($('#pgPin1').value.trim(), $('#pgPin2').value.trim()); if (r.ok) open(); else msg(r.reason); };
+    }
+  }
+  const pg = (id, title, note, body) => `<details class="pg" id="pg-${id}"${PG_OPEN.has(id) ? ' open' : ''}><summary>${title}${note ? ` <small>${esc(note)}</small>` : ''}</summary><div class="pg-b">${body}</div></details>`;
+  function pParent(sub) {
+    if (!parentOk) return pGate();
+    if (PG_IDS.includes(sub)) PG_OPEN.add(sub);
     const days = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(ymd(d)); }
     const cnt = {}, per = {};
@@ -873,21 +913,31 @@
     const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || '', n: p.n, ok: p.ok, acc: p.ok / p.n }));
     const weak = rows.filter(r => r.n >= 3).sort((a, b) => a.acc - b.acc).slice(0, 5);
     const pct = x => Math.round(x * 100) + '%';
-    app.innerHTML = top('家長專區', '#home') + `
-      <section class="card"><h2>最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
-        <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・⭐ ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
+    const KD = window.KidsDaily, KL = window.KidsLock;
+    let goalNote = '', lockN = 0;
+    try { const c = KD.today(); goalNote = `今天完成 ${c.doneN} / ${c.total} 項`; } catch (e) { }
+    try { lockN = KL.lockedList().length; } catch (e) { }
+    app.innerHTML = top('家長專區', '#home') + `<div class="row wrap pg-top"><button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`
+      + pg('report', '📊 這週報告', '最近 7 天', `${KD ? KidsDaily.reportHtml() : ''}
       ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}
-      ${window.KidsDaily ? KidsDaily.html() : ''}
-      ${window.KidsLock ? KidsLock.parentHtml() : ''}
       <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}（${esc(r.mod)}）— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}</section>
+      <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
+      ${KD ? KidsDaily.html(true) : ''}
+      <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
+        <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・⭐ ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
       <section class="card"><h2>各主題正確率（點標題排序）</h2><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
-      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section>
-      ${scopeCard()}
+      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
+      + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
+      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
+      + pg('photo', '📸 批改紀錄與點數', '即將推出', '<p id="pgSoon">拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p>')
+      + pg('account', '⚙️ 帳號', '', `<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div></section>
       ${syncCard()}
       ${window.KSParentPin ? KSParentPin.cardHtml() : ''}
-      ${speakCard()}
+      <section class="card"><h2>備份與重設</h2><div class="row wrap"><button class="btn" id="exp">📤 匯出備份</button><label class="btn">📥 匯入備份<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn danger" id="rst">🗑️ 清除全部紀錄</button></div><p class="muted">紀錄只存在這台裝置的瀏覽器裡；換裝置前先匯出備份。</p></section>
       ${voiceCard()}
-      <section class="card"><h2>備份與重設</h2><div class="row wrap"><button class="btn" id="exp">📤 匯出備份</button><label class="btn">📥 匯入備份<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn danger" id="rst">🗑️ 清除全部紀錄</button></div><p class="muted">紀錄只存在這台裝置的瀏覽器裡；換裝置前先匯出備份。</p></section>`;
+      ${speakCard()}`);
+    $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
+    $('#pgLock').onclick = () => { parentOk = false; render(); };
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
     bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render);
     sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);

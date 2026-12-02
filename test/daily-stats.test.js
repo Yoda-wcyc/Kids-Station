@@ -473,7 +473,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const kd = read('kids-daily.js');
     ok(kd.includes('!loggedIn()') && !/fetch\(|XMLHttpRequest|sendBeacon/.test(kd), 'no login no record; no network');
     ok(read('sync.js').includes("dd: ld(K_DD, {})") && /WATCH = \[[^\]]*K_DD/.test(read('sync.js')), 'kids_daily in sync scope');
-    ok(read('app.js').includes('KidsDaily.html()') && read('app.js').includes('KidsDaily.bind(app, render)'), 'parent page shows the card');
+    ok(read('app.js').includes('KidsDaily.html(true)') && read('app.js').includes('KidsDaily.goalHtml()') && read('app.js').includes('KidsDaily.bind(app, render)'), 'parent page shows the card');
   }
   console.log(`daily-stats: ${pass} passed, ${fail} failed`);
   if (fail) process.exit(1);
