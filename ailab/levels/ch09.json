@@ -350,7 +350,7 @@
     "zh": "三張大迷宮都走到旗子",
     "en": "Reach the flag in all three big mazes"
    },
-   "cam": "top",
+   "cam": "top+lid",
    "size": [
     15,
     4,
@@ -744,7 +744,7 @@
     "zh": "走到旗子，而且走過的每一格都有記號",
     "en": "Reach the flag with a marker on every cell you stood on"
    },
-   "cam": "top",
+   "cam": "top+lid",
    "size": [
     9,
     4,
@@ -3481,8 +3481,8 @@
   {
    "n": 90,
    "name": {
-    "zh": "👑 迷宮寶藏獵人",
-    "en": "👑 Maze Treasure Hunter"
+    "zh": "👑 寶藏房獵人",
+    "en": "👑 Treasure Room Hunter"
    },
    "learn": {
     "zh": "綜合：用記號探索、挖寶藏、把路記在清單裡原路回家",
