@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  migrate/redirect-shell.html — 舊網址（GitHub Pages）的「轉址殼」草稿。現在不啟用：沒有任何頁面連到它。
+  用途：網站從 https://yoda-wcyc.github.io/Kids-Station/ 搬到 https://kids.yodaresearch.com/ 之後，舊網址每一頁換成這個殼，
+        把 /Kids-Station/<路徑>?<query>#<hash> 轉到新網址的同一頁（保留 query 與 #s/math/balance、#sync=… 這類 hash 路由）。
+  何時啟用：過渡期（新舊網址並存、讓家長按「一鍵搬家」）60 天後換上，殼保留一年。規格：kids-member docs/PHOTO_GRADING_SPEC.md §12-3。
+  怎麼套到每頁：之後另寫產生器，把舊網址 repo 的每個 .html 換成這份（現在只是草稿，不要手動複製）。產生器要做的事：
+    1. nocopy.js 的相對路徑照殼所在的層數改（這份放在 migrate/ 所以是 ../；根目錄那層改成 nocopy.js、兩層深改成 ../../，smoke 會擋每個 .html 漏載）。
+    2. 例外：舊網址的搬家頁 migrate/out.html 不換成殼（家長要在舊網址把這台的資料打包上傳）。下面的程式也多擋一次，殼萬一蓋到它也不轉。
+  轉址規則寫在純函式 mapUrl(oldHref)（test/migrate.test.js 會抽出來測）；網址帶 ?stay=1 時不自動轉（測試、給家長看畫面用）。
+  樣式全部 inline，不依賴 style.css（殼要能獨立存在）。
+-->
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>我們搬家了 · 小朋友學習站</title>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fff8ec;color:#263445;font-family:system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;padding:16px calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));box-sizing:border-box}
+main{max-width:520px;width:100%;background:#fff;border:3px solid #f1dfc0;border-radius:20px;padding:28px 20px;text-align:center}
+h1{font-size:1.8rem;margin:0 0 12px}
+p{font-size:1.1rem;line-height:1.6;margin:12px 0}
+.big{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:44px;padding:12px 24px;border-radius:16px;background:#ffd166;color:#263445;font-size:1.25rem;font-weight:800;text-decoration:none;word-break:break-all}
+.small a{color:#2a6fb0;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>🏠 我們搬家了！</h1>
+  <p>小朋友學習站的新網址：</p>
+  <p><a id="go" class="big" href="https://kids.yodaresearch.com/" hidden>前往 kids.yodaresearch.com</a></p>
+  <noscript><p><a class="big" href="https://kids.yodaresearch.com/">前往 kids.yodaresearch.com</a></p></noscript>
+  <p class="small"><a href="https://yoda-wcyc.github.io/Kids-Station/migrate/out.html">舊網址這台的遊戲存檔、作文等，請先按『一鍵搬家』</a></p>
+</main>
+<script>
+// 舊網址 → 新網址：去掉 /Kids-Station 前綴（大小寫不拘、結尾有沒有斜線都算），保留路徑、query、hash；其他路徑一律到新網址首頁
+function mapUrl(oldHref) {
+  var NEW = 'https://kids.yodaresearch.com/';
+  try {
+    var u = new URL(oldHref), m = /^\/kids-station(?:\/(.*))?$/i.exec(u.pathname);
+    return m ? NEW + (m[1] || '') + u.search + u.hash : NEW;
+  } catch (e) { return NEW; }
+}
+(function () {
+  var to = mapUrl(location.href), a = document.getElementById('go');
+  a.href = to; a.hidden = false;
+  var stay = /[?&]stay=1(&|$)/.test(location.search) || /\/migrate\/out\.html$/i.test(location.pathname);
+  if (!stay) location.replace(to);
+})();
+</script>
+</body>
+</html>

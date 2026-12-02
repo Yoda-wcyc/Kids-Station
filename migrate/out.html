@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ec">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>搬家到新網址 · 小朋友學習站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css?v=b26d6c0fc5">
+<style>
+.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar-in{max-width:620px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.mbar-in .brand{flex:1;min-height:44px;display:flex;align-items:center;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none}
+.wrapm{max-width:620px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.hero{text-align:center;margin:6px 0 14px}.hero .big-i{font-size:3rem;line-height:1.2}.hero h1{font-size:1.45rem}
+.msg{border-radius:14px;padding:12px 14px;margin:0 0 14px;font-weight:600}
+.msg.bad{background:var(--no-bg);color:#a3262a;border:2px solid #f5c2c3}
+.msg.good{background:var(--ok-bg);color:#1d7a48;border:2px solid #b5e8cb}
+.msg.info{background:#fff8ec;border:2px solid var(--line)}
+.msg.warn{background:#fff4cc;color:#7a5a00;border:2px solid #f5d77a}
+.msg[hidden],[hidden]{display:none!important}
+.mock{margin:0 0 10px;text-align:center;color:var(--muted);font-size:.85rem}
+.mlist{list-style:none;margin:0;padding:0}
+.mlist li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:9px 2px;border-bottom:1.5px solid var(--line)}
+.mlist li:last-child{border-bottom:0}
+.mlist .nm{flex:1 1 180px;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.mlist .sz{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#fff0e3;border:1.5px solid #ffd6b8;font-size:.82rem;font-weight:700;white-space:nowrap}
+.note{margin:0 0 10px}.note:last-child{margin-bottom:0}
+.small{font-size:.88rem;color:var(--muted)}
+.small ul{margin:6px 0 0;padding-left:20px}.small li{margin:4px 0}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body data-kids-widget="off">
+<header class="mbar"><div class="mbar-in"><a class="brand" href="../index.html">🎈 小朋友學習站</a><a class="btn" href="../index.html">← 回學習站</a></div></header>
+<main class="wrapm">
+  <p class="mock" id="mock" hidden>🧪 模擬後端（資料只存在這個分頁）</p>
+  <div class="hero"><div class="big-i">🚚</div><h1>搬家到新網址</h1></div>
+  <p class="center muted" style="margin:-6px 0 14px">學習站要搬到 kids.yodaresearch.com。這一頁把「只存在這台」的資料打包帶過去。</p>
+
+  <section class="card center" id="login" hidden>
+    <p>要先登入同一個帳號才能搬家。</p>
+    <a class="btn primary big" id="login-go" href="../login.html">🔑 去登入</a>
+  </section>
+
+  <div id="main" hidden>
+    <section class="card" id="sync">
+      <h2>① 先同步</h2>
+      <p class="note" id="sync-st">☁️ 先把有同步的紀錄送上雲端…</p>
+      <div id="sync-warn" hidden>
+        <p class="msg warn">同步沒完成：作答、學會、錯題這些有同步的紀錄可能還沒上雲端，建議先到帳號頁按「立刻上傳並同步」再搬。</p>
+        <button class="btn" type="button" id="sync-retry">再試一次</button>
+      </div>
+    </section>
+
+    <section class="card" id="none" hidden>
+      <h2>② 要搬的資料</h2>
+      <p class="note">這台沒有只在本機的資料，不用搬；直接去新網址登入就好。</p>
+      <button class="btn primary big wide" type="button" data-go>🏠 去新網址</button>
+    </section>
+
+    <div id="has" hidden>
+      <section class="card">
+        <h2>② 要搬的資料</h2>
+        <ul class="mlist" id="list"></ul>
+      </section>
+
+      <section class="card">
+        <h2>③ 打包上傳</h2>
+        <p class="note">按下「打包上傳」後，這些資料會壓縮後暫存在學習站的伺服器 30 分鐘，只有同一個帳號登入才拿得到；新網址取回後立刻刪除，30 分鐘沒取回也會自動刪除。舊網址這台的資料不會被刪。</p>
+        <p class="note" id="pii-note" hidden></p>
+        <p class="note">搬家之後在舊網址玩的遊戲進度不會跟過去（以按下打包那一刻為準）。</p>
+        <button class="btn primary big wide" type="button" id="pack">📦 打包上傳</button>
+        <div id="skip" hidden style="margin-top:14px">
+          <p class="msg warn" style="margin-bottom:6px">這些太大、這次搬不了，請改用下方「下載搬家檔」：</p>
+          <ul class="mlist" id="skip-list"></ul>
+        </div>
+        <p class="msg" id="res" role="status" aria-live="polite" hidden style="margin-top:14px"></p>
+        <div id="done" hidden>
+          <button class="btn primary big wide" type="button" data-go>🏠 去新網址</button>
+          <p class="note muted" style="margin-top:10px">到新網址後用同一個帳號登入，就會自動把資料拿回來。</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>💾 備用：下載搬家檔</h2>
+        <p class="note">上傳一直失敗、或有資料太大時用：把搬家檔存到這台（iPad 可以存到「檔案」），再到新網址的搬家頁按「讀入搬家檔」。</p>
+        <p class="note" id="dl-pii" hidden><b>這個檔案含小孩寫的字，請自己保管、搬完刪掉。</b></p>
+        <button class="btn big wide" type="button" id="dl">💾 下載搬家檔</button>
+        <p class="msg" id="dl-res" role="status" aria-live="polite" hidden style="margin-top:14px"></p>
+      </section>
+    </div>
+
+    <section class="card small">
+      <h2 style="font-size:1rem">注意事項</h2>
+      <ul>
+        <li>方塊世界的世界存在另一個地方，這裡搬不到：請在方塊世界裡按「匯出世界」，到新網址再按「匯入世界」。</li>
+        <li>小朋友鎮目前沒辦法搬。</li>
+        <li>家長密碼不會搬，到新網址要重設。</li>
+        <li>用主畫面 App 的：要在<b>舊的主畫面 App 裡</b>打開這頁按搬家；搬好後刪掉舊圖示，到新網址重新「加入主畫面」。</li>
+      </ul>
+    </section>
+  </div>
+</main>
+<script src="../kids-auth.js?v=372656cafd"></script>
+<script src="../kids-coins.js?v=0645482ca8"></script>
+<script src="../syncmerge.js?v=a6fb232eab"></script>
+<script src="../syncauto.js?v=d7ed49f73e"></script>
+<script src="../sync.js?v=faa70cb01a"></script>
+<script src="migrate.js?v=87408fc0fd"></script>
+<script src="api.js?v=1c3b2a72fe"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.KidsAuth, KM = window.KidsMigrate, API = window.MigrateAPI, KS = window.KESync, C = window.KidsCoins;
+  var $ = function (s) { return document.querySelector(s); };
+  function say(node, text, kind) { node.textContent = text || ''; node.className = 'msg ' + (kind || 'bad'); node.hidden = !text; }
+  function wait(p, ms) { return Promise.race([Promise.resolve(p), new Promise(function (ok, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
+  var kb = function (n) { return (n / 1024).toFixed(1) + ' KB'; };
+  // 同一個名稱（勇者島多個 hi_*、方塊世界多個 hw_*）合併成一行；畫面只出現名稱，不出現原始 key
+  function groups(keys, sizeOf) {
+    var m = {}, out = [];
+    keys.forEach(function (k) {
+      var l = KM.label(k); if (l === k) l = '其他資料';
+      if (!m[l]) out.push(m[l] = { label: l, size: 0, pii: false });
+      m[l].size += sizeOf(k); if (KM.pii(k)) m[l].pii = true;
+    });
+    return out;
+  }
+  function drawList(ul, gs, showSize) {
+    ul.innerHTML = '';
+    gs.forEach(function (g) {
+      var li = document.createElement('li'), nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = g.label; li.appendChild(nm);
+      if (g.pii) { var t = document.createElement('span'); t.className = 'tag'; t.textContent = '✏️ 小孩寫的字'; li.appendChild(t); }
+      if (showSize) { var s = document.createElement('span'); s.className = 'sz'; s.textContent = kb(g.size); li.appendChild(s); }
+      ul.appendChild(li);
+    });
+  }
+
+  if (API.isMock()) $('#mock').hidden = false;
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-go]')) location.href = API.inUrl(); });
+  if (!API.loggedIn()) { $('#login').hidden = false; $('#login-go').href = A.loginUrl(location.href); return; }
+  $('#main').hidden = false;
+
+  // 順便把這台還沒送出的學習幣送掉
+  try { if (C && C.flush) Promise.resolve(C.flush()).catch(function () { }); } catch (e) { }
+
+  // ① 先同步（不擋後面的打包）
+  function syncFirst() {
+    var st = $('#sync-st'), w = $('#sync-warn'), b = $('#sync-retry');
+    w.hidden = true; b.disabled = true;
+    if (!KS || !KS.uploadNow) { st.textContent = '☁️ 這一頁沒有同步元件，略過。'; return; }
+    st.textContent = '☁️ 先把有同步的紀錄送上雲端…';
+    wait(KS.uploadNow(), 20000).then(function (r) {
+      if (r && r.ok === false) throw new Error('sync');
+      st.textContent = '☁️ ' + KS.statusText();
+    }).catch(function () { st.textContent = '☁️ ' + KS.statusText(); w.hidden = false; }).then(function () { b.disabled = false; });
+  }
+  $('#sync-retry').addEventListener('click', syncFirst);
+  syncFirst();
+
+  // ② 要搬的資料
+  var m = A && A.member ? (A.member() || {}) : {};
+  var items = KM.collect(KM.snapshot(localStorage), [m.pub_id, m.email]), keys = Object.keys(items);
+  if (!keys.length) { $('#none').hidden = false; return; }
+  $('#has').hidden = false;
+  var gs = groups(keys, function (k) { return items[k].length; });
+  drawList($('#list'), gs, true);
+  var piiNames = gs.filter(function (g) { return g.pii; }).map(function (g) { return g.label; });
+  if (piiNames.length) {
+    var pn = $('#pii-note'), b0 = document.createElement('b');
+    b0.textContent = '裡面有小孩寫的字：' + piiNames.join('、') + '。';
+    pn.appendChild(b0); pn.hidden = false; $('#dl-pii').hidden = false;
+  }
+  var meta = function () { return { mid: API.sub(), from: location.origin }; };
+
+  // ③④⑤ 打包上傳
+  var pb = $('#pack'), res = $('#res');
+  pb.addEventListener('click', function () {
+    pb.disabled = true; pb.textContent = '📦 打包中…'; say(res, ''); $('#done').hidden = true; $('#skip').hidden = true;
+    KM.pack(items, meta()).then(function (p) {
+      if (p.skipped.length) { drawList($('#skip-list'), groups(p.skipped.map(function (s) { return s.key; }), function () { return 0; }), false); $('#skip').hidden = false; }
+      if (!p.packed.length) { var e = new Error('too_large'); e.code = 'too_large'; throw e; }
+      pb.textContent = '📦 上傳中…';
+      return API.put(p.parts);
+    }).then(function (r) {
+      var exp = new Date((r && +r.expiresAt) || Date.now() + KM.TTL_MIN * 60000), hm;
+      try { hm = exp.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { hm = String(exp.getHours()).padStart(2, '0') + ':' + String(exp.getMinutes()).padStart(2, '0'); }
+      say(res, '✅ 已暫存，30 分鐘內有效（到 ' + hm + '）', 'good'); $('#done').hidden = false;
+      pb.textContent = '📦 重新打包上傳';
+    }, function (e) {
+      say(res, API.errorText(e && e.code), 'bad'); pb.textContent = '📦 打包上傳';
+    }).then(function () { pb.disabled = false; });
+  });
+
+  // ⑥ 備用：下載搬家檔（不設大小上限）
+  var db = $('#dl');
+  db.addEventListener('click', function () {
+    db.disabled = true; say($('#dl-res'), '');
+    KM.pack(items, meta(), { total: Infinity, part: Infinity }).then(function (p) {
+      var d = new Date(), ymd = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+      var a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify({ kind: 'kids-migrate', parts: p.parts })], { type: 'application/json' }));
+      a.href = url; a.download = 'kids-move-' + ymd + '.json'; a.hidden = true; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 60000);
+      say($('#dl-res'), '已產生搬家檔 kids-move-' + ymd + '.json，到新網址的搬家頁按「讀入搬家檔」。', 'good');
+    }, function () { say($('#dl-res'), '搬家檔做不出來，請稍後再試。', 'bad'); }).then(function () { db.disabled = false; });
+  });
+})();
+</script>
+</body>
+</html>

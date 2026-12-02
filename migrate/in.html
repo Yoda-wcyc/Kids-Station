@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ec">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<title>取回搬家資料 · 小朋友學習站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css?v=b26d6c0fc5">
+<style>
+.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar-in{max-width:620px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
+.mbar-in .brand{flex:1;min-height:44px;display:flex;align-items:center;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none}
+.wrapm{max-width:620px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.hero{text-align:center;margin:6px 0 14px}.hero .big-i{font-size:3rem;line-height:1.2}.hero h1{font-size:1.45rem}
+.msg{border-radius:14px;padding:12px 14px;margin:0 0 14px;font-weight:600}
+.msg.bad{background:var(--no-bg);color:#a3262a;border:2px solid #f5c2c3}
+.msg.good{background:var(--ok-bg);color:#1d7a48;border:2px solid #b5e8cb}
+.msg.info{background:#fff8ec;border:2px solid var(--line)}
+.msg.warn{background:#fff4cc;color:#7a5a00;border:2px solid #f5d77a}
+.msg[hidden],[hidden]{display:none!important}
+.mock{margin:0 0 10px;text-align:center;color:var(--muted);font-size:.85rem}
+.grp{margin:0 0 14px}.grp:last-child{margin-bottom:0}
+.grp h3{margin:0 0 6px;font-size:1.02rem}
+.grp summary{min-height:44px;padding:10px 0;cursor:pointer;font-weight:700;font-size:1.02rem}
+.mlist{list-style:none;margin:0;padding:0}
+.mlist li{padding:8px 2px;border-bottom:1.5px solid var(--line);font-weight:600;overflow-wrap:anywhere}
+.mlist li:last-child{border-bottom:0}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
+.note{margin:0 0 10px}.note:last-child{margin-bottom:0}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body data-kids-widget="off">
+<header class="mbar"><div class="mbar-in"><a class="brand" href="../index.html">🎈 小朋友學習站</a><a class="btn" href="../index.html">← 回學習站</a></div></header>
+<main class="wrapm">
+  <p class="mock" id="mock" hidden>🧪 模擬後端（資料只存在這個分頁）</p>
+  <div class="hero"><div class="big-i">📥</div><h1>取回搬家資料</h1></div>
+
+  <section class="card center" id="login" hidden>
+    <p>要先登入同一個帳號（在舊網址打包時用的那個），才拿得到搬家資料。</p>
+    <a class="btn primary big" id="login-go" href="../login.html">🔑 去登入</a>
+  </section>
+
+  <div id="main" hidden>
+    <section class="card">
+      <p class="note">在舊網址按過「打包上傳」，30 分鐘內在這裡按一下就會拿回來。</p>
+      <button class="btn primary big wide" type="button" id="get">📥 取回搬家資料</button>
+      <p class="msg" id="res" role="status" aria-live="polite" hidden style="margin-top:14px"></p>
+    </section>
+
+    <section class="card" id="out" hidden>
+      <h2>搬家結果</h2>
+      <div id="groups"></div>
+      <p class="note" id="sync-st" style="margin-top:12px"></p>
+      <p class="note muted">有同步的紀錄（作答、學會、錯題、進度…）會自動從雲端拉回來，不用搬。</p>
+      <a class="btn primary big wide" href="../index.html">🏠 回學習站首頁</a>
+    </section>
+
+    <section class="card">
+      <h2>📂 備用：讀入搬家檔</h2>
+      <p class="note">在舊網址按過「下載搬家檔」的，選那個檔案就好。</p>
+      <label class="btn big wide" for="file">📂 讀入搬家檔</label>
+      <input class="vh" type="file" id="file" accept="application/json,.json" tabindex="-1">
+    </section>
+  </div>
+</main>
+<script src="../kids-auth.js?v=372656cafd"></script>
+<script src="../syncmerge.js?v=a6fb232eab"></script>
+<script src="../syncauto.js?v=d7ed49f73e"></script>
+<script src="../sync.js?v=faa70cb01a"></script>
+<script src="migrate.js?v=87408fc0fd"></script>
+<script src="api.js?v=1c3b2a72fe"></script>
+<script>
+(function () {
+  'use strict';
+  var A = window.KidsAuth, KM = window.KidsMigrate, API = window.MigrateAPI, KS = window.KESync;
+  var $ = function (s) { return document.querySelector(s); };
+  function say(node, text, kind) { node.textContent = text || ''; node.className = 'msg ' + (kind || 'bad'); node.hidden = !text; }
+  function wait(p, ms) { return Promise.race([Promise.resolve(p), new Promise(function (ok, no) { setTimeout(function () { no(new Error('timeout')); }, ms); })]); }
+  function fail(code) { var e = new Error(code); e.code = code; return e; }
+  var LOCAL = { other_account: '這包是別的帳號的。請用在舊網址打包時的那個帳號登入。', bad_bundle: '搬家資料壞掉了或格式不對，請回舊網址重新打包。', bad_file: '這不是學習站的搬家檔，請選「kids-move-日期.json」那個檔案。' };
+  function errText(e) { var c = e && (e.code || e.message); return LOCAL[c] || API.errorText(c); }
+  // 同一個名稱合併成一行；畫面只出現名稱，不出現原始 key
+  function labels(keys) { var seen = {}, out = []; keys.forEach(function (k) { var l = KM.label(k); if (l === k) l = '其他資料'; if (!seen[l]) { seen[l] = 1; out.push(l); } }); return out; }
+
+  if (API.isMock()) $('#mock').hidden = false;
+  if (!API.loggedIn()) { $('#login').hidden = false; $('#login-go').href = A.loginUrl(location.href); return; }
+  $('#main').hidden = false;
+
+  function draw(r, failed) {
+    var box = $('#groups'); box.innerHTML = '';
+    [['✅ 搬過來了', r.added], ['🔀 跟這裡原本的合併了', r.merged], ['📌 這裡已經有比較新的，保留這裡的', r.kept], ['＝ 一模一樣，不用動', r.same, true], ['⚠️ 沒寫進去', failed]].forEach(function (s) {
+      var ls = labels(s[1]); if (!ls.length) return;
+      var g = document.createElement(s[2] ? 'details' : 'div'), h = document.createElement(s[2] ? 'summary' : 'h3'), ul = document.createElement('ul');
+      g.className = 'grp'; h.textContent = s[0] + '（' + ls.length + '）'; ul.className = 'mlist';
+      ls.forEach(function (l) { var li = document.createElement('li'); li.textContent = l; ul.appendChild(li); });
+      g.appendChild(h); g.appendChild(ul); box.appendChild(g);
+    });
+    if (!box.children.length) box.textContent = '搬家包裡沒有東西。';
+    $('#out').hidden = false;
+  }
+  function syncAfter() {
+    var st = $('#sync-st');
+    if (!KS) { st.textContent = ''; return; }
+    try { if (KS.touch) KS.touch(); } catch (e) { }
+    if (!KS.uploadNow) { st.textContent = '☁️ ' + KS.statusText(); return; }
+    st.textContent = '☁️ 同步中…';
+    wait(KS.uploadNow(), 20000).then(function (r) { if (r && r.ok === false) throw new Error('sync'); st.textContent = '☁️ ' + KS.statusText(); })
+      .catch(function () { st.textContent = '☁️ ' + KS.statusText() + '（等一下會自動再同步）'; });
+  }
+
+  var gb = $('#get'), res = $('#res'), busy = false;
+  // getParts：回 Promise<parts>（後端或搬家檔）；之後解包、檢查帳號、合併寫回
+  function run(getParts) {
+    if (busy) return; busy = true;
+    gb.disabled = true; gb.textContent = '📥 取回中…'; say(res, '');
+    Promise.resolve().then(getParts).then(function (parts) { return KM.unpack(parts); }).then(function (u) {
+      if (u.mid && String(u.mid) !== String(API.sub())) throw fail('other_account');
+      var r = KM.merge(KM.snapshot(localStorage), u.items, window.KESyncMerge), bad = [];
+      Object.keys(r.write).forEach(function (k) { try { localStorage.setItem(k, r.write[k]); } catch (e) { bad.push(k); } });
+      var notIn = function (k) { return bad.indexOf(k) < 0; };
+      r.added = r.added.filter(notIn); r.merged = r.merged.filter(notIn);
+      draw(r, bad.concat(u.bad || []));
+      say(res, bad.length ? '大部分搬好了，有幾項這台放不下（容量滿了），列在下面。' : '✅ 搬好了！', bad.length ? 'warn' : 'good');
+      syncAfter();
+    }).catch(function (e) { say(res, errText(e), 'bad'); }).then(function () { busy = false; gb.disabled = false; gb.textContent = '📥 取回搬家資料'; });
+  }
+  gb.addEventListener('click', function () { run(function () { return API.get().then(function (r) { return r.parts; }); }); });
+
+  $('#file').addEventListener('change', function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    run(function () {
+      return f.text().then(function (t) {
+        var d; try { d = JSON.parse(t); } catch (x) { throw fail('bad_file'); }
+        if (!d || d.kind !== 'kids-migrate' || !Array.isArray(d.parts)) throw fail('bad_file');
+        return d.parts;
+      });
+    });
+  });
+
+  // 登入好了就自動取一次（從舊網址「去新網址」過來的家長不用再找按鈕）
+  gb.click();
+})();
+</script>
+</body>
+</html>
