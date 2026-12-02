@@ -125,7 +125,21 @@ async function run() {
   let paid = ''; for (let i = 0; i < 30 && !/已經入帳/.test(paid); i++) { await sleep(400); paid = await ev(`return document.getElementById('msg').textContent`); }
   assert(/已經入帳/.test(paid) && await ev(`return localStorage.getItem('kids_pg_buy')`) === null, '幾秒後重問 photoQuota：pack_left 變多 → 已入帳、清掉記號 ' + paid);
 
-  // ---- 6. 整段沒有任何 photo* 送到站外（真後端）----
+  // ---- 6. 家長完整報告：家長密碼（parent-pin.js 以後端為準）在沒登入、以及登入但連不上後端時都進得去 ----
+  const jwt = 'eyJhbGciOiJub25lIn0.' + Buffer.from(JSON.stringify({ sub: 'K001', exp: Math.floor(Date.now() / 1000) + 90 * 864e2 })).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_') + '.x';
+  const unlock = async pin => ev(`const r = JSON.parse(localStorage.getItem('kids_pg_results_mock'))[0]; PGApp.showResult(r.job_id); await new Promise(x => setTimeout(x, 100));
+    const i = document.getElementById('pg-pin'); if (!i) return { noInput: true }; i.value = ${JSON.stringify(pin)}; [...document.querySelectorAll('#parent button')].find(b => b.textContent === '打開').click(); await new Promise(x => setTimeout(x, 200));
+    return { open: /錯題表/.test(document.getElementById('parent').textContent), mode: GradingAPI.mode(), login: KidsAuth.isLoggedIn() }`);
+  await ev(`localStorage.removeItem('ks_parent_pin_fail'); localStorage.removeItem('ks_parent_pin_srv'); return KSParentPin.set('2468', '2468', localStorage).ok`);
+  await open(); let u = await unlock('1111');
+  assert(!u.open && !u.login, '沒登入：密碼錯打不開');
+  u = await unlock('2468'); assert(u.open && u.mode === 'mock', '沒登入（純本機）：家長密碼對 → 打開家長完整報告 ' + JSON.stringify(u));
+  await ev(`localStorage.setItem('kids_jwt', ${JSON.stringify(jwt)}); localStorage.setItem('kids_member', JSON.stringify({ pub_id: 'K001', exp: ${Math.floor(Date.now() / 1000) + 90 * 864e2} })); return 1`);
+  const o0 = outside.length; await open(); await sleep(500); u = await unlock('2468'); await sleep(500);
+  assert(u.open && u.login && u.mode === 'mock' && outside.slice(o0).some(r => /parentPin/.test(r)), '登入但連不上後端（parentPin* 被擋）：家長密碼照樣驗得過、仍是模擬模式 ' + JSON.stringify(u));
+  await ev(`localStorage.removeItem('kids_jwt'); localStorage.removeItem('kids_member'); return 1`);
+
+  // ---- 7. 整段沒有任何 photo* 送到站外（真後端）----
   assert(!outside.some(r => /photo/i.test(r)), '模擬模式：沒有任何 photo* 請求送到站外 ' + JSON.stringify(outside.slice(0, 3)));
 }
 
