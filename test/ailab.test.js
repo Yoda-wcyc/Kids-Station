@@ -180,6 +180,8 @@ chs.forEach(f => {
       ok(Array.isArray(prog) && !r.win && (!m.err || r.maps.some(x => x.err === m.err)) && (!m.miss || r.maps.some(x => x.miss.includes(m.miss))), tag + ': mistake ' + i + ' fails as written ' + JSON.stringify(r.maps.map(x => [x.err, x.miss])));
     });
     ok(Array.isArray(lv.hints) && lv.hints.length === 3 && lv.hints.every(x => x.zh && x.en), tag + ': 3 hints');
+    ok(lv.cam === undefined || lv.cam === 'top', tag + ': cam is "top" or not set');
+    if ([40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96].includes(lv.n)) ok(lv.cam === 'top', tag + ': maze level uses the top-down camera (cam "top")');
     if (C.ch === 1) ok(lv.stars.s2 === lv.stars.s3 + 2 && lv.maxActions === res.actions * 3 + 10 && lv.stars.by === 'blocks', tag + ': s2 = s3 + 2, maxActions = actions × 3 + 10');
   });
 });

@@ -52,6 +52,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
     assert(await p.evaluate(() => __ans.length === 1 && __ans[0][0] === false && __ans[0][1] === 'ai' && __rep.length === 0), 'every run: KidsCoins.answer(false, "ai"); no lab_level coins on fail');
     await p.click('[data-act=redo]'); await sleep(600);
     assert(await p.evaluate(() => { const b = LabPage.view().info().bot; return b.x === 1.5 && b.z === 1.5 && !document.querySelector('.alp-err') && document.getElementById('lv-card').hidden; }), '↺ reset: Cubo back at the start, red mark cleared');
+    assert(await p.evaluate(() => { const i = LabPage.view().info(); return i.cam.pitch === 0.75 && i.cam.yaw === -0.6 && i.hat === false; }), 'level 1: usual slanted camera, no graduation cap yet');
     // 正解
     await p.evaluate(() => LabPage.panel().loadAst([['fwd'], ['fwd'], ['fwd']]));
     await shot('lab-level1.png');
@@ -103,6 +104,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
           return { win: /win/.test(c.className), card: c.textContent.slice(0, 80), blocks: prog.blocks, toolbox: LabPage.panel().workspace().getFlyout().getWorkspace().getTopBlocks(false).length };
         }, lv.solution, so);
         assert(r.win && /★★★/.test(r.card) && (lv.stars.by !== 'blocks' || r.blocks === lv.stars.s3) && r.toolbox === lv.toolbox.length - 1, 'L' + lv.n + ' ' + lv.name.zh + ': solution built in Blockly clears with 3 stars ' + JSON.stringify(r));
+        if (lv.n === 100) assert(await p.evaluate(() => LabPage.view().info().hat === true && /畢業/.test(document.getElementById('lv-card').textContent)), 'L100 first clear: Cubo puts on the graduation cap, card says so');
       }
     }
     if (chs.length) {
@@ -129,6 +131,10 @@ const HOOK = `window.__rep = []; window.__ans = [];
       // 第 95 關：一圈一圈擴散的數字出現在地圖上
       await go('/ailab/index.html?lv=95&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
       assert(await p.evaluate(() => LabPage.view().info().labels > 5 && /win/.test(document.getElementById('lv-card').className)), 'L95: flood numbers drawn, clears');
+      // 迷宮關（"cam":"top"）：一開始就接近俯視、北朝上；畢業帽（kids_lab 第 100 關 ≥1 星）
+      for (const n of [40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await p.waitForFunction(() => LabPage.view().info().cam.cam !== undefined, { timeout: 20000 }).catch(() => { }); assert(await p.evaluate(() => { const c = LabPage.view().info().cam; return LabPage.lv.cam === 'top' && c.pitch >= 1.3 && c.yaw === 0; }), 'L' + n + ': maze level starts with the top-down camera'); }
+      assert(await p.evaluate(() => { const i = LabPage.view().info(); LabPage.view().resetCam(); return i.hat === true && LabPage.view().info().cam.pitch >= 1.3; }), 'L96: Cubo wears the graduation cap (level 100 cleared); double-tap reset keeps the top-down camera');
+      await shot('lab-level96-top.png');
       // 第 97 關：練習 100 回，每格分數顯示
       await go('/ailab/index.html?lv=97&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
       assert(await p.evaluate(() => LabPage.view().info().labels > 5 && /win/.test(document.getElementById('lv-card').className)), 'L97: practice values drawn, reaches the flag');

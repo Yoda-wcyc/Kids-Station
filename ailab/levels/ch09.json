@@ -24,6 +24,7 @@
     "zh": "三張迷宮都走到旗子",
     "en": "Reach the flag in all three mazes"
    },
+   "cam": "top",
    "size": [
     7,
     4,
@@ -349,6 +350,7 @@
     "zh": "三張大迷宮都走到旗子",
     "en": "Reach the flag in all three big mazes"
    },
+   "cam": "top",
    "size": [
     15,
     4,
@@ -742,6 +744,7 @@
     "zh": "走到旗子，而且走過的每一格都有記號",
     "en": "Reach the flag with a marker on every cell you stood on"
    },
+   "cam": "top",
    "size": [
     9,
     4,
@@ -1159,6 +1162,7 @@
     "zh": "走到旗子",
     "en": "Reach the flag"
    },
+   "cam": "top",
    "size": [
     9,
     4,
@@ -3154,6 +3158,7 @@
     "zh": "走到旗子，步數越少星星越多",
     "en": "Reach the flag; fewer steps = more stars"
    },
+   "cam": "top",
    "size": [
     9,
     4,
@@ -3489,6 +3494,7 @@
     "zh": "挖到 3 個鑽石礦，回到起點",
     "en": "Dig 3 diamond ores and return to the start"
    },
+   "cam": "top",
    "size": [
     9,
     4,

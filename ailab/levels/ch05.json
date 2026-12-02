@@ -78,6 +78,7 @@
       "learn": {"zh":"兩段「直到」接起來","en":"Chain two \"repeat until\" loops"},
       "say": {"zh":"長廊轉一個彎，兩段多長都不知道。","en":"The hall bends once. Both parts are unknown lengths."},
       "goal": {"zh":"走到旗子","en":"Reach the flag"},
+      "cam": "top",
       "size": [9,4,9],
       "layers": [
         ["ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg"],
@@ -395,6 +396,7 @@
         "en": "Nobody knows how long this mine is. Coal, iron and pools await."
       },
       "goal": {"zh":"挖光煤礦和鐵礦，走到旗子","en":"Dig all coal and iron and reach the flag"},
+      "cam": "top",
       "size": [11,4,11],
       "layers": [
         ["###########","###########","###########","###########","###########","###########","#w#########","###########","###########","###########","###########"],
