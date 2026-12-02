@@ -1,0 +1,1296 @@
+{
+ "v": 1,
+ "ch": 2,
+ "title": {
+  "zh": "重複",
+  "en": "Repeat"
+ },
+ "levels": [
+  {
+   "n": 11,
+   "name": {
+    "zh": "一直往前走",
+    "en": "Keep Going"
+   },
+   "learn": {
+    "zh": "一樣的事做很多次，用「重複」",
+    "en": "Doing the same thing many times = repeat"
+   },
+   "say": {
+    "zh": "好長的路！不想拖 7 塊前進……",
+    "en": "Such a long road! I don't want 7 blocks..."
+   },
+   "goal": {
+    "zh": "用「重複」走到旗子",
+    "en": "Reach the flag using repeat"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwwww",
+     "wppppppppw",
+     "wwwwwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     8,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "must",
+     "blocks": [
+      "controls_repeat"
+     ]
+    }
+   ],
+   "maxActions": 31,
+   "stars": {
+    "by": "blocks",
+    "s3": 2,
+    "s2": 4
+   },
+   "hints": [
+    {
+     "zh": "數一數小方到旗子要走幾步。",
+     "en": "Count the steps to the flag."
+    },
+    {
+     "zh": "把「前進」放進「重複」裡面。",
+     "en": "Put \"move forward\" inside \"repeat\"."
+    },
+    {
+     "zh": "重複 7 次：前進。",
+     "en": "Repeat 7 times: move forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     7,
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "controls_repeat"
+   ]
+  },
+  {
+   "n": 12,
+   "name": {
+    "zh": "一排水晶",
+    "en": "Crystal Row"
+   },
+   "learn": {
+    "zh": "重複的次數要數清楚",
+    "en": "Count the repeats carefully"
+   },
+   "say": {
+    "zh": "6 顆水晶排成一排，旗子在最後一顆上面。",
+    "en": "Six crystals in a row; the flag is on the last one."
+   },
+   "goal": {
+    "zh": "水晶全收＋到旗子",
+    "en": "Get all crystals and reach the flag"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwwww",
+     "wppppppppw",
+     "wwwwwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [
+     [
+      2,
+      1,
+      1
+     ],
+     [
+      3,
+      1,
+      1
+     ],
+     [
+      4,
+      1,
+      1
+     ],
+     [
+      5,
+      1,
+      1
+     ],
+     [
+      6,
+      1,
+      1
+     ],
+     [
+      7,
+      1,
+      1
+     ]
+    ],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "crystals"
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 28,
+   "stars": {
+    "by": "blocks",
+    "s3": 2,
+    "s2": 4
+   },
+   "hints": [
+    {
+     "zh": "路比水晶長一格，別走過頭。",
+     "en": "The road is one longer than the crystals — don't overshoot."
+    },
+    {
+     "zh": "一顆水晶走一步。",
+     "en": "One step per crystal."
+    },
+    {
+     "zh": "重複 6 次：前進。",
+     "en": "Repeat 6 times: move forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 13,
+   "name": {
+    "zh": "樓梯形的路",
+    "en": "Staircase Path"
+   },
+   "learn": {
+    "zh": "找出「一組」一直重複的動作",
+    "en": "Find the group of moves that repeats"
+   },
+   "say": {
+    "zh": "木板路一階一階往東南走。",
+    "en": "The boardwalk steps down to the south-east."
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    7,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "wwwwwww",
+     "wppwwww",
+     "wwppwww",
+     "wwwppww",
+     "wwwwppw",
+     "wwwwwpw",
+     "wwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     5,
+     1,
+     5
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 58,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 7
+   },
+   "hints": [
+    {
+     "zh": "先只走一階：前進、右轉、前進、左轉。",
+     "en": "One step first: forward, right, forward, left."
+    },
+    {
+     "zh": "每一階都一樣，一共幾階？",
+     "en": "Every step is the same. How many?"
+    },
+    {
+     "zh": "重複 4 次：前進、右轉、前進、左轉。",
+     "en": "Repeat 4: forward, right, forward, left."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 14,
+   "name": {
+    "zh": "挖穿隧道",
+    "en": "Tunnel Through"
+   },
+   "learn": {
+    "zh": "重複「挖＋前進」",
+    "en": "Repeat \"dig + forward\""
+   },
+   "say": {
+    "zh": "5 層厚的石牆！一邊挖一邊走吧。",
+    "en": "A wall 5 blocks thick! Dig as I go."
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwww",
+     "wp#####pw",
+     "wwwwwwwww"
+    ],
+    [
+     ".........",
+     "..#####..",
+     "........."
+    ],
+    [
+     ".........",
+     "..#####..",
+     "........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 3,
+    "s2": 5
+   },
+   "hints": [
+    {
+     "zh": "每一層都是：挖、前進。",
+     "en": "Each layer: dig, forward."
+    },
+    {
+     "zh": "前面是空氣時「挖」什麼都不做，不會出錯。",
+     "en": "Digging air does nothing — no harm."
+    },
+    {
+     "zh": "重複 6 次：挖、前進。",
+     "en": "Repeat 6: dig, forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 15,
+   "name": {
+    "zh": "鋪長橋",
+    "en": "Long Bridge"
+   },
+   "learn": {
+    "zh": "重複「鋪路＋前進」",
+    "en": "Repeat \"pave + forward\""
+   },
+   "say": {
+    "zh": "河有 6 格寬，背包剛好 6 塊木板。",
+    "en": "The river is 6 wide; I have exactly 6 planks."
+   },
+   "goal": {
+    "zh": "到對岸旗子",
+    "en": "Reach the flag across the river"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "ggwwwwwwgg",
+     "ggwwwwwwgg",
+     "ggwwwwwwgg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 6
+    }
+   },
+   "marks": {
+    "flag": [
+     8,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 49,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 6
+   },
+   "hints": [
+    {
+     "zh": "每鋪一塊就往前走一格。",
+     "en": "Pave one, step one."
+    },
+    {
+     "zh": "鋪完 6 塊還要再走一步上岸。",
+     "en": "After 6 planks, one more step to land."
+    },
+    {
+     "zh": "重複 6 次：鋪路、前進；再前進。",
+     "en": "Repeat 6: pave, forward; then forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "pave",
+       "planks"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "fwd"
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 16,
+   "name": {
+    "zh": "蓋長牆",
+    "en": "Long Wall"
+   },
+   "learn": {
+    "zh": "重複裡面也可以轉身",
+    "en": "You can turn inside a repeat"
+   },
+   "say": {
+    "zh": "左手邊要蓋一道 6 格長的木板牆。",
+    "en": "Build a 6-block plank wall on my left."
+   },
+   "goal": {
+    "zh": "牆蓋好",
+    "en": "Finish the wall"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 6
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [
+     [
+      2,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      3,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      4,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      5,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      6,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      7,
+      1,
+      0,
+      "planks"
+     ]
+    ],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    }
+   ],
+   "maxActions": 82,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 7
+   },
+   "hints": [
+    {
+     "zh": "「放」只放在正前方，要先轉向牆。",
+     "en": "Place only goes in front — face the wall first."
+    },
+    {
+     "zh": "一格：前進、左轉、放、右轉。",
+     "en": "One block: forward, left, place, right."
+    },
+    {
+     "zh": "重複 6 次：前進、左轉、放、右轉。",
+     "en": "Repeat 6: forward, left, place, right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "place",
+       "planks",
+       "F"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 17,
+   "name": {
+    "zh": "挖樓梯往下",
+    "en": "Dig Down the Stairs"
+   },
+   "learn": {
+    "zh": "挖「下面」會往下掉一格",
+    "en": "Digging down drops me one block"
+   },
+   "say": {
+    "zh": "礦室在地底下！往下挖、往前挖，一階一階下去。",
+    "en": "The mine room is underground! Dig down, dig ahead, step by step."
+   },
+   "goal": {
+    "zh": "到礦室旗子",
+    "en": "Reach the flag in the mine room"
+   },
+   "size": [
+    9,
+    7,
+    3
+   ],
+   "layers": [
+    [
+     "#########",
+     "#########",
+     "#########"
+    ],
+    [
+     "#####...#",
+     "#####...i",
+     "#####...#"
+    ],
+    [
+     "ddddd...o",
+     "ddddd...d",
+     "ddddd...d"
+    ],
+    [
+     "ddddddddd",
+     "ddddddddd",
+     "ddddddddd"
+    ],
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     5,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     5,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 6
+   },
+   "hints": [
+    {
+     "zh": "「挖」可以選前面、上面、下面。",
+     "en": "\"Dig\" can go forward, up or down."
+    },
+    {
+     "zh": "一階：挖下面、挖前面、前進。",
+     "en": "One step: dig down, dig forward, move forward."
+    },
+    {
+     "zh": "重複 4 次：挖下面、挖前面、前進。",
+     "en": "Repeat 4: dig down, dig forward, forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "dig",
+       "D"
+      ],
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_dig"
+   ]
+  },
+  {
+   "n": 18,
+   "name": {
+    "zh": "蓋樓梯上高台",
+    "en": "Stairs to the Top"
+   },
+   "learn": {
+    "zh": "重複「放＋前進」自己蓋台階",
+    "en": "Repeat \"place + forward\" to build stairs"
+   },
+   "say": {
+    "zh": "高台有 5 格高！我只能爬 1 格……",
+    "en": "The platform is 5 high! I can only climb 1..."
+   },
+   "goal": {
+    "zh": "到高台旗子",
+    "en": "Reach the flag on the platform"
+   },
+   "size": [
+    9,
+    8,
+    3
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "cobblestone": 4
+    }
+   },
+   "marks": {
+    "flag": [
+     6,
+     6,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 37,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 6
+   },
+   "hints": [
+    {
+     "zh": "放一塊在前面，前進就會爬上去。",
+     "en": "Place one in front; moving forward climbs it."
+    },
+    {
+     "zh": "每一階：放、前進。蓋好 4 階再走上高台。",
+     "en": "Each step: place, forward. After 4 steps, walk up."
+    },
+    {
+     "zh": "重複 4 次：放、前進；再前進。",
+     "en": "Repeat 4: place, forward; then forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "place",
+       "cobblestone",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "fwd"
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 19,
+   "name": {
+    "zh": "方形花園",
+    "en": "Square Garden"
+   },
+   "learn": {
+    "zh": "走一圈正方形：四個邊都一樣",
+    "en": "Walk a square: all four sides are the same"
+   },
+   "say": {
+    "zh": "圍籬裡的步道走一圈，角落有水晶。",
+    "en": "Walk around the path inside the fence; crystals in the corners."
+   },
+   "goal": {
+    "zh": "水晶全收＋回到起點旗子",
+    "en": "Get all crystals and return to the flag"
+   },
+   "size": [
+    5,
+    4,
+    5
+   ],
+   "layers": [
+    [
+     "ggggg",
+     "gpppg",
+     "gpwpg",
+     "gpppg",
+     "ggggg"
+    ],
+    [
+     "lllll",
+     "l...l",
+     "l...l",
+     "l...l",
+     "lllll"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     1,
+     1,
+     1
+    ],
+    "crystals": [
+     [
+      3,
+      1,
+      1
+     ],
+     [
+      3,
+      1,
+      3
+     ],
+     [
+      1,
+      1,
+      3
+     ]
+    ],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "crystals"
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 6
+   },
+   "hints": [
+    {
+     "zh": "一個邊：前進 2、右轉。",
+     "en": "One side: forward 2, turn right."
+    },
+    {
+     "zh": "四個邊都一樣。",
+     "en": "All four sides are the same."
+    },
+    {
+     "zh": "重複 4 次：前進、前進、右轉。",
+     "en": "Repeat 4: forward, forward, right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 20,
+   "name": {
+    "zh": "👑 礦坑大冒險",
+    "en": "👑 Mine Adventure"
+   },
+   "learn": {
+    "zh": "綜合：挖樓梯、隧道、地下河、爬台階",
+    "en": "Mix it all: dig stairs, tunnel, underground river, climb"
+   },
+   "say": {
+    "zh": "地底有 3 個鐵礦和一條地下河，出口在另一頭！",
+    "en": "Three iron ores and an underground river — the exit is over there!"
+   },
+   "goal": {
+    "zh": "水晶全收＋挖 3 個鐵礦＋到旗子",
+    "en": "All crystals, dig 3 iron ores, reach the flag"
+   },
+   "size": [
+    12,
+    6,
+    3
+   ],
+   "layers": [
+    [
+     "############",
+     "############",
+     "############"
+    ],
+    [
+     "############",
+     "#######ww###",
+     "############"
+    ],
+    [
+     "############",
+     "####iii..###",
+     "############"
+    ],
+    [
+     "gggggggggggg",
+     "ggggggg...gg",
+     "gggggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     4,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 2
+    }
+   },
+   "marks": {
+    "flag": [
+     10,
+     4,
+     1
+    ],
+    "crystals": [
+     [
+      7,
+      2,
+      1
+     ],
+     [
+      9,
+      3,
+      1
+     ]
+    ],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "crystals"
+    },
+    {
+     "t": "dug",
+     "block": "iron_ore",
+     "n": 3
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 64,
+   "stars": {
+    "by": "blocks",
+    "s3": 12,
+    "s2": 14
+   },
+   "hints": [
+    {
+     "zh": "分四段：往下挖 2 階、挖鐵礦隧道、鋪橋過河、爬出去。",
+     "en": "Four parts: dig down 2 steps, mine the tunnel, bridge the river, climb out."
+    },
+    {
+     "zh": "每一段都是一個「重複」。",
+     "en": "Each part is one repeat."
+    },
+    {
+     "zh": "重複 2（挖下面、挖前面、前進）；重複 3（挖、前進）；重複 2（鋪路、前進）；重複 2（前進）。",
+     "en": "Repeat 2 (dig down, dig forward, forward); repeat 3 (dig, forward); repeat 2 (pave, forward); repeat 2 (forward)."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     2,
+     [
+      [
+       "dig",
+       "D"
+      ],
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "rep",
+     3,
+     [
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "rep",
+     2,
+     [
+      [
+       "pave",
+       "planks"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "rep",
+     2,
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  }
+ ]
+}

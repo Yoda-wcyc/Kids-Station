@@ -432,6 +432,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ['AI 問得好', 'ai/ask-well.html', "KidsDaily.rec('ai',ok)"],
       ['AI 秘密', 'ai/secrets.html', "KidsDaily.rec('ai',ok)"],
       ['AI 錯題回合', 'kids-mistakes.js', "KidsDaily.rec('ai', right)"],
+      ['AI 機器人實驗室（一次 ▶ 一題；過關 2 次以上傳 prev）', 'ailab/lab-page.js', "if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev);"],
       // 歷史
       ['歷史漫畫測驗', 'comics/comic.js', "KidsDaily.rec('history', r.result, null, epPrev())"],
       // 地理（2026-11-08）：練習、測驗每題都記（geo/geo.js page → rec）
@@ -464,7 +465,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const entryFiles = found.filter(f => f !== 'kids-coins.js' && /KidsCoins\.answer\(/.test(read(f).replace(/\/\*[\s\S]*?\*\//g, '')));
     ok(entryFiles.length >= 12, 'found entry files: ' + entryFiles.length);
     entryFiles.forEach(f => { const s = read(f); ok(s.includes(R) || s.includes('dailyRec(') || f === 'chinese/reading-core.js', 'file with KidsCoins.answer must record too: ' + f); });
-    const PAGES = ['index.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/fraction.html', 'math/multiples.html', 'math/multiply.html', 'math/short-division.html', 'math/paper.html', 'math/grade.html', 'math/fracadd.html', 'gept/practice.html', 'gept/mock.html', 'gept/task.html', 'english-reading/index.html', 'geo/unit.html', 'finance/unit.html', 'chinese/reading.html', 'chinese/idioms/idioms.html', 'ai/ask-well.html', 'ai/hallucinate.html', 'ai/secrets.html', 'game/hero-island/index.html', 'game/hero-world/index.html', 'game/kids-town/index.html']
+    const PAGES = ['index.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/fraction.html', 'math/multiples.html', 'math/multiply.html', 'math/short-division.html', 'math/paper.html', 'math/grade.html', 'math/fracadd.html', 'gept/practice.html', 'gept/mock.html', 'gept/task.html', 'english-reading/index.html', 'geo/unit.html', 'finance/unit.html', 'chinese/reading.html', 'chinese/idioms/idioms.html', 'ai/ask-well.html', 'ai/hallucinate.html', 'ai/secrets.html', 'ailab/index.html','game/hero-island/index.html', 'game/hero-world/index.html', 'game/kids-town/index.html']
       .concat(fs.readdirSync(path.join(root, 'comics')).filter(f => /^v\d+e\d+\.html$/.test(f)).map(f => 'comics/' + f));   // 漫畫每一話（comic.js 記錄）自動列進來
     PAGES.forEach(f => { const s = read(f), a = s.indexOf('syncmerge.js"'), a2 = s.indexOf('syncmerge.js?'), m = a >= 0 ? a : a2, b = s.search(/kids-daily\.js["?]/); ok(m >= 0 && b > m, 'page loads syncmerge.js then kids-daily.js: ' + f); });
     // 每個有記錄的 html 都在清單裡（新頁面忘了載 kids-daily.js 會擋）

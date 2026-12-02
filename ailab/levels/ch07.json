@@ -1,0 +1,3294 @@
+{
+ "v": 1,
+ "ch": 7,
+ "title": {
+  "zh": "變數與計數",
+  "en": "Variables & Counting"
+ },
+ "levels": [
+  {
+   "n": 61,
+   "name": {
+    "zh": "數一數走了幾步",
+    "en": "Count My Steps"
+   },
+   "learn": {
+    "zh": "變數＝會變的數字盒子；小方可以把它說出來",
+    "en": "A variable = a box with a number that changes; I can say it"
+   },
+   "say": {
+    "zh": "路有多長每次都不一樣，走到底再告訴我走了幾步。",
+    "en": "The path length changes. Walk to the end and tell me how many steps."
+   },
+   "goal": {
+    "zh": "走到旗子，說出走了幾步",
+    "en": "Reach the flag and say how many steps"
+   },
+   "size": [
+    12,
+    3,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwwwwww",
+     "wpppppppwwww",
+     "wwwwwwwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": [],
+    "answer": 6
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwww",
+       "wppppppppppw",
+       "wwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       10,
+       1,
+       1
+      ],
+      "answer": 9
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwww",
+       "wpppppwwwwww",
+       "wwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       5,
+       1,
+       1
+      ],
+      "answer": 4
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "say"
+    }
+   ],
+   "maxActions": 40,
+   "stars": {
+    "by": "blocks",
+    "s3": 7,
+    "s2": 10
+   },
+   "hints": [
+    {
+     "zh": "做一個變數「步數」，一開始設成 0。",
+     "en": "Make a variable \"steps\" and set it to 0."
+    },
+    {
+     "zh": "每走一步，就把步數加上 1。",
+     "en": "Each step, change steps by 1."
+    },
+    {
+     "zh": "設定步數為 0；重複直到到旗子 { 前進；把步數加上 1 }；小方說 步數",
+     "en": "set steps to 0; repeat until flag { forward; change steps by 1 }; say steps"
+    }
+   ],
+   "solution": [
+    [
+     "set",
+     "步數",
+     0
+    ],
+    [
+     "until",
+     [
+      "goal"
+     ],
+     [
+      [
+       "fwd"
+      ],
+      [
+       "chg",
+       "步數",
+       1
+      ]
+     ]
+    ],
+    [
+     "say",
+     [
+      "var",
+      "步數"
+     ]
+    ]
+   ],
+   "intro": [
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change"
+   ],
+   "mistakes": [
+    {
+     "zh": "說的是固定數字 6 → 別張地圖路長不一樣",
+     "en": "Saying a fixed 6 → other paths are longer or shorter",
+     "prog": [
+      [
+       "until",
+       [
+        "goal"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "say",
+       6
+      ]
+     ]
+    },
+    {
+     "zh": "加 1 放在重複外面 → 只加了一次",
+     "en": "Change by 1 outside the loop → it only adds once",
+     "prog": [
+      [
+       "set",
+       "步數",
+       0
+      ],
+      [
+       "until",
+       [
+        "goal"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "chg",
+       "步數",
+       1
+      ],
+      [
+       "say",
+       [
+        "var",
+        "步數"
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 62,
+   "name": {
+    "zh": "數礦",
+    "en": "Count the Ores"
+   },
+   "learn": {
+    "zh": "只在「是礦」的時候把變數加 1",
+    "en": "Add 1 only when it really is an ore"
+   },
+   "say": {
+    "zh": "隧道裡有礦也有石頭，全部挖開，但只數礦！",
+    "en": "Ores and stones block the tunnel. Dig them all, count only ores!"
+   },
+   "goal": {
+    "zh": "走到旗子，說出挖了幾個礦",
+    "en": "Reach the flag and say how many ores you dug"
+   },
+   "size": [
+    12,
+    3,
+    3
+   ],
+   "layers": [
+    [
+     "############",
+     "############",
+     "############"
+    ],
+    [
+     "bbbbbbbbbbbb",
+     "..a#i.o#a...",
+     "bbbbbbbbbbbb"
+    ],
+    [
+     "bbbbbbbbbbbb",
+     "bbbbbbbbbbbb",
+     "bbbbbbbbbbbb"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     11,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": [],
+    "answer": 4
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "############",
+       "############",
+       "############"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       ".#.i..#.#a..",
+       "bbbbbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       11,
+       1,
+       1
+      ],
+      "answer": 2
+     }
+    },
+    {
+     "layers": [
+      [
+       "############",
+       "############",
+       "############"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       ".ai#o.a#o...",
+       "bbbbbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       11,
+       1,
+       1
+      ],
+      "answer": 5
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "say"
+    }
+   ],
+   "maxActions": 64,
+   "stars": {
+    "by": "blocks",
+    "s3": 10,
+    "s2": 13
+   },
+   "hints": [
+    {
+     "zh": "擋路的都要挖，可是石頭不算礦。",
+     "en": "Dig everything in the way, but stone is not ore."
+    },
+    {
+     "zh": "前面是礦 → 礦數加 1；然後挖、前進。",
+     "en": "Ore ahead → change ores by 1; then dig and move."
+    },
+    {
+     "zh": "設定礦數為 0；重複直到到旗子 { 如果前面是礦 { 礦數加 1 }；挖前面；前進 }；說 礦數",
+     "en": "set ores 0; repeat until flag { if ore ahead { change ores by 1 }; dig; forward }; say ores"
+    }
+   ],
+   "solution": [
+    [
+     "set",
+     "礦數",
+     0
+    ],
+    [
+     "until",
+     [
+      "goal"
+     ],
+     [
+      [
+       "if",
+       [
+        "front",
+        "ore"
+       ],
+       [
+        [
+         "chg",
+         "礦數",
+         1
+        ]
+       ],
+       null
+      ],
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "say",
+     [
+      "var",
+      "礦數"
+     ]
+    ]
+   ],
+   "intro": [],
+   "mistakes": [
+    {
+     "zh": "擋住就加 1 → 石頭也被算進去",
+     "en": "Adding 1 whenever blocked → stones get counted too",
+     "prog": [
+      [
+       "set",
+       "礦數",
+       0
+      ],
+      [
+       "until",
+       [
+        "goal"
+       ],
+       [
+        [
+         "if",
+         [
+          "blocked"
+         ],
+         [
+          [
+           "chg",
+           "礦數",
+           1
+          ],
+          [
+           "dig",
+           "F"
+          ]
+         ],
+         null
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "say",
+       [
+        "var",
+        "礦數"
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 63,
+   "name": {
+    "zh": "停在第五個黃格子",
+    "en": "Stop on the 5th Yellow"
+   },
+   "learn": {
+    "zh": "比大小：數到 5 就停",
+    "en": "Compare: stop when the count reaches 5"
+   },
+   "say": {
+    "zh": "旗子藏在第 5 個黃格子上，這次不能用「到旗子了」喔！",
+    "en": "The flag is on the 5th yellow tile. No \"at the flag\" this time!"
+   },
+   "goal": {
+    "zh": "停在第 5 個黃格子",
+    "en": "Stop on the 5th yellow tile"
+   },
+   "size": [
+    16,
+    3,
+    3
+   ],
+   "layers": [
+    [
+     "gggggggggggggggg",
+     "ggYgYYgggYggYgYg",
+     "gggggggggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     12,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "gggggggggggggggg",
+       "gYgYggYYYggYgYgg",
+       "gggggggggggggggg"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       8,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "gggggggggggggggg",
+       "gggYggYggYgYgYgY",
+       "gggggggggggggggg"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       13,
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "noUse",
+     "blocks": [
+      "bot_at_goal"
+     ]
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 8,
+    "s2": 11
+   },
+   "hints": [
+    {
+     "zh": "黃格子後面還有黃格子，要自己數。",
+     "en": "More yellow tiles come after; you must count."
+    },
+    {
+     "zh": "每走一步，腳下是黃羊毛就把「黃格」加 1。",
+     "en": "Each step, if yellow below, change yellows by 1."
+    },
+    {
+     "zh": "設定黃格為 0；重複直到 黃格 = 5 { 前進；如果腳下是黃羊毛 { 黃格加 1 } }",
+     "en": "set yellows 0; repeat until yellows = 5 { forward; if yellow below { change yellows by 1 } }"
+    }
+   ],
+   "solution": [
+    [
+     "set",
+     "黃格",
+     0
+    ],
+    [
+     "until",
+     [
+      "cmp",
+      "=",
+      [
+       "var",
+       "黃格"
+      ],
+      5
+     ],
+     [
+      [
+       "fwd"
+      ],
+      [
+       "if",
+       [
+        "below",
+        "wool_yellow"
+       ],
+       [
+        [
+         "chg",
+         "黃格",
+         1
+        ]
+       ],
+       null
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "logic_compare"
+   ],
+   "mistakes": [
+    {
+     "zh": "踩到黃格子就停 → 停在第 1 個",
+     "en": "Stopping on any yellow → stops on the 1st one",
+     "prog": [
+      [
+       "fwd"
+      ],
+      [
+       "until",
+       [
+        "below",
+        "wool_yellow"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ]
+     ]
+    },
+    {
+     "zh": "用「> 5」→ 走到第 6 個黃格子才停",
+     "en": "Using \"> 5\" → stops on the 6th yellow",
+     "prog": [
+      [
+       "set",
+       "黃格",
+       0
+      ],
+      [
+       "until",
+       [
+        "cmp",
+        ">",
+        [
+         "var",
+         "黃格"
+        ],
+        5
+       ],
+       [
+        [
+         "fwd"
+        ],
+        [
+         "if",
+         [
+          "below",
+          "wool_yellow"
+         ],
+         [
+          [
+           "chg",
+           "黃格",
+           1
+          ]
+         ],
+         null
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 64,
+   "name": {
+    "zh": "越走越長",
+    "en": "Longer and Longer"
+   },
+   "learn": {
+    "zh": "用變數當重複次數，每次用「乘」讓它變兩倍",
+    "en": "Use a variable as the repeat count; multiply it by 2 each time"
+   },
+   "say": {
+    "zh": "木板路每一段都是上一段的兩倍長，轉彎都是右轉。",
+    "en": "Each part of the path is twice as long as the last. Always turn right."
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    7,
+    3,
+    11
+   ],
+   "layers": [
+    [
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggppg",
+     "gggggpg",
+     "gpppppg",
+     "ggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     4,
+     1,
+     7
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     1,
+     1,
+     9
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "ggggggg",
+       "gpggggg",
+       "gpggggg",
+       "gpggggg",
+       "gpggggg",
+       "gpggggg",
+       "gpggggg",
+       "gpggppg",
+       "gpgggpg",
+       "gpppppg",
+       "ggggggg"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "ggggggg",
+       "ggggggg",
+       "ggggggg",
+       "ggggggg",
+       "ggggggg",
+       "ggggggg",
+       "ggggggg",
+       "ggggppg",
+       "gggggpg",
+       "gggggpg",
+       "ggggggg"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       5,
+       1,
+       9
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 58,
+   "stars": {
+    "by": "blocks",
+    "s3": 10,
+    "s2": 13
+   },
+   "hints": [
+    {
+     "zh": "一段走 1 步、2 步、4 步……旗子在第幾段每次不同。",
+     "en": "Parts go 1, 2, 4… steps. The flag is on a different part each time."
+    },
+    {
+     "zh": "變數「長」從 1 開始；走完一段、右轉，再把長設成 長 × 2。",
+     "en": "Start \"len\" at 1; walk a part, turn right, then set len to len × 2."
+    },
+    {
+     "zh": "設定長為 1；重複直到到旗子 { 重複「長」次 { 前進 }；右轉；設定長為 長 × 2 }",
+     "en": "set len 1; repeat until flag { repeat len { forward }; right; set len to len × 2 }"
+    }
+   ],
+   "solution": [
+    [
+     "set",
+     "長",
+     1
+    ],
+    [
+     "until",
+     [
+      "goal"
+     ],
+     [
+      [
+       "rep",
+       [
+        "var",
+        "長"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "set",
+       "長",
+       [
+        "*",
+        [
+         "var",
+         "長"
+        ],
+        2
+       ]
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "math_arithmetic"
+   ],
+   "mistakes": [
+    {
+     "zh": "每次只加 1（1、2、3）→ 第三段太短",
+     "en": "Adding 1 each time (1, 2, 3) → part 3 is too short",
+     "prog": [
+      [
+       "set",
+       "長",
+       1
+      ],
+      [
+       "until",
+       [
+        "goal"
+       ],
+       [
+        [
+         "rep",
+         [
+          "var",
+          "長"
+         ],
+         [
+          [
+           "fwd"
+          ]
+         ]
+        ],
+        [
+         "turn",
+         "R"
+        ],
+        [
+         "chg",
+         "長",
+         1
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 65,
+   "name": {
+    "zh": "背包幫你數",
+    "en": "Let the Bag Count"
+   },
+   "learn": {
+    "zh": "「背包裡有幾個」直接告訴你數量",
+    "en": "\"How many in the bag\" gives you the number right away"
+   },
+   "say": {
+    "zh": "把隧道挖通，最後告訴我背包裡有幾個鐵礦。",
+    "en": "Dig through, then tell me how many iron ores are in my bag."
+   },
+   "goal": {
+    "zh": "走到旗子，說出鐵礦有幾個",
+    "en": "Reach the flag and say how many iron ores"
+   },
+   "size": [
+    12,
+    3,
+    3
+   ],
+   "layers": [
+    [
+     "############",
+     "############",
+     "############"
+    ],
+    [
+     "bbbbbbbbbbbb",
+     ".ai#o.ia#i..",
+     "bbbbbbbbbbbb"
+    ],
+    [
+     "bbbbbbbbbbbb",
+     "bbbbbbbbbbbb",
+     "bbbbbbbbbbbb"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     11,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": [],
+    "answer": 3
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "############",
+       "############",
+       "############"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       ".aa#o.i#o...",
+       "bbbbbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       11,
+       1,
+       1
+      ],
+      "answer": 1
+     }
+    },
+    {
+     "layers": [
+      [
+       "############",
+       "############",
+       "############"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       ".iio#ia.#i..",
+       "bbbbbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb",
+       "bbbbbbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       11,
+       1,
+       1
+      ],
+      "answer": 4
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "say"
+    }
+   ],
+   "maxActions": 64,
+   "stars": {
+    "by": "blocks",
+    "s3": 6,
+    "s2": 9
+   },
+   "hints": [
+    {
+     "zh": "挖到的東西都會進背包。",
+     "en": "Everything I dig goes into my bag."
+    },
+    {
+     "zh": "不用自己數！走到底再問背包「鐵礦有幾個」。",
+     "en": "No need to count yourself. At the end, ask the bag."
+    },
+    {
+     "zh": "重複直到到旗子 { 挖前面；前進 }；小方說 背包裡鐵礦有幾個",
+     "en": "repeat until flag { dig; forward }; say count of iron ore in bag"
+    }
+   ],
+   "solution": [
+    [
+     "until",
+     [
+      "goal"
+     ],
+     [
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "say",
+     [
+      "count",
+      "iron_ore"
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_bag_count"
+   ],
+   "mistakes": [
+    {
+     "zh": "問成「煤礦有幾個」→ 數錯種類",
+     "en": "Asking for coal → wrong kind",
+     "prog": [
+      [
+       "until",
+       [
+        "goal"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "say",
+       [
+        "count",
+        "coal_ore"
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 66,
+   "name": {
+    "zh": "長條圖",
+    "en": "Bar Chart"
+   },
+   "learn": {
+    "zh": "「數數」讓 i 自己從 1 變到 5",
+    "en": "\"Count with i\" makes i go 1, 2, 3, 4, 5 by itself"
+   },
+   "say": {
+    "zh": "從黃格子往下畫 5 條長條：1 格到 5 格。",
+    "en": "From the yellow tile, draw 5 red bars downward: 1, 2 … 5 long."
+   },
+   "goal": {
+    "zh": "畫好 1～5 格的五條長條",
+    "en": "Draw five bars, 1 to 5 long"
+   },
+   "size": [
+    12,
+    3,
+    7
+   ],
+   "layers": [
+    [
+     "gggggggggggg",
+     "bbbYbbbbbbbb",
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_red": 15
+    }
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [
+     [
+      3,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      4,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      4,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      5,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      5,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      5,
+      0,
+      3,
+      "wool_red"
+     ],
+     [
+      6,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      6,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      6,
+      0,
+      3,
+      "wool_red"
+     ],
+     [
+      6,
+      0,
+      4,
+      "wool_red"
+     ],
+     [
+      7,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      7,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      7,
+      0,
+      3,
+      "wool_red"
+     ],
+     [
+      7,
+      0,
+      4,
+      "wool_red"
+     ],
+     [
+      7,
+      0,
+      5,
+      "wool_red"
+     ]
+    ],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "gggggggggggg",
+       "bbbbbbYbbbbb",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg"
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        6,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        7,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        7,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        8,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        8,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        8,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        4,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        4,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        5,
+        "wool_red"
+       ]
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "gggggggggggg",
+       "bYbbbbbbbbbb",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg",
+       "gggggggggggg"
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        1,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        2,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        2,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        3,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        3,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        3,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        4,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        4,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        4,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        4,
+        0,
+        4,
+        "wool_red"
+       ],
+       [
+        5,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        5,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        5,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        5,
+        0,
+        4,
+        "wool_red"
+       ],
+       [
+        5,
+        0,
+        5,
+        "wool_red"
+       ]
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count",
+    "controls_for"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    }
+   ],
+   "maxActions": 174,
+   "stars": {
+    "by": "blocks",
+    "s3": 17,
+    "s2": 20
+   },
+   "hints": [
+    {
+     "zh": "先走到黃格子再右轉，面向要畫的方向。",
+     "en": "Walk to the yellow tile, then turn right to face down."
+    },
+    {
+     "zh": "第 i 條畫 i 格：重複 i 次 { 換紅羊毛；前進 }；然後左轉、前進、左轉、走 i 步回到上面，再轉兩次右。",
+     "en": "Bar i: repeat i { red; forward }; left, forward, left, walk i back up, right twice."
+    },
+    {
+     "zh": "數數 i 從 1 到 5 { 重複 i 次 {換紅;前進}；左轉；前進；左轉；重複 i 次 {前進}；右轉；右轉 }",
+     "en": "count i 1→5 { repeat i {red; fwd}; left; fwd; left; repeat i {fwd}; right; right }"
+    }
+   ],
+   "solution": [
+    [
+     "until",
+     [
+      "below",
+      "wool_yellow"
+     ],
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "for",
+     "i",
+     1,
+     5,
+     1,
+     [
+      [
+       "rep",
+       [
+        "var",
+        "i"
+       ],
+       [
+        [
+         "floor",
+         "wool_red"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "rep",
+       [
+        "var",
+        "i"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "controls_for"
+   ],
+   "mistakes": [
+    {
+     "zh": "畫完沒有走回上面 → 長條變成往下的樓梯",
+     "en": "Not walking back up → the bars turn into stairs",
+     "prog": [
+      [
+       "until",
+       [
+        "below",
+        "wool_yellow"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "for",
+       "i",
+       1,
+       5,
+       1,
+       [
+        [
+         "rep",
+         [
+          "var",
+          "i"
+         ],
+         [
+          [
+           "floor",
+           "wool_red"
+          ],
+          [
+           "fwd"
+          ]
+         ]
+        ],
+        [
+         "turn",
+         "L"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "turn",
+         "R"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 67,
+   "name": {
+    "zh": "走到 x＝7",
+    "en": "Go to x = 7"
+   },
+   "learn": {
+    "zh": "小方知道自己在哪：位置 x 是第幾行",
+    "en": "I know where I am: x tells my column"
+   },
+   "say": {
+    "zh": "每次起點都不一樣，停在 x＝7 那一行。",
+    "en": "I start somewhere new each time. Stop on column x = 7."
+   },
+   "goal": {
+    "zh": "停在 x＝7",
+    "en": "Stop at x = 7"
+   },
+   "size": [
+    12,
+    3,
+    5
+   ],
+   "layers": [
+    [
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg",
+     "gggggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     2,
+     1,
+     2
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "bot": {
+      "at": [
+       0,
+       1,
+       1
+      ],
+      "dir": "E",
+      "bag": {}
+     }
+    },
+    {
+     "bot": {
+      "at": [
+       5,
+       1,
+       3
+      ],
+      "dir": "E",
+      "bag": {}
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count",
+    "controls_for",
+    "bot_pos"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "at",
+     "cells": [
+      [
+       7,
+       1,
+       0
+      ],
+      [
+       7,
+       1,
+       1
+      ],
+      [
+       7,
+       1,
+       2
+      ],
+      [
+       7,
+       1,
+       3
+      ],
+      [
+       7,
+       1,
+       4
+      ]
+     ]
+    }
+   ],
+   "maxActions": 40,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 7
+   },
+   "hints": [
+    {
+     "zh": "最左邊是 x＝0，往右一格 x 就多 1。",
+     "en": "Far left is x = 0; each step right adds 1."
+    },
+    {
+     "zh": "一直前進，直到「小方的位置 x」等於 7。",
+     "en": "Keep moving until \"my position x\" equals 7."
+    },
+    {
+     "zh": "重複直到 小方的位置 x = 7 { 前進 }",
+     "en": "repeat until my x = 7 { forward }"
+    }
+   ],
+   "solution": [
+    [
+     "until",
+     [
+      "cmp",
+      "=",
+      [
+       "pos",
+       "x"
+      ],
+      7
+     ],
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_pos"
+   ],
+   "mistakes": [
+    {
+     "zh": "固定走 5 步 → 起點不同就停錯地方",
+     "en": "Always 5 steps → wrong spot when the start moves",
+     "prog": [
+      [
+       "rep",
+       5,
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 68,
+   "name": {
+    "zh": "擲骰子的彩色牆",
+    "en": "Dice-Colour Wall"
+   },
+   "learn": {
+    "zh": "隨機數字：每次跑出來都不一樣",
+    "en": "Random numbers: different every run"
+   },
+   "say": {
+    "zh": "從黃格子開始，在左邊蓋 8 格牆，紅色還是藍色讓骰子決定！",
+    "en": "From the yellow tile, build 8 wall blocks on my left. Let dice pick red or blue!"
+   },
+   "goal": {
+    "zh": "8 格都蓋好（一定要用隨機數字）",
+    "en": "Build all 8 (must use a random number)"
+   },
+   "size": [
+    14,
+    3,
+    4
+   ],
+   "layers": [
+    [
+     "wwwwwwwwwwwwww",
+     "gggggggggggggg",
+     "bbYbbbbbbbbbbb",
+     "wwwwwwwwwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     2
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_red": 8,
+     "wool_blue": 8
+    }
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [
+     [
+      2,
+      1,
+      1,
+      "*"
+     ],
+     [
+      3,
+      1,
+      1,
+      "*"
+     ],
+     [
+      4,
+      1,
+      1,
+      "*"
+     ],
+     [
+      5,
+      1,
+      1,
+      "*"
+     ],
+     [
+      6,
+      1,
+      1,
+      "*"
+     ],
+     [
+      7,
+      1,
+      1,
+      "*"
+     ],
+     [
+      8,
+      1,
+      1,
+      "*"
+     ],
+     [
+      9,
+      1,
+      1,
+      "*"
+     ]
+    ],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwwwww",
+       "gggggggggggggg",
+       "bbbbbYbbbbbbbb",
+       "wwwwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        5,
+        1,
+        1,
+        "*"
+       ],
+       [
+        6,
+        1,
+        1,
+        "*"
+       ],
+       [
+        7,
+        1,
+        1,
+        "*"
+       ],
+       [
+        8,
+        1,
+        1,
+        "*"
+       ],
+       [
+        9,
+        1,
+        1,
+        "*"
+       ],
+       [
+        10,
+        1,
+        1,
+        "*"
+       ],
+       [
+        11,
+        1,
+        1,
+        "*"
+       ],
+       [
+        12,
+        1,
+        1,
+        "*"
+       ]
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwwwww",
+       "gggggggggggggg",
+       "bbbbYbbbbbbbbb",
+       "wwwwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        4,
+        1,
+        1,
+        "*"
+       ],
+       [
+        5,
+        1,
+        1,
+        "*"
+       ],
+       [
+        6,
+        1,
+        1,
+        "*"
+       ],
+       [
+        7,
+        1,
+        1,
+        "*"
+       ],
+       [
+        8,
+        1,
+        1,
+        "*"
+       ],
+       [
+        9,
+        1,
+        1,
+        "*"
+       ],
+       [
+        10,
+        1,
+        1,
+        "*"
+       ],
+       [
+        11,
+        1,
+        1,
+        "*"
+       ]
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count",
+    "controls_for",
+    "bot_pos",
+    "math_random_int"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    },
+    {
+     "t": "must",
+     "blocks": [
+      "math_random_int"
+     ]
+    }
+   ],
+   "maxActions": 94,
+   "stars": {
+    "by": "blocks",
+    "s3": 12,
+    "s2": 15
+   },
+   "hints": [
+    {
+     "zh": "先走到黃格子。每一格：左轉、放、右轉、前進。",
+     "en": "Walk to yellow. Each block: left, place, right, forward."
+    },
+    {
+     "zh": "「隨機數字 1 到 2」是 1 就放紅、不是就放藍。",
+     "en": "Random 1 to 2: if 1 place red, else blue."
+    },
+    {
+     "zh": "重複 8 次 { 左轉；如果 隨機 1～2 = 1 {放紅} 否則 {放藍}；右轉；前進 }",
+     "en": "repeat 8 { left; if random 1–2 = 1 {red} else {blue}; right; forward }"
+    }
+   ],
+   "solution": [
+    [
+     "until",
+     [
+      "below",
+      "wool_yellow"
+     ],
+     [
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "rep",
+     8,
+     [
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "if",
+       [
+        "cmp",
+        "=",
+        [
+         "rand",
+         1,
+         2
+        ],
+        1
+       ],
+       [
+        [
+         "place",
+         "wool_red",
+         "F"
+        ]
+       ],
+       [
+        [
+         "place",
+         "wool_blue",
+         "F"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "math_random_int"
+   ],
+   "mistakes": [
+    {
+     "zh": "全部放紅色 → 沒有用到隨機",
+     "en": "All red → no random used",
+     "prog": [
+      [
+       "until",
+       [
+        "below",
+        "wool_yellow"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "rep",
+       8,
+       [
+        [
+         "turn",
+         "L"
+        ],
+        [
+         "place",
+         "wool_red",
+         "F"
+        ],
+        [
+         "turn",
+         "R"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 69,
+   "name": {
+    "zh": "誰比較多",
+    "en": "Which Is More?"
+   },
+   "learn": {
+    "zh": "用兩個數字比大小，再說出文字",
+    "en": "Compare two numbers, then say a word"
+   },
+   "say": {
+    "zh": "路上紅色和藍色的地板，哪一種比較多？",
+    "en": "Red or blue floor tiles — which has more?"
+   },
+   "goal": {
+    "zh": "走到底，說出「紅」或「藍」",
+    "en": "Walk to the end and say \"紅\" (red) or \"藍\" (blue)"
+   },
+   "size": [
+    14,
+    3,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwwwwwwww",
+     "bRBRbRRBbRBRbw",
+     "wwwwwwwwwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [],
+    "labels": [],
+    "answer": {
+     "any": [
+      "紅",
+      "紅色",
+      "red"
+     ]
+    }
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwwwww",
+       "bBRBbBBRbBRBbw",
+       "wwwwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "answer": {
+       "any": [
+        "藍",
+        "藍色",
+        "blue"
+       ]
+      }
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwwwwwwww",
+       "bRBBbRBBbRBRbw",
+       "wwwwwwwwwwwwww"
+      ]
+     ],
+     "marks": {
+      "answer": {
+       "any": [
+        "藍",
+        "藍色",
+        "blue"
+       ]
+      }
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count",
+    "controls_for",
+    "bot_pos",
+    "math_random_int",
+    "text"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "say"
+    }
+   ],
+   "maxActions": 44,
+   "stars": {
+    "by": "blocks",
+    "s3": 17,
+    "s2": 20
+   },
+   "hints": [
+    {
+     "zh": "兩個變數：紅和藍，一開始都是 0。",
+     "en": "Two variables, red and blue, both start at 0."
+    },
+    {
+     "zh": "每一格：腳下是紅 → 紅加 1；腳下是藍 → 藍加 1；然後前進。",
+     "en": "Each tile: red below → red + 1; blue below → blue + 1; then forward."
+    },
+    {
+     "zh": "走到擋住之後：如果 紅 > 藍 就說「紅」，否則說「藍」。",
+     "en": "At the end: if red > blue say \"紅\", else say \"藍\"."
+    }
+   ],
+   "solution": [
+    [
+     "set",
+     "紅",
+     0
+    ],
+    [
+     "set",
+     "藍",
+     0
+    ],
+    [
+     "until",
+     [
+      "blocked"
+     ],
+     [
+      [
+       "if",
+       [
+        "below",
+        "wool_red"
+       ],
+       [
+        [
+         "chg",
+         "紅",
+         1
+        ]
+       ],
+       null
+      ],
+      [
+       "if",
+       [
+        "below",
+        "wool_blue"
+       ],
+       [
+        [
+         "chg",
+         "藍",
+         1
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "if",
+     [
+      "cmp",
+      ">",
+      [
+       "var",
+       "紅"
+      ],
+      [
+       "var",
+       "藍"
+      ]
+     ],
+     [
+      [
+       "say",
+       "紅"
+      ]
+     ],
+     [
+      [
+       "say",
+       "藍"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "text"
+   ],
+   "mistakes": [
+    {
+     "zh": "永遠說「紅」→ 藍色比較多的地圖就錯了",
+     "en": "Always saying \"紅\" → wrong when blue wins",
+     "prog": [
+      [
+       "until",
+       [
+        "blocked"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "say",
+       "紅"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "n": 70,
+   "name": {
+    "zh": "小方會計師",
+    "en": "Cubo the Accountant"
+   },
+   "learn": {
+    "zh": "綜合：數三種礦、算總數、畫成長條圖",
+    "en": "Mix: count three ores, add them up, draw a bar chart"
+   },
+   "say": {
+    "zh": "挖通礦坑，把三種礦的數量畫成長條，再說總數。",
+    "en": "Dig through, draw bars for coal, iron and gold, then say the total."
+   },
+   "goal": {
+    "zh": "三條長條畫對，說出礦的總數",
+    "en": "Draw the three bars and say the total"
+   },
+   "size": [
+    14,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "gggggggggggggg",
+     "#########Ygggg",
+     "gggggggggggggg",
+     "gggggggggggggg",
+     "gggggggggggggg",
+     "gggggggggggggg",
+     "gggggggggggggg"
+    ],
+    [
+     "bbbbbbbbb.....",
+     ".ai#io.ai.....",
+     "bbbbbbbbb.....",
+     "..............",
+     "..............",
+     "..............",
+     ".............."
+    ],
+    [
+     "bbbbbbbbb.....",
+     "bbbbbbbbb.....",
+     "bbbbbbbbb.....",
+     "..............",
+     "..............",
+     "..............",
+     ".............."
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_red": 12
+    }
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [
+     [
+      9,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      9,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      10,
+      0,
+      1,
+      "wool_red"
+     ],
+     [
+      10,
+      0,
+      2,
+      "wool_red"
+     ],
+     [
+      10,
+      0,
+      3,
+      "wool_red"
+     ],
+     [
+      11,
+      0,
+      1,
+      "wool_red"
+     ]
+    ],
+    "labels": [],
+    "answer": 6
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "gggggggggggggg",
+       "#########Ygggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg"
+      ],
+      [
+       "bbbbbbbbb.....",
+       ".oi#oaooi.....",
+       "bbbbbbbbb.....",
+       "..............",
+       "..............",
+       "..............",
+       ".............."
+      ],
+      [
+       "bbbbbbbbb.....",
+       "bbbbbbbbb.....",
+       "bbbbbbbbb.....",
+       "..............",
+       "..............",
+       "..............",
+       ".............."
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        9,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        11,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        11,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        11,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        11,
+        0,
+        4,
+        "wool_red"
+       ]
+      ],
+      "answer": 7
+     }
+    },
+    {
+     "layers": [
+      [
+       "gggggggggggggg",
+       "#########Ygggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg",
+       "gggggggggggggg"
+      ],
+      [
+       "bbbbbbbbb.....",
+       ".iaiaoiaa.....",
+       "bbbbbbbbb.....",
+       "..............",
+       "..............",
+       "..............",
+       ".............."
+      ],
+      [
+       "bbbbbbbbb.....",
+       "bbbbbbbbb.....",
+       "bbbbbbbbb.....",
+       "..............",
+       "..............",
+       "..............",
+       ".............."
+      ]
+     ],
+     "marks": {
+      "ghost": [
+       [
+        9,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        9,
+        0,
+        4,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        1,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        2,
+        "wool_red"
+       ],
+       [
+        10,
+        0,
+        3,
+        "wool_red"
+       ],
+       [
+        11,
+        0,
+        1,
+        "wool_red"
+       ]
+      ],
+      "answer": 8
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation",
+    "controls_whileUntil",
+    "bot_at_goal",
+    "bot_bag_has",
+    "controls_flow_statements",
+    "procedures_defnoreturn",
+    "procedures_callnoreturn",
+    "controls_repeat_ext",
+    "variables_get",
+    "procedures_defreturn",
+    "procedures_ifreturn",
+    "procedures_callreturn",
+    "math_number",
+    "variables_set",
+    "bot_say",
+    "math_change",
+    "logic_compare",
+    "math_arithmetic",
+    "bot_bag_count",
+    "controls_for",
+    "bot_pos",
+    "math_random_int",
+    "text"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    },
+    {
+     "t": "say"
+    }
+   ],
+   "maxActions": 136,
+   "stars": {
+    "by": "blocks",
+    "s3": 30,
+    "s2": 33
+   },
+   "hints": [
+    {
+     "zh": "先挖到黃格子；挖到的礦都在背包裡，背包會幫你數。",
+     "en": "Dig to the yellow tile. The bag counts the ores for you."
+    },
+    {
+     "zh": "做一個「長條 (長)」：畫「長」格、左轉、前進、左轉、走回上面、右轉兩次。依序給煤礦、鐵礦、金礦的數量。",
+     "en": "Make \"bar (len)\": draw len, left, forward, left, walk back, right twice. Feed it coal, iron, gold counts."
+    },
+    {
+     "zh": "最後說 煤礦數 ＋ 鐵礦數 ＋ 金礦數。",
+     "en": "Finally say coal + iron + gold."
+    }
+   ],
+   "solution": [
+    [
+     "def",
+     "長條",
+     [
+      "長"
+     ],
+     [
+      [
+       "rep",
+       [
+        "var",
+        "長"
+       ],
+       [
+        [
+         "floor",
+         "wool_red"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "rep",
+       [
+        "var",
+        "長"
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ],
+    [
+     "until",
+     [
+      "below",
+      "wool_yellow"
+     ],
+     [
+      [
+       "dig",
+       "F"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "call",
+     "長條",
+     [
+      [
+       "count",
+       "coal_ore"
+      ]
+     ]
+    ],
+    [
+     "call",
+     "長條",
+     [
+      [
+       "count",
+       "iron_ore"
+      ]
+     ]
+    ],
+    [
+     "call",
+     "長條",
+     [
+      [
+       "count",
+       "gold_ore"
+      ]
+     ]
+    ],
+    [
+     "say",
+     [
+      "+",
+      [
+       "+",
+       [
+        "count",
+        "coal_ore"
+       ],
+       [
+        "count",
+        "iron_ore"
+       ]
+      ],
+      [
+       "count",
+       "gold_ore"
+      ]
+     ]
+    ]
+   ],
+   "intro": [],
+   "mistakes": [
+    {
+     "zh": "只說了鐵礦的數量 → 總數不對",
+     "en": "Saying only the iron count → the total is wrong",
+     "prog": [
+      [
+       "def",
+       "長條",
+       [
+        "長"
+       ],
+       [
+        [
+         "rep",
+         [
+          "var",
+          "長"
+         ],
+         [
+          [
+           "floor",
+           "wool_red"
+          ],
+          [
+           "fwd"
+          ]
+         ]
+        ],
+        [
+         "turn",
+         "L"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "turn",
+         "L"
+        ],
+        [
+         "rep",
+         [
+          "var",
+          "長"
+         ],
+         [
+          [
+           "fwd"
+          ]
+         ]
+        ],
+        [
+         "turn",
+         "R"
+        ],
+        [
+         "turn",
+         "R"
+        ]
+       ]
+      ],
+      [
+       "until",
+       [
+        "below",
+        "wool_yellow"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "call",
+       "長條",
+       [
+        [
+         "count",
+         "coal_ore"
+        ]
+       ]
+      ],
+      [
+       "call",
+       "長條",
+       [
+        [
+         "count",
+         "iron_ore"
+        ]
+       ]
+      ],
+      [
+       "call",
+       "長條",
+       [
+        [
+         "count",
+         "gold_ore"
+        ]
+       ]
+      ],
+      [
+       "say",
+       [
+        "count",
+        "iron_ore"
+       ]
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

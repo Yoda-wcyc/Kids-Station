@@ -1,0 +1,450 @@
+{
+  "v": 1,
+  "ch": 5,
+  "title": {"zh":"直到…為止","en":"Until…"},
+  "levels": [
+    {
+      "n": 41,
+      "name": {"zh":"走到旗子為止","en":"Until the Flag"},
+      "learn": {"zh":"不知道幾步時，用「重複直到」","en":"When you do not know how many steps, use \"repeat until\""},
+      "say": {"zh":"旗子每次插在不同地方，路還會一直延伸下去。","en":"The flag moves, and the path keeps going past it."},
+      "goal": {"zh":"走到旗子（不能用「重複 N 次」）","en":"Reach the flag (no \"repeat N times\")"},
+      "size": [10,4,3],
+      "layers": [["wwwwwwwwww","wppppppppw","wwwwwwwwww"],["..........","..........",".........."]],
+      "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+      "marks": {"flag":[4,1,1],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {"marks":{"flag":[7,1,1]}},
+        {"marks":{"flag":[6,1,1]}}
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal"],
+      "start": null,
+      "check": [
+        {"t":"reach"},
+        {"t":"noUse","blocks":["controls_repeat"]}
+      ],
+      "maxActions": 28,
+      "stars": {"by":"blocks","s3":3,"s2":6},
+      "hints": [
+        {"zh":"旗子的位置會變，所以不能數步數。","en":"The flag moves, so counting will not work."},
+        {
+          "zh": "「重複直到 到旗子了」會一直做，到了就停。",
+          "en": "\"Repeat until at the flag\" keeps going and stops when you arrive."
+        },
+        {"zh":"重複直到 到旗子了 { 前進 }","en":"repeat until at flag { move }"}
+      ],
+      "solution": [["until",["goal"],[["fwd"]]]],
+      "intro": ["controls_whileUntil","bot_at_goal"]
+    },
+    {
+      "n": 42,
+      "name": {"zh":"挖到鑽石為止","en":"Dig Until Diamond"},
+      "learn": {"zh":"「直到前面是某種方塊」","en":"Repeat until a certain block is ahead"},
+      "say": {"zh":"鑽石藏在石頭隧道的某個地方。","en":"A diamond is hidden somewhere in this stone tunnel."},
+      "goal": {"zh":"挖到鑽石","en":"Dig out the diamond"},
+      "size": [10,4,3],
+      "layers": [["##########","##########","##########"],["bbbbbbbbbb","..###D####","bbbbbbbbbb"],["bbbbbbbbbb","..########","bbbbbbbbbb"]],
+      "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+      "marks": {"flag":null,"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [["##########","##########","##########"],["bbbbbbbbbb","..######D#","bbbbbbbbbb"],["bbbbbbbbbb","..########","bbbbbbbbbb"]]
+        },
+        {
+          "layers": [["##########","##########","##########"],["bbbbbbbbbb","..#D######","bbbbbbbbbb"],["bbbbbbbbbb","..########","bbbbbbbbbb"]]
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal"],
+      "start": null,
+      "check": [
+        {"t":"dug","block":"diamond_ore","n":1}
+      ],
+      "maxActions": 49,
+      "stars": {"by":"blocks","s3":5,"s2":8},
+      "hints": [
+        {"zh":"鑽石有多深，每次都不一樣。","en":"The diamond is at a different depth each time."},
+        {
+          "zh": "前面還不是鑽石，就挖一格、走一格；看到鑽石再挖最後一下。",
+          "en": "Not diamond yet? Dig and move. When you see it, dig once more."
+        },
+        {"zh":"重複直到 前面是鑽石礦 { 挖前面；前進 }；挖前面","en":"repeat until diamond ahead { dig; move }; dig"}
+      ],
+      "solution": [["until",["front","diamond_ore"],[["dig","F"],["fwd"]]],["dig","F"]],
+      "intro": []
+    },
+    {
+      "n": 43,
+      "name": {"zh":"走到撞牆再轉","en":"Wall, Turn, Wall"},
+      "learn": {"zh":"兩段「直到」接起來","en":"Chain two \"repeat until\" loops"},
+      "say": {"zh":"長廊轉一個彎，兩段多長都不知道。","en":"The hall bends once. Both parts are unknown lengths."},
+      "goal": {"zh":"走到旗子","en":"Reach the flag"},
+      "size": [9,4,9],
+      "layers": [
+        ["ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg"],
+        ["#########","#......##","######.##","######.##","######.##","######.##","#########","#########","#########"],
+        ["#########","#......##","######.##","######.##","######.##","######.##","#########","#########","#########"]
+      ],
+      "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+      "marks": {"flag":[6,1,5],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [
+            ["ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg"],
+            ["#########","#........","########.","########.","########.","########.","########.","########.","#########"],
+            ["#########","#........","########.","########.","########.","########.","########.","########.","#########"]
+          ],
+          "marks": {"flag":[8,1,7]}
+        },
+        {
+          "layers": [
+            ["ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg","ggggggggg"],
+            ["#########","#....####","####.####","####.####","####.####","####.####","####.####","####.####","####.####"],
+            ["#########","#....####","####.####","####.####","####.####","####.####","####.####","####.####","####.####"]
+          ],
+          "marks": {"flag":[4,1,8]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal"],
+      "start": null,
+      "check": [
+        {"t":"reach"}
+      ],
+      "maxActions": 52,
+      "stars": {"by":"blocks","s3":7,"s2":10},
+      "hints": [
+        {"zh":"第一段走到牆，轉彎，第二段再走到旗子。","en":"Walk to the wall, turn, then walk to the flag."},
+        {"zh":"用兩個「重複直到」，中間放一個右轉。","en":"Two \"repeat until\" blocks with a right turn between."},
+        {
+          "zh": "重複直到 前面擋住了 { 前進 }；右轉；重複直到 到旗子了 { 前進 }",
+          "en": "repeat until blocked { move }; right; repeat until at flag { move }"
+        }
+      ],
+      "solution": [["until",["blocked"],[["fwd"]]],["turn","R"],["until",["goal"],[["fwd"]]]],
+      "intro": []
+    },
+    {
+      "n": 44,
+      "name": {"zh":"有水就一直鋪","en":"Pave While Water"},
+      "learn": {"zh":"「重複當」：條件成立就一直做","en":"\"Repeat while\": keep going while it is true"},
+      "say": {"zh":"河有多寬每次都不一樣。","en":"The river width changes every time."},
+      "goal": {"zh":"過河到旗子","en":"Cross the river to the flag"},
+      "size": [12,4,3],
+      "layers": [["gggwwwgggggg","gggwwwgggggg","gggwwwgggggg"],["............","............","............"]],
+      "bot": {"at":[2,1,1],"dir":"E","bag":{"planks":8}},
+      "marks": {"flag":[6,1,1],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [["gggwwwwwgggg","gggwwwwwgggg","gggwwwwwgggg"],["............","............","............"]],
+          "marks": {"flag":[8,1,1]}
+        },
+        {
+          "layers": [["gggwwwwwwwgg","gggwwwwwwwgg","gggwwwwwwwgg"],["............","............","............"]],
+          "marks": {"flag":[10,1,1]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal"],
+      "start": null,
+      "check": [
+        {"t":"reach"}
+      ],
+      "maxActions": 55,
+      "stars": {"by":"blocks","s3":5,"s2":8},
+      "hints": [
+        {"zh":"前面是水的時候，就要一直鋪下去。","en":"As long as there is water ahead, keep paving."},
+        {
+          "zh": "「重複當 前面是水」{ 鋪路；前進 }，鋪完還要走上對岸。",
+          "en": "\"Repeat while water ahead\" { pave; move }, then step onto the bank."
+        },
+        {"zh":"重複當 前面是水 { 鋪路；前進 }；前進","en":"repeat while water ahead { pave; move }; move"}
+      ],
+      "solution": [["while",["front","water"],[["pave","planks"],["fwd"]]],["fwd"]],
+      "intro": ["controls_whileUntil"]
+    },
+    {
+      "n": 45,
+      "name": {"zh":"蓋到跟牆一樣高","en":"Build Up the Cliff"},
+      "learn": {"zh":"直到不擋住了：一階一階往上蓋","en":"Until not blocked: build one step at a time"},
+      "say": {
+        "zh": "懸崖太高了，每次高度還不一樣。旁邊蓋台階上去！",
+        "en": "The cliff is too tall and its height changes. Build steps beside it!"
+      },
+      "goal": {"zh":"爬上懸崖到旗子","en":"Climb the cliff to the flag"},
+      "size": [6,7,6],
+      "layers": [
+        ["gggggg","gggggg","gggggg","gggggg","gggggg","gggggg"],
+        ["...###","...###","...###","...###","...###","...###"],
+        ["...###","...###","...###","...###","...###","...###"],
+        ["...###","...###","...###","...###","...###","...###"]
+      ],
+      "bot": {"at":[2,1,1],"dir":"E","bag":{"cobblestone":4}},
+      "marks": {"flag":[3,4,3],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [
+            ["gggggg","gggggg","gggggg","gggggg","gggggg","gggggg"],
+            ["...###","...###","...###","...###","...###","...###"],
+            ["...###","...###","...###","...###","...###","...###"]
+          ],
+          "marks": {"flag":[3,3,2]}
+        },
+        {
+          "layers": [
+            ["gggggg","gggggg","gggggg","gggggg","gggggg","gggggg"],
+            ["...###","...###","...###","...###","...###","...###"],
+            ["...###","...###","...###","...###","...###","...###"],
+            ["...###","...###","...###","...###","...###","...###"],
+            ["...###","...###","...###","...###","...###","...###"]
+          ],
+          "marks": {"flag":[3,5,4]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal"],
+      "start": null,
+      "check": [
+        {"t":"reach"}
+      ],
+      "maxActions": 49,
+      "stars": {"by":"blocks","s3":7,"s2":10},
+      "hints": [
+        {
+          "zh": "1 格高我可以走上去。擋住了，就在旁邊做一階台階站上去。",
+          "en": "I can climb 1 block. If blocked, build a step beside me and stand on it."
+        },
+        {
+          "zh": "右轉、放碎石、前進（踩上去）、左轉，再看一次懸崖。",
+          "en": "Right, place cobblestone, move (step up), left, then check the cliff again."
+        },
+        {
+          "zh": "重複當 前面擋住了 { 右轉；放碎石；前進；左轉 }；前進",
+          "en": "repeat while blocked { right; place; move; left }; move"
+        }
+      ],
+      "solution": [["while",["blocked"],[["turn","R"],["place","cobblestone","F"],["fwd"],["turn","L"]]],["fwd"]],
+      "intro": []
+    },
+    {
+      "n": 46,
+      "name": {"zh":"木板用完為止","en":"Until the Planks Run Out"},
+      "learn": {"zh":"「背包裡有」感測：材料剛好夠就用完","en":"\"Bag has\" sensor: use exactly what you carry"},
+      "say": {"zh":"木板剛好夠鋪過河，一塊都不多。","en":"I have exactly enough planks for this river."},
+      "goal": {"zh":"過河到旗子","en":"Cross the river to the flag"},
+      "size": [12,4,3],
+      "layers": [["gggwwwwggggg","gggwwwwggggg","gggwwwwggggg"],["............","............","............"]],
+      "bot": {"at":[2,1,1],"dir":"E","bag":{"planks":4}},
+      "marks": {"flag":[7,1,1],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [["gggwwwwwwggg","gggwwwwwwggg","gggwwwwwwggg"],["............","............","............"]],
+          "bot": {"at":[2,1,1],"dir":"E","bag":{"planks":6}},
+          "marks": {"flag":[9,1,1]}
+        },
+        {
+          "layers": [["gggwwwgggggg","gggwwwgggggg","gggwwwgggggg"],["............","............","............"]],
+          "bot": {"at":[2,1,1],"dir":"E","bag":{"planks":3}},
+          "marks": {"flag":[6,1,1]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal","bot_bag_has"],
+      "start": null,
+      "check": [
+        {"t":"reach"},
+        {"t":"must","blocks":["bot_bag_has"]}
+      ],
+      "maxActions": 49,
+      "stars": {"by":"blocks","s3":5,"s2":8},
+      "hints": [
+        {"zh":"看背包：木板還有，就再鋪一塊。","en":"Check the bag: still have planks? Pave one more."},
+        {"zh":"用「重複當 背包裡有木板」。","en":"Use \"repeat while bag has planks\"."},
+        {"zh":"重複當 背包裡有木板 { 鋪路；前進 }；前進","en":"repeat while bag has planks { pave; move }; move"}
+      ],
+      "solution": [["while",["has","planks"],[["pave","planks"],["fwd"]]],["fwd"]],
+      "intro": ["bot_bag_has"]
+    },
+    {
+      "n": 47,
+      "name": {"zh":"螺旋走出來","en":"Spiral Walk"},
+      "learn": {"zh":"「直到」裡面放「如果」","en":"An \"if\" inside \"repeat until\""},
+      "say": {"zh":"螺旋路一圈一圈繞進去，每張圖大小不一樣。","en":"The spiral winds inward, and each map is a different size."},
+      "goal": {"zh":"走到旗子","en":"Reach the flag"},
+      "size": [7,4,7],
+      "layers": [["ppppppp","wwwwwwp","pppppwp","pwwwpwp","pwpppwp","pwwwwwp","ppppppp"],[".......",".......",".......",".......",".......",".......","......."]],
+      "bot": {"at":[0,1,0],"dir":"E","bag":{}},
+      "marks": {"flag":[2,1,4],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [["wwwwwww","wpppppw","wwwwwpw","wpppwpw","wpwwwpw","wpppppw","wwwwwww"],[".......",".......",".......",".......",".......",".......","......."]],
+          "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+          "marks": {"flag":[3,1,3]}
+        },
+        {
+          "layers": [["ppppppp","wwwwwwp","pppppwp","pwwwpwp","pwwwwwp","pwwwwwp","ppppppp"],[".......",".......",".......",".......",".......",".......","......."]],
+          "marks": {"flag":[4,1,3]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal","bot_bag_has"],
+      "start": null,
+      "check": [
+        {"t":"reach"}
+      ],
+      "maxActions": 118,
+      "stars": {"by":"blocks","s3":6,"s2":9},
+      "hints": [
+        {"zh":"這條路只會往右彎。","en":"This path only turns right."},
+        {"zh":"一直做到旗子：擋住了就右轉，然後前進。","en":"Until the flag: if blocked turn right, then move."},
+        {"zh":"重複直到 到旗子了 { 如果 前面擋住了 { 右轉 }；前進 }","en":"repeat until at flag { if blocked { right }; move }"}
+      ],
+      "solution": [["until",["goal"],[["if",["blocked"],[["turn","R"]],null],["fwd"]]]],
+      "intro": []
+    },
+    {
+      "n": 48,
+      "name": {"zh":"找到就停","en":"Stop When Found"},
+      "learn": {"zh":"「跳出重複」：找到了就不用再做","en":"\"Break\": stop the loop once you find it"},
+      "say": {"zh":"一排箱子裡藏著一顆鑽石，挖到就停在原地！","en":"A diamond hides among the boxes. Dig it and stay put!"},
+      "goal": {"zh":"挖到鑽石，停在鑽石前面的旗子","en":"Dig the diamond and stop on the flag in front of it"},
+      "size": [12,4,3],
+      "layers": [["wwwwwwwwwwww","wppppppppppw","wwwwwwwwwwww"],["............","..c.c.D.....","............"]],
+      "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+      "marks": {"flag":[5,1,1],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [["wwwwwwwwwwww","wppppppppppw","wwwwwwwwwwww"],["............","...c.c.c.D..","............"]],
+          "marks": {"flag":[8,1,1]}
+        },
+        {
+          "layers": [["wwwwwwwwwwww","wppppppppppw","wwwwwwwwwwww"],["............","....D.c.c...","............"]],
+          "marks": {"flag":[3,1,1]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal","bot_bag_has","controls_flow_statements"],
+      "start": null,
+      "check": [
+        {"t":"dug","block":"diamond_ore","n":1},
+        {"t":"reach"},
+        {"t":"noUse","blocks":["controls_whileUntil"]}
+      ],
+      "maxActions": 34,
+      "stars": {"by":"blocks","s3":6,"s2":9},
+      "hints": [
+        {"zh":"碎石箱子可以直接爬過去；鑽石要挖。","en":"Climb over the cobblestone boxes. Dig the diamond."},
+        {"zh":"挖到鑽石以後，用「跳出重複」讓小方不要再往前走。","en":"After digging the diamond, use \"break\" so I stop walking."},
+        {
+          "zh": "重複 8 次 { 如果 前面是鑽石礦 { 挖前面；跳出重複 }；前進 }",
+          "en": "repeat 8 { if diamond ahead { dig; break }; move }"
+        }
+      ],
+      "solution": [["rep",8,[["if",["front","diamond_ore"],[["dig","F"],["break"]],null],["fwd"]]]],
+      "intro": ["controls_flow_statements"]
+    },
+    {
+      "n": 49,
+      "name": {"zh":"小心無限迴圈","en":"Beware the Endless Loop"},
+      "learn": {"zh":"用 ⏭ 一步一步找出永遠停不下來的地方","en":"Use ⏭ step to find where it never stops"},
+      "say": {"zh":"這個程式跑下去我會一直想、一直想……動都不動！","en":"With this program I just think and think… and never move!"},
+      "goal": {"zh":"修好程式，走到旗子","en":"Fix the program and reach the flag"},
+      "size": [9,4,9],
+      "layers": [
+        ["wwwwwwwww","wpppppwww","wwwwwpwww","wwwwwpwww","wwwwwpwww","wwwwwpwww","wwwwwpwww","wwwwwwwww","wwwwwwwww"],
+        [".........",".........",".........",".........",".........",".........",".........",".........","........."]
+      ],
+      "bot": {"at":[1,1,1],"dir":"E","bag":{}},
+      "marks": {"flag":[5,1,6],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [
+            ["wwwwwwwww","wpppppppw","wwwwwwwpw","wwwwwwwpw","wwwwwwwpw","wwwwwwwww","wwwwwwwww","wwwwwwwww","wwwwwwwww"],
+            [".........",".........",".........",".........",".........",".........",".........",".........","........."]
+          ],
+          "marks": {"flag":[7,1,4]}
+        },
+        {
+          "layers": [
+            ["wwwwwwwww","wpppwwwww","wwwpwwwww","wwwpwwwww","wwwpwwwww","wwwpwwwww","wwwpwwwww","wwwpwwwww","wwwpwwwww"],
+            [".........",".........",".........",".........",".........",".........",".........",".........","........."]
+          ],
+          "marks": {"flag":[3,1,8]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal","bot_bag_has","controls_flow_statements"],
+      "start": [["until",["goal"],[["if",["blocked"],[["turn","R"]],null]]]],
+      "check": [
+        {"t":"reach"}
+      ],
+      "maxActions": 40,
+      "stars": {"by":"blocks","s3":6,"s2":9},
+      "hints": [
+        {"zh":"按 ⏭ 一步一步跑，看哪一塊一直在亮。","en":"Press ⏭ and watch which block keeps lighting up."},
+        {
+          "zh": "重複裡面只有「如果」：前面沒擋住時，小方什麼都沒做。",
+          "en": "Inside the loop there is only an if. When not blocked, I do nothing."
+        },
+        {"zh":"在「如果」下面加一塊「前進」。","en":"Add a \"move\" block under the if."}
+      ],
+      "solution": [["until",["goal"],[["if",["blocked"],[["turn","R"]],null],["fwd"]]]],
+      "intro": []
+    },
+    {
+      "n": 50,
+      "name": {"zh":"👑 無盡礦坑","en":"👑 The Endless Mine"},
+      "learn": {
+        "zh": "第 5 章綜合：不知道多長的隧道、水池、兩種礦",
+        "en": "Chapter 5 review: unknown-length tunnels, pools and two kinds of ore"
+      },
+      "say": {
+        "zh": "礦坑有多長沒人知道，路上有煤礦、鐵礦和水池。",
+        "en": "Nobody knows how long this mine is. Coal, iron and pools await."
+      },
+      "goal": {"zh":"挖光煤礦和鐵礦，走到旗子","en":"Dig all coal and iron and reach the flag"},
+      "size": [11,4,11],
+      "layers": [
+        ["###########","###########","###########","###########","###########","###########","#w#########","###########","###########","###########","###########"],
+        ["###########","######.####","######i####","######.####","#...a..####","#i#########","#.#########","#a#########","#.#########","#.#########","###########"],
+        ["###########","######.####","######.####","######.####","#......####","#.#########","#.#########","#.#########","#.#########","#.#########","###########"]
+      ],
+      "bot": {"at":[1,1,9],"dir":"N","bag":{"planks":2}},
+      "marks": {"flag":[6,1,1],"crystals":[],"ghost":[],"labels":[]},
+      "variants": [
+        {
+          "layers": [
+            ["###########","###########","###########","####w######","###########","#######w###","###########","###########","###########","###########","###########"],
+            ["###########","#.i..######","####a######","####.######","####.######","####..i...#","#########.#","#########a#","#########.#","#########.#","###########"],
+            ["###########","#....######","####.######","####.######","####.######","####......#","#########.#","#########.#","#########.#","#########.#","###########"]
+          ],
+          "bot": {"at":[9,1,9],"dir":"N","bag":{"planks":2}},
+          "marks": {"flag":[1,1,1]}
+        },
+        {
+          "layers": [
+            ["###########","###########","###########","#######w###","###########","###########","###########","###########","###########","###########","###########"],
+            ["###########","#..ia.i.###","#######.###","#######.###","#######a###","#######...#","###########","###########","###########","###########","###########"],
+            ["###########","#.......###","#######.###","#######.###","#######.###","#######...#","###########","###########","###########","###########","###########"]
+          ],
+          "bot": {"at":[1,1,1],"dir":"E","bag":{"planks":2}},
+          "marks": {"flag":[9,1,5]}
+        }
+      ],
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","bot_place","bot_pave","controls_repeat","bot_floor","controls_if","bot_front_is","bot_blocked","bot_below_is","bot_can_go","logic_negate","logic_operation","controls_whileUntil","bot_at_goal","bot_bag_has","controls_flow_statements"],
+      "start": null,
+      "check": [
+        {"t":"dug","block":"coal_ore","n":2},
+        {"t":"dug","block":"iron_ore","n":2},
+        {"t":"reach"}
+      ],
+      "maxActions": 85,
+      "stars": {"by":"blocks","s3":15,"s2":18},
+      "hints": [
+        {"zh":"長度不知道 → 用「重複直到 到旗子了」。","en":"Unknown length → \"repeat until at flag\"."},
+        {
+          "zh": "裡面跟第 40 關很像：是礦就挖、是水就鋪路、擋住了就選左右，最後前進。",
+          "en": "Inside is like level 40: ore → dig, water → pave, blocked → pick a side, then move."
+        },
+        {
+          "zh": "重複直到 到旗子了 { 如果 前面是礦 { 挖 }；如果 前面是水 { 鋪路 }；如果 擋住了 { 如果 左邊可以走 { 左轉 } 否則 { 右轉 } }；前進 }",
+          "en": "repeat until at flag { if ore { dig }; if water { pave }; if blocked { if can go left { left } else { right } }; move }"
+        }
+      ],
+      "solution": [["until",["goal"],[["if",["front","ore"],[["dig","F"]],null],["if",["front","water"],[["pave","planks"]],null],["if",["blocked"],[["if",["cango","L"],[["turn","L"]],[["turn","R"]]]],null],["fwd"]]]],
+      "intro": []
+    }
+  ]
+}

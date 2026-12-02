@@ -87,6 +87,75 @@ const HOOK = `window.__rep = []; window.__ans = [];
     assert(await p.evaluate(() => __rep.length === 1 && __rep[0].item === 'lab:L010'), 'L10 coins item lab:L010');
     await go('/ailab/index.html'); await p.waitForSelector('.al-lvbtn');
     assert(await p.evaluate(() => /30\/300/.test(document.querySelector('.al-total').textContent) && !!document.querySelector('.al-game a[href="../game/hero-world/"]')), 'home: ⭐ 30/300, link to Block World (Cubo unlocked)');
+    // ---- 第 2～10 章：每關正解在真的頁面、真的 Blockly 跑過（積木 → AST → 3 星）；第 10 章 AI 關用 ai.solve 的例子／獎勵 ----
+    const A = require(path.join(SITE, 'ailab', 'ailab-core.js'));
+    const chs = fs.readdirSync(path.join(SITE, 'ailab', 'levels')).filter(f => /^ch(0[2-9]|10)\.json$/.test(f)).sort();
+    for (const f of chs) {
+      const CC = JSON.parse(fs.readFileSync(path.join(SITE, 'ailab', 'levels', f), 'utf8'));
+      for (const lv of CC.levels) {
+        await go('/ailab/index.html?lv=' + lv.n + '&test=1&preview=1'); await ready();
+        const so = A.solveOpt(lv);
+        const r = await p.evaluate(async (a, so) => {
+          LabPage.panel().loadAst(a); const prog = LabPage.panel().program();
+          if (so.examples) LabPage.S.examples = so.examples; LabPage.S.reward = so.reward;
+          const c = document.getElementById('lv-card'); c.hidden = true; LabPage.run();
+          for (let i = 0; i < 400 && (LabPage.S.busy || c.hidden); i++) await new Promise(r => setTimeout(r, 50));
+          return { win: /win/.test(c.className), card: c.textContent.slice(0, 80), blocks: prog.blocks, toolbox: LabPage.panel().workspace().getFlyout().getWorkspace().getTopBlocks(false).length };
+        }, lv.solution, so);
+        assert(r.win && /★★★/.test(r.card) && (lv.stars.by !== 'blocks' || r.blocks === lv.stars.s3) && r.toolbox === lv.toolbox.length - 1, 'L' + lv.n + ' ' + lv.name.zh + ': solution built in Blockly clears with 3 stars ' + JSON.stringify(r));
+      }
+    }
+    if (chs.length) {
+      await p.evaluate(() => { const s = {}; for (let i = 1; i <= 100; i++) s[i] = 3; localStorage.setItem('kids_lab', JSON.stringify({ v: 1, s })); });
+      // 看程式碼（第 31 關起）：唯讀 JS、點一行標亮積木
+      await go('/ailab/index.html?lv=31&test=1'); await ready();
+      await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await p.tap('[data-act=code]'); await sleep(300);
+      assert(await p.evaluate(() => { const c = document.querySelector('.alp-code'); return !c.hidden && /if \(bot\.frontIs/.test(c.textContent) && c.querySelectorAll('.alp-ln.link').length > 2; }), 'L31: </> shows read-only JavaScript');
+      await go('/ailab/index.html?lv=30&test=1'); await ready(); assert(await p.evaluate(() => !document.querySelector('[data-act=code]') && !document.querySelector('[data-act=step]')), 'L30: no </> and no ⏭ yet');
+      // ⏭ 一步一步（第 49 關起）：每按一下做一步
+      await go('/ailab/index.html?lv=49&test=1'); await ready();
+      await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await p.tap('[data-act=step]'); await sleep(200);
+      const st1 = await p.evaluate(() => LabPage.S.steps); await p.tap('[data-act=step]'); await sleep(200); const st2 = await p.evaluate(() => LabPage.S.steps);
+      assert(st1 >= 1 && st2 === st1 + 1, '⏭ step: one action per tap (' + st1 + ' → ' + st2 + ')');
+      // 觀念課連結（第 92、94、99 關）
+      for (const [n, c] of [[92, 'ask-well'], [94, 'hallucinate'], [99, 'secrets']]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); assert(await p.evaluate(c => !!document.querySelector('.lv-top a[data-act=concept][href="../ai/' + c + '.html"]'), c), 'L' + n + ': 📖 idea lesson link → ai/' + c); }
+      // 第 93 關：手指點例子盒放進籃子 → 例子決定小方怎麼分
+      await go('/ailab/index.html?lv=93&test=1'); await ready();
+      const lv93 = JSON.parse(fs.readFileSync(path.join(SITE, 'ailab', 'levels', 'ch10.json'), 'utf8')).levels.find(x => x.n === 93), cls = lv93.ai.classes;
+      for (const [id, c] of lv93.ai.solve.examples) { const k = cls.indexOf(c); for (let i = 0; i <= k; i++) { await p.tap('[data-ex="' + id + '"]'); await sleep(60); } }
+      const ex = await p.evaluate(() => LabPage.S.examples); assert(JSON.stringify(ex.slice().sort()) === JSON.stringify(lv93.ai.solve.examples.slice().sort()) || ex.length >= lv93.ai.solve.examples.length, 'L93: tapping the example chips fills the baskets ' + JSON.stringify(ex));
+      await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
+      assert(await p.evaluate(() => /win/.test(document.getElementById('lv-card').className)), 'L93: with the tapped examples the solution clears');
+      // 第 95 關：一圈一圈擴散的數字出現在地圖上
+      await go('/ailab/index.html?lv=95&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
+      assert(await p.evaluate(() => LabPage.view().info().labels > 5 && /win/.test(document.getElementById('lv-card').className)), 'L95: flood numbers drawn, clears');
+      // 第 97 關：練習 100 回，每格分數顯示
+      await go('/ailab/index.html?lv=97&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
+      assert(await p.evaluate(() => LabPage.view().info().labels > 5 && /win/.test(document.getElementById('lv-card').className)), 'L97: practice values drawn, reaches the flag');
+      // 第 98 關：一開始的獎勵不過；用手指按 ± 改成 ai.solve 的獎勵就過
+      await go('/ailab/index.html?lv=98&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
+      assert(await p.evaluate(() => /lose/.test(document.getElementById('lv-card').className)), 'L98: starting rewards → does not reach the flag');
+      await p.evaluate(() => { document.getElementById('lv-card').hidden = true; });
+      const lv98 = JSON.parse(fs.readFileSync(path.join(SITE, 'ailab', 'levels', 'ch10.json'), 'utf8')).levels.find(x => x.n === 98), want = Object.assign({}, lv98.ai.reward, lv98.ai.solve.reward);
+      for (const k of lv98.ai.editReward) { let cur = await p.evaluate(k => LabPage.S.reward[k] || 0, k); while (cur !== (want[k] || 0)) { await p.tap('[data-rw="' + k + '"] button:' + (cur < (want[k] || 0) ? 'last-child' : 'first-of-type')); await sleep(40); cur = await p.evaluate(k => LabPage.S.reward[k] || 0, k); } }
+      await runAndWait();
+      assert(await p.evaluate(() => /win/.test(document.getElementById('lv-card').className)), 'L98: after fixing the rewards with taps → reaches the flag');
+      await shot('lab-level98.png');
+      // 第 100 關：畢業考（例子盒＋擴散）
+      await go('/ailab/index.html?lv=100&test=1'); await ready();
+      assert(await p.evaluate(() => !!document.querySelector('#lv-ai .lv-ex')), 'L100: example chips are there');
+      // iPad：AI 小面板的按鈕都 ≥44px、在畫面內
+      for (const [w, h, n] of [[820, 1180, 98], [1180, 820, 93]]) {
+        await p.setViewport({ width: w, height: h, hasTouch: true, isMobile: true }); await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await sleep(300);
+        const B = await p.evaluate(() => [...document.querySelectorAll('#lv-ai button, .lv-top .btn')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [Math.round(r.width), Math.round(r.height), r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1]));
+        assert(B.length && B.every(b => b[0] >= 44 && b[1] >= 44 && b[2]), `iPad ${w}×${h} L${n}: AI panel buttons ≥44px and on screen ` + JSON.stringify(B));
+      }
+      await p.setViewport({ width: 1180, height: 820, hasTouch: true, isMobile: false });
+      await p.evaluate(() => localStorage.removeItem('kids_lab'));
+      await go('/ailab/index.html?ch=6'); await p.waitForSelector('.al-lvbtn');
+      assert(await p.evaluate(() => LabPage.ch === 6 && document.querySelector('.al-lvbtn').dataset.lv === '51' && document.querySelectorAll('a.al-stop').length >= 7), 'home ?ch=6: chapter 6 level buttons, chapter stops are links');
+      await p.evaluate(() => { const s = {}; for (let i = 1; i <= 10; i++) s[i] = 3; localStorage.setItem('kids_lab', JSON.stringify({ v: 1, s })); });
+    }
     // ---- 第 4 關起要登入 ----
     await go('/ailab/index.html?lv=4&test=1'); await ready(); await p.evaluate(() => { window.__noLogin = true; LabPage.panel().loadAst([['fwd']]); LabPage.run(); }); await sleep(500);
     assert(await p.evaluate(() => document.getElementById('lv-card').hidden && !LabPage.S.busy && __ans.length === 0), 'level 4 without login: does not run');

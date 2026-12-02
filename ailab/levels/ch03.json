@@ -1,0 +1,2341 @@
+{
+ "v": 1,
+ "ch": 3,
+ "title": {
+  "zh": "巢狀重複與圖案",
+  "en": "Nested Repeats & Patterns"
+ },
+ "levels": [
+  {
+   "n": 21,
+   "name": {
+    "zh": "畫一條紅線",
+    "en": "Draw a Red Line"
+   },
+   "learn": {
+    "zh": "把腳下換成別的方塊＝在地上畫畫",
+    "en": "Changing the floor = drawing on the ground"
+   },
+   "say": {
+    "zh": "背包有 6 個紅羊毛，把路畫出一條紅線！",
+    "en": "I have 6 red wool — let's paint a red line!"
+   },
+   "goal": {
+    "zh": "6 格地板變紅",
+    "en": "Make 6 floor tiles red"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "gbbbbbbbbg",
+     "gggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_red": 6
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "wool_red"
+      ],
+      [
+       2,
+       1,
+       "wool_red"
+      ],
+      [
+       3,
+       1,
+       "wool_red"
+      ],
+      [
+       4,
+       1,
+       "wool_red"
+      ],
+      [
+       5,
+       1,
+       "wool_red"
+      ],
+      [
+       6,
+       1,
+       "wool_red"
+      ],
+      [
+       7,
+       1,
+       "stone_bricks"
+      ],
+      [
+       8,
+       1,
+       "stone_bricks"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 3,
+    "s2": 5
+   },
+   "hints": [
+    {
+     "zh": "「把腳下換成」會換掉小方站的那一格。",
+     "en": "\"Set floor\" changes the tile under me."
+    },
+    {
+     "zh": "換一格、走一步。",
+     "en": "Change one, step one."
+    },
+    {
+     "zh": "重複 6 次：把腳下換成紅羊毛、前進。",
+     "en": "Repeat 6: set floor to red wool, forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "floor",
+       "wool_red"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_floor"
+   ]
+  },
+  {
+   "n": 22,
+   "name": {
+    "zh": "重複裡面還有重複",
+    "en": "Repeat Inside Repeat"
+   },
+   "learn": {
+    "zh": "巢狀重複：外圈管「邊」、內圈管「步」",
+    "en": "Nested repeat: outer = sides, inner = steps"
+   },
+   "say": {
+    "zh": "這個方形比較大，每邊要走 4 步。",
+    "en": "This square is bigger: 4 steps per side."
+   },
+   "goal": {
+    "zh": "走完一圈回旗子",
+    "en": "Go all the way round back to the flag"
+   },
+   "size": [
+    7,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "wwwwwww",
+     "wpppppw",
+     "wpwwwpw",
+     "wpwwwpw",
+     "wpwwwpw",
+     "wpppppw",
+     "wwwwwww"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     1,
+     1,
+     1
+    ],
+    "crystals": [
+     [
+      5,
+      1,
+      1
+     ],
+     [
+      5,
+      1,
+      5
+     ],
+     [
+      1,
+      1,
+      5
+     ]
+    ],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "crystals"
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 70,
+   "stars": {
+    "by": "blocks",
+    "s3": 4,
+    "s2": 6
+   },
+   "hints": [
+    {
+     "zh": "一個邊＝重複 4 次前進，再右轉。",
+     "en": "One side = repeat 4 forward, then turn right."
+    },
+    {
+     "zh": "把「一個邊」整組放進另一個重複。",
+     "en": "Put the whole side inside another repeat."
+    },
+    {
+     "zh": "重複 4 次：〔重複 4 次：前進〕、右轉。",
+     "en": "Repeat 4: [repeat 4: forward], turn right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "rep",
+       4,
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 23,
+   "name": {
+    "zh": "畫正方形框",
+    "en": "Draw a Square Frame"
+   },
+   "learn": {
+    "zh": "巢狀重複＋畫地板",
+    "en": "Nested repeat + floor painting"
+   },
+   "say": {
+    "zh": "在草地上畫一個黃色的正方形框框。",
+    "en": "Paint a yellow square frame on the grass."
+   },
+   "goal": {
+    "zh": "指定 12 格變黃",
+    "en": "Make the 12 marked tiles yellow"
+   },
+   "size": [
+    6,
+    4,
+    6
+   ],
+   "layers": [
+    [
+     "gggggg",
+     "gggggg",
+     "gggggg",
+     "gggggg",
+     "gggggg",
+     "gggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_yellow": 12
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "wool_yellow"
+      ],
+      [
+       1,
+       2,
+       "wool_yellow"
+      ],
+      [
+       1,
+       3,
+       "wool_yellow"
+      ],
+      [
+       1,
+       4,
+       "wool_yellow"
+      ],
+      [
+       2,
+       1,
+       "wool_yellow"
+      ],
+      [
+       2,
+       2,
+       "grass"
+      ],
+      [
+       2,
+       3,
+       "grass"
+      ],
+      [
+       2,
+       4,
+       "wool_yellow"
+      ],
+      [
+       3,
+       1,
+       "wool_yellow"
+      ],
+      [
+       3,
+       2,
+       "grass"
+      ],
+      [
+       3,
+       3,
+       "grass"
+      ],
+      [
+       3,
+       4,
+       "wool_yellow"
+      ],
+      [
+       4,
+       1,
+       "wool_yellow"
+      ],
+      [
+       4,
+       2,
+       "wool_yellow"
+      ],
+      [
+       4,
+       3,
+       "wool_yellow"
+      ],
+      [
+       4,
+       4,
+       "wool_yellow"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 94,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 7
+   },
+   "hints": [
+    {
+     "zh": "一個邊畫 3 格就轉彎，角落會被下一邊畫到。",
+     "en": "Paint 3 per side and turn; the next side covers the corner."
+    },
+    {
+     "zh": "一個邊：重複 3 次（換成黃、前進），右轉。",
+     "en": "One side: repeat 3 (set yellow, forward), turn right."
+    },
+    {
+     "zh": "重複 4 次：〔重複 3 次：換成黃羊毛、前進〕、右轉。",
+     "en": "Repeat 4: [repeat 3: set floor yellow, forward], turn right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "rep",
+       3,
+       [
+        [
+         "floor",
+         "wool_yellow"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 24,
+   "name": {
+    "zh": "斑馬線",
+    "en": "Zebra Crossing"
+   },
+   "learn": {
+    "zh": "找出「白、黑」一組的圖案",
+    "en": "Spot the white-black pair"
+   },
+   "say": {
+    "zh": "幫馬路畫斑馬線：白、黑、白、黑……",
+    "en": "Paint a crossing: white, black, white, black..."
+   },
+   "goal": {
+    "zh": "黑白交錯 8 格",
+    "en": "Alternate white and black on 8 tiles"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "gbbbbbbbbg",
+     "gggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "checker_white": 4,
+     "checker_black": 4
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "checker_white"
+      ],
+      [
+       2,
+       1,
+       "checker_black"
+      ],
+      [
+       3,
+       1,
+       "checker_white"
+      ],
+      [
+       4,
+       1,
+       "checker_black"
+      ],
+      [
+       5,
+       1,
+       "checker_white"
+      ],
+      [
+       6,
+       1,
+       "checker_black"
+      ],
+      [
+       7,
+       1,
+       "checker_white"
+      ],
+      [
+       8,
+       1,
+       "checker_black"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 58,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 7
+   },
+   "hints": [
+    {
+     "zh": "小方站在人行道上，先走上馬路再畫。",
+     "en": "I'm on the sidewalk — step onto the road first."
+    },
+    {
+     "zh": "一組：前進、換白、前進、換黑。",
+     "en": "One pair: forward, white, forward, black."
+    },
+    {
+     "zh": "重複 4 次：前進、換成白、前進、換成黑。",
+     "en": "Repeat 4: forward, white, forward, black."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "floor",
+       "checker_white"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "floor",
+       "checker_black"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 25,
+   "name": {
+    "zh": "兩排棋盤",
+    "en": "Two-Row Checkerboard"
+   },
+   "learn": {
+    "zh": "走到底要掉頭換下一排",
+    "en": "At the end, U-turn to the next row"
+   },
+   "say": {
+    "zh": "兩排地板要畫成棋盤，第二排顏色要錯開。",
+    "en": "Paint two rows like a checkerboard, second row shifted."
+   },
+   "goal": {
+    "zh": "棋盤圖案 16 格",
+    "en": "Checkerboard on 16 tiles"
+   },
+   "size": [
+    10,
+    4,
+    4
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "checker_white": 8,
+     "checker_black": 8
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "checker_white"
+      ],
+      [
+       1,
+       2,
+       "checker_black"
+      ],
+      [
+       2,
+       1,
+       "checker_black"
+      ],
+      [
+       2,
+       2,
+       "checker_white"
+      ],
+      [
+       3,
+       1,
+       "checker_white"
+      ],
+      [
+       3,
+       2,
+       "checker_black"
+      ],
+      [
+       4,
+       1,
+       "checker_black"
+      ],
+      [
+       4,
+       2,
+       "checker_white"
+      ],
+      [
+       5,
+       1,
+       "checker_white"
+      ],
+      [
+       5,
+       2,
+       "checker_black"
+      ],
+      [
+       6,
+       1,
+       "checker_black"
+      ],
+      [
+       6,
+       2,
+       "checker_white"
+      ],
+      [
+       7,
+       1,
+       "checker_white"
+      ],
+      [
+       7,
+       2,
+       "checker_black"
+      ],
+      [
+       8,
+       1,
+       "checker_black"
+      ],
+      [
+       8,
+       2,
+       "checker_white"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 130,
+   "stars": {
+    "by": "blocks",
+    "s3": 10,
+    "s2": 12
+   },
+   "hints": [
+    {
+     "zh": "第一排跟斑馬線一樣。走到底：前進、右轉、前進、右轉，就換到第二排。",
+     "en": "Row 1 is like the zebra crossing. At the end: forward, right, forward, right."
+    },
+    {
+     "zh": "掉頭後，第二排也是「白、黑」開始。",
+     "en": "After the U-turn, row 2 also starts white, black."
+    },
+    {
+     "zh": "重複 2 次：〔重複 4 次：前進、換白、前進、換黑〕、前進、右轉、前進、右轉。",
+     "en": "Repeat 2: [repeat 4: forward, white, forward, black], forward, right, forward, right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     2,
+     [
+      [
+       "rep",
+       4,
+       [
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "checker_white"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "checker_black"
+        ]
+       ]
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 26,
+   "name": {
+    "zh": "兩層高的牆",
+    "en": "Two-High Wall"
+   },
+   "learn": {
+    "zh": "「放」可以放到前面上方",
+    "en": "Place can go up-in-front"
+   },
+   "say": {
+    "zh": "這道牆要 2 格高！",
+    "en": "This wall is 2 blocks high!"
+   },
+   "goal": {
+    "zh": "牆蓋好",
+    "en": "Finish the wall"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 10
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [
+     [
+      2,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      2,
+      2,
+      0,
+      "planks"
+     ],
+     [
+      3,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      3,
+      2,
+      0,
+      "planks"
+     ],
+     [
+      4,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      4,
+      2,
+      0,
+      "planks"
+     ],
+     [
+      5,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      5,
+      2,
+      0,
+      "planks"
+     ],
+     [
+      6,
+      1,
+      0,
+      "planks"
+     ],
+     [
+      6,
+      2,
+      0,
+      "planks"
+     ]
+    ],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    }
+   ],
+   "maxActions": 85,
+   "stars": {
+    "by": "blocks",
+    "s3": 6,
+    "s2": 8
+   },
+   "hints": [
+    {
+     "zh": "「放」積木可以選「前面上方」。",
+     "en": "The place block has an \"up-in-front\" option."
+    },
+    {
+     "zh": "一格：前進、左轉、放前面、放前面上方、右轉。",
+     "en": "One column: forward, left, place, place up, right."
+    },
+    {
+     "zh": "重複 5 次：前進、左轉、放、放到前面上方、右轉。",
+     "en": "Repeat 5: forward, left, place, place up, right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     5,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "place",
+       "planks",
+       "F"
+      ],
+      [
+       "place",
+       "planks",
+       "FU"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_place"
+   ]
+  },
+  {
+   "n": 27,
+   "name": {
+    "zh": "花園格子",
+    "en": "Garden Grid"
+   },
+   "learn": {
+    "zh": "一排往右、一排往左的「之字形」",
+    "en": "Zigzag: one row right, one row left"
+   },
+   "say": {
+    "zh": "隔一格種一朵玫瑰，種兩排。花不擋路，可以走過去。",
+    "en": "Plant a rose every other tile, two rows. I can walk over flowers."
+   },
+   "goal": {
+    "zh": "6 朵花位置對",
+    "en": "Plant 6 roses in the right spots"
+   },
+   "size": [
+    7,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg",
+     "ggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "flower_rose": 6
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [
+     [
+      1,
+      1,
+      1,
+      "flower_rose"
+     ],
+     [
+      1,
+      1,
+      3,
+      "flower_rose"
+     ],
+     [
+      3,
+      1,
+      1,
+      "flower_rose"
+     ],
+     [
+      3,
+      1,
+      3,
+      "flower_rose"
+     ],
+     [
+      5,
+      1,
+      1,
+      "flower_rose"
+     ],
+     [
+      5,
+      1,
+      3,
+      "flower_rose"
+     ]
+    ],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    }
+   ],
+   "maxActions": 88,
+   "stars": {
+    "by": "blocks",
+    "s3": 9,
+    "s2": 11
+   },
+   "hints": [
+    {
+     "zh": "一排：重複 3 次（放、前進、前進）。",
+     "en": "One row: repeat 3 (place, forward, forward)."
+    },
+    {
+     "zh": "排尾：右轉、前進、前進、右轉，就面向下一排。",
+     "en": "At the end: right, forward, forward, right."
+    },
+    {
+     "zh": "重複 2 次：〔重複 3 次：放、前進、前進〕、右轉、前進、前進、右轉。",
+     "en": "Repeat 2: [repeat 3: place, forward, forward], right, forward, forward, right."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     2,
+     [
+      [
+       "rep",
+       3,
+       [
+        [
+         "place",
+         "flower_rose",
+         "F"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 28,
+   "name": {
+    "zh": "像素愛心",
+    "en": "Pixel Heart"
+   },
+   "learn": {
+    "zh": "一張圖拆成幾排，每排找重複的部分",
+    "en": "Split a picture into rows; find repeats in each row"
+   },
+   "say": {
+    "zh": "照牆上的圖，在地板畫一顆紅色愛心！",
+    "en": "Copy the picture: paint a red heart on the floor!"
+   },
+   "goal": {
+    "zh": "愛心圖案對",
+    "en": "Paint the heart correctly"
+   },
+   "size": [
+    9,
+    4,
+    8
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "gbbbbbbbg",
+     "gbbbbbbbg",
+     "gbbbbbbbg",
+     "gbbbbbbbg",
+     "gbbbbbbbg",
+     "gbbbbbbbg",
+     "ggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     2
+    ],
+    "dir": "E",
+    "bag": {
+     "wool_red": 13
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "stone_bricks"
+      ],
+      [
+       1,
+       2,
+       "stone_bricks"
+      ],
+      [
+       1,
+       3,
+       "stone_bricks"
+      ],
+      [
+       1,
+       4,
+       "stone_bricks"
+      ],
+      [
+       1,
+       5,
+       "stone_bricks"
+      ],
+      [
+       1,
+       6,
+       "stone_bricks"
+      ],
+      [
+       2,
+       1,
+       "stone_bricks"
+      ],
+      [
+       2,
+       2,
+       "wool_red"
+      ],
+      [
+       2,
+       3,
+       "wool_red"
+      ],
+      [
+       2,
+       4,
+       "stone_bricks"
+      ],
+      [
+       2,
+       5,
+       "stone_bricks"
+      ],
+      [
+       2,
+       6,
+       "stone_bricks"
+      ],
+      [
+       3,
+       1,
+       "stone_bricks"
+      ],
+      [
+       3,
+       2,
+       "wool_red"
+      ],
+      [
+       3,
+       3,
+       "wool_red"
+      ],
+      [
+       3,
+       4,
+       "wool_red"
+      ],
+      [
+       3,
+       5,
+       "stone_bricks"
+      ],
+      [
+       3,
+       6,
+       "stone_bricks"
+      ],
+      [
+       4,
+       1,
+       "stone_bricks"
+      ],
+      [
+       4,
+       2,
+       "stone_bricks"
+      ],
+      [
+       4,
+       3,
+       "wool_red"
+      ],
+      [
+       4,
+       4,
+       "wool_red"
+      ],
+      [
+       4,
+       5,
+       "wool_red"
+      ],
+      [
+       4,
+       6,
+       "stone_bricks"
+      ],
+      [
+       5,
+       1,
+       "stone_bricks"
+      ],
+      [
+       5,
+       2,
+       "wool_red"
+      ],
+      [
+       5,
+       3,
+       "wool_red"
+      ],
+      [
+       5,
+       4,
+       "wool_red"
+      ],
+      [
+       5,
+       5,
+       "stone_bricks"
+      ],
+      [
+       5,
+       6,
+       "stone_bricks"
+      ],
+      [
+       6,
+       1,
+       "stone_bricks"
+      ],
+      [
+       6,
+       2,
+       "wool_red"
+      ],
+      [
+       6,
+       3,
+       "wool_red"
+      ],
+      [
+       6,
+       4,
+       "stone_bricks"
+      ],
+      [
+       6,
+       5,
+       "stone_bricks"
+      ],
+      [
+       6,
+       6,
+       "stone_bricks"
+      ],
+      [
+       7,
+       1,
+       "stone_bricks"
+      ],
+      [
+       7,
+       2,
+       "stone_bricks"
+      ],
+      [
+       7,
+       3,
+       "stone_bricks"
+      ],
+      [
+       7,
+       4,
+       "stone_bricks"
+      ],
+      [
+       7,
+       5,
+       "stone_bricks"
+      ],
+      [
+       7,
+       6,
+       "stone_bricks"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 121,
+   "stars": {
+    "by": "blocks",
+    "s3": 22,
+    "s2": 24
+   },
+   "hints": [
+    {
+     "zh": "一排一排畫：第 1 排是「紅紅、空、紅紅」。",
+     "en": "Row by row: row 1 is red-red, gap, red-red."
+    },
+    {
+     "zh": "每排畫完用「右轉、前進、右轉」或「左轉、前進、左轉」掉頭。",
+     "en": "U-turn with right-forward-right or left-forward-left."
+    },
+    {
+     "zh": "重複 2〔重複 2（前進、換紅）、前進〕；右前右；重複 5（前進、換紅）；左前左；重複 3（前進、換紅）；右前右；前進、換紅。",
+     "en": "Repeat 2 [repeat 2 (fwd, red), fwd]; R-F-R; repeat 5 (fwd, red); L-F-L; repeat 3 (fwd, red); R-F-R; fwd, red."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     2,
+     [
+      [
+       "rep",
+       2,
+       [
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "wool_red"
+        ]
+       ]
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "rep",
+     5,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "floor",
+       "wool_red"
+      ]
+     ]
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "rep",
+     3,
+     [
+      [
+       "fwd"
+      ],
+      [
+       "floor",
+       "wool_red"
+      ]
+     ]
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "turn",
+     "R"
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "floor",
+     "wool_red"
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 29,
+   "name": {
+    "zh": "三格寬的大樓梯",
+    "en": "Wide Staircase"
+   },
+   "learn": {
+    "zh": "一階一階重複：每階先放中間、爬上去，再鋪左右兩邊",
+    "en": "Repeat per step: place the middle, climb, pave both sides"
+   },
+   "say": {
+    "zh": "蓋一座 3 格寬的大樓梯，走上高台！",
+    "en": "Build a 3-wide staircase up to the platform!"
+   },
+   "goal": {
+    "zh": "樓梯預覽蓋好＋到頂旗子",
+    "en": "Finish the stairs and reach the top flag"
+   },
+   "size": [
+    9,
+    8,
+    5
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###",
+     "......###",
+     "......###"
+    ],
+    [
+     "......###",
+     "......###",
+     "......###",
+     "......###",
+     "......###"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     2
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 12
+    }
+   },
+   "marks": {
+    "flag": [
+     6,
+     6,
+     2
+    ],
+    "crystals": [],
+    "ghost": [
+     [
+      2,
+      1,
+      1,
+      "planks"
+     ],
+     [
+      2,
+      1,
+      2,
+      "planks"
+     ],
+     [
+      2,
+      1,
+      3,
+      "planks"
+     ],
+     [
+      3,
+      2,
+      1,
+      "planks"
+     ],
+     [
+      3,
+      2,
+      2,
+      "planks"
+     ],
+     [
+      3,
+      2,
+      3,
+      "planks"
+     ],
+     [
+      4,
+      3,
+      1,
+      "planks"
+     ],
+     [
+      4,
+      3,
+      2,
+      "planks"
+     ],
+     [
+      4,
+      3,
+      3,
+      "planks"
+     ],
+     [
+      5,
+      4,
+      1,
+      "planks"
+     ],
+     [
+      5,
+      4,
+      2,
+      "planks"
+     ],
+     [
+      5,
+      4,
+      3,
+      "planks"
+     ]
+    ],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "build"
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 109,
+   "stars": {
+    "by": "blocks",
+    "s3": 10,
+    "s2": 12
+   },
+   "hints": [
+    {
+     "zh": "站上新的一階後，「鋪路」可以把左右兩格補到腳下那一層。",
+     "en": "On the new step, \"pave\" fills the left and right tiles at foot level."
+    },
+    {
+     "zh": "一階：放、前進、左轉、鋪路、右轉、右轉、鋪路、左轉。",
+     "en": "One step: place, forward, left, pave, right, right, pave, left."
+    },
+    {
+     "zh": "重複 4 次：放、前進、左轉、鋪路、右轉、右轉、鋪路、左轉；最後前進。",
+     "en": "Repeat 4: place, forward, left, pave, right, right, pave, left; then forward."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "place",
+       "planks",
+       "F"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "pave",
+       "planks"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "pave",
+       "planks"
+      ],
+      [
+       "turn",
+       "L"
+      ]
+     ]
+    ],
+    [
+     "fwd"
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 30,
+   "name": {
+    "zh": "👑 小方的畫廊",
+    "en": "👑 Cubo's Gallery"
+   },
+   "learn": {
+    "zh": "綜合：巢狀重複畫外框，再用之字形畫棋盤",
+    "en": "Mix: nested repeat for the frame, zigzag for the board"
+   },
+   "say": {
+    "zh": "8×8 的畫：藍色外框，裡面是黑白棋盤。",
+    "en": "An 8×8 picture: blue frame, black-and-white board inside."
+   },
+   "goal": {
+    "zh": "有框棋盤 64 格",
+    "en": "Framed checkerboard, 64 tiles"
+   },
+   "size": [
+    10,
+    4,
+    10
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gbbbbbbbbg",
+     "gggggggggg"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "S",
+    "bag": {
+     "wool_blue": 28,
+     "checker_white": 18,
+     "checker_black": 18
+    }
+   },
+   "marks": {
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "wool_blue"
+      ],
+      [
+       1,
+       2,
+       "wool_blue"
+      ],
+      [
+       1,
+       3,
+       "wool_blue"
+      ],
+      [
+       1,
+       4,
+       "wool_blue"
+      ],
+      [
+       1,
+       5,
+       "wool_blue"
+      ],
+      [
+       1,
+       6,
+       "wool_blue"
+      ],
+      [
+       1,
+       7,
+       "wool_blue"
+      ],
+      [
+       1,
+       8,
+       "wool_blue"
+      ],
+      [
+       2,
+       1,
+       "wool_blue"
+      ],
+      [
+       2,
+       2,
+       "checker_white"
+      ],
+      [
+       2,
+       3,
+       "checker_black"
+      ],
+      [
+       2,
+       4,
+       "checker_white"
+      ],
+      [
+       2,
+       5,
+       "checker_black"
+      ],
+      [
+       2,
+       6,
+       "checker_white"
+      ],
+      [
+       2,
+       7,
+       "checker_black"
+      ],
+      [
+       2,
+       8,
+       "wool_blue"
+      ],
+      [
+       3,
+       1,
+       "wool_blue"
+      ],
+      [
+       3,
+       2,
+       "checker_black"
+      ],
+      [
+       3,
+       3,
+       "checker_white"
+      ],
+      [
+       3,
+       4,
+       "checker_black"
+      ],
+      [
+       3,
+       5,
+       "checker_white"
+      ],
+      [
+       3,
+       6,
+       "checker_black"
+      ],
+      [
+       3,
+       7,
+       "checker_white"
+      ],
+      [
+       3,
+       8,
+       "wool_blue"
+      ],
+      [
+       4,
+       1,
+       "wool_blue"
+      ],
+      [
+       4,
+       2,
+       "checker_white"
+      ],
+      [
+       4,
+       3,
+       "checker_black"
+      ],
+      [
+       4,
+       4,
+       "checker_white"
+      ],
+      [
+       4,
+       5,
+       "checker_black"
+      ],
+      [
+       4,
+       6,
+       "checker_white"
+      ],
+      [
+       4,
+       7,
+       "checker_black"
+      ],
+      [
+       4,
+       8,
+       "wool_blue"
+      ],
+      [
+       5,
+       1,
+       "wool_blue"
+      ],
+      [
+       5,
+       2,
+       "checker_black"
+      ],
+      [
+       5,
+       3,
+       "checker_white"
+      ],
+      [
+       5,
+       4,
+       "checker_black"
+      ],
+      [
+       5,
+       5,
+       "checker_white"
+      ],
+      [
+       5,
+       6,
+       "checker_black"
+      ],
+      [
+       5,
+       7,
+       "checker_white"
+      ],
+      [
+       5,
+       8,
+       "wool_blue"
+      ],
+      [
+       6,
+       1,
+       "wool_blue"
+      ],
+      [
+       6,
+       2,
+       "checker_white"
+      ],
+      [
+       6,
+       3,
+       "checker_black"
+      ],
+      [
+       6,
+       4,
+       "checker_white"
+      ],
+      [
+       6,
+       5,
+       "checker_black"
+      ],
+      [
+       6,
+       6,
+       "checker_white"
+      ],
+      [
+       6,
+       7,
+       "checker_black"
+      ],
+      [
+       6,
+       8,
+       "wool_blue"
+      ],
+      [
+       7,
+       1,
+       "wool_blue"
+      ],
+      [
+       7,
+       2,
+       "checker_black"
+      ],
+      [
+       7,
+       3,
+       "checker_white"
+      ],
+      [
+       7,
+       4,
+       "checker_black"
+      ],
+      [
+       7,
+       5,
+       "checker_white"
+      ],
+      [
+       7,
+       6,
+       "checker_black"
+      ],
+      [
+       7,
+       7,
+       "checker_white"
+      ],
+      [
+       7,
+       8,
+       "wool_blue"
+      ],
+      [
+       8,
+       1,
+       "wool_blue"
+      ],
+      [
+       8,
+       2,
+       "wool_blue"
+      ],
+      [
+       8,
+       3,
+       "wool_blue"
+      ],
+      [
+       8,
+       4,
+       "wool_blue"
+      ],
+      [
+       8,
+       5,
+       "wool_blue"
+      ],
+      [
+       8,
+       6,
+       "wool_blue"
+      ],
+      [
+       8,
+       7,
+       "wool_blue"
+      ],
+      [
+       8,
+       8,
+       "wool_blue"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 469,
+   "stars": {
+    "by": "blocks",
+    "s3": 25,
+    "s2": 27
+   },
+   "hints": [
+    {
+     "zh": "先畫外框：每邊 7 格，往左轉，四個邊。",
+     "en": "Frame first: 7 per side, turn left, four sides."
+    },
+    {
+     "zh": "外框畫完走進裡面，兩排一組畫棋盤：往東一排、掉頭、往西一排、掉頭。",
+     "en": "Then step inside and paint two rows at a time: east row, U-turn, west row, U-turn."
+    },
+    {
+     "zh": "重複 4〔重複 7（換藍、前進）〕、左轉；前進、左轉、前進；重複 3〔重複 3（換白、前進、換黑、前進）、右前右、重複 3（前進、換白、前進、換黑）、左前左〕。",
+     "en": "Repeat 4 [repeat 7 (blue, fwd)], left; fwd, left, fwd; repeat 3 [repeat 3 (white, fwd, black, fwd), R-F-R, repeat 3 (fwd, white, fwd, black), L-F-L]."
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     4,
+     [
+      [
+       "rep",
+       7,
+       [
+        [
+         "floor",
+         "wool_blue"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "L"
+      ]
+     ]
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "turn",
+     "L"
+    ],
+    [
+     "fwd"
+    ],
+    [
+     "rep",
+     3,
+     [
+      [
+       "rep",
+       3,
+       [
+        [
+         "floor",
+         "checker_white"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "checker_black"
+        ],
+        [
+         "fwd"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "rep",
+       3,
+       [
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "checker_white"
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "floor",
+         "checker_black"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "fwd"
+      ],
+      [
+       "turn",
+       "L"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  }
+ ]
+}

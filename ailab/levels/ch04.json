@@ -1,0 +1,2060 @@
+{
+ "v": 1,
+ "ch": 4,
+ "title": {
+  "zh": "判斷與感測",
+  "en": "Decisions & Sensors"
+ },
+ "levels": [
+  {
+   "n": 31,
+   "name": {
+    "zh": "前面是水嗎？",
+    "en": "Is It Water?"
+   },
+   "learn": {
+    "zh": "「如果…就」：先看前面，是水才鋪路",
+    "en": "If…do: look first, pave only when there is water"
+   },
+   "say": {
+    "zh": "木板路破了洞，每次破的地方都不一樣！",
+    "en": "The boardwalk has holes, and they move around!"
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwww",
+     "wppwppppw",
+     "wwwwwwwww"
+    ],
+    [
+     ".........",
+     ".........",
+     "........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "planks": 2
+    }
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wppppwppw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       ".........",
+       "........."
+      ]
+     ]
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpwpppwpw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       ".........",
+       "........."
+      ]
+     ]
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 34,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 8
+   },
+   "hints": [
+    {
+     "zh": "洞的位置會換，數格子沒有用。",
+     "en": "The holes move, so counting steps will not work."
+    },
+    {
+     "zh": "每走一格前先問：「前面是水嗎？」是就鋪路。",
+     "en": "Before each step ask: \"Is it water ahead?\" If yes, pave."
+    },
+    {
+     "zh": "重複 6 次 { 如果 前面是水 { 鋪路 }；前進 }",
+     "en": "repeat 6 { if water ahead { pave }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "if",
+       [
+        "front",
+        "water"
+       ],
+       [
+        [
+         "pave",
+         "planks"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "controls_if",
+    "bot_front_is"
+   ]
+  },
+  {
+   "n": 32,
+   "name": {
+    "zh": "擋住了就挖",
+    "en": "Dig If Blocked"
+   },
+   "learn": {
+    "zh": "「前面擋住了」感測：走不過去才挖",
+    "en": "\"Path blocked\" sensor: dig only when you cannot pass"
+   },
+   "say": {
+    "zh": "高高的石頭擋路。矮的碎石台階是鄰居蓋的，我爬過去就好，不要挖壞！",
+    "en": "Tall stones block me. The short cobblestone step is a neighbor's, so I climb it, not dig it!"
+   },
+   "goal": {
+    "zh": "走到旗子，碎石台階留著",
+    "en": "Reach the flag and keep the cobblestone step"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwww",
+     "wpppppppw",
+     "wwwwwwwww"
+    ],
+    [
+     ".........",
+     "..c.#....",
+     "........."
+    ],
+    [
+     ".........",
+     "....#....",
+     "........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpppppppw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       "..#.c.#..",
+       "........."
+      ],
+      [
+       ".........",
+       "..#...#..",
+       "........."
+      ]
+     ]
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpppppppw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       "...#.c...",
+       "........."
+      ],
+      [
+       ".........",
+       "...#.....",
+       "........."
+      ]
+     ]
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    },
+    {
+     "t": "keep",
+     "block": "cobblestone"
+    }
+   ],
+   "maxActions": 34,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 8
+   },
+   "hints": [
+    {
+     "zh": "石頭每次在不同地方；碎石台階只有 1 格高，小方自己爬得上去。",
+     "en": "The stones move around. The cobblestone step is only 1 tall, so I can climb it."
+    },
+    {
+     "zh": "「前面擋住了」＝現在前進會被擋。擋住才挖，碎石就不會被挖到。",
+     "en": "\"Path blocked\" means moving now would fail. Dig only then, and the step stays."
+    },
+    {
+     "zh": "重複 6 次 { 如果 前面擋住了 { 挖前面 }；前進 }",
+     "en": "repeat 6 { if path blocked { dig }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "if",
+       [
+        "blocked"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_blocked"
+   ]
+  },
+  {
+   "n": 33,
+   "name": {
+    "zh": "是礦就挖，不然就走",
+    "en": "Ore? Dig. Else? Go."
+   },
+   "learn": {
+    "zh": "「如果…否則」：兩種情況各做一件事",
+    "en": "If…else: one thing for each case"
+   },
+   "say": {
+    "zh": "路上有鐵礦，全部挖起來再到旗子！",
+    "en": "Iron ore on the path. Dig it all, then reach the flag!"
+   },
+   "goal": {
+    "zh": "挖光鐵礦，走到旗子",
+    "en": "Dig all iron ore and reach the flag"
+   },
+   "size": [
+    9,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "wwwwwwwww",
+     "wpppppppw",
+     "wwwwwwwww"
+    ],
+    [
+     ".........",
+     "..i.ii...",
+     "........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpppppppw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       "...i.ii..",
+       "........."
+      ]
+     ]
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpppppppw",
+       "wwwwwwwww"
+      ],
+      [
+       ".........",
+       "..ii..i..",
+       "........."
+      ]
+     ]
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "dug",
+     "block": "iron_ore",
+     "n": 3
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 37,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 8
+   },
+   "hints": [
+    {
+     "zh": "礦只有 1 格高，不挖的話小方會直接爬過去。",
+     "en": "Ore is only 1 block tall. If you do not dig, I just climb over it."
+    },
+    {
+     "zh": "用齒輪把「否則」加進「如果」：是礦就挖，不是就前進。",
+     "en": "Use the gear to add \"else\": ore → dig, otherwise → move."
+    },
+    {
+     "zh": "重複 9 次 { 如果 前面是礦 { 挖前面 } 否則 { 前進 } }（6 步路＋3 個礦）",
+     "en": "repeat 9 { if ore ahead { dig } else { move } } (6 steps + 3 ores)"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     9,
+     [
+      [
+       "if",
+       [
+        "front",
+        "ore"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ]
+       ],
+       [
+        [
+         "fwd"
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "controls_if"
+   ]
+  },
+  {
+   "n": 34,
+   "name": {
+    "zh": "看地板的箭頭",
+    "en": "Read the Floor"
+   },
+   "learn": {
+    "zh": "「腳下是」感測：紅色右轉、藍色左轉",
+    "en": "\"Block below\" sensor: red → right, blue → left"
+   },
+   "say": {
+    "zh": "紅色地板要右轉，藍色地板要左轉！",
+    "en": "Red floor: turn right. Blue floor: turn left!"
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    7,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "wwwwwww",
+     "wwwwwww",
+     "wwwRppp",
+     "wwwpwww",
+     "wwwpwww",
+     "wppBwww",
+     "wwwwwww"
+    ],
+    [
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     5
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     6,
+     1,
+     2
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwww",
+       "wwwwwpw",
+       "wwwwwpw",
+       "wwwwwpw",
+       "wwwwwpw",
+       "wppppBw",
+       "wwwwwww"
+      ],
+      [
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       "......."
+      ]
+     ],
+     "marks": {
+      "flag": [
+       5,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwww",
+       "wwwwwpw",
+       "wwwwwpw",
+       "wwRppBw",
+       "wwpwwww",
+       "wpBwwww",
+       "wwwwwww"
+      ],
+      [
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       "......."
+      ]
+     ],
+     "marks": {
+      "flag": [
+       5,
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 43,
+   "stars": {
+    "by": "blocks",
+    "s3": 8,
+    "s2": 11
+   },
+   "hints": [
+    {
+     "zh": "每張圖彎的地方都不一樣，看地板的顏色就知道。",
+     "en": "Every map turns somewhere else. The floor color tells you."
+    },
+    {
+     "zh": "站在紅色上要右轉、藍色上要左轉，轉完再前進。",
+     "en": "On red turn right, on blue turn left, then move."
+    },
+    {
+     "zh": "重複 8 次 { 如果 腳下是紅羊毛 { 右轉 }；如果 腳下是藍羊毛 { 左轉 }；前進 }",
+     "en": "repeat 8 { if red below { right }; if blue below { left }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     8,
+     [
+      [
+       "if",
+       [
+        "below",
+        "wool_red"
+       ],
+       [
+        [
+         "turn",
+         "R"
+        ]
+       ],
+       null
+      ],
+      [
+       "if",
+       [
+        "below",
+        "wool_blue"
+       ],
+       [
+        [
+         "turn",
+         "L"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_below_is"
+   ]
+  },
+  {
+   "n": 35,
+   "name": {
+    "zh": "修好破地板",
+    "en": "Fix the Floor"
+   },
+   "learn": {
+    "zh": "感測腳下＋把腳下換成：壞了才修",
+    "en": "Sense below + set floor: fix only what is broken"
+   },
+   "say": {
+    "zh": "石磚路有幾塊裂開了，幫我換成新的！中間的玻璃地板不要動喔。",
+    "en": "Some bricks are cracked. Replace them! Leave the glass tile alone."
+   },
+   "goal": {
+    "zh": "裂開的石磚全部換成石磚，玻璃留著",
+    "en": "Replace every cracked brick, keep the glass"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "gbxbGxbbbg",
+     "gggggggggg"
+    ],
+    [
+     "..........",
+     "..........",
+     ".........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "stone_bricks": 3
+    }
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "gggggggggg",
+       "gxbbGxbxbg",
+       "gggggggggg"
+      ],
+      [
+       "..........",
+       "..........",
+       ".........."
+      ]
+     ]
+    },
+    {
+     "layers": [
+      [
+       "gggggggggg",
+       "gbbxGbxxbg",
+       "gggggggggg"
+      ],
+      [
+       "..........",
+       "..........",
+       ".........."
+      ]
+     ]
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "stone_bricks"
+      ],
+      [
+       2,
+       1,
+       "stone_bricks"
+      ],
+      [
+       3,
+       1,
+       "stone_bricks"
+      ],
+      [
+       4,
+       1,
+       "glass"
+      ],
+      [
+       5,
+       1,
+       "stone_bricks"
+      ],
+      [
+       6,
+       1,
+       "stone_bricks"
+      ],
+      [
+       7,
+       1,
+       "stone_bricks"
+      ]
+     ]
+    }
+   ],
+   "maxActions": 40,
+   "stars": {
+    "by": "blocks",
+    "s3": 5,
+    "s2": 8
+   },
+   "hints": [
+    {
+     "zh": "裂開的地方每次不同；玻璃地板也不能換掉。",
+     "en": "The cracks move around, and the glass must stay."
+    },
+    {
+     "zh": "每一格先看腳下：是裂開的石磚才換成石磚。",
+     "en": "Check below each time: cracked → set floor to stone bricks."
+    },
+    {
+     "zh": "重複 7 次 { 如果 腳下是裂開的石磚 { 把腳下換成石磚 }；前進 }",
+     "en": "repeat 7 { if cracked bricks below { set floor to stone bricks }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     7,
+     [
+      [
+       "if",
+       [
+        "below",
+        "cracked_stone_bricks"
+       ],
+       [
+        [
+         "floor",
+         "stone_bricks"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 36,
+   "name": {
+    "zh": "左邊可以走嗎",
+    "en": "Can I Go Left?"
+   },
+   "learn": {
+    "zh": "「左／右邊可以走」：轉之前先看旁邊",
+    "en": "\"Can go left/right\": look sideways before turning"
+   },
+   "say": {
+    "zh": "路只彎一次，可是不知道往左還是往右。",
+    "en": "The path turns once, but which way?"
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    7,
+    4,
+    7
+   ],
+   "layers": [
+    [
+     "wwwwwww",
+     "wwwwwww",
+     "wwwwwww",
+     "ppppwww",
+     "wwwpwww",
+     "wwwpwww",
+     "wwwpwww"
+    ],
+    [
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     ".......",
+     "......."
+    ]
+   ],
+   "bot": {
+    "at": [
+     0,
+     1,
+     3
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     3,
+     1,
+     6
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwww",
+       "wwwwpww",
+       "wwwwpww",
+       "pppppww",
+       "wwwwwww",
+       "wwwwwww",
+       "wwwwwww"
+      ],
+      [
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       "......."
+      ]
+     ],
+     "marks": {
+      "flag": [
+       4,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwww",
+       "wwwwwww",
+       "wwwwwww",
+       "ppppppw",
+       "wwwwwpw",
+       "wwwwwww",
+       "wwwwwww"
+      ],
+      [
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       ".......",
+       "......."
+      ]
+     ],
+     "marks": {
+      "flag": [
+       5,
+       1,
+       4
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 31,
+   "stars": {
+    "by": "blocks",
+    "s3": 8,
+    "s2": 11
+   },
+   "hints": [
+    {
+     "zh": "彎的地方和方向每張圖都不同。",
+     "en": "Where and which way it turns changes every time."
+    },
+    {
+     "zh": "每一格先問：左邊可以走嗎？右邊可以走嗎？可以就轉過去。",
+     "en": "Each step ask: can I go left? right? If yes, turn."
+    },
+    {
+     "zh": "重複 6 次 { 如果 左邊可以走 { 左轉 }；如果 右邊可以走 { 右轉 }；前進 }",
+     "en": "repeat 6 { if can go left { left }; if can go right { right }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "if",
+       [
+        "cango",
+        "L"
+       ],
+       [
+        [
+         "turn",
+         "L"
+        ]
+       ],
+       null
+      ],
+      [
+       "if",
+       [
+        "cango",
+        "R"
+       ],
+       [
+        [
+         "turn",
+         "R"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "bot_can_go"
+   ]
+  },
+  {
+   "n": 37,
+   "name": {
+    "zh": "沿著小路走",
+    "en": "Follow the Path"
+   },
+   "learn": {
+    "zh": "巢狀判斷：擋住了，再看要往左還是往右",
+    "en": "Nested if: blocked? then decide left or right"
+   },
+   "say": {
+    "zh": "小路彎來彎去，左彎右彎都有。",
+    "en": "The path wiggles left and right."
+   },
+   "goal": {
+    "zh": "走到旗子",
+    "en": "Reach the flag"
+   },
+   "size": [
+    9,
+    4,
+    9
+   ],
+   "layers": [
+    [
+     "wwwwwwwww",
+     "wwwwpwwww",
+     "wwwwpwwww",
+     "wwwwpwwww",
+     "wwwwpwwww",
+     "wppppwwww",
+     "wpwwwwwww",
+     "wpwwwwwww",
+     "wpwwwwwww"
+    ],
+    [
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     ".........",
+     "........."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     8
+    ],
+    "dir": "N",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     4,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wwwwwwwww",
+       "wwwwwwwww",
+       "wwwwwwpww",
+       "wwwwwwpww",
+       "wwwwwwpww",
+       "wppppppww",
+       "wpwwwwwww",
+       "wpwwwwwww"
+      ],
+      [
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       "........."
+      ]
+     ],
+     "bot": {
+      "at": [
+       1,
+       1,
+       8
+      ],
+      "dir": "N",
+      "bag": {}
+     },
+     "marks": {
+      "flag": [
+       6,
+       1,
+       3
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "wwwwwwwww",
+       "wpwwwwwww",
+       "wpwwwwwww",
+       "wpwwwwwww",
+       "wpwwwwwww",
+       "wpwwwwwww",
+       "wppppwwww",
+       "wwwwpwwww",
+       "wwwwpwwww"
+      ],
+      [
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       ".........",
+       "........."
+      ]
+     ],
+     "bot": {
+      "at": [
+       4,
+       1,
+       8
+      ],
+      "dir": "N",
+      "bag": {}
+     },
+     "marks": {
+      "flag": [
+       1,
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 46,
+   "stars": {
+    "by": "blocks",
+    "s3": 8,
+    "s2": 11
+   },
+   "hints": [
+    {
+     "zh": "只有前面擋住的時候才需要轉。",
+     "en": "You only need to turn when the path is blocked."
+    },
+    {
+     "zh": "擋住了 → 左邊可以走就左轉，不然右轉。把「如果」放進「如果」裡。",
+     "en": "Blocked → if you can go left turn left, else turn right. Put an if inside an if."
+    },
+    {
+     "zh": "重複 10 次 { 如果 前面擋住了 { 如果 左邊可以走 { 左轉 } 否則 { 右轉 } }；前進 }",
+     "en": "repeat 10 { if blocked { if can go left { left } else { right } }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     10,
+     [
+      [
+       "if",
+       [
+        "blocked"
+       ],
+       [
+        [
+         "if",
+         [
+          "cango",
+          "L"
+         ],
+         [
+          [
+           "turn",
+           "L"
+          ]
+         ],
+         [
+          [
+           "turn",
+           "R"
+          ]
+         ]
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  },
+  {
+   "n": 38,
+   "name": {
+    "zh": "不是草就種草",
+    "en": "Not Grass? Plant Grass"
+   },
+   "learn": {
+    "zh": "「不是」：把條件反過來",
+    "en": "\"Not\": flip a condition"
+   },
+   "say": {
+    "zh": "花園裡混了沙子和泥土，全部換成草地！",
+    "en": "Sand and dirt got into the garden. Make it all grass!"
+   },
+   "goal": {
+    "zh": "中間那排地板全部是草",
+    "en": "Make the middle row all grass"
+   },
+   "size": [
+    10,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "gggggggggg",
+     "ggsgdsgggg",
+     "gggggggggg"
+    ],
+    [
+     ".f.f.f.f..",
+     "..........",
+     "..f.f.f.f."
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {
+     "grass": 4
+    }
+   },
+   "marks": {
+    "flag": null,
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "gggggggggg",
+       "gdgsggdsgg",
+       "gggggggggg"
+      ],
+      [
+       ".f.f.f.f..",
+       "..........",
+       "..f.f.f.f."
+      ]
+     ]
+    },
+    {
+     "layers": [
+      [
+       "gggggggggg",
+       "gggdsggdgg",
+       "gggggggggg"
+      ],
+      [
+       ".f.f.f.f..",
+       "..........",
+       "..f.f.f.f."
+      ]
+     ]
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "floor",
+     "cells": [
+      [
+       1,
+       1,
+       "grass"
+      ],
+      [
+       2,
+       1,
+       "grass"
+      ],
+      [
+       3,
+       1,
+       "grass"
+      ],
+      [
+       4,
+       1,
+       "grass"
+      ],
+      [
+       5,
+       1,
+       "grass"
+      ],
+      [
+       6,
+       1,
+       "grass"
+      ],
+      [
+       7,
+       1,
+       "grass"
+      ]
+     ]
+    },
+    {
+     "t": "must",
+     "blocks": [
+      "logic_negate"
+     ]
+    }
+   ],
+   "maxActions": 43,
+   "stars": {
+    "by": "blocks",
+    "s3": 6,
+    "s2": 9
+   },
+   "hints": [
+    {
+     "zh": "有沙子也有泥土，一個一個問太麻煩。",
+     "en": "There is sand AND dirt. Asking about each is a lot of work."
+    },
+    {
+     "zh": "反過來想：腳下「不是」草，就換成草。",
+     "en": "Flip it: if below is NOT grass, set it to grass."
+    },
+    {
+     "zh": "重複 7 次 { 如果 不是 腳下是草 { 把腳下換成草 }；前進 }",
+     "en": "repeat 7 { if not grass below { set floor to grass }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     7,
+     [
+      [
+       "if",
+       [
+        "not",
+        [
+         "below",
+         "grass"
+        ]
+       ],
+       [
+        [
+         "floor",
+         "grass"
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "logic_negate"
+   ]
+  },
+  {
+   "n": 39,
+   "name": {
+    "zh": "煤礦或鐵礦都要",
+    "en": "Coal OR Iron"
+   },
+   "learn": {
+    "zh": "「或者」：兩個條件有一個成立就做",
+    "en": "\"Or\": do it when either one is true"
+   },
+   "say": {
+    "zh": "左邊有煤礦、鐵礦和石頭。礦要挖，石頭留著撐住隧道！",
+    "en": "Coal, iron and stone on my left. Dig the ores, keep the stone!"
+   },
+   "goal": {
+    "zh": "挖光煤礦和鐵礦，石頭不挖，走到旗子",
+    "en": "Dig all coal and iron, keep the stone, reach the flag"
+   },
+   "size": [
+    8,
+    4,
+    3
+   ],
+   "layers": [
+    [
+     "########",
+     "########",
+     "########"
+    ],
+    [
+     ".a#ii#a.",
+     "........",
+     "bbbbbbbb"
+    ],
+    [
+     "........",
+     "........",
+     "bbbbbbbb"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     1
+    ],
+    "dir": "E",
+    "bag": {}
+   },
+   "marks": {
+    "flag": [
+     7,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "########",
+       "########",
+       "########"
+      ],
+      [
+       ".#ia#ai.",
+       "........",
+       "bbbbbbbb"
+      ],
+      [
+       "........",
+       "........",
+       "bbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       7,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "########",
+       "########",
+       "########"
+      ],
+      [
+       ".ia#ai#.",
+       "........",
+       "bbbbbbbb"
+      ],
+      [
+       "........",
+       "........",
+       "bbbbbbbb"
+      ]
+     ],
+     "marks": {
+      "flag": [
+       7,
+       1,
+       1
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "dug",
+     "block": "coal_ore",
+     "n": 2
+    },
+    {
+     "t": "dug",
+     "block": "iron_ore",
+     "n": 2
+    },
+    {
+     "t": "keep",
+     "block": "stone"
+    },
+    {
+     "t": "reach"
+    },
+    {
+     "t": "must",
+     "blocks": [
+      "logic_operation"
+     ]
+    }
+   ],
+   "maxActions": 76,
+   "stars": {
+    "by": "blocks",
+    "s3": 9,
+    "s2": 12
+   },
+   "hints": [
+    {
+     "zh": "每一格都要轉頭看左邊，看完轉回來。",
+     "en": "Look left at every step, then turn back."
+    },
+    {
+     "zh": "「前面是煤礦」或者「前面是鐵礦」，有一個對就挖。",
+     "en": "\"Coal ahead\" OR \"iron ahead\" — if either is true, dig."
+    },
+    {
+     "zh": "重複 6 次 { 左轉；如果 前面是煤礦 或者 前面是鐵礦 { 挖前面 }；右轉；前進 }",
+     "en": "repeat 6 { left; if coal ahead or iron ahead { dig }; right; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     6,
+     [
+      [
+       "turn",
+       "L"
+      ],
+      [
+       "if",
+       [
+        "or",
+        [
+         "front",
+         "coal_ore"
+        ],
+        [
+         "front",
+         "iron_ore"
+        ]
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ]
+       ],
+       null
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": [
+    "logic_operation"
+   ]
+  },
+  {
+   "n": 40,
+   "name": {
+    "zh": "👑 感測器大考驗",
+    "en": "👑 Sensor Challenge"
+   },
+   "learn": {
+    "zh": "第 4 章綜合：水、牆、礦、彎路一起判斷",
+    "en": "Chapter 4 review: water, walls, ore and turns together"
+   },
+   "say": {
+    "zh": "三條不一樣的長路，用同一個程式全部走完！",
+    "en": "Three different roads. One program for all of them!"
+   },
+   "goal": {
+    "zh": "挖光鐵礦，走到旗子",
+    "en": "Dig all iron ore and reach the flag"
+   },
+   "size": [
+    9,
+    4,
+    9
+   ],
+   "layers": [
+    [
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggwgggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg",
+     "ggggggggg"
+    ],
+    [
+     "bbbbbbbbb",
+     "bbbbb.bbb",
+     "bbbbbibbb",
+     "bbbbb.bbb",
+     "b.....bbb",
+     "bibbbbbbb",
+     "b.bbbbbbb",
+     "b.bbbbbbb",
+     "bbbbbbbbb"
+    ],
+    [
+     "bbbbbbbbb",
+     "bbbbb.bbb",
+     "bbbbb.bbb",
+     "bbbbb.bbb",
+     "b.....bbb",
+     "b.bbbbbbb",
+     "b.bbbbbbb",
+     "b.bbbbbbb",
+     "bbbbbbbbb"
+    ]
+   ],
+   "bot": {
+    "at": [
+     1,
+     1,
+     7
+    ],
+    "dir": "N",
+    "bag": {
+     "planks": 2
+    }
+   },
+   "marks": {
+    "flag": [
+     5,
+     1,
+     1
+    ],
+    "crystals": [],
+    "ghost": [],
+    "labels": []
+   },
+   "variants": [
+    {
+     "layers": [
+      [
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "gggggwggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg"
+      ],
+      [
+       "bbbbbbbbb",
+       "bbb.bbbbb",
+       "bbb.bbbbb",
+       "bbb.i...b",
+       "bbbbbbb.b",
+       "bbbbbbbib",
+       "bbbbbbb.b",
+       "bbbbbbb.b",
+       "bbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbb",
+       "bbb.bbbbb",
+       "bbb.bbbbb",
+       "bbb.....b",
+       "bbbbbbb.b",
+       "bbbbbbb.b",
+       "bbbbbbb.b",
+       "bbbbbbb.b",
+       "bbbbbbbbb"
+      ]
+     ],
+     "bot": {
+      "at": [
+       7,
+       1,
+       7
+      ],
+      "dir": "N",
+      "bag": {
+       "planks": 2
+      }
+     },
+     "marks": {
+      "flag": [
+       3,
+       1,
+       1
+      ]
+     }
+    },
+    {
+     "layers": [
+      [
+       "ggggggggg",
+       "gggwggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg",
+       "ggggggggg"
+      ],
+      [
+       "bbbbbbbbb",
+       "b....bbbb",
+       "bbbb.bbbb",
+       "bbbbibbbb",
+       "bbbb.bbbb",
+       "bbbb..i.b",
+       "bbbbbbbbb",
+       "bbbbbbbbb",
+       "bbbbbbbbb"
+      ],
+      [
+       "bbbbbbbbb",
+       "b....bbbb",
+       "bbbb.bbbb",
+       "bbbb.bbbb",
+       "bbbb.bbbb",
+       "bbbb....b",
+       "bbbbbbbbb",
+       "bbbbbbbbb",
+       "bbbbbbbbb"
+      ]
+     ],
+     "bot": {
+      "at": [
+       1,
+       1,
+       1
+      ],
+      "dir": "E",
+      "bag": {
+       "planks": 2
+      }
+     },
+     "marks": {
+      "flag": [
+       7,
+       1,
+       5
+      ]
+     }
+    }
+   ],
+   "toolbox": [
+    "bot_start",
+    "bot_forward",
+    "bot_turn_left",
+    "bot_turn_right",
+    "bot_dig",
+    "bot_place",
+    "bot_pave",
+    "controls_repeat",
+    "bot_floor",
+    "controls_if",
+    "bot_front_is",
+    "bot_blocked",
+    "bot_below_is",
+    "bot_can_go",
+    "logic_negate",
+    "logic_operation"
+   ],
+   "start": null,
+   "check": [
+    {
+     "t": "dug",
+     "block": "iron_ore",
+     "n": 2
+    },
+    {
+     "t": "reach"
+    }
+   ],
+   "maxActions": 55,
+   "stars": {
+    "by": "blocks",
+    "s3": 14,
+    "s2": 17
+   },
+   "hints": [
+    {
+     "zh": "每一步前面可能是：礦、水、牆，或是路。",
+     "en": "Ahead could be ore, water, a wall, or path."
+    },
+    {
+     "zh": "三個「如果」：是礦就挖、是水就鋪路、擋住了就看左邊決定轉哪邊。最後前進。",
+     "en": "Three ifs: ore → dig, water → pave, blocked → check left to pick a turn. Then move."
+    },
+    {
+     "zh": "重複 10 次 { 如果 前面是礦 { 挖 }；如果 前面是水 { 鋪路 }；如果 擋住了 { 如果 左邊可以走 { 左轉 } 否則 { 右轉 } }；前進 }",
+     "en": "repeat 10 { if ore { dig }; if water { pave }; if blocked { if can go left { left } else { right } }; move }"
+    }
+   ],
+   "solution": [
+    [
+     "rep",
+     10,
+     [
+      [
+       "if",
+       [
+        "front",
+        "ore"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ]
+       ],
+       null
+      ],
+      [
+       "if",
+       [
+        "front",
+        "water"
+       ],
+       [
+        [
+         "pave",
+         "planks"
+        ]
+       ],
+       null
+      ],
+      [
+       "if",
+       [
+        "blocked"
+       ],
+       [
+        [
+         "if",
+         [
+          "cango",
+          "L"
+         ],
+         [
+          [
+           "turn",
+           "L"
+          ]
+         ],
+         [
+          [
+           "turn",
+           "R"
+          ]
+         ]
+        ]
+       ],
+       null
+      ],
+      [
+       "fwd"
+      ]
+     ]
+    ]
+   ],
+   "intro": []
+  }
+ ]
+}

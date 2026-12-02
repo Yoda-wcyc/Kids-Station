@@ -71,10 +71,81 @@ const go = (lv, ast) => { const m = A.levelWorld(lv); return Object.assign(A.run
   ok(!A.playLevel(var2, [['fwd'], ['fwd']]).win && A.playLevel(var2, [['fwd'], ['fwd']]).failMap === 1 && A.playLevel(var2, [['until', ['goal'], [['fwd']]]]).win, 'variants: every map must pass');
   ok(!A.playLevel(var2, []).win && A.playLevel(var2, []).stars === 0, 'empty program never passes');
 }
+// ---- 第 6～10 章引擎（FORMAT.md §5～§8）----
+{ const P = (lv, ast, o) => A.playLevel(lv, ast, o);
+  // 自訂指令＋參數、會回答的指令、積木數（數字不算）
+  const line = mk([['gggggggggg']], {}, { marks: { flag: [7, 1, 0] }, check: [{ t: 'reach' }] });
+  const walkN = [['def', '走', ['N'], [['rep', ['var', 'N'], [['fwd']]]]], ['call', '走', [3]], ['call', '走', [4]]];
+  ok(P(line, walkN).win && A.countBlocks(walkN) === 6 && A.used(walkN).includes('controls_repeat_ext'), 'def/call with a parameter; numbers are not blocks');
+  ok(P(line, [['defr', '幾步', [], [], 7], ['rep', ['callr', '幾步', []], [['fwd']]]]).win, 'defr answer used as a value');
+  ok(P(line, [['defr', '遠嗎', ['n'], [['if', ['cmp', '>', ['var', 'n'], 5], [['ret', true]], null]], false], ['until', ['callr', '遠嗎', [['pos', 'x']]], [['fwd']]], ['fwd']]).win, 'ret inside if ends the function early');
+  ok(A.run([['def', 'f', [], [['call', 'f', []]]], ['call', 'f', []]], { x: 0, y: 1, z: 0, d: 1 }, A.levelWorld(line).W).err === 'steps', 'endless recursion stops (steps)');
+  // 變數、說、say 判定、每張地圖各自的答案
+  const cnt = mk([['ggggggg']], {}, { marks: { flag: [4, 1, 0], answer: 4 }, check: [{ t: 'say' }], variants: [{ marks: { flag: [6, 1, 0], answer: 6 } }] });
+  const sayN = [['set', '步數', 0], ['until', ['goal'], [['fwd'], ['chg', '步數', 1]]], ['say', ['var', '步數']]];
+  const rs = P(cnt, sayN); ok(rs.win && rs.maps[1].says[0] === 6 && rs.actions === 6 && rs.maps[0].trace.some(e => e.op === 'say' && e.text === '4'), 'variables + say (not an action) + answer per map');
+  ok(!P(cnt, [['until', ['goal'], [['fwd']]], ['say', 4]]).win, 'fixed answer fails on the other map');
+  ok(A.sameAnswer('鐵礦', 'iron_ore') && A.sameAnswer('5', 5) && A.sameAnswer('紅色', { any: ['紅', '紅色'] }) && A.sameAnswer([3, '2'], [3, 2]) && !A.sameAnswer(4, 5), 'answers: names, numbers as text, any, lists');
+  const seq = mk([['ggg']], {}, { marks: { answer: [1, 2, 3] }, check: [{ t: 'say', seq: true }] }); ok(P(seq, [['for', 'i', 1, 3, 1, [['say', ['var', 'i']]]]]).win && !P(seq, [['say', 3]]).win, 'say seq + count with for');
+  // 運算、比大小、亂數固定種子、除以 0
+  const calc = mk([['ggg']], {}, { marks: { answer: 7 }, check: [{ t: 'say' }] });
+  ok(P(calc, [['say', ['+', ['*', 2, 3], ['/', 4, 4]]]]).win && P(calc, [['if', ['cmp', '<=', 3, 3], [['say', 7]], [['say', 0]]]]).win, 'math and compare');
+  ok(P(calc, [['say', ['/', 1, 0]]]).maps[0].err === 'math', 'divide by 0 → math');
+  const r1 = P(calc, [['say', ['rand', 1, 100]], ['say', ['rand', 1, 100]]]).maps[0].says, r2 = P(calc, [['say', ['rand', 1, 100]], ['say', ['rand', 1, 100]]]).maps[0].says;
+  ok(r1.join() === r2.join() && r1.every(v => v >= 1 && v <= 100), 'rand: fixed seed, in range');
+  // 清單
+  const lst = mk([['ggg']], {}, { marks: { answer: [1, 2, 3, 9] }, check: [{ t: 'say' }] });
+  ok(P(lst, [['set', 'L', ['list', 3, 1, 2]], ['push', ['var', 'L'], 9], ['set', 'S', ['sort', ['list', ['item', ['var', 'L'], 1], ['item', ['var', 'L'], 2], ['item', ['var', 'L'], 3]], 'asc']], ['push', ['var', 'S'], ['len', ['var', 'S']]], ['set', 'S', ['list', 1, 2, 3, ['*', ['len', ['var', 'L']], 2]]], ['chg', 'x', 1], ['say', ['list', 1, 2, 3, ['+', ['find', ['var', 'L'], 2], 6]]]]).win, 'lists: create, item, push, len, find, sort');
+  ok(P(lst, [['say', ['item', ['list', 1], 5]]]).maps[0].err === 'index' && P(lst, [['push', 5, 1]]).maps[0].err === 'list', 'list errors: index / list');
+  ok(P(lst, [['set', 'L', ['list', 1, 2, 3, 9]], ['set', 'o', ['list']], ['each', 'v', ['var', 'L'], [['push', ['var', 'o'], ['var', 'v']]]], ['say', ['var', 'o']]]).win, 'for each');
+  // 看名字、柱子、交換、sorted
+  const cols = mk([['gggg', 'gggg'], ['#.##', '....'], ['#..#', '....'], ['#...', '....']], { at: [0, 1, 1], dir: 'N' }, { maxActions: 300, check: [{ t: 'sorted', cells: [[0, 0], [1, 0], [2, 0], [3, 0]] }] });
+  { const m = A.levelWorld(cols); ok(A.columnH(m.W, 0, 1, 0) === 3 && A.columnH(m.W, 1, 1, 0) === 0, 'column height'); }
+  const bubble = [['rep', 3, [['rep', 3, [['set', 'a', ['height']], ['turn', 'R'], ['fwd'], ['turn', 'L'], ['set', 'b', ['height']], ['turn', 'L'], ['fwd'], ['turn', 'R'], ['if', ['cmp', '>', ['var', 'a'], ['var', 'b']], [['swap']], null], ['turn', 'R'], ['fwd'], ['turn', 'L']]], ['turn', 'L'], ['fwd'], ['fwd'], ['fwd'], ['turn', 'R']]]];
+  const bs = P(cols, bubble); ok(bs.win && bs.looks > 0, 'bubble sort with height + swap → sorted: ' + JSON.stringify(bs.maps.map(m => [m.err, m.miss])));
+  ok(!P(cols, [['dig', 'F']]).win, 'sorted: digging columns flat does not count');
+  ok(P(mk([['gg'], ['.i']], {}, { marks: { answer: 'iron_ore' }, check: [{ t: 'say' }] }), [['say', ['scan']]]).win, 'scan → block id');
+  // 記號、at、visit、bag、secret
+  const path5 = mk([['gggggg']], {}, { marks: { flag: [4, 1, 0] }, check: [{ t: 'reach' }, { t: 'marks' }] });
+  ok(P(path5, [['rep', 4, [['mark'], ['fwd']]]]).win && !P(path5, [['rep', 3, [['mark'], ['fwd']]], ['fwd']]).win, 'marks: every visited cell but the last');
+  ok(P(path5, [['mark'], ['if', ['marked', 'H'], [['rep', 4, [['mark'], ['fwd']]]], null]]).win && A.run([['mark'], ['turn', 'L'], ['turn', 'L']], { x: 1, y: 1, z: 0, d: 1 }, A.levelWorld(path5).W).err === null, 'marked here');
+  const atv = mk([['gggggg']], {}, { marks: {}, check: [{ t: 'visit', cells: [[4, 1, 0]] }, { t: 'at', cells: [[0, 1, 0]] }] });
+  ok(P(atv, [['rep', 4, [['fwd']]], ['turn', 'L'], ['turn', 'L'], ['rep', 4, [['fwd']]]]).win && !P(atv, [['turn', 'L']]).win, 'visit + at');
+  ok(P(mk([['gw']], { bag: { planks: 1 } }, { check: [{ t: 'bag', id: 'planks', n: 0 }] }), [['pave', 'planks']]).win, 'bag n');
+  const sec = mk([['ggg']], {}, { marks: { flag: [1, 1, 0] }, check: [{ t: 'secret', words: ['王小明'] }, { t: 'reach' }] });
+  ok(!P(sec, [['say', '我叫王小明'], ['fwd']]).win && P(sec, [['say', '我叫小方'], ['fwd']]).win, 'secret words');
+  ok(P(mk([['ggg']], {}, { marks: { ghost: [[1, 1, 0, '*']] }, check: [{ t: 'build' }] }), [['place', 'planks', 'F']].concat([]), {}).maps[0].err === 'empty', 'ghost * (needs a block in the bag)');
+  // 看例子學分類（最近鄰）：全是紅色的例子 → 紅羊毛被當成礦
+  ok(A.classify('wool_red', [['ruby_ore', '礦'], ['stone', '不是礦'], ['dirt', '不是礦']]).cls === '礦' && A.classify('wool_red', [['ruby_ore', '礦'], ['coal_ore', '礦'], ['wool_red', '不是礦'], ['stone', '不是礦']]).cls === '不是礦', 'kNN: red examples misclassify red wool; more examples fix it');
+  ok(A.classify('stone', []).cls === '' && A.classify('stone', [['stone', 'A']]).conf === 100 && A.classify('coal_ore', [['coal_ore', 'A'], ['coal_ore', 'B']]).conf === 50, 'kNN: no examples / one class / tie');
+  const belt = mk([['gggggg', 'gggggg'], ['......', '.aRi#.']], { at: [0, 1, 0], dir: 'E' }, { check: [{ t: 'classify', n: 4 }], ai: { truth: { coal_ore: '礦', iron_ore: '礦', wool_red: '不是礦', stone: '不是礦' }, examples: [] } });
+  const look = [['rep', 4, [['fwd'], ['turn', 'R'], ['say', ['clf']], ['turn', 'L']]]];
+  ok(!P(belt, look).win && P(belt, look, { examples: [['coal_ore', '礦'], ['iron_ore', '礦'], ['wool_red', '不是礦'], ['stone', '不是礦']] }).win, 'classify judge counts the robot guesses; examples come from opt');
+  // 一圈一圈擴散＋離旗子幾步
+  const maze = mk([['ggggg', 'gwwwg', 'ggggg']], { at: [0, 1, 0], dir: 'E' }, { marks: { flag: [0, 1, 2] }, check: [{ t: 'reach' }] });
+  const fl = P(maze, [['flood'], ['until', ['goal'], [['while', ['not', ['cmp', '<', ['dist', 'F'], ['dist', 'H']]], [['turn', 'R']]], ['fwd']]]]);
+  ok(fl.win && fl.maps[0].trace[0].op === 'flood' && fl.maps[0].trace[0].rings[0][0].join() === '0,1,2,0' && fl.maps[0].trace[0].rings[1].some(c => c.join() === '0,1,1,1') && fl.actions === 3, 'flood rings from the flag, then walk downhill: ' + JSON.stringify(fl.maps[0].trace[0].rings));
+  ok(P(maze, [['say', ['dist', 'H']]]).maps[0].says[0] === 999, 'dist before flood = 999');
+  // 試錯學習：學了照著走到旗子；獎勵給錯（水晶一直冒、走路不扣）→ 在水晶旁繞圈
+  const grid = mk([['ggggg', 'gwwgg', 'ggggg', 'ggwwg', 'ggggg']], { at: [0, 1, 0], dir: 'E' }, { marks: { flag: [4, 1, 4] }, check: [{ t: 'reach' }], maxActions: 15, ai: { reward: { crystal: 1, step: 0 }, bonus: [[1, 1, 0]] } });
+  const ql = [['learn', 100], ['until', ['goal'], [['best']]]];
+  const bad = P(grid, ql), good = P(grid, ql, { reward: { crystal: 0, step: -1 } });
+  ok(!bad.win && good.win && good.maps[0].trace[0].op === 'learn' && good.maps[0].trace[0].frames.length === 10, 'Q-learning: wrong reward loops at the crystal, fixed reward reaches the flag: ' + [bad.maps[0].err, good.maps[0].err]);
+  ok(JSON.stringify(P(grid, ql, { reward: { crystal: 0, step: -1 } }).maps[0].trace.map(e => e.to)) === JSON.stringify(good.maps[0].trace.map(e => e.to)), 'Q-learning is reproducible (fixed seed)');
+  // 把話說清楚
+  const piles = mk([['ggggggg', 'ggggggg', 'ggggggg'], ['.......', '.......', '.i.a.#.']], { at: [3, 1, 0], dir: 'S' }, { check: [{ t: 'dug', block: 'iron_ore', n: 1 }, { t: 'keep', block: 'coal_ore' }], ai: { spots: [{ id: 'L', cells: [[1, 1, 2]] }, { id: 'M', cells: [[3, 1, 2]] }, { id: 'R', cells: [[5, 1, 2]] }], guess: { act: 'dig', where: 'M' } } });
+  ok(P(piles, [['tell', 'dig', 'iron_ore', 'L', 1]]).win && !P(piles, [['tell', 'dig', '?', '?', 1]]).win && P(piles, [['tell', 'dig', '?', '?', 1]]).maps[0].miss.includes('keep'), 'tell: clear sentence works, vague one makes the robot guess wrong');
+  ok(P(piles, [['tell', 'go', '?', 'R', 1]]).maps[0].robot.x === 5 || P(piles, [['tell', 'go', '?', 'R', 1]]).maps[0].err === 'nopath', 'tell go');
+  // 看程式碼
+  const js = A.toJS([['def', '走', ['N'], [['rep', ['var', 'N'], [['fwd']]]]], ['call', '走', [3]], ['if', ['front', 'water'], [['pave', 'planks']], [['turn', 'L']]]]).map(l => l.t).join('\n');
+  ok(js.includes('function 走(N) {') && js.includes('for (let i = 0; i < N; i++) {') && js.includes("走(3);") && js.includes("if (bot.frontIs('water')) {") && js.includes('} else {'), 'toJS:\n' + js);
+  // 解鎖表：每個 FORMAT 積木都知道在第幾關學
+  ok(['procedures_defnoreturn', 'variables_set', 'math_change', 'lists_sort', 'bot_mark', 'bot_swap', 'ai_tell', 'ai_classify', 'ai_flood', 'ai_practice'].map(A.unlockAt).join() === '51,61,61,79,83,87,92,93,95,97', 'unlock levels: ' + ['procedures_defnoreturn', 'variables_set', 'math_change', 'lists_sort', 'bot_mark', 'bot_swap', 'ai_tell', 'ai_classify', 'ai_flood', 'ai_practice'].map(A.unlockAt));
+}
 // ---- 關卡資料（每一章）----
 const DIR = path.join(root, 'ailab', 'levels'), chs = fs.readdirSync(DIR).filter(f => /^ch\d\d\.json$/.test(f)).sort();
 ok(chs[0] === 'ch01.json', 'ch01.json exists');
-const KNOWN = ['bot_start', 'bot_forward', 'bot_turn_left', 'bot_turn_right', 'bot_dig', 'bot_place', 'bot_pave', 'bot_floor', 'controls_repeat', 'controls_if', 'bot_front_is', 'bot_blocked', 'bot_below_is', 'bot_can_go', 'logic_negate', 'logic_operation', 'controls_whileUntil', 'bot_at_goal', 'bot_bag_has', 'controls_flow_statements'];
+const KNOWN = [...new Set(['bot_start', 'bot_turn_left', 'bot_turn_right', 'controls_repeat_ext', 'bot_floor_ext', 'math_number', 'text'].concat(Object.values(A.BID)))];
 const blocksJson = require(path.join(root, 'game', 'hero-world', 'data', 'blocks.json')), ids = new Set(blocksJson.blocks.map(b => b.id));
 const seenBlocks = new Set(), all = [];
 chs.forEach(f => {
@@ -89,18 +160,25 @@ chs.forEach(f => {
     [null].concat(lv.variants || []).forEach((v, vi) => {
       const m = A.levelWorld(lv, v), r = m.robot, inMap = p => p[0] >= 0 && p[2] >= 0 && p[0] < w && p[2] < d && p[1] >= 0 && p[1] < h;
       ok(m.W.solid(m.W.get(r.x, r.y - 1, r.z)) && !m.W.solid(m.W.get(r.x, r.y, r.z)), tag + ' map ' + vi + ': bot stands on solid ground');
-      const mk2 = m.W.marks; ok((!mk2.flag || inMap(mk2.flag)) && (mk2.crystals || []).every(inMap) && (mk2.ghost || []).every(g => inMap(g) && ids.has(g[3])), tag + ' map ' + vi + ': flag / crystals / ghost inside the map');
+      const mk2 = m.W.marks; ok((!mk2.flag || inMap(mk2.flag)) && (mk2.crystals || []).every(inMap) && (mk2.ghost || []).every(g => inMap(g) && (g[3] === '*' || ids.has(g[3]))), tag + ' map ' + vi + ': flag / crystals / ghost inside the map');
     });
     ok(lv.toolbox.every(b => KNOWN.includes(b)) && lv.toolbox[0] === 'bot_start', tag + ': toolbox ids known');
-    lv.toolbox.forEach(b => { const u = require(path.join(root, 'ailab', 'ailab-core.js')).UNLOCK; const at = Object.keys(u).find(k => (u[k].blocks || []).includes(b)); if (at && C.ch === 1) ok(+at <= lv.n, tag + ': ' + b + ' unlock level ≤ this level'); });
-    // 積木第一次出現才介紹；例外：第 17 關挖多了上面／下面、第 26 關放多了前面上方（同一塊積木多新選項）
-    (lv.intro || []).forEach(b => ok((!seenBlocks.has(b) || (lv.n === 17 && b === 'bot_dig') || (lv.n === 26 && b === 'bot_place')) && lv.toolbox.includes(b), tag + ': intro block is new here: ' + b));
+    lv.toolbox.forEach(b => { const at = A.unlockAt(b); if (at) ok(at <= lv.n, tag + ': ' + b + ' unlock level ' + at + ' ≤ this level'); });
+    // 積木第一次出現才介紹；例外：第 17 關挖多了上面／下面、第 26 關放多了前面上方、第 33 關如果多了否則、第 44 關重複多了「當」（同一塊積木多新選項）
+    const SAME = { 17: 'bot_dig', 26: 'bot_place', 33: 'controls_if', 44: 'controls_whileUntil' };
+    (lv.intro || []).forEach(b => ok((!seenBlocks.has(b) || SAME[lv.n] === b) && lv.toolbox.includes(b), tag + ': intro block is new here: ' + b));
     lv.toolbox.forEach(b => seenBlocks.add(b));
-    const res = A.playLevel(lv, lv.solution);
+    const res = A.playLevel(lv, lv.solution, A.solveOpt(lv));
+    if (lv.ai && lv.ai.solve) ok(!A.playLevel(lv, lv.solution).win, tag + ': with the starting AI settings the solution must fail (ai.solve is what the child has to find)');
     ok(res.win && res.stars === 3, tag + ': solution passes on every map with 3 stars ' + JSON.stringify(res.maps.map(m => [m.err, m.miss])));
-    ok(lv.stars.by === 'actions' || A.countBlocks(lv.solution) === lv.stars.s3, tag + ': solution blocks = s3');
-    ok(A.used(lv.solution).every(b => lv.toolbox.includes(b)), tag + ': solution uses only toolbox blocks');
+    ok(lv.stars.by === 'actions' || lv.stars.by === 'looks' || A.countBlocks(lv.solution) === lv.stars.s3, tag + ': solution blocks = s3');
+    ok(A.used(lv.solution).every(b => A.allowedIn(lv.toolbox, b)), tag + ': solution uses only toolbox blocks: ' + A.used(lv.solution).filter(b => !A.allowedIn(lv.toolbox, b)));
     ok(!A.playLevel(lv, []).win, tag + ': empty program fails');
+    // 常見錯誤（FORMAT.md「mistakes」）：一定不過；有寫 err／miss 的要真的是那個原因
+    (lv.mistakes || []).forEach((m, i) => {
+      const prog = m.prog || m.ast, r = A.playLevel(lv, prog, m.solve && A.solveOpt ? A.solveOpt(lv) : {});
+      ok(Array.isArray(prog) && !r.win && (!m.err || r.maps.some(x => x.err === m.err)) && (!m.miss || r.maps.some(x => x.miss.includes(m.miss))), tag + ': mistake ' + i + ' fails as written ' + JSON.stringify(r.maps.map(x => [x.err, x.miss])));
+    });
     ok(Array.isArray(lv.hints) && lv.hints.length === 3 && lv.hints.every(x => x.zh && x.en), tag + ': 3 hints');
     if (C.ch === 1) ok(lv.stars.s2 === lv.stars.s3 + 2 && lv.maxActions === res.actions * 3 + 10 && lv.stars.by === 'blocks', tag + ': s2 = s3 + 2, maxActions = actions × 3 + 10');
   });

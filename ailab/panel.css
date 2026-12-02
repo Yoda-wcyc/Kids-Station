@@ -33,3 +33,12 @@
 .alp .blocklyFlyoutBackground { fill: #f6efe0; fill-opacity: 1; }
 .alp .blocklyMainBackground { fill: #fffdf7; }
 .blocklyDropDownDiv .blocklyMenuItem { min-height: 40px; display: flex; align-items: center; font-size: 18px; }
+/* </> 看程式碼（第 31 關起）：唯讀 JavaScript，點一行標亮積木 */
+.alp-code { flex: 0 0 38%; min-height: 0; overflow: auto; border-top: 2px solid #f0e2c8; background: #1f2a36; color: #e8eef5; padding: 6px 10px; }
+.alp-code[hidden] { display: none; }
+.alp-code .alp-muted { color: #a9b6c4; margin: 0 0 4px; }
+.alp-pre { margin: 0; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre; }
+.alp-ln { display: block; min-height: 1.6em; border-radius: 4px; padding: 0 4px; }
+.alp-ln.link { cursor: pointer; }
+.alp-ln.link:hover, .alp-ln.link:active { background: rgba(255, 255, 255, .12); }
+.alp-btn.code { font-family: ui-monospace, Menlo, Consolas, monospace; }
