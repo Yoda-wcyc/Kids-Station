@@ -1,6 +1,6 @@
 /* assistant-ui.js — 🦉 學習小助理的畫面（2026-11-01）。算法全在 assistant-core.js（KidsAssistant.analyze），這支只讀本機紀錄、畫畫面：
-   - 首頁：index.html 的 #assist（登入後才顯示）。① 今天的清單 ② 一顆接著做 ③ 今天做了＋一句鼓勵 ④ 其他任務（收合）；⑤ 全部科目在 app.js pHome。開頁先讓首頁畫完，閒下來才算。
-     英文入口頁、各科卡片頁只顯示一行今天進度；進到單元（iframe）就收起來。
+   - 首頁：index.html 的 #assist（#home 的「🎯 今天要做的」，登入後才顯示）。① 一顆接著做 ② 今天的清單 ③ 今天做了＋一句鼓勵 ④ 其他任務（收合）；其他大按鈕在 app.js pHome。開頁先讓首頁畫完，閒下來才算。
+     科目頁的「🎯 今天的〇〇」條在 subjects.js。
    - 完整頁：assistant.html 的 #kas-page（KidsAssistantUI.page(el)）。
    - 家長頁「本週學習摘要」：app.js #parent 呼叫 KidsAssistantUI.parentHtml()。
    只讀學習紀錄；唯一會寫的是 localStorage kids_assist_ui（上一句鼓勵語，讓鼓勵語不連續重複；不是學習紀錄、不同步）。
@@ -127,21 +127,20 @@
     const main = T.next ? nextHref(T, r) : '', others = r.tasks.filter(t => t.href !== main);
     return `<details class="td-more" id="td-more"${moreOpen ? ' open' : ''}><summary>其他任務（${others.length}）</summary>${others.length ? `<ol class="kas-tasks" id="kas-tasks">${others.map(taskLi).join('')}</ol>` : '<p class="kas-done">今天沒有其他任務了。</p>'}</details>`;
   }
-  const cardHtml = (r, T) => `<section class="kas-card" aria-label="今天要做的事">${listHtml(T)}${mainHtml(T, r)}${madeHtml(T)}${oneLine(r, true)}${moreHtml(T, r)}</section>`;
-  // 英文入口頁、各科卡片頁：一行就好
-  const stripHtml = T => `<a class="td-strip" id="td-strip" href="${esc(link('index.html#home'))}"><b>今天</b>${T.rows.map(x => `<span${x.done ? ' class="ok"' : ''}>${esc(x.name)} ${x.done ? '✓' : x.n + '/' + x.goal}</span>`).join('')}<span class="td-home">🏠 回首頁</span></a>`;
+  // 2026-12-02 新首頁「🎯 今天要做的」：標題 → 一顆接著做大按鈕 → 今天各項進度 → 🦉 一句 → 其他任務（小助理併進來）
+  const cardHtml = (r, T) => `<section class="kas-card td-today" aria-label="今天要做的"><h2 class="td-title">🎯 今天要做的</h2>${mainHtml(T, r)}${listHtml(T)}${madeHtml(T)}${oneLine(r, true)}${moreHtml(T, r)}</section>`;
   const dayText = s => (s.days == null ? '還沒練過' : s.days === 0 ? '今天' : s.days === 1 ? '昨天' : `${s.days} 天前`);
 
   // ---------- 首頁卡片 ----------
   let timer = null;
   const isHome = () => { const h = location.hash || ''; return h === '' || h === '#' || h === '#home'; };
-  function homeRoute() { const h = location.hash || ''; return isHome() || h === '#en' || /^#s\/[a-z]+$/.test(h); }
+  const homeRoute = isHome;   // 科目頁的「🎯 今天的〇〇」條改由 subjects.js 畫
   function renderHome() {
     const box = document.getElementById('assist'); if (!box) return;
     if (!loggedIn() || !homeRoute()) { box.hidden = true; return; }
     css();
     let r, T; try { r = analyze(); T = r.daily || KidsDaily.today(); } catch (e) { box.hidden = true; return; }
-    const h = isHome() ? cardHtml(r, T) : stripHtml(T);
+    const h = cardHtml(r, T);
     if (box.__h !== h) { box.innerHTML = h; box.__h = h; const d = box.querySelector('#td-more'); if (d) d.ontoggle = () => { moreOpen = d.open; }; }
     box.hidden = false; box.dataset.tasks = r.tasks.length;
   }
@@ -211,7 +210,7 @@
       const r = KA.analyze(Object.assign(snapshot(), { nick: '' })), P = KA.parentSummary(r);
       css();
       return `<section class="card" id="kas-parent"><h2>📋 本週學習摘要（最近 7 天）</h2>`
-        + `<p>練習 <b>${P.days}</b> 天（前 7 天 ${P.daysLast} 天）・連續 <b>${P.streak}</b> 天・完成關卡 <b>${P.goals}</b> 個（前 7 天 ${P.goalsLast} 個）・答錯 <b>${P.wrong}</b> 題（前 7 天 ${P.wrongLast} 題）</p>`
+        // 2026-12-02：「練習幾天、連續幾天…」那一行拿掉（跟上面 📊 這週報告重複、天數算法不同），以這週報告為準
         + `<div class="tblwrap"><table class="kas-tbl"><thead><tr><th>科目</th><th>練習天數</th><th>完成關卡</th><th>錯題庫</th><th>狀態</th></tr></thead><tbody>`
         + P.rows.map(x => `<tr data-k="${x.k}"><td>${x.icon} ${esc(x.name)}</td><td class="n">${x.days}</td><td class="n">${x.goals}</td><td class="n">${x.mistakes}</td><td>${esc(x.status)}</td></tr>`).join('') + '</tbody></table></div>'
         + (P.town && P.town.week.n ? `<p id="kas-parent-town">🏘️ 小朋友鎮：這 7 天 <b>${P.town.week.n}</b> 題（算每日英文 ${P.town.week.counted} 題、聊天 ${P.town.week.chat} 句）・今天 ${P.town.today.n} 題${P.town.today.n ? '：' + townItems(P.town.today) : ''}</p>` : '')

@@ -92,7 +92,7 @@ ok(/MODES = \[[^\]]*'gept'/.test(read('kids-coins.js')), 'kids-coins MODES allow
   const h = read('gept/' + p + '.html'), at = s => h.search(new RegExp(s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"'));
   ok(at('../nocopy.js') > 0 && at('../nocopy.js') < h.indexOf('</head>') && (p === 'words' || at('../kids-mistakes.js') > 0) && at('gept-core.js') < at('gept.js') && (p === 'words' ? at('vocab/cefrj.js') < at('gept.js') && at('vocab/e-extra.js') > 0 : at('data/catalog.js') < at('gept.js')) && at('../syncmerge.js') < at('../kids-daily.js') && at('../sync.js') > 0, p + '.html loads nocopy (head), mistakes, core → catalog → page, syncmerge → daily, sync');
 });
-ok(/id="tile-gept" href="gept\/index\.html"/.test(read('app.js')) && read('app.js').includes('pWords(sub2)'), 'English page has the 全民英檢 tile; #learn/words/<src> opens a source');
+ok(read('subjects.js').includes("'gept/index.html')") && read('app.js').includes('pWords(sub2)'), 'English page has the 全民英檢 tile; #learn/words/<src> opens a source');
 ok(['gept/SPEC.md', 'gept/CONTRACT.md'].every(f => fs.existsSync(path.join(root, f))) && /未確認/.test(read('gept/SPEC.md')) && /https:\/\/www\.gept\.org\.tw/.test(read('gept/SPEC.md')), 'SPEC.md (with sources and 未確認 items) and CONTRACT.md exist');
 ok(!fs.readdirSync(path.join(G, 'vocab')).some(f => /lttc|gept_/i.test(f)), 'no LTTC word list in gept/vocab (local only)');
 

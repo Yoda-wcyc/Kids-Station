@@ -220,7 +220,7 @@
     // 上層（不被夜色蓋住）：島名、任務旗、廣場連結、🦉、說明圖釘、傳送門
     let top = '';
     ISL.forEach(a => {
-      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + S.n + '・' + I.b;
+      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b);   // 名字已經含建築名（AI 機器人實驗室）就不再接
       const lw = 24 + 18 * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
       top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
         + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="34" rx="17" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
@@ -287,7 +287,7 @@
     const quest = r ? `<a class="isl-quest ${r.done ? 'done' : ''}" href="${esc(strip(((r.subs || []).find(x => !x.done) || r).href))}">${r.full ? '🎉 這裡全部學會了' : r.done ? '✓ 今天的任務完成了' : '！ 今天的任務'}：${esc(r.name)} ${r.full ? '（沒有新的可以學，今天算完成）' : r.n + ' / ' + r.goal + ' ' + esc(r.unit)}${r.done ? '' : ' ▶'}</a>` : '';
     card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${quest}`
       + `<ol class="isl-acts">${xs.map((a, i) => { const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
-      + `<div class="isl-cf"><a class="isl-b" href="${S.home ? esc(S.home) : k === 'english' ? '#en' : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
+      + `<div class="isl-cf"><a class="isl-b" href="${S.home ? esc(S.home) : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
     card.setAttribute('aria-label', S.n + '島說明');
   }
 

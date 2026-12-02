@@ -708,7 +708,9 @@ $('go-prac').onclick = function () { setTab('prac'); };
 
 /* ================= 啟動 ================= */
 ttDraw(); testerDraw(); lcDraw();
-if (/[?&]tab=prac(?:&|$)/.test(location.search)) setTab('prac');
+// ?tab=prac|practice|test 直接開練習／考試（learn＝預設教學）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣
+var TABQ = (/[?&]tab=(prac|practice|test)(?:&|$)/.exec(location.search) || [])[1];
+if (TABQ && !MK) document.addEventListener('DOMContentLoaded', function () { setTab(TABQ === 'test' ? 'exam' : 'prac'); });
 if (MK) {
   /* 錯題練習：type 'multiples' 的數學錯題，用同樣的題型＋數字原題重做（最多 30 題、最近答錯的先） */
   var items = [];

@@ -207,7 +207,7 @@ async function mkRun(u) {
   assert(bk[pick.tap.id] && bk[pick.drag.id] && JSON.stringify(Object.keys(bk[pick.tap.id].p)) === '["ty","s"]' && bk[pick.tap.id].p.ty === 'tap' && bk[pick.drag.id].p.ty === 'drag', 'mk: both wrong answers stored as {ty, s}: ' + JSON.stringify(bk).slice(0, 200));
   // 首頁錯題庫
   await go('/index.html#s/geo'); await sleep(400); await ev(NO_AUTH);
-  assert(await ev(`const t = [...document.querySelectorAll('#subject .tile')].find(a => a.getAttribute('href') === '#s/geo/mistakes'); return !!t && /2 題/.test(t.textContent)`), 'mk: 地理 home has 📕 錯題庫 tile (2 題)');
+  assert(await ev(`const t = document.querySelector('#subject .tab4[data-tab4="mistakes"]'); return !!t && t.getAttribute('href') === '#s/geo/mistakes' && t.querySelector('.n').textContent === '2'`), 'mk: 地理科頁「📕 這科錯題」分頁標 2 題（2026-12-02 新地圖）');
   await ev(`location.hash = '#s/geo/mistakes'; return 1`); await sleep(400);
   const L = await ev(`return { books: [...document.querySelectorAll('#mk-list .mk-book summary')].map(s => s.textContent), units: [...document.querySelectorAll('#mk-list .mk-uh')].map(h => h.textContent), ids: [...document.querySelectorAll('#mk-list li[data-id]')].map(li => li.dataset.id), badges: [...document.querySelectorAll('#mk-list .badge')].map(b => b.textContent), noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
   const grp = { m: '地圖技能', t: '臺灣篇', w: '世界篇' }[u[0]];
@@ -283,10 +283,9 @@ async function mkRun(u) {
     for (const w of [820, 375]) {
       await width(w);
       await go('/index.html#s/geo'); await sleep(400);
-      const H = await ev(`const tabs = [...document.querySelectorAll('#subjects .stab')]; return { tabs: tabs.length, minW: Math.min(...tabs.map(t => t.getBoundingClientRect().width)), oneRow: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size, books: [...document.querySelectorAll('#subject details.book')].map(d => d.dataset.g), tiles: document.querySelectorAll('#subject .tile').length, noH: document.documentElement.scrollWidth <= innerWidth + 1, desc: (document.querySelector('#subject .tile small') || {}).textContent }`);
-      assert(H.tabs === 9 && H.oneRow === 1 && H.minW >= 34 && H.books.join() === '地圖技能,臺灣篇,世界篇' && H.noH, `home ${w}: 9 tabs in one row (min width ${Math.round(H.minW)}px), 3 collapsible parts, no h-scroll`);
-      await ev(`document.querySelectorAll('#subject details.book').forEach(d => d.open = true); return 1`); await sleep(100);
-      assert(await ev(`return document.querySelectorAll('#subject .tile').length`) === 20 && await ev(noH), `home ${w}: 18 unit tiles + 🗺️ 歷史地圖 + 📕 錯題庫, no h-scroll when all open`);
+      // 2026-12-02 新地圖：9 格分頁列拿掉；地理科頁四分頁（預設 ✏️ 練）、照地圖技能／臺灣篇／世界篇分組（不是冊別收合），每個單元一格
+      const H = await ev(`const tabs = [...document.querySelectorAll('#subject .tab4')]; return { h: location.hash, tabs: tabs.length, oneRow: new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size, groups: [...document.querySelectorAll('#tab-body > .gradeh')].map(d => d.textContent), units: document.querySelectorAll('#tab-body .unit').length, acts: document.querySelectorAll('#tab-body .unit a.act[href$="/practice"]').length, noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
+      assert(H.h === '#s/geo/practice' && H.tabs === 4 && H.oneRow === 1 && H.groups.join() === '🧭 地圖技能,🏝️ 臺灣篇,🌐 世界篇' && H.units === 18 && H.acts === 18 && H.noH, `geo 科頁 ${w}: 四分頁一排、3 組 18 個單元都有 ✏️ 練習、沒有左右捲動 ` + JSON.stringify(H));
       await shot(`home-geo-${w}.png`);
     }
     await ev(`location.hash = '#s/geo/t1'; return 1`); await sleep(600);

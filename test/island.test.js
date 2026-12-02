@@ -69,7 +69,7 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
 // ---------- 接線：首頁載入、9 島＝9 科、活動清單來自 subjects.js、不新增同步欄位 ----------
 {
   const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'island.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
-  ok(/<link rel="stylesheet" href="island\.css(\?v=[0-9a-f]+)?">/.test(idx) && /<script src="island\.js(\?v=[0-9a-f]+)?"><\/script>/.test(idx) && idx.indexOf('app.js') < idx.indexOf('island.js') && idx.indexOf('id="island"') < idx.indexOf('id="assist"'), 'index.html: island.css, #island above #assist, island.js after app.js');
+  ok(/<link rel="stylesheet" href="island\.css(\?v=[0-9a-f]+)?">/.test(idx) && /<script src="island\.js(\?v=[0-9a-f]+)?"><\/script>/.test(idx) && idx.indexOf('app.js') < idx.indexOf('island.js') && idx.indexOf('id="home"') < idx.indexOf('id="assist"') && idx.indexOf('id="assist"') < idx.indexOf('id="island"'), 'index.html: island.css, #assist inside #home（學習島在 #all）, island.js after app.js');
   const sk = [...sj.match(/const SUBJ = \[(.*)\];/)[1].matchAll(/\{ k: '([a-z]+)', n: /g)].map(m => m[1]);
   ok(sk.length === 9 && sk.every(k => I.KS.includes(k)) && I.KS.length === 9, 'islands = 9 subject tabs ' + sk);
   // 2026-12-02 💰 小小巴菲特：只在島上多一座（KidsIslandsExtra，不是分頁、不算成長和任務），說明卡「打開」整頁去 finance/index.html，活動清單照 ACTS.finance

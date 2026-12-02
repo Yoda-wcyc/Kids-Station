@@ -48,13 +48,14 @@ async function run() {
 
   // ---- 1b. 數學科卡片：✓2 🔒＋變灰；單元二 ✓1 ----
   await go('/index.html#s/math'); await ev(HOOK); await sleep(300);
-  const t = await ev(`const q = h => [...document.querySelectorAll('#subject a.tile')].find(a => a.getAttribute('href') === h); const a = q('#s/math/g5b1'), b = q('#s/math/g5b2'), c = q('#s/math/g5b3');
+  // 2026-12-02 新地圖：科目頁「✏️ 練」每個單元一格（.unit），做過幾次標在單元標題、鎖住整格變灰
+  const t = await ev(`const q = h => { const x = document.querySelector('#subject a.act[href="' + h + '/practice"]'); return x && x.closest('.unit'); }; const a = q('#s/math/g5b1'), b = q('#s/math/g5b2'), c = q('#s/math/g5b3');
     a.closest('details').open = true; a.scrollIntoView({ block: 'center' }); return { a: a.textContent, aOff: a.classList.contains('kl-off'), b: b.textContent, bOff: b.classList.contains('kl-off'), c: c.textContent, f: getComputedStyle(a).filter }`);
   assert(/✓2 🔒/.test(t.a) && t.aOff && /grayscale/.test(t.f) && /✓1/.test(t.b) && !/🔒/.test(t.b) && !t.bOff && !/✓/.test(t.c), '數學科卡片：單元一 ✓2 🔒（灰）、單元二 ✓1、單元三沒標 ' + JSON.stringify(t));
   await sleep(200); await shot('1-math-tiles-locked');
 
   // ---- 2. 點鎖住的卡片 → iframe 裡是「去挑戰」卡，連結到單元二 ----
-  await ev(`[...document.querySelectorAll('#subject a.tile')].find(a => a.getAttribute('href') === '#s/math/g5b1').click(); return 1`); await sleep(1500);
+  await ev(`document.querySelector('#subject a.act[href="#s/math/g5b1/practice"]').click(); return 1`); await sleep(1500);
   const g = await ev(FR + `const k = d && d.getElementById('kl-gate'), a = k && k.querySelector('.kl-go'); return k ? { h: k.querySelector('h2').textContent, go: a.textContent, href: a.getAttribute('href'), tgt: a.getAttribute('target'), what: k.querySelector('.kl-what').textContent } : null`);
   assert(g && g.h === '這個你已經練 2 次了' && /去挑戰 → 五下 單元二/.test(g.go) && /\/index\.html#s\/math\/g5b2$/.test(g.href) && g.tgt === '_top' && /✓2 🔒/.test(g.what), '點鎖住的卡片：iframe 裡是「這個你已經練 2 次了・去挑戰 → 五下 單元二」，連結回首頁開單元二 ' + JSON.stringify(g));
   await shot('2-locked-card-in-frame');
@@ -73,7 +74,7 @@ async function run() {
   const m = await ev(`const a = document.querySelector('[data-key="mg:g5b1"]'), b = document.querySelector('[data-key="mg:g5b2"]'); return { a: a.textContent, off: a.classList.contains('kl-off'), b: b.textContent }`);
   assert(/✓2 🔒/.test(m.a) && m.off && /✓1/.test(m.b), '課程地圖：五下單元一 ✓2 🔒（灰）、單元二 ✓1');
   await ev(`document.querySelector('[data-key="mg:g5b1"]').scrollIntoView({ block: 'center' }); return 1`); await sleep(200); await shot('4-map');
-  await go('/index.html'); await ev(HOOK); await sleep(300);
+  await go('/index.html#all'); await ev(HOOK); await sleep(300);   // 2026-12-02 學習島在 #all
   const isl = await ev(`const lb = document.querySelector('.isl-lb[data-k="math"]'); lb.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 700));
     const c = document.getElementById('isl-card'), li = [...c.querySelectorAll('.isl-acts a')].find(a => /#s\\/math\\/g5b1$/.test(a.getAttribute('href'))); return c.hidden ? 'hidden' : li ? { t: li.textContent, off: li.classList.contains('kl-off') } : 'no-li'`);
   assert(isl && /✓2 🔒/.test(isl.t) && isl.off, '學習島數字塔說明卡：五下單元一 ✓2 🔒（灰） ' + JSON.stringify(isl));
@@ -139,8 +140,8 @@ async function run() {
   await go('/index.html'); await ev(L(['tb:hanlin-5-u1'])); await go('/index.html#tb/hanlin-5-u1/practice'); await ev(HOOK); await sleep(200);
   const tb = await ev(`const c = document.querySelector('#app .kl-card'); return c ? { go: c.querySelector('.kl-go').getAttribute('href'), body: !!document.getElementById('tbbody') } : null`);
   assert(tb && tb.go === '#tb/hanlin-5-u2/learn' && !tb.body, '英文課本單元（#tb/…/practice 直接打網址）：鎖住的卡、去挑戰下一課');
-  await go('/index.html#tb'); const tbt = await ev(`const b = document.querySelector('[data-go="#tb/hanlin-5-u1/learn"]'); return { t: b.textContent, off: b.classList.contains('kl-off') }`);
-  assert(/✓2 🔒/.test(tbt.t) && tbt.off, '課本進度卡片 ✓2 🔒（灰）');
+  await go('/index.html#tb'); const tbt = await ev(`const b = document.querySelector('a.act[href="#tb/hanlin-5-u1/learn"]').closest('.unit'); return { h: location.hash, t: b.textContent, off: b.classList.contains('kl-off') }`);
+  assert(tbt.h === '#s/english/learn' && /✓2 🔒/.test(tbt.t) && tbt.off, '#tb → 英文科頁「📖 學」：課本單元 ✓2 🔒（灰） ' + JSON.stringify(tbt));
   // 國語一篇
   await go('/index.html'); await ev(L(['zh1-01'])); await go('/chinese/reading.html?a=zh1-01');
   assert(/reading\.html\?a=zh1-02$/.test(await ev(`const k = document.getElementById('kl-gate'); return k ? k.querySelector('.kl-go').getAttribute('href') : ''`)), '國語閱讀 zh1-01 鎖住 → 去挑戰 zh1-02');

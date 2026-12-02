@@ -290,7 +290,9 @@ if (MK) {
   $('title').innerHTML = '🔢 ' + esc(M.label(UID)) + '　' + esc(b.title) + '<span class="pend">' + esc(U.pending || '') + '</span>';
   $('lede').textContent = '先看重點（有例題和為什麼），再練習 15 題一輪，最後考單元測驗 20 題。';
   $('tabs').hidden = false; $('learn').innerHTML = learnHTML(); $('learn').hidden = false;
-  if (Q_.get('tab') === 'prac') setTab('prac');
+  // ?tab=prac|practice|test 直接開練習／單元測驗（learn＝預設看重點）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣
+  var TABQ = { prac: 'prac', practice: 'prac', test: 'exam' }[Q_.get('tab')];
+  if (typeof TABQ === 'string') document.addEventListener('DOMContentLoaded', function () { setTab(TABQ); });
 } else {
   $('title').textContent = '🔢 找不到這個單元';
   $('lede').innerHTML = '<a class="btn" target="_top" href="../index.html#s/math">← 回數學</a>';

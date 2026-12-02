@@ -1196,9 +1196,9 @@ ok(idx.indexOf('subjects.js') < idx.indexOf('app.js'), 'subjects.js loads before
 ok(idx.indexOf('syncmerge.js') < idx.indexOf('syncauto.js') && idx.indexOf('syncauto.js') < idx.indexOf('sync.js') && idx.indexOf('sync.js') < idx.indexOf('app.js'), 'syncmerge.js → syncauto.js → sync.js → app.js (sync card renders on first paint)');
 ['account.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/short-division.html', 'math/multiples.html', 'math/multiply.html', 'math/fraction.html', 'math/grade.html'].forEach(f => { const h = fs.readFileSync(path.join(root, f), 'utf8'), a = h.search(/src="(\.\.\/)?syncauto\.js(\?v=[0-9a-f]+)?"/), s = h.search(/src="(\.\.\/)?sync\.js(\?v=[0-9a-f]+)?"/); ok(h.search(/src="(\.\.\/)?syncmerge\.js(\?v=[0-9a-f]+)?"/) < a && a >= 0 && a < s, f + ' loads syncmerge.js → syncauto.js → sync.js'); });
 const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
-['國語', '數學', '社會', '歷史', '自然', '英文', "n: 'AI'", '遊戲', '#s/', 'math/balance.html', '準備中，敬請期待', '← 回'].forEach(t => ok(sj.includes(t), 'subjects.js has ' + t));
+['國語', '數學', '社會', '歷史', '自然', '英文', "n: 'AI 機器人實驗室'", '遊樂園', '#s/', 'math/balance.html', '← 回'].forEach(t => ok(sj.includes(t), 'subjects.js has ' + t));
 ok((sj.match(/const SUBJ = \[(.*)\];/)[1].match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 subject tabs（2026-11-08 加 🌍 地理；2026-12-02 💰 小小巴菲特只在學習島 KidsIslandsExtra，不是分頁）');
-ok(/repeat\(9,/.test(fs.readFileSync(path.join(root, 'subjects.css'), 'utf8')) && sj.includes("href: 'comics/index.html'") && fs.existsSync(path.join(root, 'comics/index.html')) && fs.existsSync(path.join(root, 'comics/catalog.js')), '歷史科：分頁列 9 欄、漫畫卡指到目錄頁 comics/index.html（各話檢查在 test/comics.test.js）');
+ok(!/\.stabs\{/.test(fs.readFileSync(path.join(root, 'subjects.css'), 'utf8')) && sj.includes("href: 'comics/index.html'") && fs.existsSync(path.join(root, 'comics/index.html')) && fs.existsSync(path.join(root, 'comics/catalog.js')), '歷史科：9 格分頁列已拿掉（2026-12-02 新地圖）、漫畫卡指到目錄頁 comics/index.html（各話檢查在 test/comics.test.js）');
 
 // ---- AI 與 遊戲（Scratch 塔防）：檔案存在、非空；活動卡片的 src 都找得到 ----
 const nonEmpty = rel => { const p = path.join(root, rel); return fs.existsSync(p) && fs.statSync(p).size > 0; };
@@ -1222,7 +1222,8 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-11-08：地理「世界篇」🗺️ 歷史地圖 1 張卡（geo/history.html）→ 20 個 src
 // 2026-11-09：數學「異分母分數加減」1 張卡（math/fracadd.html，每日清單數學子目標）→ 21 個 src
 // 2026-11-24：數學五上單元七「線對稱圖形」1 張卡（math/grade.html?u=g5a7）→ 22 個 src
-ok(srcs.length === 22 &&(sj.match(/hidden: true/g) || []).length === 8 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
+// 2026-12-02：🗺️ 歷史地圖搬到歷史漫畫（history map 卡）；地理的舊入口留著當 hidden（舊網址 #s/geo/history）→ 23 個 src、hidden 9 個
+ok(srcs.length === 23 &&(sj.match(/hidden: true/g) || []).length === 9 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
 srcs.forEach(s => ok(nonEmpty(s.split('?')[0]), 'activity src exists: ' + s));
 
 // ---- 社會、自然：心智圖（mindmap/），每單元一張卡，src＝mindmap/<科>.html?u=<單元id> ----
@@ -1346,7 +1347,7 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
     ok(h.includes('ROUNDS=GAME.rounds.concat(practiceRounds())') && h.includes("pg+'|'+(r.id||idx)") && h.includes('onclick="practice()"') && h.includes("startActivity('ai',practice)"), f + ': practice wired (4 關＋抽題、錯題 id、再練 PN 題走登入＋額度)');
   });
   const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), mmJs2 = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8'), sdH = fs.readFileSync(path.join(root, 'math', 'short-division.html'), 'utf8'), balH = fs.readFileSync(path.join(root, 'math', 'balance.html'), 'utf8');
-  ok(appJs.includes("KidsDone.record('tb', Q.cfg.tb") && appJs.includes("KidsDone.mount($('#kdb'), 'tb:'") && appJs.includes('href="map.html"'), 'app.js: exam score saved, textbook banner, home 課程地圖 tile');
+  ok(appJs.includes("KidsDone.record('tb', Q.cfg.tb") && appJs.includes("KidsDone.mount($('#kdb'), 'tb:'") && sj.includes('href="map.html"'), 'app.js: exam score saved, textbook banner；課程地圖連結在科目頁底（subjects.js，2026-12-02）');
   ok(mmJs2.includes("doneRec('czFirst', Math.round(first / s.n * 100))") && !mmJs2.includes("doneRec('cz',") && mmJs2.includes("doneRec('qz'") && mmJs2.includes("'mm:' + pk(u.id)"), 'mindmap.js: 考考自己存第一次答對率（czFirst）／練習題 best saved, banner');
   ok(/function blankRetry\(\)\{ var k = popKey; czMiss\(k\);/.test(mmJs2) && /function blankShow\(\)\{[^}]*czMiss\(popKey\)/.test(mmJs2) && mmJs2.includes('b.tries = (b.tries || 0) + 1; czMiss(popKey);'), 'mindmap.js: 再答一次／看答案／答錯 → 那格不算第一次答對');
   ok(sdH.includes("KidsDone.record('sd', T.lv") && sdH.includes("KidsDone.record('gw', W.lv") && sdH.includes("'math:gw' : 'math:sd'") && balH.includes("KidsDone.record('bal'") && balH.includes("'math:balance'"), 'math pages: records + banners');
@@ -1426,11 +1427,11 @@ require('./flashcards.test.js');
 require('./syllables.test.js');   // 音節底線（2026-11-23）
 require('./spaced-review.test.js');
 // 首頁學習島（2026-11-16，island.js／island.css）：時段、任務對應島、成長階段、連續天數、首頁接線 → test/island.test.js；
-// 首頁結構：#island 在 #assist 上面、island.js 在 app.js 後面；原本的 9 張科目方塊（#app .hs-c）、課程地圖、家長、分享照留在地圖下面（全部清單、測試與無障礙用）
+// 首頁結構（2026-12-02 新地圖）：#assist 在 #home 裡、學習島在 #all；island.js 在 app.js 後面
 require('./island.test.js');
 // 🤖 AI・機器人實驗室（2026-12-02，ailab/）：規則、直譯器、判定、每關正解、進度、程式庫、pg Bs1～3 → test/ailab.test.js
 require('./ailab.test.js');
-{ const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok(ap.includes('class="tile hs-c"') && ap.includes('id="tile-map" href="map.html"') && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), 'home keeps 9 subject tiles + 課程地圖／家長／分享 under the island map');
+{ const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok(!ap.includes('class="tile hs-c"') && /const PHOTO_ON = (true|false);/.test(ap) && ['ht-photo', 'ht-mistakes', 'ht-all'].every(id => ap.includes(`'${id}'`)) && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), '新首頁（2026-12-02）：9 張科目卡拿掉；大按鈕 📸（PHOTO_ON 開關）📕 📚＋角落家長區；分享移到家長區・帳號');
   ok(ap.includes('function pLearn(sub, sub2)'), 'app.js pLearn 收 sub2（#learn/words/<來源>；2026-11-15 少了這個參數，單字卡頁 ReferenceError）'); }
 ['social', 'science'].forEach(k => { const h = fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8'); ok(h.includes(`<script src="data/${k}/cards.js`) && h.indexOf('kids-mistakes.js') < h.indexOf('<script src="mindmap.js'), `mindmap/${k}.html loads cards.js (flashcards) and kids-mistakes.js before mindmap.js`); });
 

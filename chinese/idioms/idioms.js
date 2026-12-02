@@ -15,6 +15,8 @@
   var IDS = (window.DATA_CY || []).slice().sort(byId), READS = (window.DATA_CY_READ || []).slice().sort(byId);
   var K = 'kids_zh_idioms', box = document.getElementById('cy');
   var P = new URLSearchParams(location.search), IID = P.get('i'), RID = P.get('r'), UID = P.get('u'), PREVIEW = P.get('preview') === '1';
+  // 科目頁分頁連過來 ?tab=learn（讀故事）／practice（素養閱讀）／test（單元測驗＋總測驗）：列表只留那一區，進出頁都帶著
+  var TAB = /^(learn|practice|test)$/.test(P.get('tab')) ? P.get('tab') : '', LIST = 'idioms.html' + (TAB ? '?tab=' + TAB : '');
   var IN_FRAME = (function () { try { return window.top !== window; } catch (e) { return true; } })();
   if (IN_FRAME) document.documentElement.classList.add('in-frame');
   QK.css();
@@ -57,8 +59,8 @@
     var b = back || (IN_FRAME ? '' : '<a class="btn" href="../../index.html#s/chinese">← 回國語</a>');
     return '<header class="zr-top">' + b + '<h1>' + title + '</h1></header>';
   }
-  var BACK = '<a class="btn" href="idioms.html">← 成語列表</a>';
-  function q2(k, v) { return 'idioms.html?' + k + '=' + v + (PREVIEW ? '&preview=1' : ''); }
+  var BACK = '<a class="btn" href="' + LIST + '">← 成語列表</a>';
+  function q2(k, v) { return 'idioms.html?' + k + '=' + v + (PREVIEW ? '&preview=1' : '') + (TAB ? '&tab=' + TAB : ''); }
 
   // 做過幾次（../../kids-lock.js；比這支晚載入，列表在 load 之後重畫一次）：✓1／✓2 🔒，鎖住的變灰、點進去帶去下一個
   function lockTag(id) { try { return window.KidsLock ? KidsLock.badge(id) : ''; } catch (e) { return ''; } }
@@ -89,9 +91,10 @@
         (L.length ? '<a class="btn' + (uOpen ? lockOff(uid) : ' disabled') + '"' + (uOpen ? ' href="' + q2('u', k) + '"' : ' aria-disabled="true"') + '>📝 單元測驗（' + L.length * CY.XQ + ' 題）' + lockTag(uid) + '</a><small>' + (uOpen ? us.t : '🔒 先學完這個單元的成語') + '</small>' : '<small>📝 單元測驗準備中</small>') + '</div>';
     }
     var anyUnit = PREVIEW || Object.keys(store()).concat(Object.keys(syncedDone())).some(function (id) { return /^cyu/.test(id) && isDone(id); });
-    h += '</div></section><section class="zr-lv"><h2>🏆 總測驗<small>從全部考題隨機抽 ' + CY.FINAL + ' 題，由易到難</small></h2>' +
+    h += '</div></section><section class="zr-lv" id="final"><h2>🏆 總測驗<small>從全部考題隨機抽 ' + CY.FINAL + ' 題，由易到難</small></h2>' +
       (anyUnit ? '<p><a class="btn primary" href="' + q2('u', 'all') + '">開始總測驗' + lockTag('cyall') + '</a>　<span class="zr-st">' + statusOf('cyall').t + '</span></p>' : '<p class="zr-lock">通過任何一份單元測驗，就能挑戰總測驗！</p>') + '</section>';
     box.innerHTML = '<div class="zr-wrap">' + h + '<p class="center"><a class="btn" href="../../map.html" target="_top">🗺️ 課程地圖</a></p></div>';
+    if (TAB) box.querySelectorAll('.zr-lv').forEach(function (s) { s.hidden = { learn: 'lv', practice: 'units', test: 'units final' }[TAB].indexOf(s.id.replace(/\d/g, '')) < 0; });
   }
 
   // ---------- 文章區塊（同國語閱讀 reading.js 的 blockHTML；svg 已過 reading-core 檢查）----------
@@ -218,7 +221,7 @@
     el.innerHTML = '<div class="card zr-res result" id="zr-result" data-pass="' + (g.pass ? 1 : 0) + '"><div class="party">' + (g.pass ? '🎉' : '💪') + '</div><div class="score">' + g.ok + ' / ' + g.n + '</div>' +
       '<p>自動判分題答對 ' + g.pct + '%' + (test ? '' : '・想一想 ' + (g.openDone ? '都寫了 ✅' : '還沒寫完')) + '</p>' +
       (g.pass ? '<p><b>' + (test ? '通過測驗了！' : '完成了！') + '</b></p>' : '<p>差一點點：答對 ' + ZR.PASS + '% 以上' + (test ? '' : '、想一想都寫了') + '，才算' + (test ? '通過' : '完成') + '。再試試看！</p>') +
-      '<div class="btns"><button type="button" class="btn" data-z="again">🔁 再做一次</button><a class="btn" href="idioms.html">🐉 成語列表</a>' + nextBtn(g) + '</div></div>';
+      '<div class="btns"><button type="button" class="btn" data-z="again">🔁 再做一次</button><a class="btn" href="' + LIST + '">🐉 成語列表</a>' + nextBtn(g) + '</div></div>';
   }
   function nextBtn(g) {
     if (!g.pass || R.kind !== 'idiom') return '';

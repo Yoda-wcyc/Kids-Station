@@ -114,7 +114,7 @@ ok(g.includes("KidsCoins.answer(!!ok, 'social')") && g.includes("KidsDaily.rec('
 ok(/\['geo', 'g', '地理'\]/.test(read('kids-daily.js')), 'kids-daily has 地理 (code g)');
 const html = read('geo/unit.html'), at = s => html.search(new RegExp('src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"'));   // 部署夾的引用有 ?v=雜湊
 ok(at('../syncmerge.js') >= 0 && at('../syncmerge.js') < at('../kids-daily.js') && at('../completion.js') < at('geo.js') && at('geo.js') < html.indexOf('document.write'), 'unit.html script order');
-ok(/repeat\(9,/.test(read('subjects.css')) && (sj.match(/const SUBJ = \[(.*)\];/)[1].match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 subject tabs');   // 只數分頁列（KidsIslandsExtra 的 💰 不是分頁）
+ok(!/\.stabs\{/.test(read('subjects.css')) && (sj.match(/const SUBJ = \[(.*)\];/)[1].match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 islands (subject tab bar removed 2026-12-02)');   // 只數分頁列（KidsIslandsExtra 的 💰 不是分頁）
 if (core.validEvent) ok(core.validEvent({ event_id: 'e-1', type: 'practice_round', item: 'geo:practice', correct: 8, total: 10 }) && !core.validEvent({ event_id: 'e-1', type: 'practice_round', item: 'geo:zzz', correct: 8, total: 10 }), 'coin event geo:practice valid, geo:zzz not');
 
 // ---- 2026-11-08 歷史漫畫 × 地圖：42 話都對到 places.js 的地點（geo/history.js），世界篇重點頁的「這一洲的歷史故事」每話都落在某一洲 ----

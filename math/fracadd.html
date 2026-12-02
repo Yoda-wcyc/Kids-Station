@@ -239,6 +239,10 @@ if (MK) {
   var mq = mkList();
   if (mq.length) begin(mq, true);
   else { $('home').hidden = true; $('end').hidden = false; $('end').innerHTML = '<p id="mk-empty">目前沒有異分母加減錯題 🎉</p><div class="row">' + MKBACK + mkMore() + '</div>'; }
+} else {
+  // ?tab=practice｜challenge＝直接按「開始一輪 10 題」／「進位挑戰 10 題」；等 kids-auth.js 載入，登入＋練習額度檢查跟按鈕一樣
+  var TABQ = (/[?&]tab=(practice|challenge)(?:&|$)/.exec(location.search) || [])[1];
+  if (TABQ) document.addEventListener('DOMContentLoaded', function () { start(TABQ === 'challenge'); });
 }
 })();
 </script>

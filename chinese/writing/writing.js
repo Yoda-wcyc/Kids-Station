@@ -9,7 +9,7 @@
   'use strict';
   var W = window.ZhWriting, QK = window.QuizKit, CAT = window.WR_CAT || { topics: [], lessons: [] }, D = window.WR_DATA || { T: {}, L: {} };
   var K = 'kids_writing', box = document.getElementById('wr');
-  var P = new URLSearchParams(location.search), TID = P.get('t'), LID = P.get('l'), LES = P.get('lessons') === '1';
+  var P = new URLSearchParams(location.search), TID = P.get('t'), LID = P.get('l'), LES = P.get('lessons') === '1' || P.get('tab') === 'learn';   // 科目頁「學」分頁＝課程清單；tab=practice 照常是題目列表
   var IN_FRAME = (function () { try { return window.top !== window; } catch (e) { return true; } })();
   if (IN_FRAME) document.documentElement.classList.add('in-frame');
   QK.css();

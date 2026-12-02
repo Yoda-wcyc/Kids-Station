@@ -53,7 +53,7 @@ async function run() {
   // ---- 1. 橫向：3D 起來、fps、SVG 藏、分享罐滿 → 橫幅＋3D 煙火 ----
   await ipad(1180, 820);
   POOL = { done: 1000, goal: 1000, title: '測試目標' };
-  await go('/index.html');
+  await go('/index.html#all');   // 2026-12-02 學習島搬到 #all（📚 全部科目）
   const fwSeen = await until(`return window.KidsIsland3D && KidsIsland3D.state().fw`, 8000, '3D fireworks start').catch(() => false);
   const [st, fps] = await waitOn();
   assert(st === 'on', '3D init ok (data-i3=' + st + ')');
@@ -99,7 +99,7 @@ async function run() {
   // ---- 4. 直向：3D 起來；分享罐沒滿 → 沒橫幅、沒煙火 ----
   await ipad(820, 1180);
   POOL = { done: 120, goal: 1000, title: '測試目標' };
-  await go('/index.html');
+  await go('/index.html?r=4#all');   // 2026-12-02 學習島搬到 #all（📚 全部科目）
   const [st4, fps4] = await waitOn();
   log.push(`fps（headless，直向 820×1180）= ${fps4}`);
   assert(st4 === 'on' && await ev(`return !(${vis('isl-pool')}) && !KidsIsland3D.state().fw`), 'portrait 3D on; pool not full → no banner, no fireworks');
@@ -107,7 +107,7 @@ async function run() {
 
   // ---- 5. 沒有 WebGL → 平面島；分享罐滿 → SVG 煙火 ----
   POOL = { done: 2000, goal: 1000, title: '測試目標' };
-  await go('/index.html?nogl');
+  await go('/index.html?nogl#all');
   await until(ST + 'return s.dataset.i3 === "off:nowebgl"', 5000, 'fallback flag');
   await until(`return document.querySelectorAll('#isl-fw g').length > 0`, 6000, 'SVG fireworks');
   assert(await ev(`return !window.KidsIsland3D && getComputedStyle(document.getElementById('isl-svg')).display !== 'none' && !document.querySelector('canvas.i3-cv') && ${vis('isl-pool')}`), 'no WebGL → flat SVG island + banner + SVG fireworks');
@@ -116,7 +116,7 @@ async function run() {
 
   // ---- 6. 減少動態效果 → 只有靜態橫幅 ----
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await go('/index.html');
+  await go('/index.html?r=6#all');   // 2026-12-02 學習島搬到 #all（📚 全部科目）
   await waitOn();
   await until(`return ${vis('isl-pool')}`, 6000, 'banner (reduced)');
   const th = await ev('return KidsIsland3D.state().theta'); await sleep(6500);

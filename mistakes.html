@@ -63,7 +63,7 @@
 <script src="syncmerge.js?v=a6fb232eab"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
 <script src="sync.js?v=faa70cb01a"></script>
-<script src="mistakes-hub.js?v=2b6695bee3"></script>
+<script src="mistakes-hub.js?v=63c3839292"></script>
 <script>
 /* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
    同步進來（kids-sync-updated）、別的分頁改了錯題（storage）、從重練頁按上一頁回來（pageshow）就重畫。 */
@@ -89,9 +89,8 @@
     return '<section class="card mh-g" data-g="' + esc(g.key) + '">' + head +
       (g.due ? '<p><a class="btn primary" href="' + esc(g.review) + '">🔁 今天要複習 ' + g.due + ' 題</a></p>' : '') +
       '<ul class="list">' + li + '</ul>' + (g.n > g.items.length ? '<p class="muted">…還有 ' + (g.n - g.items.length) + ' 題</p>' : '') +
-      '<div class="mh-row"><a class="btn primary big" data-go data-gate="' + esc(g.gate) + '" href="' + esc(g.go) + '">▶ 開始重練（' + (g.twoStep ? g.n : g.round) + ' 題）</a>' +
-      (g.all && g.all !== g.go ? '<a class="btn" href="' + esc(g.all) + '">看全部 ›</a>' : '') + '</div>' +
-      (g.twoStep ? '<p class="muted">會打開英文錯題庫，再按「只練錯題」開始。</p>' : '') + '</section>';
+      '<div class="mh-row"><a class="btn primary big" data-go data-gate="' + esc(g.gate) + '" href="' + esc(g.go) + '">▶ 開始重練（' + g.round + ' 題）</a>' +
+      (g.all && g.all !== g.go ? '<a class="btn" href="' + esc(g.all) + '">看全部 ›</a>' : '') + '</div></section>';
   }
   function render() {
     var d; try { d = H.load({ en: en() }); } catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }

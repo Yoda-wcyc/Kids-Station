@@ -73,7 +73,8 @@ const HOME = `const T = KidsDaily.today(), S = KidsIsland.state().D, items = [..
   return { today: T.doneN + '/' + T.total + ' ' + T.rows.map(r => r.key + (r.done ? '✓' : r.n + '/' + r.goal) + (r.key === 'h' ? '→' + r.href : '')).join(' '), quests: JSON.stringify(S.Q), growth: JSON.stringify(S.g), list: items.join(' | ') }`;
 const MAP = `return { sum: document.getElementById('sum-t').textContent, subj: [...document.querySelectorAll('section.subj[id^="subj-"]')].map(s => s.id + ':' + s.dataset.done + '/' + s.dataset.total).join(' '),
   cells: [...document.querySelectorAll('a.mu')].filter(a => a.dataset.status !== 'todo').map(a => a.dataset.key + '=' + a.dataset.status + ' ' + a.querySelector('.mu-t').textContent).join(' | ') }`;
-const TILES = `return [...document.querySelectorAll('#subject a.tile')].filter(a => /g5b1$|anim$|m1$/.test(a.getAttribute('href'))).map(a => a.getAttribute('href') + ' ' + a.textContent.replace(/\\s+/g, ' ').trim()).join(' | ')`;
+// 2026-12-02 新地圖：科目頁的單元格（五下單元一、地理 m1）＋「📖 學」的動畫（看過打 ✓）
+const TILES = `return [...document.querySelectorAll('#subject .unit')].filter(u => u.querySelector('a.act[href^="#s/math/g5b1/"], a.act[href^="#s/math/anim-"], a.act[href^="#s/geo/m1/"]')).map(u => u.textContent.replace(/\\s+/g, ' ').trim()).join(' | ')`;
 const COMICS = `return [...document.querySelectorAll('a.cm-ep-card')].filter(a => /✓/.test(a.textContent)).map(a => a.getAttribute('href') + ' ' + a.querySelector('b').textContent).join(' | ') || '—'`;
 const docNow = () => JSON.parse(SYNC.docs.get('ABCDEFGH').text);
 
@@ -132,10 +133,10 @@ async function run() {
   assert(JSON.stringify(mA) === JSON.stringify(mB) && /mg:g5b1=done/.test(mA.cells), '課程地圖一樣（五下單元一 ✅ ✓1、地理 m1 進行中）\n   ' + JSON.stringify(mB));
   await B.shot('B-2-map');
   // 科目卡（數學：五下單元一 ✓1、動畫教學 ✓A…；地理 m1）
-  const tiles = async D => { await D.go('/index.html#s/math'); await sleep(400); const t1 = await D.ev(TILES); await D.go('/index.html#s/geo'); await sleep(400); return t1 + ' || ' + await D.ev(TILES); };
+  const tiles = async D => { await D.go('/index.html#s/math/learn'); await sleep(400); const t1 = await D.ev(TILES); await D.go('/index.html#s/geo/learn'); await sleep(400); return t1 + ' || ' + await D.ev(TILES); };
   const tA = await tiles(A), tB = await tiles(B);
-  assert(tA === tB && /已完成/.test(tA) && /✓D/.test(tA), '科目卡一樣（已完成／✓1／動畫 ✓D）\n   ' + tB);
-  await B.go('/index.html#s/math'); await sleep(400); await B.ev(`const a = [...document.querySelectorAll('#subject a.tile')].find(a => /g5b1$/.test(a.getAttribute('href'))); a.closest('details').open = true; a.scrollIntoView({ block: 'center' }); return 1`); await sleep(200); await B.shot('B-3-math-tiles');
+  assert(tA === tB && /已完成/.test(tA) && /動畫 D[^|]*✓/.test(tA), '科目卡一樣（已完成／✓1／動畫 ✓D）\n   ' + tB);
+  await B.go('/index.html#s/math'); await sleep(400); await B.ev(`const a = document.querySelector('#subject a.act[href^="#s/math/g5b1/"]').closest('.unit'); a.closest('details').open = true; a.scrollIntoView({ block: 'center' }); return 1`); await sleep(200); await B.shot('B-3-math-tiles');
   // 漫畫目錄
   await A.go('/comics/index.html'); await B.go('/comics/index.html');
   const cA = await A.ev(COMICS), cB = await B.ev(COMICS);

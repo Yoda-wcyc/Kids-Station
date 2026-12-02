@@ -112,8 +112,8 @@ async function run() {
   assert(await ev(`return !!document.getElementById('kl-gate')`), 'kids-lock: done twice → the unit page is gated');
   await shot('sym-locked.png');
   await go('/index.html?reload=2#s/math'); await sleep(500);
-  const card = await ev(`const a = [...document.querySelectorAll('a,button,.tile,.card')].find(x => /線對稱圖形/.test(x.textContent) && x.textContent.length < 200); return a ? a.textContent : ''`);
-  assert(/線對稱圖形/.test(card) && /✓2 🔒/.test(card), 'math home: 線對稱圖形 card shows ✓2 🔒: ' + card.slice(0, 120));
+  const card = await ev(`const a = [...document.querySelectorAll('a,button,.tile,.card,.unit')].find(x => /線對稱圖形/.test(x.textContent) && x.textContent.length < 200); return a ? a.textContent : ''`);
+  assert(/線對稱圖形/.test(card) && /✓2 🔒/.test(card), 'math 科目頁（練）: 線對稱圖形單元 shows ✓2 🔒: ' + card.slice(0, 120));
   // 375 寬：單元頁不左右捲
   await ev(`localStorage.removeItem('kids_done'); return 1`);
   await width(375); await go('/math/grade.html?u=g5a7'); await ev(HOOK);

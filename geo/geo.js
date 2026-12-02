@@ -580,7 +580,7 @@
     $('tab-learn').onclick = function () { setTab('learn'); };
     $('tab-prac').onclick = function () { setTab('prac'); };
     $('tab-exam').onclick = function () { setTab('exam'); };
-    var tab = /[?&]tab=(prac|exam)/.exec(location.search); setTab(tab ? tab[1] : 'learn');
+    var tab = /[?&]tab=(prac|exam|practice|test)/.exec(location.search); setTab(tab ? ({ practice: 'prac', test: 'exam' })[tab[1]] || tab[1] : 'learn');   // learn／其他值＝學
     // goto：測試用（跳到這一輪的第 i 題）
     return { unit: U, run: function () { return run; }, start: start, setTab: setTab, goto: function (i) { if (run) { run.i = i; one(); } } };
   }

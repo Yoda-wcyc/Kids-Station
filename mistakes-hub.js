@@ -63,7 +63,7 @@
       chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', live('chinese'), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes')],
       math: [grp('math', '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper'; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes'),
         grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes')],
-      english: [{ key: 'english', label: '英文（單字・片語・文法・句型・課本）', n: enLive.length, round: Math.min(enLive.length, ROUND), items: enLive.slice(0, RECENT), go: 'index.html#mistakes', gate: '', all: 'index.html#mistakes', twoStep: true }]
+      english: [{ key: 'english', label: '英文（單字・片語・文法・句型・課本）', n: enLive.length, round: Math.min(enLive.length, ROUND), items: enLive.slice(0, RECENT), go: 'index.html#mistakes/go', gate: '', all: 'index.html#mistakes' }]   // #mistakes/go：一鍵直接開始（2026-12-02，app.js）
         .concat(GEPT_LV.map(function (l) { return grp('gept-' + l[0], l[1], 'gept', gept.filter(function (e) { return e.p.u === l[0]; }), 'gept/practice.html?mistakes=1&lv=' + l[0], '', 'gept/index.html?lv=' + l[0]); }))
         .concat([grp('reading', '英文閱讀', 'gept', gept.filter(function (e) { return e.p.u === 'r'; }), 'english-reading/index.html?mistakes=1', '', 'english-reading/index.html')]),
       social: [grp('social', '社會', 'social', live('social'), hub + 'social/mistakes-go', 'social', hub + 'social/mistakes', { due: soc.length, review: hub + 'social/review' })],

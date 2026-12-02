@@ -1,15 +1,18 @@
-/* subjects.js — 科目切換列（國語／數學／社會／歷史／地理／自然／英文／AI／遊戲）。英文＝原本的 app.js；其他科目由這支畫在 #subject。
+/* subjects.js — 頂列（🏠／← 全部科目＋「我」）、頁面切換（#home 今天、#all 全部科目＝學習島、#s/… 科目）、科目頁四分頁（📖學 ✏️練 📝考 📕這科錯題）、舊網址轉址。
+   2026-12-02 新地圖第 1、2 階段（對照表 _demo/kids-sitemap-v2/MAPPING.md）：拿掉 9 格分頁列；英文的學習頁面還在 app.js（#learn/…、#practice、#tb/…），科目頁由這支畫。
    社會、自然＝心智圖（mindmap/），每單元一張卡（MM_UNITS）。 */
 (function () {
   'use strict';
-  const SUBJ = [{ k: 'chinese', n: '國語', i: '📝' }, { k: 'math', n: '數學', i: '🔢' }, { k: 'social', n: '社會', i: '🌏' }, { k: 'history', n: '歷史', i: '🏛️' }, { k: 'geo', n: '地理', i: '🌍' }, { k: 'science', n: '自然', i: '🔬' }, { k: 'english', n: '英文', i: '🔤' }, { k: 'ai', n: 'AI', i: '🤖' }, { k: 'game', n: '遊戲', i: '🎮' }];
+  // 學習島的島（KidsSubjects）；🧩＝收進「探索」的地理、歷史漫畫；AI 小課堂併進 🤖 AI 機器人實驗室（ailab/，整頁開）
+  const SUBJ = [{ k: 'chinese', n: '國語', i: '📝' }, { k: 'math', n: '數學', i: '🔢' }, { k: 'social', n: '社會', i: '🌏' }, { k: 'history', n: '歷史漫畫', i: '🧩' }, { k: 'geo', n: '世界地理', i: '🧩' }, { k: 'science', n: '自然', i: '🔬' }, { k: 'english', n: '英文', i: '🔤' }, { k: 'ai', n: 'AI 機器人實驗室', i: '🤖', home: 'ailab/index.html' }, { k: 'game', n: '遊樂園', i: '🎮' }];
+  const TABBED = ['chinese', 'math', 'english', 'social', 'science', 'geo', 'history'];   // 有四分頁科目頁的科目
   // 有活動卡片的科目：點卡片 → iframe 開正本頁面（有 href 的卡片改成整頁開，例如勇者島；icon 可放小 SVG）
   const ACTS = {
     // 2026-11-16：英文（港口）的入口清單，只給首頁學習島的說明卡和清單面板用（island.js）；英文頁面本身在 app.js，route() 遇到英文直接交給 app.js
-    english: [{ id: 'learn', title: '學習', desc: '單字・片語・字根・文法・句型', icon: '📖', href: '#learn' },
+    english: [{ id: 'learn', title: '學習', desc: '單字・片語・字根・文法・句型', icon: '📖', href: '#s/english/learn' },
       { id: 'practice', title: '練習', desc: '自己選題目來挑戰', icon: '🎯', href: '#practice' },
-      { id: 'tb', title: '課本進度', desc: '翰林五年級課本單元', icon: '📘', href: '#tb' },
-      { id: 'mistakes', title: '錯題庫', desc: '答錯的題目再練一次', icon: '🩹', href: '#mistakes' },
+      { id: 'tb', title: '課本進度', desc: '翰林五年級課本單元', icon: '📘', href: '#s/english/learn' },
+      { id: 'mistakes', title: '錯題庫', desc: '答錯的題目再練一次', icon: '🩹', href: '#s/english/mistakes' },
       { id: 'gept', title: '全民英檢考場', desc: '初級・中級・高級 題型練習與模擬考', icon: '🏅', href: 'gept/index.html' },
       // 2026-11-24：英文閱讀測驗 200 篇（english-reading/；易 → 中 → 難自動排，本機 kids_en_reading；規格 english-reading/SPEC.md）
       { id: 'reading', title: '英文閱讀測驗', desc: () => erDesc(), icon: '📰', href: 'english-reading/index.html' }],
@@ -46,8 +49,11 @@
     finance: [{ id: 'f1u1', title: '1. 需要 vs 想要', grp: '第 1 級 錢從哪裡來', desc: '漫畫＋重點卡＋10 題練習＋5 題測驗：分得出需要和想要，錢不夠時先付需要', icon: '🛒', href: 'finance/unit.html?u=f1u1' },
       { id: 'fhome', title: '全部 20 單元＋動手玩', desc: '四級 20 單元（錢從哪裡來、存錢的魔法、讓錢幫你工作、聰明的大人），還有小小老闆、股票小鎮、物價時光機、防詐小偵探', icon: '💰', href: 'finance/index.html' },
       { id: 'jars', title: '三個罐子', desc: '用真的學習幣：花用罐、存錢罐（預估利息）、分享罐（全站一起完成目標）', icon: '🫙', href: 'finance/jars.html' }],
-    history: [{ id: 'comics', title: '世界史漫畫《時光搖搖車》', desc: '阿凱和小禾搭時光搖搖車，從古文明一路坐到今天：7 冊 42 話照時代順序，每話看完有重點、地圖和 5 題小測驗（陸續上架）', icon: '📖', href: 'comics/index.html' }],
-    ai: [
+    history: [{ id: 'comics', title: '世界史漫畫《時光搖搖車》', desc: '阿凱和小禾搭時光搖搖車，從古文明一路坐到今天：7 冊 42 話照時代順序，每話看完有重點、地圖和 5 題小測驗（陸續上架）', icon: '📖', href: 'comics/index.html' },
+      // 2026-12-02：🗺️ 歷史地圖從地理・世界篇搬來歷史漫畫（舊網址 #s/geo/history 照樣開）
+      { id: 'map', title: '🗺️ 歷史地圖', icon: '🗺️', desc: '時光搖搖車 42 話發生在哪裡？點地圖上的點，打開那一話的漫畫', src: 'geo/history.html' }],
+    // 2026-12-02：AI 小課堂 3 課併進 🤖 AI 機器人實驗室的「📖 觀念課」；這 3 課的網址（#s/ai/<課>）、錯題庫（#s/ai/mistakes）照舊
+    ai: [{ id: 'lab', title: 'AI・機器人實驗室', desc: '用積木指揮機器人小方；觀念課：AI 會唬爛、怎麼問得好、秘密不能說', icon: '🤖', href: 'ailab/index.html' },
       { id: 'hallucinate', title: 'AI 會唬爛', desc: 'AI 有時會很有自信地說錯。學會三招不被騙：自己查、問大人、多找一個地方對答案。', icon: '🤥', src: 'ai/hallucinate.html', dk: 'ai:hallucinate' },
       { id: 'ask-well', title: '怎麼問得好', desc: '同一件事，問法不同答案就差很多。練習講清楚、給背景、說形式，讓 AI 真的幫得上忙。', icon: '💬', src: 'ai/ask-well.html', dk: 'ai:ask-well' },
       { id: 'secrets', title: '秘密不能說', desc: '分清楚哪些話可以跟 AI 或網路上的人說，哪些能找到你本人的資料要收好。', icon: '🔒', src: 'ai/secrets.html', dk: 'ai:secrets' }
@@ -102,7 +108,7 @@
   ACTS.geo = GEO_UNITS.map(([id, t, g]) => ({ id, title: `${GEO_UNITS.filter(x => x[2] === g).findIndex(x => x[0] === id) + 1}. ${t}`, grp: g, icon: g === '地圖技能' ? '🧭' : g === '臺灣篇' ? '🏝️' : '🌐', desc: () => geoDesc(id), src: `geo/unit.html?u=${id}`, dk: `geo:${id}` }));
   // 🗺️ 歷史地圖（2026-11-08，geo/history.html）：世界史漫畫 42 話標在世界地圖上，點了開漫畫；不算單元完成（沒有 dk）
   const GEO_MK_UNITS = GEO_UNITS.map(([id, t, g]) => [id, t, `${g} 單元${NUMS[GEO_UNITS.filter(x => x[2] === g).findIndex(x => x[0] === id)]}`]);
-  ACTS.geo.push({ id: 'history', title: '🗺️ 歷史地圖', grp: '世界篇', icon: '🗺️', desc: '時光搖搖車 42 話發生在哪裡？點地圖上的點，打開那一話的漫畫', src: 'geo/history.html' });
+  ACTS.geo.push({ id: 'history', title: '🗺️ 歷史地圖', grp: '世界篇', icon: '🗺️', src: 'geo/history.html', hidden: true });   // 舊網址；入口在歷史漫畫
   ANIM_SEGS.forEach(([c, t]) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
   // 數學五下起（2026-11-06，康軒）：每個單元一張卡 → iframe 開 math/grade.html?u=<單元>，每冊最後一張「總複習」（?r=<冊>）。
   // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。五上是上面寫死的卡片（grp '五上'）。
@@ -117,7 +123,7 @@
   const reviewBar = k => {
     if (!MM_UNITS[k] || !KM() || !KM().due) return '';
     let n = 0; try { n = KM().due(k).length; } catch (e) { }
-    return n ? `<p class="center"><a class="btn primary big" id="mm-review" href="#s/${k}/review">🔁 今天要複習 ${n} 題</a></p>` : '<p class="center muted" id="mm-review">今天都複習完了 🎉</p>';
+    return n ? `<p class="center"><a class="btn primary big" id="mm-review" href="#s/${k}/review/mistakes">🔁 今天要複習 ${n} 題</a></p>` : '<p class="center muted" id="mm-review">今天都複習完了 🎉</p>';
   };
   // 📕 錯題庫（kids-mistakes.js）：有題目的科目各一張卡 → #s/<科>/mistakes（清單免登入）；「只練錯題」→ #s/<科>/mistakes-go[-<單元>]
   //   社會／自然 → iframe mindmap/<科>.html?mistakes=1[&u=單元]；數學 → iframe math/balance.html?mistakes=1（錯題全是短除法 p.type 'gcd'／應用題 'gcdword' 時改開
@@ -148,37 +154,183 @@
   // 做過幾次（kids-lock.js）：✓1／✓2 🔒；鎖住的卡變灰（點進去是「去挑戰下一個」的卡）
   const lockTag = dk => { try { return dk && window.KidsLock ? KidsLock.badge(dk) : ''; } catch (e) { return ''; } };
   const lockOff = dk => { try { return dk && window.KidsLock ? KidsLock.offCls(dk) : ''; } catch (e) { return ''; } };
-  const COLORS = ['c2', 'c4', 'c1', 'c5', 'c3'], bookOpen = {};
-  const bar = document.getElementById('subjects'), box = document.getElementById('subject'), app = document.getElementById('app');
+  const bookOpen = {};
+  const bar = document.getElementById('subjects'), box = document.getElementById('subject'), app = document.getElementById('app'), homeEl = document.getElementById('home');
   if (!bar || !box || !app) return;
-  const loadS = () => { try { return JSON.parse(localStorage.getItem('ke_settings')) || {}; } catch (e) { return {}; } };
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ldj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
+  const loadS = () => ldj('ke_settings', {}) || {};
   const saveSubj = k => { try { const s = loadS(); if (s.subject === k) return; s.subject = k; localStorage.setItem('ke_settings', JSON.stringify(s)); } catch (e) { /* 私密模式 */ } };
-  const parse = () => { const m = (location.hash || '').match(/^#s\/([a-z]+)(?:\/([a-z0-9-]+))?/); return m ? { k: m[1], sub: m[2] || '' } : { k: 'english', sub: '' }; };
+  // #s/<科>/<子頁>[/<模式>]：子頁＝learn|practice|test|mistakes（四分頁）或活動 id；模式＝從分頁點進活動時帶給活動頁的 ?tab=
+  const parse = () => { const m = (location.hash || '').match(/^#s\/([a-z]+)(?:\/([a-z0-9-]+))?(?:\/([a-z]+))?/); return m ? { k: m[1], sub: m[2] || '', mode: m[3] || '' } : { k: 'english', sub: '', mode: '' }; };
+  const defTab = k => (k === 'history' ? 'learn' : 'practice');
+  const TAB4 = ['learn', 'practice', 'test'], NAME = { learn: '學', practice: '練', test: '考', mistakes: '這科錯題' };
 
-  window.KidsSubjects = SUBJ;   // 首頁的全部科目卡（app.js）
-  window.KidsActs = ACTS;   // 首頁學習島（island.js）：說明卡、圖釘、清單面板都用這份活動清單
-  window.KidsIslandsExtra = [{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance/index.html' }];   // 只在學習島出現的島（不是分頁列的科目；home＝說明卡「打開…」的整頁連結）
+  // ---------- 舊網址轉址（MAPPING.md §0；app.js 也會先問這裡）：回 null＝不用轉 ----------
+  function redirect(h) {
+    if (h === '#en' || h === '#learn' || h === '#tb') return '#s/english/learn';
+    const m = /^#s\/([a-z]+)(?:\/([a-z0-9-]+))?/.exec(h); if (!m) return null;
+    const k = m[1], sub = m[2] || '';
+    if (k === 'game' && !sub) return '#home';   // 遊樂園在首頁角落
+    if (k === 'ai' && (!sub || TAB4.includes(sub))) return 'ailab/index.html';   // AI 小課堂併進實驗室
+    if (!SUBJ.some(x => x.k === k)) return '#home';
+    if (!sub && TABBED.includes(k)) return `#s/${k}/${defTab(k)}`;   // 科目頁預設開「練」（歷史漫畫只有「學」）
+    return null;
+  }
+  window.KidsRedirect = redirect;
+
+  window.KidsSubjects = SUBJ;   // 學習島（island.js、island3d.js）
+  window.KidsActs = ACTS;   // 學習島：說明卡、圖釘、清單面板都用這份活動清單
+  window.KidsIslandsExtra = [{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance/index.html' }];   // 只在學習島出現的島（home＝說明卡「打開…」的整頁連結）
   document.body.classList.add('has-subjects');
-  bar.innerHTML = `<div class="subj-in"><a class="brand" href="#home" aria-label="回首頁">🏠 小朋友學習站</a><div class="stabs" role="tablist">${SUBJ.map(s => `<a class="stab" role="tab" data-k="${s.k}" href="${s.k === 'english' ? '#en' : '#s/' + s.k}"><span>${s.i}</span><b>${s.n}</b></a>`).join('')}</div></div>`;
+  // 頂列：🏠（首頁）或 ←（全部科目／科目頁）＋標題＋「我」（⭐ 這支畫；🪙 kids-coins.js、👋／🔑 kids-auth.js 自己插進 .subj-in）
+  bar.innerHTML = `<div class="subj-in"><a class="brand" id="nb-brand" href="#home" aria-label="回首頁">🏠 <b>小朋友學習站</b></a><a class="btn nb-back" id="nb-back" href="#home" hidden></a><h1 class="nb-t" id="nb-t"></h1><span class="me-star" id="me-star" role="img"></span></div>`;
+  const $id = id => document.getElementById(id);
   const setH = () => document.documentElement.style.setProperty('--subj-h', bar.offsetHeight + 'px');
   window.addEventListener('resize', setH); setH();
 
+  // ⭐ 學會了＝全站「答對 2 次」的題數（2026-12-02 家長定；這次只在「我」顯示總數）
+  // shortcut: 直接數各頁現有的「答對過幾次」存檔（英文 ke_log、地理、數學五下起、英文閱讀、英檢、乘法、異分母應用題、AI 實驗室），第 5 階段統一口徑後改讀同一份
+  function stars() {
+    const two = o => (o && typeof o === 'object' ? Object.keys(o).filter(x => +o[x] >= 2).length : 0);
+    let n = 0; try { n = window.KEApp && KEApp.enTwo ? KEApp.enTwo() : 0; } catch (e) { }
+    return n + two(ldj('kids_geo_q', {})) + two((ldj('kids_mg', {}) || {}).c) + two((ldj('kids_en_reading', {}) || {}).ok) + two((ldj('kids_gept', {}) || {}).ok)
+      + two(ldj('kids_mx_ok', {})) + two((ldj('kids_fa_word', {}) || {}).c) + two(ldj('kids_lab_ok', {}));
+  }
+  function star() { const el = $id('me-star'); if (!el) return; const n = stars(); el.textContent = '⭐ ' + n; el.title = '⭐ 學會了：答對 2 次的題目'; el.setAttribute('aria-label', `學會了 ${n} 題（答對 2 次的題目）`); }
+  function nav(view, s) {
+    const back = $id('nb-back'), B = view === 'all' ? ['#home', '← 回首頁'] : view === 'subj' ? ['#all', '← 全部科目'] : null;
+    $id('nb-brand').hidden = !!B; back.hidden = !B;
+    if (B) { back.setAttribute('href', B[0]); back.textContent = B[1]; }
+    $id('nb-t').textContent = view === 'all' ? '📚 全部科目' : view === 'subj' && s ? `${s.i} ${s.n}` : '';
+    star();
+  }
+
+  // ---------- 科目頁四分頁：內容目錄（只列有內容的單元；照課本走的分冊收合，其他照主題分組） ----------
+  // 區塊 { t: 標題, fold: 冊別收合, units: [單元], acts: {learn|practice|test: [活動]}＝冊層級（總複習、段考模擬）或不分單元 }
+  // 單元 { un: 單元幾, name, T: {learn|practice|test: [活動]}, dk: 完成／做過幾次的 key }；活動 { i, t, href, dk }
+  const A = (i, t, href, dk) => ({ i, t, href, dk });
+  const U = (un, name, T, dk) => ({ un, name, T, dk });
+  const go = (k, id, m) => `#s/${k}/${id}/${m}`;
+  const hasPaper = () => { try { return Object.keys((KM() && KM().loadAll().math) || {}).some(id => id.indexOf('pp:') === 0); } catch (e) { return false; } };   // 同 kids-mistakes hasPaper：打開過紙本加入連結的帳號才看得到類題
+  function mathCat() {
+    const AN = {}; ANIM_SEGS.forEach(([c, t]) => { AN[c] = t; });
+    let seen = {}; try { seen = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { }   // 看過的動畫打 ✓（kids_anim，跟著同步）
+    const an = c => A('🎬', `動畫 ${c}　${AN[c]}${seen[c] ? ' ✓' : ''}`, go('math', 'anim-' + c.toLowerCase(), 'learn'));
+    const m = (id, i, t, md, dk) => A(i, t, go('math', id, md), dk), paper = hasPaper();
+    // 五上（康軒 G5A）：每個活動依頁面裡的分頁拆到學／練／考；單元八～十還沒有內容（不顯示）
+    const g5a = [[{ learn: [an('G')] }],
+      [{ learn: [m('short-division', '🧮', '短除法：看步驟', 'learn'), an('B')], practice: [m('short-division', '🧮', '短除法：換你算', 'practice'), m('short-division-word', '🧮', '短除法：應用題', 'practice')] }, 'math:sd'],
+      [{ learn: [m('multiples', '✖️', '倍數：教學', 'learn'), an('A'), an('C')], practice: [m('multiples', '✖️', '倍數：練習', 'practice')], test: [m('multiples', '✖️', '倍數：考試（隨機卷、紙本第一回、第二回）', 'test')] }, 'math:mul'],
+      [{ learn: [m('fraction', '🍰', '分數比較大小：教學', 'learn'), an('F')], practice: [m('fraction', '🍰', '分數比較大小：練習', 'practice')], test: [m('fraction', '🍰', '分數比較大小：考試', 'test')].concat(paper ? [m('paper-15', '🧮', '約分通分 15 題（紙本類題）', 'test')] : []) }, 'math:frc'],
+      [{ learn: [an('D'), an('E')] }],
+      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge')] }],
+      [{ learn: [m('g5a7', '🦋', '看重點', 'learn')], practice: [m('g5a7', '🦋', '練習 15 題', 'practice')], test: [m('g5a7', '🦋', '單元測驗 20 題', 'test')] }, 'mg:g5a7']];
+    const secs = [{ t: '🧮 每日快算', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
+      { t: '📗 五上', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]
+      .concat(MG_BOOKS.map(([b, g, ts]) => ({ t: '📗 ' + g, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
+        units: ts.map((t, i) => { const id = b + (i + 1); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')], practice: [m(id, '📐', '練習 15 題', 'practice')], test: [m(id, '📐', '單元測驗 20 題', 'test')] }, 'mg:' + id); }) })));
+    if (paper) secs.push({ t: '📋 期中考類題（紙本）', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
+    return secs;
+  }
+  function mmCat(k) {
+    const IA = k === 'science' ? ['🧪', '實驗模擬'] : ['🗺️', '互動圖題'], L = MM_UNITS[k].map((x, i) => [x, i]);
+    return [...new Set(MM_UNITS[k].map(mmBook))].map(b => ({ t: '📗 ' + b, fold: 1, units: L.filter(([x]) => mmBook(x) === b).map(([x, i]) => {
+      const f = (ic, t, md) => A(ic, t, go(k, x[0], md));
+      return U(mmLab(x, i).replace(/^[五六][上下] /, ''), x[1], { learn: [f('📖', '看重點', 'read')], practice: [f('🧠', '背架構', 'arch'), f('✏️', '考考自己', 'cloze'), f('📝', '練習題', 'quiz'), f('🧩', '素養題組', 'lit'), f(IA[0], IA[1], 'ia'), f('🃏', '閃卡', 'card')], test: [f('📄', '單元測驗', 'exam')] }, `mm:${k}:${x[0]}`);
+    }) })).concat([{ t: '📝 段考模擬', acts: { test: [A('📝', '段考模擬（兩三個單元一份、30 題）', go(k, 'mock', 'test'))] } }]);
+  }
+  function enCat() {
+    const tb = window.DATA_TEXTBOOK || [], bk = x => x.book || '課本';
+    return [{ t: '🔤 單字・片語・文法・句型', acts: { learn: [A('🔤', '單字卡', '#learn/words'), A('🔗', '片語', '#learn/phrases'), A('🧩', '字根字首', '#learn/roots'), A('📐', '文法', '#learn/grammar'), A('💬', '句型', '#learn/patterns')], practice: [A('🎯', '自選練習（選單元、題型、題數）', '#practice')] } }]
+      .concat([...new Set(tb.map(bk))].map(b => ({ t: '📘 課本 ' + b, fold: 1, units: tb.filter(x => bk(x) === b).map(x => U('', String(x.title).replace(/^[五六][上下] /, ''), { learn: [A('📖', '教學', `#tb/${x.id}/learn`)], practice: [A('✏️', '練習', `#tb/${x.id}/practice`)], test: [A('📝', x.oral ? '考試・🎤 口語考試' : '考試', `#tb/${x.id}/test`)] }, 'tb:' + x.id)) })))
+      .concat([{ t: '📰 英文閱讀', acts: { practice: [A('📰', '英文閱讀測驗 200 篇（從簡單的開始）', 'english-reading/index.html')] } },
+        { t: '🏅 全民英檢', acts: { learn: [A('🔤', '中級單字', 'gept/words.html?lv=i'), A('🔤', '中高級單字', 'gept/words.html?lv=u')], practice: [A('🏅', '題型練習（初級～高級）', 'gept/index.html')], test: [A('🏅', '初試模擬考、複試寫作口說', 'gept/index.html')] } }]);
+  }
+  const zhCat = () => [{ t: '📚 閱讀素養', acts: { practice: [A('📚', '閱讀素養 100 篇（L1～L4）', go('chinese', 'reading', 'practice'))] } },
+    { t: '📜 成語故事 100', acts: { learn: [A('📜', '讀成語故事', go('chinese', 'idioms', 'learn'))], practice: [A('📜', '成語素養閱讀', go('chinese', 'idioms', 'practice'))], test: [A('📝', '成語單元測驗、總測驗', go('chinese', 'idioms', 'test'))] } },
+    { t: '✏️ 作文', acts: { learn: [A('✏️', '修辭課', go('chinese', 'writing', 'learn'))], practice: [A('✏️', '作文題目：①審題～⑤心智圖', go('chinese', 'writing', 'practice'))] } }];
+  const geoCat = () => [['地圖技能', '🧭'], ['臺灣篇', '🏝️'], ['世界篇', '🌐']].map(([g, ic]) => ({ t: ic + ' ' + g, units: GEO_UNITS.filter(x => x[2] === g).map(([id, t], i) => U(`${i + 1}.`, t, { learn: [A('🎬', '開場・📖 重點', go('geo', id, 'learn'))], practice: [A('✏️', '練習 3 組', go('geo', id, 'practice'))], test: [A('📝', '單元測驗', go('geo', id, 'test'))] }, 'geo:' + id)) }));
+  const histCat = () => [{ t: '📖 時光搖搖車', acts: { learn: [A('📖', '世界史漫畫 42 話（7 冊）', 'comics/index.html'), A('🗺️', '歷史地圖：每一話發生在哪裡', go('history', 'map', 'learn'))] } }];
+  const CAT = { math: mathCat, social: () => mmCat('social'), science: () => mmCat('science'), english: enCat, chinese: zhCat, geo: geoCat, history: histCat };
+  const HINT = { learn: '📖 先看懂：教學、看重點、動畫都在這裡。', practice: '✏️ 一題一題做，答錯的會自動放進「這科錯題」。', test: '📝 單元測驗、考卷、總複習：考完看分數。' };
+  const EMPTY = { history: { practice: '漫畫每一話看完，都有 5 題小測驗（在「📖 學」的漫畫裡）。', test: '漫畫每一話看完，都有 5 題小測驗（在「📖 學」的漫畫裡）。' } };
+  const actH = a => `<a class="act${lockOff(a.dk)}" href="${esc(a.href)}">${a.i} ${esc(a.t)}${lockTag(a.dk)}</a>`;
+  const unitH = (u, tab) => `<div class="unit${lockOff(u.dk)}"><h3>${u.un ? `<span class="un">${esc(u.un)}</span>` : ''}${esc(u.name)}${lockTag(u.dk)}${doneTag(u.dk)}</h3><div class="acts">${u.T[tab].map(actH).join('')}</div></div>`;
+  function tabHtml(k, tab) {
+    const parts = CAT[k]().map(sec => ({ sec, units: (sec.units || []).filter(u => (u.T[tab] || []).length), acts: (sec.acts || {})[tab] || [] })).filter(p => p.units.length || p.acts.length);
+    // 冊別收合：預設打開第一冊還沒學完的（使用者開關過就照他的；沒有 dk 的單元不算「還沒學完」）
+    const unfinished = p => p.units.some(u => { if (!u.dk) return false; try { const r = window.KidsDone && KidsDone.result(u.dk); return !r || r.status !== 'done'; } catch (e) { return true; } });
+    const folds = parts.filter(p => p.sec.fold), fo = (folds.find(unfinished) || folds[0] || {}).sec;
+    const isOpen = sec => { const v = bookOpen[k + ':' + sec.t]; return v != null ? v : sec === fo; };
+    const body = p => (p.units.length ? `<div class="units">${p.units.map(u => unitH(u, tab)).join('')}</div>` : '') + (p.acts.length ? `<div class="acts">${p.acts.map(actH).join('')}</div>` : '');
+    return `<p class="tabhint">${HINT[tab]}</p>` + (parts.length ? parts.map(p => p.sec.fold
+      ? `<details class="book" data-g="${esc(p.sec.t)}" data-def="${isOpen(p.sec) ? 1 : 0}"${isOpen(p.sec) ? ' open' : ''}><summary class="tiles-h">${esc(p.sec.t)}${p.units.length ? `<span class="bk-n">${p.units.length} 個單元</span>` : ''}</summary>${body(p)}</details>`
+      : `<h2 class="gradeh">${esc(p.sec.t)}</h2>${body(p)}`).join('') : `<p class="card center muted" id="tab-empty">${(EMPTY[k] || {})[tab] || `這一科還沒有「${NAME[tab]}」的內容。`}</p>`);
+  }
+  // 🎯 今天的〇〇：今日清單裡這一科的那一項（登入後才有清單）
+  function stripHtml(k, s) {
+    let T = null; try { const Au = window.KidsAuth; if (Au && Au.configured() && Au.isLoggedIn() && window.KidsDaily) T = KidsDaily.today(); } catch (e) { }
+    const rs = T ? T.rows.filter(r => r.k === k) : [], r = rs.find(x => !x.done) || rs[0];
+    if (!r) return '';
+    const sub = r.done ? null : (r.subs || []).find(x => !x.done), href = String((sub || r).href || '').replace(/^index\.html(?=#)/, '');
+    return `<a class="today-strip" id="today-strip" href="${esc(href)}"><span>🎯 今天的${esc(s.n)}</span><b>${esc(r.name)}${sub ? '・' + esc(sub.name) : ''} ${(sub || r).n} / ${(sub || r).goal} ${esc(r.unit)}</b><span class="go">${r.done ? '✓ 完成了' : '▶ 接著做'}</span></a>`;
+  }
+  function mkCount(k) {
+    try {
+      if (k === 'english') return (window.KEApp && KEApp.mistakeN ? KEApp.mistakeN() : 0) + (KM() ? KM().count('gept') : 0);
+      return MK_SUBJ.includes(k) && KM() ? KM().count(k) : 0;
+    } catch (e) { return 0; }
+  }
+  // 📕 英文：英文錯題庫（app.js #mistakes；#mistakes/go 一鍵開始）＋全民英檢、英文閱讀的錯題
+  function enMk() {
+    let n = 0, g = []; try { n = window.KEApp && KEApp.mistakeN ? KEApp.mistakeN() : 0; g = KM() ? KM().list('gept') : []; } catch (e) { }
+    const more = [['e', '初級'], ['i', '中級'], ['u', '中高級'], ['a', '高級']].map(([v, t]) => [v, t, g.filter(e => e.p && e.p.u === v).length]).filter(x => x[2]).map(([v, t, c]) => A('🏅', `全民英檢・${t}錯題（${c} 題）`, `gept/practice.html?mistakes=1&lv=${v}`));
+    const r = g.filter(e => e.p && e.p.u === 'r').length; if (r) more.push(A('📰', `英文閱讀錯題（${r} 題）`, 'english-reading/index.html?mistakes=1'));
+    return `<div class="mk-top"><a class="btn primary big" id="en-mk-go" href="#mistakes/go">✏️ 開始重練（${Math.min(n, 30)} 題）</a><a class="btn big" id="en-mk-list" href="#mistakes">📋 看英文錯題（${n} 題）</a></div>`
+      + (more.length ? `<h2 class="gradeh">其他英文錯題</h2><div class="acts">${more.map(actH).join('')}</div>` : '');
+  }
+  function tabPage(k, s, tab, unit) {
+    const nm = esc(s.n), n = mkCount(k);
+    box.innerHTML = stripHtml(k, s) + `<nav class="tabs4" role="tablist" aria-label="${nm}的四個分頁">${[['learn', '📖 學', '看懂'], ['practice', '✏️ 練', '做題'], ['test', '📝 考', '測驗'], ['mistakes', '📕 這科錯題', '再練一次']].map(([id, t, sm]) =>
+      `<a class="tab4${id === tab ? ' on' : ''}" role="tab" aria-selected="${id === tab}" data-tab4="${id}" href="#s/${k}/${id}"><span>${t}${id === 'mistakes' && n ? `<span class="n">${n}</span>` : ''}</span><small>${sm}</small></a>`).join('')}</nav>`
+      + `<section class="tab-body" id="tab-body" data-tab="${tab}"></section><p class="center"><a class="btn" href="map.html">🗺️ 課程地圖：看哪些單元學完了</a></p>`;
+    const el = $id('tab-body');
+    if (tab !== 'mistakes') { el.innerHTML = tabHtml(k, tab); return; }
+    el.innerHTML = `<p class="tabhint">📕 ${nm}答錯的題目都在這裡，答對就會慢慢畢業。全部科目的錯題在 <a href="mistakes.html">我的錯題本</a>。</p>`;
+    if (k === 'english') { el.insertAdjacentHTML('beforeend', enMk()); return; }
+    if (!MK_SUBJ.includes(k) || !KM()) { el.insertAdjacentHTML('beforeend', `<p class="card center muted" id="tab-empty">${k === 'history' ? '漫畫小測驗的錯題還沒接進錯題本。' : '目前沒有錯題 🎉'}</p>`); return; }
+    el.insertAdjacentHTML('beforeend', reviewBar(k));
+    const d = document.createElement('div');
+    KM().page(d, { k, n: s.n, units: MM_UNITS[k], unit, ulist: k === 'math' ? MATH_UNITS : k === 'geo' ? GEO_MK_UNITS : undefined });
+    const h = d.querySelector('header.top'); if (h) h.remove();   // 標題、← 回去改由科目頁的頂列和分頁
+    el.appendChild(d);
+  }
+  const backTab = m => (/^(learn|read)$/.test(m) ? 'learn' : /^(test|exam)$/.test(m) ? 'test' : m === 'mistakes' ? 'mistakes' : 'practice');
+
   function route() {
-    const { k, sub } = parse(), s = SUBJ.find(x => x.k === k), h0 = location.hash, isHome = !h0 || h0 === '#' || h0 === '#home';
-    if (!s) { location.replace('#home'); return; }
-    document.body.classList.toggle('home-page', isHome);   // 首頁有 8 張科目卡，分頁列先收起來
-    bar.querySelectorAll('.stab').forEach(a => { const on = !isHome && a.dataset.k === k; a.classList.toggle('on', on); a.setAttribute('aria-selected', on ? 'true' : 'false'); });
-    const acts = ACTS[k], a = acts && acts.find(x => x.id === sub && !x.href);
-    document.documentElement.classList.toggle('frame-mode', !!a);
-    saveSubj(k);
-    if (k === 'english') { box.hidden = true; box.innerHTML = ''; app.hidden = false; setH(); return; }
+    const h0 = location.hash || '', R = redirect(h0);
+    if (R) { location.replace(R); return; }
+    const view = !h0 || h0 === '#' || h0 === '#home' ? 'home' : h0 === '#all' ? 'all' : /^#s\//.test(h0) ? 'subj' : 'app';
+    const { k, sub, mode } = parse(), s = SUBJ.find(x => x.k === k);
+    document.body.classList.toggle('home-page', view === 'all');   // island.css：有 home-page 才顯示學習島
+    if (homeEl) homeEl.hidden = view !== 'home';
+    nav(view, s);
+    if (view !== 'subj') { document.documentElement.classList.remove('frame-mode'); box.hidden = true; box.innerHTML = ''; app.hidden = view !== 'app'; setH(); return; }
     app.hidden = true; box.hidden = false;
-    const mk = MK_SUBJ.includes(k) && KM() && /^mistakes(-go)?(?:-([a-z0-9]+))?$/.exec(sub);
-    if (mk) {
+    saveSubj(k);
+    const acts = ACTS[k], mk = /^mistakes(-go)?(?:-([a-z0-9]+))?$/.exec(sub), a = !mk && acts && acts.find(x => x.id === sub && !x.href);
+    document.documentElement.classList.toggle('frame-mode', !!a);
+    if (TABBED.includes(k) && (TAB4.includes(sub) || (mk && !mk[1]))) {
+      const unit = mk && mk[2] && (MM_UNITS[k] || []).some(x => x[0] === mk[2]) ? mk[2] : '';
+      tabPage(k, s, mk ? 'mistakes' : sub, unit);
+      window.scrollTo(0, 0); setH(); return;
+    }
+    if (mk && MK_SUBJ.includes(k) && KM()) {
       const unit = mk[2] && (MM_UNITS[k] || []).some(x => x[0] === mk[2]) ? mk[2] : '', back = `#s/${k}/mistakes${unit ? '-' + unit : ''}`;
       if (!mk[1] || k === 'ai') {
         document.documentElement.classList.remove('frame-mode');
-        if (mk[1]) KM().aiPlay(box); else KM().page(box, { k, n: s.n, units: MM_UNITS[k], unit, ulist: k === 'math' ? MATH_UNITS : k === 'geo' ? GEO_MK_UNITS : undefined });
+        if (mk[1]) KM().aiPlay(box); else KM().page(box, { k, n: s.n });   // AI 錯題（錯題本「探索」分頁連過來）
       } else {
         document.documentElement.classList.add('frame-mode');
         const src = k === 'math' ? mathMkSrc() : k === 'chinese' ? 'chinese/reading.html?mistakes=1' : k === 'geo' ? 'geo/unit.html?mistakes=1' : `mindmap/${k}.html?mistakes=1${unit ? '&u=' + unit : ''}`;
@@ -186,33 +338,25 @@
       }
       window.scrollTo(0, 0); setH(); return;
     }
-    if (a) box.innerHTML = `<div class="frame-top"><a class="btn" href="#s/${k}">← 回${s.n}</a><b>${a.icon} ${a.title}</b></div><div class="frame-wrap"><iframe src="${a.src}" title="${a.title}" allow="clipboard-write; web-share"></iframe></div>`;
-    else if (acts) {
-      // 連續同一冊（grp：五上／五下）的卡片放一區、上面標冊別；沒有 grp 的（段考模擬、錯題庫）自成一區不加標題
-      let ci = 0;
-      const secs = acts.filter(x => !x.hidden).reduce((a, x) => { const g = x.grp || ''; if (!a.length || a[a.length - 1].g !== g) a.push({ g, xs: [] }); a[a.length - 1].xs.push(x); return a; }, []);
-      const tilesOf = xs => `<div class="tiles tiles-even">${xs.map(x => { const d = typeof x.desc === 'function' ? x.desc() : x.desc; return `<a class="tile ${COLORS[ci++ % COLORS.length]}${lockOff(x.dk)}" href="${x.href || `#s/${k}/${x.id}`}"><span class="ti">${x.icon}</span><b>${x.title}${lockTag(x.dk)}</b>${d ? `<small>${d}</small>` : ''}${doneTag(x.dk)}</a>`; }).join('')}</div>`;
-      // 冊別收合：預設打開第一冊還沒學完的（使用者開關過就照他的）
-      // 沒有 dk 的卡（異分母加減、🎬 動畫教學、歷史地圖）沒有完成條件，不算「還沒學完」（2026-11-24 修：以前五上永遠算沒學完，五下打不開）
-      const unfinished = sec => sec.xs.some(x => { if (!x.dk) return false; try { const r = window.KidsDone && KidsDone.result(x.dk); return !r || r.status !== 'done'; } catch (e) { return true; } });
-      const firstOpen = (secs.find(sec => sec.g && unfinished(sec)) || secs.find(sec => sec.g) || {}).g;
-      const isOpen = g => (bookOpen[k + ':' + g] != null ? bookOpen[k + ':' + g] : g === firstOpen);
-      box.innerHTML = `<header class="top"><h1>${s.i} ${s.n}</h1></header>${reviewBar(k)}${secs.map(sec => sec.g ? `<details class="book" data-g="${sec.g}" data-def="${isOpen(sec.g) ? 1 : 0}"${isOpen(sec.g) ? ' open' : ''}><summary class="tiles-h">📗 ${sec.g}</summary>${tilesOf(sec.xs)}</details>` : tilesOf(sec.xs)).join('')}<p class="center"><a class="btn" href="map.html">🗺️ 課程地圖：看哪些單元學完了</a></p>`;
-    }
-    else box.innerHTML = `<header class="top"><h1>${s.i} ${s.n}</h1></header><div class="card center soon"><div class="soon-i">${s.i}</div><h2>${s.n}準備中，敬請期待！</h2><p class="muted">先去其他科目玩玩看吧 😊</p></div>`;
+    if (!a) { location.replace(TABBED.includes(k) ? `#s/${k}/${defTab(k)}` : '#home'); return; }
+    // 活動 iframe：從分頁點進來的帶 ?tab=<模式>（活動頁直接開在那個模式；src 自己已經有 tab 的不再加）；← 回到原本那個分頁
+    const bt = backTab(mode), src = a.src + (mode && mode !== 'mistakes' && !/[?&]tab=/.test(a.src) ? (a.src.indexOf('?') >= 0 ? '&' : '?') + 'tab=' + mode : '');
+    const back = TABBED.includes(k) ? [`#s/${k}/${bt}`, `← 回${s.n}・${NAME[bt]}`] : k === 'ai' ? ['ailab/index.html', '← 回 AI 實驗室'] : ['#home', '← 回首頁'];
+    box.innerHTML = `<div class="frame-top"><a class="btn" href="${back[0]}">${back[1]}</a><b>${a.icon} ${a.title}</b></div><div class="frame-wrap"><iframe src="${esc(src)}" title="${esc(a.title)}" allow="clipboard-write; web-share"></iframe></div>`;
     window.scrollTo(0, 0); setH();
   }
-  // 打開網站一律到首頁（今天的清單）；冊別收合的開關記在這一頁
+  // 冊別收合的開關記在這一頁（四個分頁共用同一冊的開關）
   // 畫出來就是 open 的 <details> 也會發一次 toggle：跟畫的時候一樣（data-def）就不算使用者開關，不記（不然 kids-done.js 晚載入後「第一冊沒學完的」會被蓋掉）
   box.addEventListener('toggle', e => { const d = e.target; if (!d || !d.classList || !d.classList.contains('book') || !d.dataset.g) return; /* 錯題庫的分冊（.mk-book）沒有 data-g，不記 */ const key = parse().k + ':' + d.dataset.g; if (String(+d.open) === d.dataset.def) delete bookOpen[key]; else bookOpen[key] = d.open; }, true);
   window.addEventListener('hashchange', route);
-  // 帳號同步把別台的心智圖過關紀錄合併進來：正在看單元卡（不是開著 iframe）就重畫，卡片上的「過了幾關」才會是新的
-  // （AI 錯題正在重答時不重畫，免得打斷）
-  // 2026-10-19：改聽 'kids-sync-updated'（自動同步輪詢合併到新資料時發；作答中 sync.js 會先扣著）；錯題庫清單頁也會跟著更新題數
-  const redrawTiles = () => { if (!box.hidden && !box.querySelector('iframe') && !/\/mistakes-go/.test(location.hash)) route(); };
+  // 帳號同步把別台的紀錄合併進來：正在看科目頁（不是開著 iframe）就重畫，卡片上的「過了幾關」、錯題數才會是新的
+  // （AI 錯題正在重答時不重畫，免得打斷）；⭐ 也跟著更新
+  const redrawTiles = () => { star(); if (!box.hidden && !box.querySelector('iframe') && !/\/mistakes-go/.test(location.hash)) route(); };
   window.addEventListener('kids-sync-updated', redrawTiles);
   // 單元完成狀態：kids-done.js 比這支晚載入，載完再畫一次；本機紀錄變了（子框寫進來的 storage 事件）也重畫卡片
   window.addEventListener('kids-done-changed', redrawTiles);
+  window.addEventListener('storage', star);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', redrawTiles);
+  window.addEventListener('load', star);
   route();
 })();

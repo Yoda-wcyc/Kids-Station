@@ -111,7 +111,7 @@ ok(pos('syncmerge.js') > 0 && pos('kids-daily.js') > pos('syncmerge.js') && html
 const js = fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8');
 ok(js.includes("KidsCoins.answer(!!ok, 'english')") && js.includes("KidsDaily.rec('english', !!ok, null, prev)") && js.includes("KidsDaily.finish('er', fresh)") && js.includes('KidsMistakes.record(ER.MK_SUBJ'), 'page: coins / daily / mistakes hooks');
 ok(/id: 'reading', title: '英文閱讀測驗'[^\n]*href: 'english-reading\/index.html'/.test(fs.readFileSync(path.join(root, 'subjects.js'), 'utf8')), 'subjects.js: english harbour card');
-ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes('id="tile-reading" href="english-reading/index.html"'), 'app.js: #en tile');
+ok(fs.readFileSync(path.join(root, 'subjects.js'), 'utf8').includes("A('📰', '英文閱讀測驗 200 篇（從簡單的開始）', 'english-reading/index.html')"), 'subjects.js: 英文科頁「✏️ 練」的英文閱讀（2026-12-02，原 #en 入口卡）');
 
 console.log(`english-reading: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

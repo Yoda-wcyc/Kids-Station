@@ -932,6 +932,8 @@ $('lv').addEventListener('click', function (e) {
 seeLoad([12, 18], 'both');
 if (MK && !mkLeft('gcd') && mkLeft('gcdword')) { MK = false; MKW = true; }   // 只有應用題錯題 → 直接練應用題錯題
 if (!MK && !MKW && /[?&]tab=word(?:&|$)/.test(location.search)) setTab('word');   // 課程地圖「短除法：應用題」直接開應用題分頁
+// 科目頁 ?tab=practice 直接開「換你算」（learn＝預設看步驟）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣
+if (!MK && !MKW && /[?&]tab=practice(?:&|$)/.test(location.search)) document.addEventListener('DOMContentLoaded', function () { setTab('try'); });
 if (MKW) {
   /* 應用題錯題練習：type 'gcdword'，用同樣的模板＋數字原題重做（最多 30 題、最近答錯的先） */
   var witems = wordMkItems();

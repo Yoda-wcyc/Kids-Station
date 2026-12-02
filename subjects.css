@@ -1,29 +1,25 @@
-/* 科目切換列與數學 iframe */
-:root{--subj-h:72px}
+/* 頂列、首頁、全部科目、科目頁四分頁、活動 iframe（subjects.js；2026-12-02 新地圖，樣品 _demo/kids-sitemap-v2/demo.css） */
+:root{--subj-h:64px}
 .subjects{position:sticky;top:0;z-index:80;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
-.subj-in{max-width:980px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px}
-.brand{font-size:1.05rem;font-weight:800;white-space:nowrap;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
-.stabs{flex:1 1 560px;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px;min-width:0}
-.stab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;border-radius:16px;text-decoration:none;color:var(--ink);background:#fff8ec;border:2px solid var(--line);touch-action:manipulation;line-height:1.15}
-.stab span{font-size:1.35rem}.stab b{font-size:1rem}
-.stab:active{transform:translateY(2px)}
-.stab.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
+.subj-in{max-width:1180px;margin:0 auto;padding:6px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;min-height:64px}
+.brand{font-size:1.05rem;font-weight:800;white-space:nowrap;color:var(--ink);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;gap:4px}
+.brand[hidden],.nb-back[hidden]{display:none}
+.nb-back{min-height:48px;white-space:nowrap}
+.nb-t{flex:1 1 auto;min-width:0;font-size:1.3rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 「我」：🪙（kids-coins.js）⭐（這裡）👋／🔑（kids-auth.js）排右邊 */
+.me-star{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:#fff8ec;font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 0 var(--line)}
+#subjects .subj-in .kc-badge{order:2}#subjects .subj-in .me-star{order:3}#subjects .subj-in .ka-chip{order:4}
 body.has-subjects .top{top:var(--subj-h)}
 #subject{max-width:980px;margin:0 auto;padding:12px 16px 40px}
 #subject[hidden],#app[hidden]{display:none}
 a.tile{text-decoration:none}
 a.btn{text-decoration:none}
-.soon{padding:40px 18px}
-.soon-i{font-size:4.5rem;line-height:1.2}
 /* 數學活動：iframe 固定在切換列下方、自己捲動，外層不捲（避免兩條捲軸） */
 html.frame-mode,html.frame-mode body{overflow:hidden;height:100%}
 .frame-top{position:fixed;top:var(--subj-h);left:0;right:0;height:64px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);z-index:40;border-bottom:2px solid var(--line)}
 .frame-wrap{position:fixed;top:calc(var(--subj-h) + 64px);left:0;right:0;bottom:0;-webkit-overflow-scrolling:touch}
 .frame-wrap iframe{display:block;width:100%;height:100%;border:0;background:#fff}
-.stab b{white-space:nowrap}
-@media (max-width:700px){.brand{width:100%;text-align:center;font-size:1rem}}
-@media (max-width:560px){.subj-in{padding:6px 8px}.stabs{gap:4px}.stab{min-height:52px;border-radius:12px}.stab span{font-size:1.15rem}.stab b{font-size:.85rem}}
-@media (max-width:420px){.subj-in{padding:6px 4px}.stabs{gap:3px}.stab{border-radius:10px}.stab b{font-size:.8rem}}   /* 9 科（2026-11-08 加地理）：375 寬每格約 38px */
+@media (max-width:600px){.subj-in{padding:6px 10px;gap:6px}.brand b{display:none}.nb-t{font-size:1.1rem}.me-star,#subjects .kc-badge,#subjects .ka-chip{padding:4px 10px;font-size:.92rem}}
 /* 社會／自然單元卡分冊（五上／五下，subjects.js） */
 .tiles-h{margin:6px 2px 10px;font-size:1.15rem}
 /* 錯題庫單元篩選分冊（kids-mistakes.js）：冊別標題自成一行 */
@@ -31,15 +27,65 @@ html.frame-mode,html.frame-mode body{overflow:hidden;height:100%}
 /* 錯題庫清單按「冊 → 單元」分組（kids-mistakes.js groups()）：冊用下面的 .book 收合，單元是小標 */
 .mk-uh{margin:10px 4px 6px;font-size:1.02rem}
 .mk-book>ul.list{margin-top:0}
-/* 首頁：科目卡在頁面裡，分頁列收起來 */
-body.home-page .stabs{display:none}
-.hs-h{margin:18px 2px 10px;font-size:1.1rem;color:var(--muted);font-weight:700}
-.tiles.hs{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}   /* 9 科＝3×3（2026-11-08 加地理前是 4 欄） */
-.tile.hs-c{min-height:112px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);padding:8px 4px}
-.tile.hs-c .ti{font-size:2rem;line-height:1.2}.tile.hs-c b{font-size:1.15rem}.tile.hs-c small{font-size:.85rem;color:var(--muted);opacity:1}
-.hs-links{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:6px 0 14px}
-.hs-links .btn{font-size:.95rem;min-height:48px;box-shadow:none}.hs-links small{color:var(--muted);font-size:.8rem;font-weight:400}
-.hs-guest{text-align:center}.hs-guest p{margin:0 0 12px}
+/* ---------- 首頁 #home：🎯 今天要做的＋大按鈕 ---------- */
+.home-wrap{max-width:1180px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
+.home-wrap[hidden],#home-side a[hidden]{display:none}
+.home{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;align-items:start}
+.home-main{min-width:0}
+#home #assist{max-width:none;padding:0}
+.hs-guest{text-align:center;border:3px solid var(--pri);border-radius:28px}.hs-guest p{margin:0 0 12px}
+.home-side{display:grid;gap:16px}
+.big-tile{display:flex;align-items:center;gap:16px;padding:14px 22px;border-radius:26px;text-decoration:none;color:var(--ink);box-shadow:0 5px 0 rgba(38,52,69,.15);min-height:120px;touch-action:manipulation}
+.big-tile.c2{background:var(--c2)}.big-tile.c3{background:var(--c3)}.big-tile.c4{background:var(--c4)}
+.big-tile:active{transform:translateY(3px);box-shadow:none}
+.big-tile .ti{font-size:3.2rem;line-height:1;flex:none}
+.big-tile b{display:block;font-size:1.5rem;line-height:1.25}
+.big-tile small{display:block;font-size:1rem;opacity:.85;line-height:1.4}
+.big-tile .tag{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;background:rgba(255,255,255,.85);font-size:.85rem;font-weight:800}
+.corner{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:18px}
+.corner .btn{box-shadow:none;min-height:48px}
+.park>summary{list-style:none;border-style:dashed;background:#fff}.park>summary::-webkit-details-marker{display:none}
+.park[open]>summary{background:var(--pri);border-color:var(--pri);color:#fff}
+.park-in{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* 今天要做的（assistant-ui.js 的卡片換成新首頁的樣子） */
+.kas-card.td-today{border:3px solid var(--pri);border-radius:28px;padding:16px 20px;box-shadow:var(--shadow)}
+.td-title{margin:0 0 10px;font-size:1.5rem}
+.td-today a.td-main{min-height:96px;font-size:1.5rem;border-radius:24px;box-shadow:0 5px 0 #d96a22}
+@media (max-width:1000px){.home{grid-template-columns:1fr}.home-side{grid-template-columns:repeat(3,minmax(0,1fr))}.home-side.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .big-tile{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-height:220px;padding:14px 10px}.big-tile .ti{font-size:4rem}}
+@media (max-width:600px){.home-wrap{padding:12px 12px 32px}.home-side,.home-side.n2{grid-template-columns:1fr}.big-tile{flex-direction:row;text-align:left;min-height:104px}.big-tile .ti{font-size:3rem}
+  .kas-card.td-today{padding:14px 12px}.td-today a.td-main{font-size:1.25rem;min-height:80px}}
+/* ---------- 全部科目 #all：直達列（學習島上面） ---------- */
+#all-row{display:none;flex-wrap:wrap;gap:10px;max-width:1180px;margin:0 auto;padding:12px 16px 0}
+body.home-page #all-row{display:flex}
+.subj-row a,.subj-row summary{display:inline-flex;align-items:center;gap:6px;min-height:52px;padding:6px 16px;border-radius:18px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;cursor:pointer;list-style:none}
+.subj-row summary::-webkit-details-marker{display:none}
+.subj-row details[open]{flex-basis:100%}
+.subj-row details[open] summary{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
+.explore{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* ---------- 科目頁 #s/<科>/<learn|practice|test|mistakes> ---------- */
+.today-strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:56px;padding:6px 16px;margin:0 0 4px;border:3px solid var(--pri);border-radius:18px;background:#fff8ec;color:var(--ink);text-decoration:none;font-size:1.02rem}
+.today-strip b{color:#c2410c}.today-strip .go{margin-left:auto;font-weight:800;color:#c2410c}
+.tabs4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:sticky;top:var(--subj-h);z-index:40;background:var(--bg);padding:10px 0}
+.tab4{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:64px;border:2px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);text-decoration:none;font-size:1.2rem;font-weight:800;box-shadow:0 3px 0 var(--line);line-height:1.2;touch-action:manipulation;text-align:center}
+.tab4 small{font-size:.8rem;font-weight:600;color:var(--muted)}
+.tab4.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}.tab4.on small{color:#fff}
+.tab4 .n{display:inline-block;min-width:1.6em;margin-left:4px;padding:0 6px;border-radius:99px;background:var(--no);color:#fff;font-size:.8rem}
+.tabhint{color:#56616f;margin:2px 2px 12px;font-size:1rem}
+.units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 10px}
+.unit{min-width:0;background:#fff;border:2px solid var(--line);border-radius:20px;padding:12px 14px}
+.unit h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 0 8px;font-size:1.1rem}
+.unit h3 .un{color:var(--muted);font-weight:700;font-size:.92rem}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.unit .acts{margin:0}
+.act{display:inline-flex;align-items:center;gap:6px;min-height:52px;max-width:100%;padding:6px 14px;border-radius:14px;background:#fff8ec;border:2px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;line-height:1.3;touch-action:manipulation}
+.act:active{transform:translateY(2px)}
+.gradeh{margin:16px 2px 8px;font-size:1.05rem;color:var(--muted)}
+.book>summary .bk-n{margin-left:10px;color:var(--muted);font-weight:600;font-size:.92rem}
+.mk-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.mk-top .btn{width:100%}
+@media (max-width:700px){.units{grid-template-columns:1fr}}
+@media (max-width:600px){#subject{padding:8px 10px 40px}.tabs4{gap:6px}.tab4{font-size:1rem;min-height:60px;border-radius:14px}.tab4 small{font-size:.72rem}.mk-top{grid-template-columns:1fr}}
 /* 單元卡：一樣大、說明最多兩行；冊別可收合 */
 .tiles-even{grid-auto-rows:1fr}
 .tiles-even .tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-align:center}

@@ -72,7 +72,7 @@ ok(tab(d, 'math').total === 3, 'math tab total 3');
 const E = grp(d, 'english', 'english');
 ok(E.n === 2 && E.items.map(x => x.id).join() === 'w:cat:spell,w:dog:zh2en', 'english: graduated, missing-from-bank and (no mic) speak not listed; newest first');
 ok(E.items[0].text === 'cat　貓' && E.items[0].badge === '聽寫拼字' && E.items[0].c === 1, 'english: title/type from engine byId');
-ok(E.go === 'index.html#mistakes' && !E.gate && E.twoStep, 'english → app.js #mistakes (two steps)');
+ok(E.go === 'index.html#mistakes/go' && E.all === 'index.html#mistakes' && !E.gate && !E.twoStep, 'english → app.js #mistakes/go (one step)');
 const d2 = H.build({ kids, ke }, { now: NOW, en: { byId, types, canSpeak: true } });
 ok(grp(d2, 'english', 'english').n === 3, 'english: speak counted when the device can record');
 ok(grp(d, 'english', 'gept-e').n === 1 && grp(d, 'english', 'gept-e').go === 'gept/practice.html?mistakes=1&lv=e', 'gept 初級: 1 live (graduated not listed) → practice.html?mistakes=1&lv=e');

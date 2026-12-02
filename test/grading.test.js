@@ -113,7 +113,9 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   ok((app.match(/innerHTML/g) || []).length === 1 && /innerHTML = PIN \? PIN\.cardHtml\(\)/.test(app), 'AI text never via innerHTML (only the site PIN card)');
   ok(!/localStorage\.setItem\([^)]*(b64|blob|file)/i.test(app) && !/indexedDB/i.test(app), 'photos never written to localStorage / IndexedDB');
   ['sync.js', 'syncmerge.js'].forEach(f => ok(!/kids_pg/.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' does not sync kids_pg_*'));
-  ['index.html', 'app.js', 'account.html', 'subjects.js', 'map.html', 'kids-daily.js', 'island.js'].forEach(f => ok(!/grading\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to grading/ from ' + f));
+  ['index.html', 'account.html', 'subjects.js', 'map.html', 'kids-daily.js', 'island.js'].forEach(f => ok(!/grading\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to grading/ from ' + f));
+  // 2026-12-02 新首頁：📸 大按鈕已經寫好、用開關藏著（app.js PHOTO_ON）；上線那天改成 true 再改這一行
+  { const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok(/const PHOTO_ON = false;/.test(ap) && (ap.match(/grading\//g) || []).length === 2, 'app.js: 📸 entry exists but PHOTO_ON = false (hidden until launch)'); }
   ok(/min-width:44px;min-height:44px/.test(html) && /\.btn\{[^}]*min-height:48px/.test(fs.readFileSync(path.join(root, 'style.css'), 'utf8')), 'touch targets ≥44px');
 
   console.log(`grading: ${pass} passed, ${fail} failed`);

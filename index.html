@@ -14,15 +14,21 @@
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css?v=b26d6c0fc5">
-<link rel="stylesheet" href="subjects.css?v=2ac5aab066">
+<link rel="stylesheet" href="subjects.css?v=52e6aefa5c">
 <link rel="stylesheet" href="island.css?v=f999b36d89">
-<link rel="stylesheet" href="island3d.css?v=06f1e5664f">
+<link rel="stylesheet" href="island3d.css?v=15b7deb8ba">
 <script src="nocopy.js?v=3339ad6e06"></script>
 </head>
 <body>
-<nav id="subjects" class="subjects" aria-label="科目"></nav>
+<nav id="subjects" class="subjects" aria-label="頂列"></nav>
+<!-- 🎯 首頁（#home）：今天要做的（#assist 小助理；沒登入是 #hs-guest）＋大按鈕（#home-side）＋角落（#home-corner） -->
+<main id="home" class="home-wrap" hidden>
+  <div class="home"><div class="home-main"><section id="assist" hidden></section><section class="card hs-guest" id="hs-guest" hidden></section></div><div class="home-side" id="home-side"></div></div>
+  <div class="corner" id="home-corner"></div>
+</main>
+<!-- 📚 全部科目（#all）：直達列＋學習島 -->
+<nav id="all-row" class="subj-row" aria-label="直接打開科目"><a href="#s/chinese/practice">📝 國語</a><a href="#s/math/practice">🔢 數學</a><a href="#s/english/practice">🔤 英文</a><a href="#s/social/practice">🌏 社會</a><a href="#s/science/practice">🔬 自然</a><details><summary>🧩 探索 ▾</summary><div class="explore"><a href="#s/geo/practice">🌍 世界地理</a><a href="#s/history/learn">📖 歷史漫畫《時光搖搖車》</a></div></details></nav>
 <section id="island"></section>
-<section id="assist" hidden></section>
 <section id="subject" hidden></section>
 <main id="app"><p style="text-align:center;margin-top:40px">載入中…</p></main>
 <noscript><p style="text-align:center">需要開啟 JavaScript 才能使用。</p></noscript>
@@ -47,7 +53,7 @@
 <script src="kids-mistakes.js?v=efe4b5210c"></script>
 <script src="math/fracadd.js?v=3a1ef5ef41"></script>
 <script src="math/paper.js?v=05b4f49ce9"></script>
-<script src="subjects.js?v=0b7baa9f83"></script>
+<script src="subjects.js?v=550b649e84"></script>
 <script src="engine.js?v=0e502a2bbe"></script>
 <script src="syncmerge.js?v=a6fb232eab"></script>
 <script src="kids-daily.js?v=ff5b1c52d6"></script>
@@ -58,10 +64,10 @@
 <script src="sync.js?v=faa70cb01a"></script>
 <script src="parent-pin.js?v=851f2808f2"></script>
 <script src="assistant-core.js?v=20836f885e"></script>
-<script src="assistant-ui.js?v=56ecc8ab78"></script>
+<script src="assistant-ui.js?v=8c1364513e"></script>
 <script src="syl.js?v=bd9cf73d6e" data-src="data/syllables.js?v=50641cd5e6"></script>
-<script src="app.js?v=e9afc60680"></script>
-<script src="island.js?v=facd70e1ad"></script>
-<script src="island3d.js?v=4c9263e314"></script>
+<script src="app.js?v=6ce2e3b689"></script>
+<script src="island.js?v=c632ff2e82"></script>
+<script src="island3d.js?v=9877986e01"></script>
 </body>
 </html>

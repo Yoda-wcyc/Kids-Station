@@ -2,7 +2,20 @@
 
 給國小孩子（iPad Safari 優先）的多科目學習網站。純 HTML/CSS/JS，不用安裝。瀏覽內容可離線（直接開 `index.html` 也能看），登入與練習需要連網（練習與遊戲要先登入會員）。
 
-## 科目
+## 網站地圖（2026-12-02 新地圖第 1、2 階段；對照表 `_demo/kids-sitemap-v2/MAPPING.md`）
+
+```
+index.html（頂列：🏠／← 全部科目＋「我」🪙 ⭐ 👋；subjects.js）
+├ #home   🎯 今天要做的（assistant-ui.js #assist）＋📸 拍照批改（app.js PHOTO_ON 開關，現在藏著）＋📕 我的錯題本（mistakes.html）＋📚 全部科目；角落 🎮 遊樂園、👪 家長區
+├ #all    📚 全部科目＝學習島（island.js／island3d.js）＋直達列（國語・數學・英文・社會・自然・🧩 探索：世界地理、歷史漫畫）
+├ #s/<科>/<learn|practice|test|mistakes>   科目頁四分頁 📖學 ✏️練 📝考 📕這科錯題（預設練；目錄在 subjects.js CAT）
+├ #s/<科>/<活動>[/<模式>]                   活動 iframe；從分頁點進來帶 ?tab=<模式>，活動頁直接開在那個模式
+└ #parent 家長區（先驗家長密碼）
+舊網址轉址（subjects.js redirect）：#en、#learn、#tb → #s/english/learn；#s/<科> → #s/<科>/practice（歷史 learn）；#s/game → #home；#s/ai → ailab/；#mistakes/go＝英文錯題一鍵開始
+⭐ 學會了＝答對 2 次的題數（subjects.js stars）
+```
+
+下面是改版前的科目列（活動 id、iframe 網址照舊）：
 
 ```
 頂端科目列（subjects.js / subjects.css，記住上次的科目：ke_settings.subject）

@@ -380,7 +380,11 @@ if (MK) {
   var items = mkList();
   if (items.length) { R = { mode: 'mk', lv: 'mk', items: items, idx: 0, ok: 0, grad: 0, secs: [], oks: [], sent: false, mk: true, wrongList: [] }; ask(); }   // 練習額度在錯題庫按「只練錯題」時已經算過
   else home();
-} else home();
+} else {
+  home();
+  // ?tab=challenge 直接開挑戰（practice＝預設練習）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣
+  if (/[?&]tab=challenge(?:&|$)/.test(location.search)) document.addEventListener('DOMContentLoaded', function () { setTab('chal'); });
+}
 })();
 </script>
 <script src="../kids-auth.js?v=372656cafd"></script>

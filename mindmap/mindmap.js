@@ -1092,6 +1092,8 @@ document.addEventListener('click', function(e){   // 作答：選擇／是非（
 });
 /* 「去看重點」連過來的 ?focus=<節點>：展開它和上層，畫面移到它 */
 var FOCUS = (function(){ var m = /[?&]focus=([a-z0-9-]+)/i.exec(location.search); return m ? m[1] : ''; })();
+/* 科目頁分頁連過來的 ?tab=<模式>（learn/practice/test 是通用別名）：直接進那個模式，不 saveUI */
+var TAB = (function(){ var m = /[?&]tab=([a-z]+)/i.exec(location.search), t = m ? m[1].toLowerCase() : ''; t = {learn:'read', practice:'quiz', test:'exam'}[t] || t; return /^(read|arch|cloze|quiz|lit|ia|exam|card)$/.test(t) ? t : ''; })();
 function focusPath(id){ var u = unit(), out = null; (function w(d, anc){ if(out) return; if(d.id === id){ out = anc.concat([id]); return; } kidsData(d).forEach(function(c){ w(c, d === u ? anc : anc.concat([d.id])); }); })(u, []); return out; }
 
 /* ---------- 共用 UI ---------- */
@@ -1255,6 +1257,7 @@ function init(){
   }
   var fp = FOCUS && focusPath(FOCUS);   // 交卷後「去看重點」連過來：直接看重點、展開到那個節點
   if(fp){ UI.mode = 'read'; saveUI(); fp.forEach(function(id){ expanded.add(id); }); }
+  if(TAB && !fp) UI.mode = TAB;   // 沒登入同樣退回看重點（下面那段）
   // 上次停在背架構／考考自己／練習題：沒登入就回到看重點；有登入照常進入（也算開始一輪）
   var m0 = UI.mode;
   if(m0 !== 'read'){ UI.mode = 'read'; if(loggedOK() && gate(m0, function(){ UI.mode = m0; saveUI(); enterMode(); })) UI.mode = m0; }
