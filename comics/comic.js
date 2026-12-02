@@ -77,6 +77,7 @@
       if (landscape) { s = Math.min((SW - 16) / slot.w, (SH - 12) / slot.h); tx = SW / 2 - (slot.x + slot.w / 2) * s; ty = SH / 2 - (slot.y + slot.h / 2) * s; }
       else { s = Math.min(SW / P.w, SH / P.h); tx = (SW - P.w * s) / 2; ty = (SH - P.h * s) / 2; }
       book.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+      book.style.setProperty('--s', s);   // comic.css 用來讓縮小後的按鈕仍有 44px 可按
       book.dataset.mode = landscape ? 'focus' : 'page';
       book.querySelectorAll('.cm-panel').forEach(sec => {
         const ci = +sec.dataset.ci, ni = st.kind === 'panel' ? st.i : 0;

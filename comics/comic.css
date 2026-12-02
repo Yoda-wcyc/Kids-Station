@@ -13,7 +13,7 @@ svg text{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans T
 /* 上下工具列 */
 .cm-top,.cm-bot{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:6px 12px;background:var(--paper2);position:relative;z-index:20}
 .cm-top{min-height:48px}
-.cm-top a{color:var(--g9);font-weight:800;text-decoration:none;white-space:nowrap;font-size:1.02rem;padding:8px 6px}
+.cm-top a{color:var(--g9);font-weight:800;text-decoration:none;white-space:nowrap;font-size:1.02rem;padding:10px 10px;min-height:44px;display:inline-flex;align-items:center;box-sizing:border-box}
 #cm-ep{flex:1 1 auto;min-width:0;font-weight:900;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 #cm-count{flex:0 0 auto;font-size:.98rem;font-weight:800;color:var(--g7);white-space:nowrap}
 .cm-track{position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--paper3)}
@@ -60,7 +60,7 @@ svg text{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans T
 .cm-title h1{margin:6px 0 10px;font-size:92px;line-height:1.02;font-weight:900;letter-spacing:.02em}
 .cm-vol{margin:0;font-size:25px;font-weight:800;color:var(--g3)}
 .cm-title h2{margin:4px 0 0;font-size:45px;line-height:1.15;font-weight:900}
-.cm-start{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font:inherit;font-size:30px;font-weight:900;background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 46px;box-shadow:0 6px 16px rgba(21,23,20,.45);cursor:pointer;touch-action:manipulation}
+.cm-start{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);font:inherit;font-size:30px;font-weight:900;background:var(--red);color:#fff;border:0;border-radius:999px;padding:16px 46px;box-shadow:0 6px 16px rgba(21,23,20,.45);cursor:pointer;touch-action:manipulation;min-height:44px;min-height:calc(48px / var(--s,1))}
 
 /* 看完以後的頁面 */
 #cm-sheet{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;-webkit-user-select:text;user-select:text}

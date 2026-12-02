@@ -74,7 +74,9 @@ select{min-height:48px;font:inherit;font-size:1rem;padding:6px 12px;border:2px s
 .exs div{margin:8px 0}.exs small{display:block;color:var(--muted)}
 .pat .ph{font-size:1.4rem;font-weight:700;color:#7a3fd1}.pat .zh{font-weight:600}
 .mod{border-bottom:1px dashed var(--line);padding:6px 0}
-.mod details summary{cursor:pointer;color:var(--muted);font-size:.9rem;min-height:36px;display:flex;align-items:center}
+.mod details summary{cursor:pointer;color:#2477c9;font-size:1.05rem;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px}
+.mod details summary::before{content:"▶";font-size:.75em;transition:transform .2s}.mod details[open] summary::before{transform:rotate(90deg)}
+.mbar-in .brand{min-height:44px;display:flex;align-items:center}
 .ck{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:4px 12px;border-radius:14px;background:#fff8ec;cursor:pointer;font-weight:600}
 .ck.sm{font-weight:400;font-size:.95rem}
 .ck input{width:24px;height:24px;accent-color:var(--pri)}

@@ -1228,6 +1228,7 @@ function buildDOM(){
 }
 function init(){
   buildDOM();
+  try{ if(window.KidsAuth) KidsAuth.refreshWidget(); }catch(e){}   // 登入膠囊比頁首早畫好會浮著蓋住按鈕：頁首有 slot 了，搬進去
   vp = $('#vp'); stage = $('#stage'); nodesBox = $('#nodes'); linesSvg = $('#lines');
   initPanZoom();
   nodesBox.addEventListener('click', onNodeClick);

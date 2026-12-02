@@ -234,12 +234,12 @@
     if (!document.body || !configured() || inFrame()) return;
     if (document.body.getAttribute('data-kids-widget') === 'off') return;
     css();
-    if (!chip) {
-      chip = document.createElement('a'); chip.className = 'ka-chip';
+    if (!chip) { chip = document.createElement('a'); chip.className = 'ka-chip'; }
+    if (!chip.parentNode || chip.classList.contains('ka-float')) { // 浮著的膠囊：頁面後來才畫出 slot（心智圖）時，再呼叫一次就搬進去
       var slot = document.querySelector('[data-kids-auth-slot]'), bar = document.querySelector('#subjects .subj-in');
-      if (slot) slot.appendChild(chip);
-      else if (bar) bar.appendChild(chip);
-      else { chip.classList.add('ka-float'); document.body.appendChild(chip); }
+      if (slot) { chip.classList.remove('ka-float'); slot.appendChild(chip); }
+      else if (bar) { chip.classList.remove('ka-float'); bar.appendChild(chip); }
+      else if (!chip.parentNode) { chip.classList.add('ka-float'); document.body.appendChild(chip); }
     }
     var m = member();
     if (m) {
