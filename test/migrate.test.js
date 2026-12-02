@@ -326,13 +326,46 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   ok(m.added.includes('idb:hw_world') && m.added.includes('idb:kids_town'), '新網址沒有世界 → added');
   for (const k of Object.keys(m.write).filter(KM.isIdb)) await KM.idbWrite(k.slice(4), JSON.parse(m.write[k]), idb2);
   ok(J(await KM.idbDump('hw_world', idb2)) === J(await KM.idbDump('hw_world', idb)) && J(await KM.idbDump('kids_town', idb2)) === J(await KM.idbDump('kids_town', idb)), '新網址寫進 IndexedDB 後跟舊網址一樣');
-  // 新網址已經有世界 → 保留新網址的（不蓋）；一樣 → same
-  const mine = J({ hw_meta: { v: 1, seed: 9 } }), m2 = KM.merge({ 'idb:hw_world': mine, 'idb:kids_town': u.items['idb:kids_town'] }, u.items, SM);
-  ok(m2.kept.includes('idb:hw_world') && !('idb:hw_world' in m2.write) && m2.same.includes('idb:kids_town'), '新網址已經有世界 → kept 不蓋；一樣 → same');
+  // 新網址已經玩過的世界 → 保留新網址的（不蓋）；一樣 → same
+  const played = J({ hw_meta: { v: 1, seed: 9 }, hw_ach: { stats: { placed: 40, mined: 12 } }, hw_coins: { coins: 3, earned: 3 }, 'hw_chunk:0,0': Array.from({ length: 80 }, (_, i) => i) });
+  const m2 = KM.merge({ 'idb:hw_world': played, 'idb:kids_town': u.items['idb:kids_town'] }, u.items, SM);
+  ok(m2.kept.includes('idb:hw_world') && !('idb:hw_world' in m2.write) && !m2.replaced.length && !Object.keys(m2.backup).length && m2.same.includes('idb:kids_town'), '玩過的保留：新網址的世界玩過 → kept 不蓋、不備份；一樣 → same');
+  // 「幾乎是空的」門檻（KEYS.md）：各指標剛好在門檻上算空、多 1 就算玩過
+  const E = KM.EMPTY, w0 = { hw_meta: { v: 1, seed: 9, time: 0.9 }, hw_player: { x: 0, y: 30, z: 0 }, hw_inventory: [{ id: 'dirt', count: 64 }], hw_coins: { coins: 0, earned: 0, spent: 0, owned: [] }, hw_ach: { stats: {}, done: {} } };
+  const wx = o => Object.assign({}, w0, o), ch = n => Array.from({ length: n * 2 }, (_, i) => i);
+  ok(KM.nearlyEmpty('hw_world', w0) && KM.nearlyEmpty('hw_creative', wx({ 'hw_chunk:0,0': ch(E.blocks) })), '剛自動建的方塊世界、改 ' + E.blocks + ' 格 → 幾乎是空的');
+  ok(!KM.nearlyEmpty('hw_world', wx({ 'hw_chunk:0,0': ch(E.blocks - 5), 'hw_chunk_s:1,1': ch(6) })), '改過的方塊（含暗影界）> ' + E.blocks + ' → 玩過');
+  ok(!KM.nearlyEmpty('hw_world', wx({ hw_ach: { stats: { placed: 20, mined: E.blocks - 19 } } })) && KM.nearlyEmpty('hw_world', wx({ hw_ach: { stats: { placed: 20, mined: E.blocks - 20 } } })), '放＋挖次數門檻 ' + E.blocks);
+  ok(!KM.nearlyEmpty('hw_world', wx({ hw_ach: { stats: { answers: E.answers + 1 } } })) && !KM.nearlyEmpty('hw_world', wx({ hw_coins: { earned: E.earned + 1 } })), '答題 > ' + E.answers + '、賺金幣 > ' + E.earned + ' → 玩過');
+  ok(!KM.nearlyEmpty('hw_world', null) && !KM.nearlyEmpty('hw_world', [1]) && !KM.nearlyEmpty('hw_world', 'x'), '看不懂的世界當玩過（不蓋）');
+  const t0 = { kt_player: { x: 0, y: 22, z: 8 }, kt_home: { id: null, locked: false }, kt_avatar: { hair: 1 }, kt_jobs: { lic: {}, wear: null, done: {} }, kt_owned: ['note:park:0'], kt_pets: { active: null, names: {} }, kt_life: { stats: { shop: 1 }, daily: null } };
+  const tx = o => Object.assign({}, t0, o);
+  ok(KM.nearlyEmpty('kids_town', t0), '剛自動建的小朋友鎮（讀過紙條、逛過一次商店）→ 幾乎是空的');
+  ok([{ kt_home: { id: 'h3' } }, { kt_owned: ['sofa'] }, { kt_jobs: { lic: { chef: 1 }, done: {} } }, { kt_pets: { names: { dog: '小白' } } }, { kt_life: { stats: { shop: 2, cook: 2 } } }, { 'kt_chunk:1,1': ch(E.blocks + 1) }].every(o => !KM.nearlyEmpty('kids_town', tx(o))), '小朋友鎮：有家／買過／有執照／寵物有名字／任務 > ' + E.town + '／改方塊 > ' + E.blocks + ' → 玩過');
+  // 幾乎空的蓋掉＋備份：write 是舊的、backup 是新網址原本的；寫的時候先清掉整個 kv（新世界的區塊不會混進來）
+  const fresh = J(Object.assign({}, w0, { 'hw_chunk:9,9': [5, 1] })), m3 = KM.merge({ 'idb:hw_world': fresh }, u.items, SM);
+  ok(m3.replaced.includes('idb:hw_world') && m3.write['idb:hw_world'] === u.items['idb:hw_world'] && !m3.kept.includes('idb:hw_world') && !m3.added.includes('idb:hw_world'), '幾乎空的蓋掉：replaced、write＝舊世界');
+  ok(m3.backup['idb:hw_world'] === fresh && eqArr(Object.keys(m3.backup), ['idb:hw_world']), '備份：backup 只有被蓋掉的世界、內容＝新網址原本的');
+  const idb3 = fakeIDB(); await KM.idbWrite('hw_world', JSON.parse(fresh), idb3);
+  await KM.idbWrite('hw_world', JSON.parse(m3.write['idb:hw_world']), idb3, true);
+  const after = await KM.idbDump('hw_world', idb3);
+  ok(!('hw_chunk:9,9' in after) && after.hw_meta.seed === 7 && J(after) === J(await KM.idbDump('hw_world', idb)), '蓋掉＝先清 kv 再寫：新網址的區塊沒混進來、跟舊網址一模一樣');
+  // 備份檔＝下載搬家檔同格式 → 讀入搬家檔解得回來，逐字相同
+  const bp = await KM.pack(m3.backup, { mid: 'P1', backup: 1 }, { total: Infinity, part: Infinity }), bu = await KM.unpack(bp.parts);
+  ok(bu.items['idb:hw_world'] === fresh && !bu.bad.length, '備份檔用「讀入搬家檔」解回來跟新網址原本的逐字相同');
+  // 沒有 replace：維持舊行為（只 put，不清）
+  const idb4 = fakeIDB(); await KM.idbWrite('kids_town', { a: 1 }, idb4); await KM.idbWrite('kids_town', { b: 2 }, idb4);
+  ok(J(await KM.idbDump('kids_town', idb4)) === J({ a: 1, b: 2 }), '沒有 replace → 只寫不清');
   // in.html 接線：IndexedDB 寫回、全部寫進去才 ack
   const inh = fs.readFileSync(path.join(root, 'migrate', 'in.html'), 'utf8');
   ok(/KM\.idbWrite\(/.test(inh) && /KM\.idbDump\(/.test(inh) && /if \(fromServer\) API\.ack\(\)/.test(inh) && inh.indexOf('API.ack()') > inh.indexOf('if (bad.length)') && inh.includes('請再按一次'), 'in.html：寫 IDB、寫回失敗不 ack 並請孩子再按一次、全部成功才 ack');
   ok(/localStorage\.getItem\(k\) !== w\[k\]/.test(inh), 'in.html：localStorage 寫完讀回比對');
+  const runSrc = inh.slice(inh.indexOf('function run('));
+  ok(runSrc.indexOf('makeBak(r.backup)') > 0 && runSrc.indexOf('makeBak(r.backup)') < runSrc.indexOf('writeAll(r.write, r.replaced)') && /r\.replaced\.splice\(0\)\.forEach[^\n]*r\.kept\.push/.test(runSrc), 'in.html：蓋掉前先備份（makeBak → saveBak 再 writeAll）、備份做不出來就改保留');
+  ok(/KM\.idbWrite\(k\.slice\(4\), JSON\.parse\(w\[k\]\), undefined, rep\.indexOf\(k\) >= 0\)/.test(inh), 'in.html：replaced 的世界寫的時候先清 kv');
+  const dw = inh.slice(inh.indexOf('function drawWorlds('), inh.indexOf('function writeAll('));
+  ok(dw.includes('匯出世界') && dw.includes('匯入世界') && /if \(!confirm\(/.test(dw) && dw.indexOf('saveBak(ready)') > dw.indexOf('if (!confirm(') && dw.indexOf('saveBak(ready)') < dw.indexOf('KM.idbWrite(n,') && /KM\.idbWrite\(n, JSON\.parse\(items\[k\]\), undefined, true\)/.test(dw), 'in.html：玩過的世界提示匯出／匯入、家長 confirm 才蓋、先下載備份再寫');
+  ok(/drawWorlds\(r\.kept\.filter\(KM\.isIdb\), u\.items\)/.test(inh) && inh.includes('id="bak-dl"') && inh.includes("'kids-backup-'"), 'in.html：保留的世界畫按鈕、備份檔可再下載');
   ok(/KM\.idbCollect\(\)/.test(fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8')), 'out.html：打包前收 IndexedDB 世界');
 }
 
@@ -373,6 +406,7 @@ function fakeIDB() {
       const m = d.stores.get(n); if (!m) throw new Error('NotFoundError');
       const t = { objectStore: () => ({
         put: (v, k) => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.set(String(k), structuredClone(v)); },
+        clear: () => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.clear(); },
         openCursor() { const ks = [...m.keys()].sort(); let i = 0; const c = {}; const step = () => later(() => { c.result = i < ks.length ? { key: ks[i], value: structuredClone(m.get(ks[i])), continue() { i++; step(); } } : null; if (c.onsuccess) c.onsuccess(); if (!c.result) later(() => t.oncomplete && t.oncomplete()); }); step(); return c; }
       }) };
       if (mode === 'readwrite') later(() => t.oncomplete && t.oncomplete());

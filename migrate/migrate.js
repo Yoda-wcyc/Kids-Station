@@ -5,7 +5,7 @@
    - 新網址已經有同名 key：整份一樣＝不動；進行中的遊戲局（WHOLE）＝留新網址的；其他＝新網址的為準、舊的只補缺（物件補沒有的欄位、陣列依 id 聯集），
      AB 的進度部分再用 syncmerge.js 的 pgFromLocal／pgApply 合併（取大、聯集，跟裝置同步同一套規則）。
    - 大小：每個 key 各自 gzip＋base64；整包 ≤ TOTAL_MAX、每段 ≤ PART_MAX（GAS CacheService 單值 100 KB）。放不下的：小孩寫的字最後才丟，其他從最大的開始列為「搬不了」。
-   - IndexedDB 的遊戲世界（方塊世界、小朋友鎮）用 'idb:<資料庫名>' 當 key 一起打包；整份搬、新網址已經有世界就不蓋。 */
+   - IndexedDB 的遊戲世界（方塊世界、小朋友鎮）用 'idb:<資料庫名>' 當 key 一起打包；整份搬。新網址的世界幾乎是空的（EMPTY）→ 舊的蓋掉、先備份；玩過 → 保留，畫面讓家長確認才蓋。 */
 (function (root) {
   'use strict';
   // B：只在本機（KEYS.md「B 類白名單」）；* 結尾＝前綴
@@ -37,6 +37,9 @@
   // 格式照 game/hero-world/src/save.js、town/main.js：store 'kv'、鍵是字串、值是 JSON 能表示的（遊戲自己的「匯出世界」也是 JSON.stringify）
   const IDB = { hw_world: '方塊世界的世界', hw_creative: '方塊世界（創造模式）的世界', kids_town: '小朋友鎮的世界' };
   const PART_MAX = 90000, TOTAL_MAX = 1000000, TTL_MIN = 30, V = 1;
+  // 「幾乎是空的」世界（KEYS.md IndexedDB 段）：新網址打開過一次就自動建的 → 用舊世界蓋掉（蓋之前先下載備份）；超過任一門檻＝玩過，保留新網址的
+  // 存檔沒有「累計遊戲時間」（hw_meta.time 是一天裡的時刻 0～1），所以用改過的方塊數＋活動次數當代理
+  const EMPTY = { blocks: 30, answers: 5, earned: 10, town: 3 };
 
   const has = (list, k) => list.some(p => (p.endsWith('*') ? k.startsWith(p.slice(0, -1)) : p === k));
   const isIdb = k => typeof k === 'string' && k.startsWith('idb:') && Object.prototype.hasOwnProperty.call(IDB, k.slice(4));
@@ -110,15 +113,35 @@
     if (Array.isArray(n) && Array.isArray(o)) { const id = x => (isObj(x) && x.id != null ? 'i' + x.id : 'j' + JSON.stringify(x)), seen = new Set(n.map(id)); return n.concat(o.filter(x => !seen.has(id(x)))); }
     return n;
   }
-  // 合併寫回：cur＝新網址現在的 {key: 字串}；items＝搬來的 → {write:{key:字串}, added, merged, kept, same}
+  // 世界 o（idbDump 的 {鍵: 值}）是不是「幾乎是空的」。name＝資料庫名。看不懂的一律當玩過（不蓋）
+  const edited = o => Object.keys(o).filter(k => /^(hw_chunk(_s)?|kt_chunk):/.test(k)).reduce((n, k) => n + (Array.isArray(o[k]) ? o[k].length >> 1 : 0), 0);
+  const total = o => (isObj(o) ? Object.keys(o).reduce((n, k) => n + (Number(o[k]) || 0), 0) : 0);
+  function nearlyEmpty(name, o) {
+    if (!isObj(o) || edited(o) > EMPTY.blocks) return false;
+    if (name === 'kids_town') {
+      const h = o.kt_home || {}, j = o.kt_jobs || {}, l = o.kt_life || {}, p = o.kt_pets || {};
+      const bought = (Array.isArray(o.kt_owned) ? o.kt_owned : []).filter(x => !/^note:/.test(x));   // 讀過的紙條不算
+      return !h.id && !bought.length && !Object.keys(j.lic || {}).length && !Object.keys(p.names || {}).length && total(j.done) + total(l.stats) <= EMPTY.town;
+    }
+    const st = (o.hw_ach && o.hw_ach.stats) || {}, w = o.hw_coins || {};
+    return (Number(st.placed) || 0) + (Number(st.mined) || 0) <= EMPTY.blocks && (Number(st.answers) || 0) <= EMPTY.answers && (Number(w.earned) || 0) <= EMPTY.earned;
+  }
+
+  // 合併寫回：cur＝新網址現在的 {key: 字串}；items＝搬來的 → {write:{key:字串}, added, merged, kept, same, replaced, backup:{key: 新網址原本的字串}}
+  // replaced＝新網址的世界幾乎是空的、用舊的蓋掉（寫的時候要先清掉整個 kv，見 idbWrite 的 replace）；backup 要在寫之前存成下載檔
   function merge(cur, items, SM) {
-    const r = { write: {}, added: [], merged: [], kept: [], same: [] };
+    const r = { write: {}, added: [], merged: [], kept: [], same: [], replaced: [], backup: {} };
     Object.keys(items).forEach(k => {
       const old = items[k], now = cur[k];
       if (!movable(k)) return;
       if (now == null) { r.write[k] = old; r.added.push(k); return; }
       if (now === old) { r.same.push(k); return; }
-      if (has(WHOLE, k) || isIdb(k)) { r.kept.push(k); return; }   // 遊戲世界也是整份：新網址已經有世界就不蓋
+      if (isIdb(k)) {   // 遊戲世界整份：新網址的幾乎是空的 → 舊的蓋掉（先備份）；玩過 → 保留
+        let nv = null; try { nv = JSON.parse(now); } catch (e) { }
+        if (nearlyEmpty(k.slice(4), nv)) { r.write[k] = old; r.replaced.push(k); r.backup[k] = now; } else r.kept.push(k);
+        return;
+      }
+      if (has(WHOLE, k)) { r.kept.push(k); return; }
       let nv, ov; try { nv = JSON.parse(now); ov = JSON.parse(old); } catch (e) { r.kept.push(k); return; }
       let m = fill(nv, ov, has(DEEP, k) ? 2 : 1);
       if (PG[k] && SM && SM.pgApply && SM.pgFromLocal) { const pp = SM.pgApply(SM.pgFromLocal({ [PG[k]]: ov }), { [PG[k]]: m }); if (pp[PG[k]]) m = pp[PG[k]]; }
@@ -153,7 +176,8 @@
     return out;
   }
   // 新網址：整份寫進去（跟遊戲一樣 open(name, 1)、沒有 kv 就建）→ Promise（失敗 reject，呼叫端不 ack）
-  function idbWrite(name, obj, idb) {
+  // replace＝先清掉 kv 再寫（蓋掉新網址的世界，不然新世界的區塊會混進來）；同一個 transaction，失敗就整個沒寫
+  function idbWrite(name, obj, idb, replace) {
     idb = idb || root.indexedDB;
     return new Promise((res, rej) => {
       const r = idb.open(name, 1);
@@ -161,13 +185,13 @@
       r.onerror = () => rej(r.error || new Error('idb_open'));
       r.onsuccess = () => {
         const db = r.result;
-        try { const t = db.transaction('kv', 'readwrite'), s = t.objectStore('kv'); for (const k of Object.keys(obj)) s.put(obj[k], k); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error || new Error('idb_write')); }; }
+        try { const t = db.transaction('kv', 'readwrite'), s = t.objectStore('kv'); if (replace) s.clear(); for (const k of Object.keys(obj)) s.put(obj[k], k); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error || new Error('idb_write')); }; }
         catch (e) { db.close(); rej(e); }
       };
     });
   }
 
-  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, IDB, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, isIdb, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, merge, idbDump, idbCollect, idbWrite };
+  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, IDB, EMPTY, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, isIdb, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, nearlyEmpty, merge, idbDump, idbCollect, idbWrite };
   if (typeof module !== 'undefined' && module.exports) module.exports = KM;
   root.KidsMigrate = KM;
 })(typeof window !== 'undefined' ? window : globalThis);
