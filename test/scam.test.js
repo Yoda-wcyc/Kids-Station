@@ -1,0 +1,49 @@
+// test/scam.test.js — 🕵️ 防詐小偵探（finance/scam.*）題庫與出題檢查。node test/scam.test.js
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const F = path.join(__dirname, '..', 'finance');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
+const S = require(path.join(F, 'scam.js'));
+const raw = fs.readFileSync(path.join(F, 'scam-data.js'), 'utf8');
+const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(raw, ctx);
+const all = ctx.window.SCAM_CASES;
+
+// 題庫格式、d 排序、每題有正解與說明、紅旗 2～3 個、安全約三成
+const e = S.check(all);
+ok(!e.length, 'data check: ' + e.join('；'));
+ok(all.length >= 30, '≥30 cases (' + all.length + ')');
+ok(all.every((c, i) => !i || c.d >= all[i - 1].d), 'sorted by d');
+ok(all.every(c => typeof c.scam === 'boolean' && c.why.length >= 15), 'every case has answer + explanation');
+// 畫面需要的五種情境都有
+['sms', 'chat', 'popup', 'game', 'call'].forEach(k => ok(all.some(c => c.k === k), 'has kind ' + k));
+// 沒有真的電話號碼、網址、品牌、遊戲名
+const text = JSON.stringify(all.map(c => [c.from, c.m, c.why]));
+ok(!/https?:|www\.|\.(com|net|org|tw|io)\b|@\w/i.test(text), 'no url-like strings');
+ok(!/\d{5,}|\d{2,4}[-－ ]\d{3,4}|09\d\d/.test(text), 'no phone-number-like digits');
+ok(!/165|110|119/.test(text), 'no real hotline numbers');
+ok(!/LINE|Facebook|臉書|IG|Instagram|YouTube|Google|Apple|蘋果|Roblox|Minecraft|麥塊|寶可夢|Pokemon|Fortnite|Steam|任天堂|Nintendo|Switch|PlayStation|蝦皮|露天|momo|7-?11|全家|萊爾富|抖音|TikTok|街口|中華電信|台灣大哥大|遠傳|傳說對決|楓之谷|天堂/i.test(text), 'no real brands or games');
+// 一回合：10 則、3 安全 7 詐騙、由易到難、不重複；多抽幾次都成立
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let t = 0; t < 200; t++) {
+  const r = S.pickRound(all, rnd);
+  const good = r.length === 10 && r.filter(c => !c.scam).length === 3 && r.every((c, i) => !i || c.d >= r[i - 1].d) && new Set(r.map(c => c.id)).size === 10;
+  if (!good) { ok(false, 'pickRound round ' + t); break; }
+  if (t === 199) ok(true, 'pickRound 200 rounds: 10, 3 safe, easy→hard, unique');
+}
+// 每個紅旗代碼都有用到、都有說明
+Object.keys(S.FLAGS).forEach(k => ok(all.some(c => S.flagsOf(c).includes(k)), 'flag used: ' + k));
+// 回饋一律帶到「先問家長」；學習幣送 finance:detective
+const js = fs.readFileSync(path.join(F, 'scam.js'), 'utf8');
+ok(/先問家長/.test(S.ASK) && (js.match(/ASK/g) || []).length >= 3, 'feedback and end screen show ASK');
+ok(/type: 'practice_round', item: 'finance:detective'/.test(js) && /try \{ if \(root\.KidsCoins\)/.test(js), 'coins: one practice_round finance:detective, wrapped in try');
+// check 抓得到壞資料
+const bad = JSON.parse(JSON.stringify(all)); bad[0].d = 3; bad[3].why = ''; bad[4].m = [['沒事', ['怪怪的', 'pay']]];
+const be = S.check(bad);
+ok(be.some(m => /由易到難/.test(m)) && be.some(m => /why/.test(m)) && be.some(m => /不能有紅旗/.test(m)), 'check catches bad order / missing why / flag in safe');
+// 頁面：<head> 載 ../nocopy.js；不碰 finance/index.html 的入口
+const h = fs.readFileSync(path.join(F, 'scam.html'), 'utf8');
+ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'scam.html loads ../nocopy.js in <head>');
+ok(/kids-coins\.js/.test(h) && /scam-data\.js/.test(h) && /scam\.js/.test(h), 'scam.html loads coins, data, engine');
+console.log('scam: ' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

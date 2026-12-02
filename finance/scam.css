@@ -1,0 +1,58 @@
+/* finance/scam.css — 🕵️ 防詐小偵探。橫向：手機畫面在左、作答在右；直向：上下疊。觸控目標 ≥44px。 */
+body{background:var(--bg)}
+[hidden]{display:none!important}
+.fs{max-width:1100px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.fs h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
+.fs-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--muted);text-decoration:none}
+.fs-tip{display:flex;gap:12px;align-items:center}
+.fs-tip img{width:54px;height:auto;flex:none}
+.fs-tip p{margin:0;line-height:1.8}
+.fs-grid{display:grid;gap:14px;grid-template-columns:1fr}
+@media (min-width:760px) and (orientation:landscape){.fs-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}.fs-panel{position:sticky;top:12px}}
+.center{text-align:center}
+.prog{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:700;margin:0 0 10px;align-items:center}
+.fs-d{margin-left:auto;color:#d9a400;letter-spacing:2px}
+.fs-q{font-size:clamp(1.1rem,1rem + .5vw,1.3rem);font-weight:800;margin:0 0 10px}
+.fs-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn.ok{background:var(--ok-bg);border-color:#9fe0bd;color:#145c38;box-shadow:0 3px 0 #9fe0bd}
+.btn.no{background:var(--no-bg);border-color:#f5c2c3;color:#9a2226;box-shadow:0 3px 0 #f5c2c3}
+.msg{min-height:1.4em;margin:8px 0 0;font-weight:700;line-height:1.7;color:#7a4a00}
+.fb{border-radius:12px;padding:10px 14px;margin:0 0 10px;line-height:1.85}
+.fb.ok{background:var(--ok-bg)}.fb.no{background:var(--no-bg)}
+.fb p{margin:8px 0 0}
+.fs-ask{font-weight:800;color:#d2601a}
+.fs-flags{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.fs-flags li{background:rgba(255,255,255,.8);border-radius:10px;padding:6px 10px;line-height:1.6}
+.fs-flags li span{display:inline-block;font-weight:800;margin-right:6px}
+.fs-flags li.got span{color:var(--ok)}.fs-flags li.miss span{color:#b26a00}
+.fs-flags small{display:block;color:#56616f}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:10px 0 0}
+.res-tot{font-size:2.6rem;font-weight:900;margin:0}
+.fs-badge{font-size:1.2rem;font-weight:900;color:#d2601a}
+.ri{border-top:2px dashed var(--line);padding:8px 0;line-height:1.8}
+.ri .mk{font-weight:900;margin-right:6px}.ri.ok .mk{color:var(--ok)}.ri.no .mk{color:var(--no)}
+
+/* 假手機 */
+.ph{border-radius:28px;border:10px solid #2b3440;background:#f2f4f7;overflow:hidden;box-shadow:var(--shadow)}
+.ph-top{display:flex;flex-direction:column;gap:2px;padding:10px 14px;background:#fff;border-bottom:1px solid #dde2e8}
+.ph-kind{font-size:.85rem;color:var(--muted);font-weight:700}
+.ph-body{padding:14px 12px 18px;display:flex;flex-direction:column;gap:10px;min-height:220px}
+.bb{align-self:flex-start;max-width:92%;background:#fff;border-radius:4px 18px 18px 18px;padding:6px 10px;box-shadow:0 1px 2px rgba(0,0,0,.08);font-size:1.08rem;line-height:1.6}
+.bb.me{align-self:flex-end;background:#d9f7c8;border-radius:18px 4px 18px 18px}
+.ph-sms .ph-body{background:#eef1f5}
+.ph-game{border-color:#3a2a5a}.ph-game .ph-top{background:#2d2446;color:#fff;border-color:#40345e}.ph-game .ph-kind{color:#c9bcf0}.ph-game .ph-body{background:#1f1a33}.ph-game .bb{background:#3a3158;color:#fff}.ph-game .bb.me{background:#4b7a3a}
+.ph-popup .ph-body{background:#dfe5ec}.ph-popup .bb{align-self:stretch;max-width:none;border-radius:14px;border:3px solid #f0b429;text-align:center}
+.ph-call .ph-top{background:#203040;color:#fff}.ph-call .ph-kind{color:#b8c6d4}.ph-call .ph-body{background:#2a3b4d}.ph-call .bb{background:#3c536a;color:#fff}.ph-call .bb.me{background:#4b7a3a}
+.ph-shop .ph-top{background:#fff4e5}
+/* 訊息片段：平常像文字，找紅旗時變成可以點的按鈕 */
+.ch{display:inline-block;min-height:44px;margin:1px 0;padding:8px 3px;border:2px solid transparent;border-radius:10px;background:none;color:inherit;font:inherit;text-align:left;line-height:1.55;vertical-align:top;cursor:default}
+.ch:disabled{opacity:1}
+.ch.lnk{color:#1f5fbf;text-decoration:underline}.ph-game .ch.lnk,.ph-call .ch.lnk{color:#9cc4ff}
+.ch.can{cursor:pointer;border-style:dashed;border-color:#c8d0da;background:rgba(255,255,255,.12)}
+.ch.can:hover{border-color:#f0b429}
+.ch.nope{animation:fs-shake .35s}
+.ch.hit{border-color:#e5484d;background:#fdecec;color:#7a1a1d}
+.ch.missed{border-color:#f0b429;border-style:dashed;background:#fff6dc;color:#4d3800}
+.ch .tag{display:block;margin-top:2px;font-size:.82rem;font-weight:800}
+@keyframes fs-shake{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.ch.nope{animation:none;outline:2px solid #c3c9d2}}

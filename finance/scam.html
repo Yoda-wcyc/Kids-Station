@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特：防詐小偵探</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<link rel="stylesheet" href="scam.css?v=c6f0c7c573">
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<main class="fs">
+  <!-- 🕵️ 防詐小偵探（2026-12-02；規格 kids-member/docs/FINANCE_SPEC.md §3-6）。題庫 scam-data.js、引擎 scam.js、測試 test/scam.test.js。 -->
+  <a class="fs-back" href="index.html">← 小小巴菲特</a>
+  <h1>🕵️ 防詐小偵探</h1>
+  <section class="card fs-tip" id="intro">
+    <img src="yoda.png" alt="Yoda 老師的剪影">
+    <div>
+      <p><b>Yoda 老師：</b>手機、遊戲裡常常會收到訊息。有的是真的，有的是壞人想騙你。一回合 10 則，先判斷「✅ 安全」還是「🚨 詐騙」；如果是詐騙，再點出訊息裡怪怪的地方（紅旗）。</p>
+      <p class="muted">這裡的訊息、名字、遊戲、商店都是編出來的練習題。</p>
+      <div class="row"><button type="button" class="btn primary big" id="go">開始辦案 🔍</button></div>
+    </div>
+  </section>
+  <div id="stage" aria-live="polite"></div>
+</main>
+<script src="../kids-auth.js?v=42d7c72a13"></script>
+<script src="../kids-coins.js?v=26c755dd90"></script>
+<script src="scam-data.js?v=b8f841c91a"></script>
+<script src="scam.js?v=428926e600"></script>
+<script>FinScam.init();</script>
+</body>
+</html>
