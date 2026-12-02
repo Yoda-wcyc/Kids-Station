@@ -224,7 +224,7 @@
       [{ learn: [m('multiples', '✖️', '倍數：教學', 'learn'), an('A'), an('C')], practice: [m('multiples', '✖️', '倍數：練習', 'practice')], test: [m('multiples', '✖️', '倍數：考試（隨機卷、紙本第一回、第二回）', 'test')] }, 'math:mul'],
       [{ learn: [m('fraction', '🍰', '分數比較大小：教學', 'learn'), an('F')], practice: [m('fraction', '🍰', '分數比較大小：練習', 'practice')], test: [m('fraction', '🍰', '分數比較大小：考試', 'test')].concat(paper ? [m('paper-15', '🧮', '約分通分 15 題（紙本類題）', 'test')] : []) }, 'math:frc'],
       [{ learn: [an('D'), an('E')] }],
-      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge')] }],
+      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
       [{ learn: [m('g5a7', '🦋', '看重點', 'learn')], practice: [m('g5a7', '🦋', '練習 15 題', 'practice')], test: [m('g5a7', '🦋', '單元測驗 20 題', 'test')] }, 'mg:g5a7']];
     const secs = [{ t: '🧮 每日快算', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
       { t: '📗 五上', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]

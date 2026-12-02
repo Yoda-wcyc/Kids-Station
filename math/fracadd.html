@@ -63,10 +63,10 @@ body{background:var(--bg)}
       <li><b>分子</b>加減，分母不變：<span class="fr"><span class="n">5</span><span>12</span></span></li>
       <li>能<b>約分</b>就約分；分子比分母大就化成<b>帶分數</b>。帶分數可以先化成假分數再算。</li>
     </ol>
-    <p>一輪 10 題：真分數加、減，帶分數加、減。答案要寫成<b>最簡分數</b>（或帶分數、整數）。</p>
-    <p><b>🔁 進位挑戰</b>：每一題的分數部分加起來都比 1 大，要先化成帶分數、再<b>進位</b>到整數（例：2 又 3/4 ＋ 1 又 5/6 ＝ 3 又 19/12 ＝ 4 又 7/12）。</p>
-    <p><b>🧭 加還是減？</b>：文字題先看線段圖、選對算式（加還是減、誰在前面），再算出答案、選單位。「比…多／比…少／還差／扣掉空瓶／原來有多少」想清楚再列式。</p>
-    <div class="row"><button type="button" class="btn primary big" id="go">✏️ 開始一輪 10 題</button><button type="button" class="btn primary big" id="go-carry">🔁 進位挑戰 10 題</button><button type="button" class="btn primary big" id="go-word">🧭 加還是減？10 題</button></div>
+    <p data-m="practice">一輪 10 題：真分數加、減，帶分數加、減。答案要寫成<b>最簡分數</b>（或帶分數、整數）。</p>
+    <p data-m="challenge"><b>🔁 進位挑戰</b>：每一題的分數部分加起來都比 1 大，要先化成帶分數、再<b>進位</b>到整數（例：2 又 3/4 ＋ 1 又 5/6 ＝ 3 又 19/12 ＝ 4 又 7/12）。</p>
+    <p data-m="word"><b>🧭 加還是減？</b>：文字題先看線段圖、選對算式（加還是減、誰在前面），再算出答案、選單位。「比…多／比…少／還差／扣掉空瓶／原來有多少」想清楚再列式。</p>
+    <div class="row"><button type="button" class="btn primary big" id="go" data-m="practice">✏️ 開始一輪 10 題</button><button type="button" class="btn primary big" id="go-carry" data-m="challenge">🔁 進位挑戰 10 題</button><button type="button" class="btn primary big" id="go-word" data-m="word">🧭 加還是減？10 題</button></div>
   </section>
   <section class="card" id="play" hidden>
     <div class="prog" id="prog"></div>
@@ -240,9 +240,9 @@ if (MK) {
   if (mq.length) begin(mq, true);
   else { $('home').hidden = true; $('end').hidden = false; $('end').innerHTML = '<p id="mk-empty">目前沒有異分母加減錯題 🎉</p><div class="row">' + MKBACK + mkMore() + '</div>'; }
 } else {
-  // ?tab=practice｜challenge＝直接按「開始一輪 10 題」／「進位挑戰 10 題」；等 kids-auth.js 載入，登入＋練習額度檢查跟按鈕一樣
-  var TABQ = (/[?&]tab=(practice|challenge)(?:&|$)/.exec(location.search) || [])[1];
-  if (TABQ) document.addEventListener('DOMContentLoaded', function () { start(TABQ === 'challenge'); });
+  // ?tab=practice｜challenge｜word＝只留那個模式的說明和開始鈕，停在開始畫面；按「開始」才開一輪、才扣練習額度（2026-12-02）
+  var TABQ = (/[?&]tab=(practice|challenge|word)(?:&|$)/.exec(location.search) || [])[1];
+  if (TABQ) Array.prototype.forEach.call(document.querySelectorAll('#home [data-m]'), function (el) { el.hidden = el.getAttribute('data-m') !== TABQ; });
 }
 })();
 </script>

@@ -82,13 +82,15 @@
         return card(q2('i', c.id), open && it, inner, s.c + lockOff(c.id));
       }).join('') + '</div></section>';
     });
-    h += '<section class="zr-lv" id="units"><h2>📝 單元：素養閱讀＋單元測驗<small>每 10 個成語一個單元</small></h2><div class="zr-grid cy-grid">';
+    // 科目頁「練」只留素養閱讀鈕、「考」只留單元測驗鈕（同社會、自然的分頁拆法）
+    var showR = TAB !== 'test', showU = TAB !== 'practice';
+    h += '<section class="zr-lv" id="units"><h2>' + (!showU ? '📖 單元：素養閱讀' : !showR ? '📝 單元測驗' : '📝 單元：素養閱讀＋單元測驗') + '<small>每 10 個成語一個單元</small></h2><div class="zr-grid cy-grid">';
     for (var k = 1; k <= 10; k++) {
       var rc = CAT.readings[k - 1], art = rc && find(READS, rc.id), L = CY.unitIdioms(k, CAT, IDS), uOpen = PREVIEW || CY.unitOpen(k, CAT, IDS, isDone), rOpen = art && (PREVIEW || CY.readingOpen(art, IDS, isDone));
       var uid = 'cyu' + ('0' + k).slice(-2), us = statusOf(uid), rs = art ? statusOf(art.id) : null;
       h += '<div class="zr-card cy-unit"><b>第 ' + k + ' 單元</b><span class="zr-tags"><span class="zr-tag">成語 ' + ((k - 1) * 10 + 1) + '～' + k * 10 + '</span></span>' +
-        (art ? '<a class="btn' + (rOpen ? lockOff(art.id) : ' disabled') + '"' + (rOpen ? ' href="' + q2('r', art.id) + '"' : ' aria-disabled="true"') + '>📖 ' + esc(art.title) + lockTag(art.id) + '</a><small>' + (rOpen ? rs.t : '🔒 先學完文中的成語') + '</small>' : '<small>📖 素養閱讀準備中</small>') +
-        (L.length ? '<a class="btn' + (uOpen ? lockOff(uid) : ' disabled') + '"' + (uOpen ? ' href="' + q2('u', k) + '"' : ' aria-disabled="true"') + '>📝 單元測驗（' + L.length * CY.XQ + ' 題）' + lockTag(uid) + '</a><small>' + (uOpen ? us.t : '🔒 先學完這個單元的成語') + '</small>' : '<small>📝 單元測驗準備中</small>') + '</div>';
+        (!showR ? '' : art ? '<a class="btn' + (rOpen ? lockOff(art.id) : ' disabled') + '"' + (rOpen ? ' href="' + q2('r', art.id) + '"' : ' aria-disabled="true"') + '>📖 ' + esc(art.title) + lockTag(art.id) + '</a><small>' + (rOpen ? rs.t : '🔒 先學完文中的成語') + '</small>' : '<small>📖 素養閱讀準備中</small>') +
+        (!showU ? '' : L.length ? '<a class="btn' + (uOpen ? lockOff(uid) : ' disabled') + '"' + (uOpen ? ' href="' + q2('u', k) + '"' : ' aria-disabled="true"') + '>📝 單元測驗（' + L.length * CY.XQ + ' 題）' + lockTag(uid) + '</a><small>' + (uOpen ? us.t : '🔒 先學完這個單元的成語') + '</small>' : '<small>📝 單元測驗準備中</small>') + '</div>';
     }
     var anyUnit = PREVIEW || Object.keys(store()).concat(Object.keys(syncedDone())).some(function (id) { return /^cyu/.test(id) && isDone(id); });
     h += '</div></section><section class="zr-lv" id="final"><h2>🏆 總測驗<small>從全部考題隨機抽 ' + CY.FINAL + ' 題，由易到難</small></h2>' +

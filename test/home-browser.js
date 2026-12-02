@@ -106,6 +106,19 @@ async function run() {
   await hash('#s/math/practice'); await ev(`document.querySelector('a[href="#s/math/fraction/practice"]').click(); return 1`); await sleep(1500);
   const inF = await ev(`const d = document.querySelector('#subject iframe').contentDocument; const on = d.querySelector('[aria-selected="true"], .on, .tab.on'); return on ? on.textContent.trim().slice(0, 20) : d.body.textContent.slice(0, 40)`);
   assert(/練習/.test(inF), '分數比較大小在 iframe 裡直接開在 ✏️ 練習 ' + inF);
+  // 異分母「🧭 加還是減？」直達：帶 ?tab=word 只切模式、停在開始畫面（沒開始一輪＝沒扣練習額度），按開始才開
+  await hash('#s/math/practice'); await ev(`window.__sa = 0; document.querySelector('a[href="#s/math/fracadd/word"]').click(); return 1`); await sleep(1500);
+  const fw = await ev(`const f = document.querySelector('#subject iframe'), w = f.contentWindow, d = f.contentDocument; if (w.KidsAuth) { w.KidsAuth.requireLogin = () => true; w.KidsAuth.startActivity = () => (window.__sa++, true); }
+    const vis = id => !d.getElementById(id).hidden; const r = { src: f.getAttribute('src'), back: document.querySelector('.frame-top a').getAttribute('href'), home: vis('home'), play: vis('play'), R: !!w.FAPage.R(), btns: [...d.querySelectorAll('#home button')].filter(b => !b.hidden).map(b => b.id), sa0: window.__sa };
+    d.getElementById('go-word').click(); r.sa1 = window.__sa; r.word = !!(w.FAPage.R() && w.FAPage.R().word); r.play1 = vis('play'); return r`);
+  assert(fw.src === 'math/fracadd.html?tab=word' && fw.back === '#s/math/practice' && fw.home && !fw.play && !fw.R && fw.sa0 === 0 && fw.btns.join() === 'go-word' && fw.sa1 === 1 && fw.word && fw.play1,
+    '數學・練：🧭 異分母加減：加還是減？ → fracadd.html?tab=word，停在開始畫面只留 🧭 開始鈕、沒開一輪也沒扣額度；按開始才開一輪（扣 1 次） ' + JSON.stringify(fw));
+  // 成語單元卡：「練」只有素養閱讀鈕、「考」只有單元測驗鈕
+  for (const [tab, want, no] of [['practice', /📖/, /單元測驗/], ['test', /單元測驗/, /📖/]]) {
+    await hash(`#s/chinese/${tab}`); await ev(`document.querySelector('a[href="#s/chinese/idioms/${tab}"]').click(); return 1`); await sleep(1500);
+    const cy = await ev(`const d = document.querySelector('#subject iframe').contentDocument; return [...d.querySelectorAll('.cy-unit')].map(u => [...u.querySelectorAll('.btn')].map(b => b.textContent).join('|'))`);
+    assert(cy.length === 10 && cy.every(t => want.test(t) && !no.test(t)), `國語・${tab === 'practice' ? '練' : '考'}：成語單元卡只顯示${tab === 'practice' ? '素養閱讀' : '單元測驗'}鈕 ` + JSON.stringify(cy.slice(0, 2)));
+  }
   await hash('#home'); await hash('#mistakes/go'); await sleep(300);
   const mg = await ev(`return { h: location.hash, q: !!document.querySelector('#app .choices, #app .opts, #app [data-ans], #app input, #app .q') }`);
   assert(mg.h === '#quiz', '#mistakes/go：一鍵直接開始英文錯題 ' + JSON.stringify(mg));
