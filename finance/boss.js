@@ -94,7 +94,7 @@
 
   // ---------- 後端介面層（可替換）----------
   // 需要的後端動作（kids GAS，規格見 FINANCE_SPEC §4-3）：
-  //   getCoins → jars.sim = { on, stake_max, lemon: { open: {round_id, seed, stake} | null } }   沒有 jars.sim＝後端還沒支援 → 練習模式
+  //   getCoins → sims.lemon = { on, stake_max, open: {round_id, seed, stake} | null }（跟股票小鎮的 sims.stock 同一種；GAS kids-2026-12-02-g）   沒有 sims.lemon＝後端還沒支援 → 練習模式
   //   simStart {token, event_id, sim:'lemon', stake} → {round_id, seed, balance}      從花用罐扣 stake
   //   simEnd   {token, event_id, sim:'lemon', round_id, moves} → {payout, given, balance}  後端用 seed＋moves 重跑 run()，結算回花用罐
   const KA = () => root.KidsAuth;
@@ -103,10 +103,10 @@
     info() {
       if (!logged()) return Promise.resolve({ real: false, why: 'login' });
       return KA().api('getCoins', { token: KA().token(), limit: 1 }).then(r => {
-        const j = r.jars || {}, s = j.sim;
-        if (!s || !s.lemon) return { real: false, why: 'backend' };
-        if (s.on === false || j.on === false) return { real: false, why: 'off' };
-        return { real: true, spend: +j.spend || 0, stakeMax: Math.min(STAKE_MAX, +s.stake_max || STAKE_MAX), open: s.lemon.open || null };
+        const s = r.sims && r.sims.lemon;
+        if (!s) return { real: false, why: 'backend' };
+        if (s.on === false) return { real: false, why: 'off' };
+        return { real: true, spend: +r.balance || 0, stakeMax: Math.min(STAKE_MAX, +s.stake_max || STAKE_MAX), open: s.open || null };
       }, () => ({ real: false, why: 'error' }));
     },
     start: (stake, event_id) => KA().api('simStart', { token: KA().token(), event_id, sim: 'lemon', stake }),
