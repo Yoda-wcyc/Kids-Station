@@ -140,7 +140,8 @@ async function run() {
   const f5 = await ev(`const b = document.getElementById('dgB'); if (!b) return null; const v0 = b.value; b.value = '0'; document.getElementById('dgSave').click(); await new Promise(r => setTimeout(r, 300));
     const c = document.querySelector('#dailyCard .dl-check'), dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'), k = Object.keys(dg).sort().pop();
     return { v0, check: c ? c.textContent : '', sum: (document.querySelector('#dgBox summary') || {}).textContent || '', dg: dg[k], rows: KidsDaily.today().rows.map(r => r.key) }`);
-  assert(f5 && f5.v0 === '1' && f5.dg.split(',').length === 12 && /,0$/.test(f5.dg) && /完成 2\/5/.test(f5.check) && !/英文閱讀/.test(f5.check) && /英文閱讀 0 篇）/.test(f5.sum) && !f5.rows.includes('b'), '家長改英文閱讀 0 篇 → dg 12 欄、清單不列英文閱讀（完成 2/5）' + JSON.stringify(f5));
+  // 2026-12-02 dg 多第 13 欄「財商」（kids-daily.js GOAL index 12）：英文閱讀仍是第 12 欄（index 11）
+  assert(f5 && f5.v0 === '1' && f5.dg.split(',').length === 13 && f5.dg.split(',')[11] === '0' && /完成 2\/5/.test(f5.check) && !/英文閱讀/.test(f5.check) && /英文閱讀 0 篇、財商 1 單元）/.test(f5.sum) && !f5.rows.includes('b'), '家長改英文閱讀 0 篇 → dg 13 欄、第 12 欄 0、清單不列英文閱讀（完成 2/5）' + JSON.stringify(f5));
   await shot('8-parent-goal-english-reading-0');
 
   // ---- 6. 國語閱讀／成語重讀（2026-11-26）：同一篇全對做 2 次（第 2 次照算）→ 鎖住 → 家長解鎖 → 第 3 次的題不算（記 r）----

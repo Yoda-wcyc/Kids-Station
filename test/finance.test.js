@@ -56,6 +56,21 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok)") && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
   ok(/Date\.now\(\) < hold/.test(js) && /hold = Date\.now\(\) \+ 350/.test(js), 'double tap guard 350ms after a question change (QA #2)');
   ok(js.includes('esc(u.passMsg'), 'pass message reads u.passMsg (QA #7)'); }
+// 📕 錯題本（2026-12-02，FINANCE_SPEC §6）：id＝單元＋題號、300 題不重複；p＝{u, s≤60}；重練用 id 找回原題；未畢業最多 60 題
+{ const D = ctx.window.FIN_DATA, all = Object.values(D).reduce((a, u) => a.concat(u.prac, u.exam), []), KMc = require(path.join(root, 'kids-mistakes.js'))._core;
+  ok(all.length === 300 && new Set(all.map(q => q.id)).size === 300 && all.every(q => Fin.unitOfQ(q.id) && D[Fin.unitOfQ(q.id)].prac.concat(D[Fin.unitOfQ(q.id)].exam).includes(q)), 'question ids unique, unit derivable from id');
+  ok(all.every(q => { const p = Fin.mkP(q); return p.u === Fin.unitOfQ(q.id) && p.s.length <= 60 && p.s === q.q.slice(0, 60); }), 'mistake p = {u, s ≤ 60}');
+  ok(Fin.unitOfQ('f1u1-p03') === 'f1u1' && Fin.unitOfQ('f4u5-t5') === 'f4u5' && Fin.unitOfQ('fin:f1u1-p03') === '' && Fin.unitOfQ('f5u1-p01') === '', 'unitOfQ');
+  const live = [{ id: 'f2u3-t2' }, { id: 'f1u1-p03' }, { id: 'f9u9-p01' }, { id: 'f1u1-p99' }, { id: 'f1u2-p01' }];
+  ok(Fin.mkQs(live, D, 30).map(q => q.id).join() === 'f2u3-t2,f1u1-p03,f1u2-p01' && Fin.mkQs(live, D, 1).length === 1 && Fin.mkQs(live, { f1u1: D.f1u1 }, 30).map(q => q.id).join() === 'f1u1-p03', 'mkQs: keeps order, skips unknown ids / units not loaded, max');
+  ok(KMc.SUBJ.includes('finance') && /MK_SUBJ = \[[^\]]*'finance'/.test(fs.readFileSync(path.join(root, 'syncmerge.js'), 'utf8')) && KMc.MAX_FIN === 60 && !KMc.SPACED.includes('finance'), 'finance is a mistakes subject (kids-mistakes + syncmerge), 3-in-a-row, max 60 live');
+  const b = {}; all.slice(0, 70).forEach((q, i) => KMc.mark(b, q.id, false, Fin.mkP(q), 1000 + i)); KMc.cap(b, '', KMc.MAX_FIN, 5000);
+  ok(KMc.liveList(b).length === 60 && b[all[0].id].d === 1 && !b[all[69].id].d, 'cap: 70 wrong → oldest 10 tombstoned, 60 live');
+  ['counted', 'counted', 'graduated'].forEach((r, i) => ok(KMc.mark(b, all[69].id, true, null, 6000 + i) === r, 'graduate after 3 right #' + i));
+  const js = fs.readFileSync(path.join(F, 'finance.js'), 'utf8'), h = fs.readFileSync(path.join(F, 'unit.html'), 'utf8');
+  ok(js.includes("root.KidsMistakes.record('finance', q.id, !!ok, ok ? null : mkP(q))") && js.includes("coinRound('finance:mistakes'") && !/sessionStorage/.test(js), 'finance.js: every answer → kids_mistakes.finance; mistakes round → practice_round finance:mistakes; no sessionStorage book');
+  ok(js.includes("type: 'finance_unit', item: 'finance:unit:' + id"), 'finance.js: unit done → coins finance_unit');
+  ok(h.indexOf('../kids-mistakes.js') > 0 && h.indexOf('../kids-mistakes.js') < h.indexOf('finance.js"') && /mistakes=1/.test(h) && h.includes('FinPage.mistakes('), 'unit.html loads kids-mistakes.js before finance.js and has ?mistakes=1'); }
 // 🫙 三個罐子：預估利息跟後端同一條規則（每 100 幣每週 2 幣、最多算 500、無條件捨去、利滾利）
 const J = require(path.join(F, 'jars.js'));
 ok(J.weekly(0, 500, 2) === 0 && J.weekly(49, 500, 2) === 0 && J.weekly(50, 500, 2) === 1 && J.weekly(500, 500, 2) === 10 && J.weekly(900, 500, 2) === 10 && J.weekly(-5, 500, 2) === 0, 'jars weekly interest');
@@ -63,6 +78,7 @@ ok(J.project(100, 500, 2, 1) === 102 && J.project(100, 500, 2, 2) === 104 && J.p
 // 前端學習幣白名單要認財商（後端 GAS kids-2026-12-02-d/f 同步；不然事件會在前端被丟掉）
 { const C = require(path.join(root, 'kids-coins.js'))._core;
   ok(['finance:practice', 'finance:quiz', 'finance:mistakes', 'finance:detective'].every(i => C.itemOk('practice_round', i)) && !C.itemOk('practice_round', 'finance:x') && C.itemOk('tick', 'finance'), 'kids-coins whitelist knows finance');
+  ok(['f1u1', 'f1u4', 'f2u5', 'f3u6', 'f4u5'].every(u => C.itemOk('finance_unit', 'finance:unit:' + u)) && !C.itemOk('finance_unit', 'finance:unit:f1u5') && !C.itemOk('finance_unit', 'finance:unit:f4u6') && !C.itemOk('finance_unit', 'fin:f1u1') && C.validEvent({ event_id: 'e-1', type: 'finance_unit', item: 'finance:unit:f1u1', correct: 1, total: 1 }), 'kids-coins whitelist knows finance_unit (20 units, GAS kids-2026-12-02-i)');
   ok(C.itemOk('lab_level', 'lab:L001') && C.itemOk('lab_level', 'lab:L100') && !C.itemOk('lab_level', 'lab:L000') && !C.itemOk('lab_level', 'lab:L101') && !C.itemOk('lab_level', 'lab:L5'), 'kids-coins whitelist knows lab_level'); }
 // 分享一定要過確認框：「分享出去」連點兩下都只是開確認框，只有「確定分享」送得出去；送出中什麼都不做
 ok(J.act('go', 'share', false) === 'confirm' && J.act('go', 'share', false) === 'confirm' && J.act('yes', 'share', false) === 'send' && J.act('yes', 'share', true) === 'none' && J.act('go', 'save', true) === 'none' && J.act('go', 'save', false) === 'send' && J.act('yes', 'save', false) === 'none', 'jars share needs confirm (double-click safe)');

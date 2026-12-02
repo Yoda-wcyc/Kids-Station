@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小小巴菲特</title>
-<link rel="stylesheet" href="../style.css?v=eed64bdac4">
+<link rel="stylesheet" href="../style.css?v=b26d6c0fc5">
 <style>
 body{background:var(--bg)}
 [hidden]{display:none!important}
@@ -35,7 +35,7 @@ body{background:var(--bg)}
 .opts.one{grid-template-columns:1fr}
 </style>
 <script src="../nocopy.js?v=3339ad6e06"></script><script src="../kids-home.js?v=d1908e5092"></script>
-<script src="../syncmerge.js?v=6345d76d51"></script>
+<script src="../syncmerge.js?v=a6fb232eab"></script>
 </head>
 <body>
 <main class="fi">
@@ -56,15 +56,18 @@ body{background:var(--bg)}
   <section id="mk" hidden></section>
 </main>
 <script src="../quizkit.js?v=a6ae14fac8"></script>
-<script src="finance.js?v=7341ac5909"></script>
+<script src="../kids-mistakes.js?v=efe4b5210c"></script>
+<script src="finance.js?v=4320a19fe2"></script>
 <script>
-/* 💰 小小巴菲特 單元頁（2026-12-02 上架 20 單元；規格 kids-member/docs/FINANCE_SPEC.md §2）。?u=f1u1［&tab=prac|exam|mk］；單元資料照網址只載這一個。 */
-var FIN_U = (/[?&]u=(f[1-4]u[1-6])\b/.exec(location.search) || [])[1] || 'f1u1';
-document.write('<script src="data/' + FIN_U + '.js"><\/script>');
+/* 💰 小小巴菲特 單元頁（2026-12-02 上架 20 單元；規格 kids-member/docs/FINANCE_SPEC.md §2、§6）。?u=f1u1［&tab=prac|exam|mk］；單元資料照網址只載這一個。
+   錯題重練 ?mistakes=1［&u=f1u1］：照全站錯題本（kids_mistakes.finance）載有錯題的單元資料檔。 */
+var FIN_MK = /[?&]mistakes=1\b/.test(location.search), FIN_U = (/[?&]u=(f[1-4]u[1-6])\b/.exec(location.search) || [])[1] || (FIN_MK ? '' : 'f1u1');
+(FIN_MK ? KidsMistakes.list('finance', FIN_U).map(function (e) { return FinPage.unitOfQ(e.id); }) : [FIN_U]).filter(function (u, i, a) { return u && a.indexOf(u) === i; })
+  .forEach(function (u) { document.write('<script src="data/' + u + '.js"><\/script>'); });
 </script>
-<script>window.FinUnit = FinPage.page(window.FIN_DATA && FIN_DATA[FIN_U]);</script>
+<script>window.FinUnit = FIN_MK ? FinPage.mistakes(window.FIN_DATA || {}, FIN_U) : FinPage.page(window.FIN_DATA && FIN_DATA[FIN_U]);</script>
 <script src="../kids-auth.js?v=372656cafd"></script>
-<script src="../kids-coins.js?v=287500e229"></script>
+<script src="../kids-coins.js?v=0645482ca8"></script>
 <script src="../kids-daily.js?v=ff5b1c52d6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=faa70cb01a"></script>

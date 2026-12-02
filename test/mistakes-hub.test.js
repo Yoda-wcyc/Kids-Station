@@ -38,6 +38,7 @@ const kids = {
   science: { 'u1|q|x': live(50, { u: 'u1', k: 'q', s: '石蕊試紙遇到醋', a: '變紅' }, { due: today + 1 }) },
   geo: { 't1-p04': live(60, { ty: 'tap', s: '臺北在哪裡？' }), 'w3-t02': dead(70) },
   ai: { 'hallu|2': live(80, { pg: 'hallu', q: 'AI 會不會唬爛？', opts: ['會', '不會'], c: 0 }) },
+  finance: { 'f2u3-p04': live(85, { u: 'f2u3', s: '小明存了 30 元，<b>再存</b> 20 元' }), 'f1u1-t5': dead(84) },
   gept: {
     'e-L1-01-03': live(40, { u: 'e', pt: 'L1', s: 'Look at the picture.' }),
     'i-M-01-R3-12': live(41, { u: 'i', pt: 'R3', s: 'What is the main idea?' }),
@@ -90,7 +91,10 @@ ok(H.build({ kids }, { now: NOW + 864e5 }).due === 3, 'next day: science due too
 const geo = grp(d, 'explore', 'geo'), ai = grp(d, 'explore', 'ai');
 ok(geo.n === 1 && geo.items[0].badge === '📍 點地圖' && geo.go === 'index.html#s/geo/mistakes-go' && geo.gate === 'social', 'geo → mistakes-go, quota kind social');
 ok(ai.n === 1 && ai.go === 'index.html#s/ai/mistakes-go' && ai.items[0].text === 'AI 會不會唬爛？', 'ai → mistakes-go (aiPlay)');
-ok(tab(d, 'explore').total === 2 && tab(d, 'explore').due === 0, 'explore total 2, no schedule');
+const fin = grp(d, 'explore', 'finance');
+ok(fin && fin.n === 1 && fin.go === 'finance/unit.html?mistakes=1' && !fin.gate && !fin.all && fin.items[0].badge === '第 2 級・單元 3' && fin.items[0].text === '小明存了 30 元，再存 20 元', 'finance (explore) → finance/unit.html?mistakes=1, badge from p.u, graduated not listed');
+ok(!grp(H.build({ kids: { ai: kids.ai } }, { now: NOW }), 'explore', 'finance'), 'finance group hidden when empty');
+ok(tab(d, 'explore').total === 3 && tab(d, 'explore').due === 0, 'explore total 3, no schedule');
 // 唯讀：build 不改輸入
 ok(JSON.stringify(H.build({ kids, ke }, { now: NOW }) && kids) === JSON.stringify(kids), 'build does not mutate kids');
 // 每組最多 5 題、round 最多 30

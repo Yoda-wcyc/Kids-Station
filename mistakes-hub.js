@@ -1,6 +1,6 @@
 /* mistakes-hub.js — 📕 我的錯題本（全科合一頁 mistakes.html，2026-12-02）的「讀取轉接層」。只讀、不寫、不搬資料、不加同步欄位。
    讀兩份既有存檔：
-   - kids_mistakes（kids-mistakes.js）：chinese、math（含紙本 p.type 'paper'）、social、science、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）
+   - kids_mistakes（kids-mistakes.js）：chinese、math（含紙本 p.type 'paper'）、social、science、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）、finance（探索分頁；重練 finance/unit.html?mistakes=1）
    - ke_mistakes（app.js 英文）：{id:{c,w,t,u}}，墓碑 {d:1}；題目文字在 engine.js 的 byId[id].title（沒在題庫的、裝置不能錄音時的 🎤 題不算，同 app.js mistakeIds）
    畢業＝墓碑，一律不列（kids-mistakes liveList 已排除）；畢業規則各科照舊（連對 3 次／社會自然 1→3→7 天）。
    今天要複習＝只有社會、自然有排程（kids-mistakes SPACED、dueList）；其他科沒有排程不算。
@@ -21,7 +21,7 @@
   function textOf(k, p) {
     var pl = KM.plain;
     if (k === 'math' || k === 'ai') return pl(p.q);
-    if (k === 'chinese' || k === 'gept' || k === 'geo') return pl(p.s);
+    if (k === 'chinese' || k === 'gept' || k === 'geo' || k === 'finance') return pl(p.s);
     if (p.k === 'w' && p.s && p.a) return pl(String(p.s).split(p.a).join('＿＿'));
     return pl(p.s || p.a);
   }
@@ -30,6 +30,7 @@
     if (k === 'geo') return GEO_LAB[p.ty] || '地理';
     if (k === 'chinese') return p.t || '閱讀';
     if (k === 'ai') return 'AI 小課堂';
+    if (k === 'finance') { var fm = /^f(\d)u(\d)$/.exec(p.u || ''); return fm ? '第 ' + fm[1] + ' 級・單元 ' + fm[2] : '財商'; }
     if (k === 'gept') return p.pt || '英檢';
     return KLABEL[p.k] || '題目';
   }
@@ -68,7 +69,8 @@
       social: [grp('social', '社會', 'social', live('social'), hub + 'social/mistakes-go', 'social', hub + 'social/mistakes', { due: soc.length, review: hub + 'social/review' })],
       science: [grp('science', '自然', 'science', live('science'), hub + 'science/mistakes-go', 'science', hub + 'science/mistakes', { due: sci.length, review: hub + 'science/review' })],
       explore: [grp('geo', '🌐 世界地理', 'geo', live('geo'), hub + 'geo/mistakes-go', 'social', hub + 'geo/mistakes'),   // 地理的練習額度算社會（同 kids-mistakes page()）
-        grp('ai', '🤖 AI 小課堂', 'ai', live('ai'), hub + 'ai/mistakes-go', 'ai', hub + 'ai/mistakes')]
+        grp('ai', '🤖 AI 小課堂', 'ai', live('ai'), hub + 'ai/mistakes-go', 'ai', hub + 'ai/mistakes'),
+        grp('finance', '💰 小小巴菲特', 'finance', live('finance'), 'finance/unit.html?mistakes=1', '', '')]   // 財商（2026-12-02）：單元頁自己的錯題重練，不擋額度（單元頁本來就不擋）
     };
     var tabs = TABS.map(function (t) {
       var gs = G_[t[0]].filter(function (g) { return g.n || g.key === t[0] || (t[0] === 'explore' && g.key === 'geo'); });   // 主組（沒題也顯示「沒有錯題」），其他組有題才列

@@ -1,8 +1,9 @@
 /* finance/finance.js — 💰 小小巴菲特 單元頁（2026-12-02 上架 20 單元）。規格：kids-member/docs/FINANCE_SPEC.md §2、§5、§6。
    四個分頁：📖 學（漫畫 iframe comic.html＋重點卡）→ ✏️ 練（10 題，答一題看一題）→ 📝 考（5 題，交卷才看對錯）→ 📕 錯題。
    題型：QuizKit（mc／tf／order／match）＋這支自己的 calc（填整數，結尾帶「元」也收）。
-   每題：KidsCoins.answer（有效分鐘）＋KidsDaily.rec('finance')；一輪送 practice_round；看完漫畫＋測驗及格＝KidsDaily.finUnit（每日清單「財商 1 單元」）。
-   錯題本還沒接（規格 §6 kids-mistakes.js）：錯題只記在這一頁（sessionStorage，關掉分頁就清掉）。
+   每題：KidsCoins.answer（有效分鐘）＋KidsDaily.rec('finance')＋KidsMistakes.record('finance', 題目id)（全站錯題本，連對 3 次畢業）；一輪送 practice_round；
+   看完漫畫＋測驗及格＝KidsDaily.finUnit（每日清單「財商 1 單元」）＋學習幣 finance_unit（finance:unit:<單元>，後端終身一次 +10）。
+   錯題重練：unit.html?mistakes=1［&u=<單元>］→ mistakes(D, unit)，一輪最多 30 題、送 practice_round finance:mistakes。
    上半部純函式（Node 測試 test/finance.test.js 共用）。 */
 (function (root) {
   'use strict';
@@ -36,33 +37,49 @@
     });
     return e;
   }
-  const core = { PASS, calcOk, check, esc };
+  // 錯題本：題目 id（'f1u1-p03'）→ 單元；p 只存單元＋題目短句（全站錯題本顯示用），重練時用 id 從資料檔找回原題
+  const unitOfQ = id => (/^(f[1-4]u[1-6])-[pt]\d+$/.exec(String(id)) || [])[1] || '';
+  const mkP = q => ({ u: unitOfQ(q.id), s: String(q.q || '').slice(0, 60) });
+  // 錯題重練要出的題：live＝錯題本（新的在前）、D＝FIN_DATA；找不到原題的跳過；最多 max 題
+  function mkQs(live, D, max) {
+    const out = [];
+    (live || []).forEach(e => { const u = D && D[unitOfQ(e.id)], q = u && u.prac.concat(u.exam).find(x => x.id === e.id); if (q && out.length < max) out.push(q); });
+    return out;
+  }
+  const core = { PASS, calcOk, check, esc, unitOfQ, mkP, mkQs };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
 
   // ---------- 瀏覽器 ----------
   const $ = id => document.getElementById(id);
-  const MK = 'fin_mk_sample';   // 這一頁答錯的題（sessionStorage；key 名沿用樣品時的）
-  const mkGet = () => { try { return JSON.parse(sessionStorage.getItem(MK) || '[]'); } catch (e) { return []; } };
-  const mkAdd = id => { try { const a = mkGet(); if (a.indexOf(id) < 0) { a.push(id); sessionStorage.setItem(MK, JSON.stringify(a)); } } catch (e) { } };
   // 每日清單「財商 1 單元」（規格 §5）：同一單元 c＝看完漫畫、p＝測驗及格，兩個都有＝完成一次 → KidsDaily.finUnit，清掉重來（這台 localStorage，不同步）
+  // 同時送學習幣 finance_unit（後端 award_key finance:unit:<單元> 終身一次 +10；之後再完成回 already_awarded，不會多給）
   const FK = 'kids_fin_step';
   function finStep(id, k) {
     let o = {}, r = false; try { o = JSON.parse(localStorage.getItem(FK) || '{}') || {}; } catch (e) { }
     const s = String(o[id] || ''); o[id] = s.indexOf(k) < 0 ? s + k : s;
-    if (/c/.test(o[id]) && /p/.test(o[id])) { delete o[id]; r = true; try { if (root.KidsDaily && root.KidsDaily.finUnit) root.KidsDaily.finUnit(id); } catch (e) { } }
+    if (/c/.test(o[id]) && /p/.test(o[id])) {
+      delete o[id]; r = true;
+      try { if (root.KidsDaily && root.KidsDaily.finUnit) root.KidsDaily.finUnit(id); } catch (e) { }
+      try { if (root.KidsCoins) root.KidsCoins.report({ type: 'finance_unit', item: 'finance:unit:' + id, correct: 1, total: 1 }); } catch (e) { }
+    }
     try { localStorage.setItem(FK, JSON.stringify(o)); } catch (e) { }
     return r;
   }
-  // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起）
-  const tick = ok => { try { if (root.KidsCoins) root.KidsCoins.answer(!!ok, 'finance'); } catch (e) { } if (root.KidsDaily) KidsDaily.rec('finance', !!ok); };
+  // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起）＋錯題本（答錯收進、在錯題本裡的連對 3 次畢業）；回錯題本的結果（'graduated'…）
+  const tick = (ok, q) => {
+    try { if (root.KidsCoins) root.KidsCoins.answer(!!ok, 'finance'); } catch (e) { }
+    if (root.KidsDaily) KidsDaily.rec('finance', !!ok);
+    try { return root.KidsMistakes && q ? root.KidsMistakes.record('finance', q.id, !!ok, ok ? null : mkP(q)) : null; } catch (e) { return null; }
+  };
 
-  function page(u) {
+  // mk＝錯題重練（unit.html?mistakes=1）：u 是湊出來的 {id:篩選的單元或 '', prac:錯題}，只有「練」一個分頁
+  function page(u, mk) {
     if (!u) { $('title').textContent = '💰 小小巴菲特'; $('lede').textContent = '這個單元準備中。'; return null; }
     root.QuizKit.css();
     document.title = '小小巴菲特：' + u.title;
-    $('title').textContent = '💰 ' + u.title;
-    $('lede').textContent = '第 ' + u.lv + ' 級〈' + u.lvName + '〉第 ' + u.no + ' 單元 · ' + u.goal;
+    $('title').textContent = (mk ? '📕 ' : '💰 ') + u.title;
+    $('lede').textContent = mk ? u.goal : '第 ' + u.lv + ' 級〈' + u.lvName + '〉第 ' + u.no + ' 單元 · ' + u.goal;
     const TABS = ['learn', 'prac', 'exam', 'mk'];
     let frame = null;
     function setTab(t) {
@@ -73,11 +90,13 @@
       if (t === 'mk') drawMk();
       try { history.replaceState(null, '', '?u=' + u.id + (t === 'learn' ? '' : '&tab=' + t)); } catch (e) { }
     }
-    TABS.forEach(k => { $('tab-' + k).onclick = () => setTab(k); });
-    $('recap').innerHTML = '<h2>📌 重點卡</h2><ol class="fi-recap">' + u.recap.map(r => '<li><b>' + esc(r.h) + '</b>' + esc(r.t) + '</li>').join('') + '</ol>' +
-      '<div class="row"><button type="button" class="btn primary big" id="go-prac">看完了，去練習 ✏️</button></div>';
-    $('go-prac').onclick = () => { setTab('prac'); scrollTo(0, 0); };
-    window.addEventListener('message', ev => { const d = ev.data; if (ev.origin === location.origin && d && d.finComic === u.id && d.k === 'end' && frame && ev.source === frame.contentWindow) { finStep(u.id, 'c'); $('recap').scrollIntoView({ behavior: 'smooth' }); } });
+    if (!mk) {
+      TABS.forEach(k => { $('tab-' + k).onclick = () => setTab(k); });
+      $('recap').innerHTML = '<h2>📌 重點卡</h2><ol class="fi-recap">' + u.recap.map(r => '<li><b>' + esc(r.h) + '</b>' + esc(r.t) + '</li>').join('') + '</ol>' +
+        '<div class="row"><button type="button" class="btn primary big" id="go-prac">看完了，去練習 ✏️</button></div>';
+      $('go-prac').onclick = () => { setTab('prac'); scrollTo(0, 0); };
+      window.addEventListener('message', ev => { const d = ev.data; if (ev.origin === location.origin && d && d.finComic === u.id && d.k === 'end' && frame && ev.source === frame.contentWindow) { finStep(u.id, 'c'); $('recap').scrollIntoView({ behavior: 'smooth' }); } });
+    }
     let hold = 0;   // 換題後 350ms 內不收點擊：連點兩下不會一次答掉兩題（QA #2）
     const holdNext = () => { hold = Date.now() + 350; };
 
@@ -106,9 +125,17 @@
 
     // ✏️ 練：一題一題，答完馬上看對錯＋解析
     const prac = (() => {
-      let i = 0, sts = [], started = false;
+      let i = 0, sts = [], started = false, grad = 0;
       function draw() {
         const box = $('prac');
+        if (i >= u.prac.length && mk) {   // 錯題重練一輪結束（同全站：送 practice_round finance:mistakes）
+          const ok = sts.filter(s => s.right).length;
+          coinRound('finance:mistakes', ok, u.prac.length);
+          box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.prac.length + '</p><p>' + (grad ? '🎓 有 ' + grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p>' +
+            '<div class="row"><a class="btn" href="../mistakes.html#explore">📕 回錯題本</a><a class="btn primary" href="' + esc(location.search) + '">🔁 再練錯題</a></div></div>' +
+            '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + (s.right ? '' : '<br><span class="right">答案：' + esc(answer(s.q)) + '</span>') + '</div>').join('') + '</div>';
+          return;
+        }
         if (i >= u.prac.length) {
           const ok = sts.filter(s => s.right).length;
           coinRound('finance:practice', ok, u.prac.length);
@@ -120,10 +147,10 @@
         }
         const st = sts[i];
         box.innerHTML = '<div class="card">' + qHtml(st, i + 1, u.prac.length) + (st.done ? '<div class="fb ' + (st.right ? 'ok' : 'no') + '"><b>' + (st.right ? '✓ 答對了！' : '✗ 再想想：答案是「' + esc(answer(st.q)) + '」') + '</b><br>' + esc(st.q.why) + '</div>' + (root.QuizKit.extra && st.q.type !== 'calc' ? root.QuizKit.extra(st) : '') + '<div class="row"><button type="button" class="btn primary big" id="p-next">' + (i + 1 < u.prac.length ? '下一題 ▶' : '看成績') + '</button></div>' : '') + '</div>';
-        bindQ(box, st, rerender => { if (!rerender) { holdNext(); tick(st.right); if (!st.right) mkAdd(st.q.id); } draw(); });
+        bindQ(box, st, rerender => { if (!rerender) { holdNext(); if (tick(st.right, st.q) === 'graduated') grad++; } draw(); });
         if (st.done) $('p-next').onclick = () => { if (Date.now() < hold) return; i++; holdNext(); draw(); scrollTo(0, 0); };
       }
-      function start() { if (started) return; started = true; i = 0; sts = u.prac.map(prep); draw(); }
+      function start() { if (started) return; started = true; i = 0; grad = 0; sts = u.prac.map(prep); draw(); }
       return { start };
     })();
 
@@ -134,7 +161,6 @@
         const box = $('exam');
         if (i >= u.exam.length) {
           const ok = sts.filter(s => s.right).length, pass = ok >= PASS;
-          sts.forEach(s => { if (!s.right) mkAdd(s.q.id); });
           coinRound('finance:quiz', ok, u.exam.length);
           const unitDone = pass && finStep(u.id, 'p');
           box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.exam.length + '</p><p>' + (pass ? (ok === u.exam.length ? '全對！你是小小巴菲特 🏅<br>' + esc((u.passMsg || '').replace(/^及格了！/, '')) : esc(u.passMsg || '及格了！🎉')) : '差一點！去 📕 錯題看看，再考一次。') + '</p>' +
@@ -146,24 +172,37 @@
         const st = sts[i];
         box.innerHTML = '<div class="card">' + qHtml(st, i + 1, u.exam.length) + '</div>';
         // 考試不給即時對錯：答完（選了／確定了）就換下一題
-        bindQ(box, st, rerender => { if (rerender) { draw(); return; } tick(st.right); i++; holdNext(); draw(); scrollTo(0, 0); });
+        bindQ(box, st, rerender => { if (rerender) { draw(); return; } tick(st.right, st.q); i++; holdNext(); draw(); scrollTo(0, 0); });
       }
       function start() { if (started) return; started = true; i = 0; sts = u.exam.map(prep); draw(); }
       return { start };
     })();
 
-    // 📕 錯題：這次答錯的題，點「再練一次」用原題重做
+    // 📕 錯題：全站錯題本裡這個單元還沒畢業的題（●＝已經連續答對幾次）；「練這個單元的錯題」→ ?mistakes=1&u=<單元>
     function drawMk() {
-      const all = u.prac.concat(u.exam), ids = mkGet(), qs = all.filter(q => ids.indexOf(q.id) >= 0);
+      const live = root.KidsMistakes ? root.KidsMistakes.list('finance', u.id) : [], qs = mkQs(live, { [u.id]: u }, 99), c = {};
+      live.forEach(e => { c[e.id] = e.c; });
       $('mk').innerHTML = '<div class="card"><h2>📕 這個單元的錯題</h2>' + (qs.length
-        ? qs.map(q => '<div class="ri no"><span class="mk">✗</span>' + esc(q.q) + '<br><span class="right">答案：' + esc(answer(q)) + '</span><br><small>' + esc(q.why) + '</small></div>').join('') + '<div class="row"><button type="button" class="btn" id="mk-clear">都會了，清掉</button></div>'
-        : '<p>目前沒有錯題 👍</p>') + '<p class="muted">錯題只留在這個分頁（關掉就清掉），之後會收進全站的錯題本。</p></div>';
-      const c = $('mk-clear'); if (c) c.onclick = () => { try { sessionStorage.removeItem(MK); } catch (e) { } drawMk(); };
+        ? qs.map(q => '<div class="ri no"><span class="mk">✗</span>' + esc(q.q) + ' <span aria-label="連續答對 ' + c[q.id] + ' 次">' + '●'.repeat(c[q.id]) + '○'.repeat(3 - c[q.id]) + '</span><br><span class="right">答案：' + esc(answer(q)) + '</span><br><small>' + esc(q.why) + '</small></div>').join('') +
+          '<div class="row"><a class="btn primary big" href="unit.html?mistakes=1&amp;u=' + u.id + '">▶ 練這個單元的錯題（' + qs.length + ' 題）</a></div>'
+        : '<p>目前沒有錯題 👍</p>') + '<p class="muted">答錯的題會收進全站的 <a href="../mistakes.html#explore">📕 錯題本</a>，同一題連續答對 3 次就畢業 🎓</p></div>';
     }
 
+    if (mk) { $('prac').hidden = false; prac.start(); return {}; }
     const t0 = (/[?&]tab=(prac|exam|mk)\b/.exec(location.search) || [])[1] || 'learn';
     $('tabs').hidden = false; setTab(t0);
     return { setTab };
   }
-  root.FinPage = Object.assign({ page }, core);
+  // 錯題重練（unit.html?mistakes=1［&u=<單元>］；資料檔由 unit.html 照錯題本載好）：一輪最多 ROUND 題，最近答錯的先
+  function mistakes(D, unit) {
+    const KM = root.KidsMistakes, qs = mkQs(KM ? KM.list('finance', unit) : [], D, KM ? KM.ROUND : 30);
+    if (!qs.length) {
+      $('title').textContent = '📕 小小巴菲特錯題重練'; $('lede').textContent = '';
+      $('prac').hidden = false;
+      $('prac').innerHTML = '<div class="card center"><p>目前沒有' + (unit ? '這個單元的' : '') + '財商錯題 🎉</p><div class="row"><a class="btn" href="../mistakes.html#explore">📕 回錯題本</a><a class="btn primary" href="index.html">💰 回小小巴菲特</a></div></div>';
+      return null;
+    }
+    return page({ id: unit || '', title: '小小巴菲特錯題重練', goal: (unit && D[unit] ? D[unit].title + ' · ' : '') + qs.length + ' 題，答完馬上看對錯；同一題連續答對 3 次就畢業 🎓', prac: qs }, true);
+  }
+  root.FinPage = Object.assign({ page, mistakes }, core);
 })(typeof window !== 'undefined' ? window : globalThis);

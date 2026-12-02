@@ -952,6 +952,13 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'pg worst case keeps every item (only the newest ' + SM.PG_MOCK + ' mock exams): ' + JSON.stringify(cnt));
     ok(same(SM.pgFromLocal(back), pg), 'pg worst case: local → doc → local → doc is stable');
     projDoc.pg = pg; }
+  // 2026-12-02 財商錯題（mk.finance，FINANCE_SPEC §5-1）：題目固定 300 題（20 單元 × 15）→ 最壞＝未畢業 60 題（MAX_FIN，挑題目最長的、w 999）＋其餘 240 題墓碑，算進這份最壞情況
+  { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
+    const FinC = require(path.join(root, 'finance', 'finance.js')), KMf = require(path.join(root, 'kids-mistakes.js'))._core;
+    const qs = Object.values(Fd.window.FIN_DATA).reduce((a, u) => a.concat(u.prac, u.exam), []).sort((a, b) => Buffer.byteLength(FinC.mkP(b).s) - Buffer.byteLength(FinC.mkP(a).s));
+    const fin = {}; qs.forEach((q, i) => { fin[q.id] = i < KMf.MAX_FIN ? { c: 2, w: 999, t: 1.8e12 + i, u: 1.8e12 + i, p: FinC.mkP(q) } : { d: 1, w: 999, t: 1.8e12 + i, u: 1.8e12 + i }; });
+    projDoc.mk = { finance: fin };
+    ok(qs.length === 300 && KMf.MAX_FIN === 60 && Object.keys(SM.normalize(projDoc).mk.finance).length === 300, 'mk.finance worst case in the doc: 60 live + 240 tombstones = ' + SM.bytes({ mk: SM.normalize(projDoc).mk }) + ' B'); }
   ok(SM.bytes(SM.normDg(dg6)) <= SM.DG_MAX_BYTES && SM.bytes(SM.normalize(Object.assign({}, projDoc, { dd: {} }))) + SM.DD_MAX <= SM.MAX_BYTES / 4, 'daily stats + goals at their caps fit the budget: ' + (SM.bytes(SM.normalize(Object.assign({}, projDoc, { dd: {} }))) + SM.DD_MAX));
   const projBytes = SM.bytes(SM.normalize(projDoc));
   ok(projBytes <= SM.MAX_BYTES / 4, 'v9 worst case (with daily stats, ' + allUnits.length + ' 個心智圖單元照真目錄) ≤ 1/4 of the 500KB doc: ' + projBytes + ' bytes');
@@ -1076,7 +1083,8 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 另外加一條「錯題庫塞滿＋英文作答壓縮後」整份文件仍 < 1MB（真正的上限）。
   // 地理（geo，2026-11-09）p 只有 {ty, s}、題目數固定 720：最壞情況另外在 test/geo.test.js 用真的題目算（≤ MAX_BYTES/4），這裡的五科塞滿不含它
   // 全民英檢（gept，2026-11-15）p 只有 {u, pt, s}、未畢業最多 100 題：最壞情況另外在 test/gept.test.js 算（≤ MAX_BYTES/4），這裡也不含它
-  const big4 = {}; KMc.SUBJ.filter(s => s !== 'geo' && s !== 'gept').forEach(s => { const bk = {}; for (let i = 0; i < 300; i++) { bk[s + 'L' + i] = { c: 2, w: 9, t: 1.8e12, u: 1.8e12, p: { u: 'u1', k: 'w', pid: 'u1-l1-t1-p3', ci: 2, a: '荷蘭東印度公司', s: '十七世紀荷蘭東印度公司為了和中國、日本貿易，在臺灣南部建立據點並修築熱蘭遮城' } }; bk[s + 'D' + i] = { d: 1, w: 9, t: 1.8e12, u: 1.8e12 }; } big4[s] = bk; });
+  // 財商（finance，2026-12-02）p 只有 {u, s}、題目固定 300 題、未畢業最多 60：最壞情況算在上面「worst case at caps」那份（≥700 B 餘裕那條），這裡也不含它
+  const big4 = {}; KMc.SUBJ.filter(s => s !== 'geo' && s !== 'gept' && s !== 'finance').forEach(s => { const bk = {}; for (let i = 0; i < 300; i++) { bk[s + 'L' + i] = { c: 2, w: 9, t: 1.8e12, u: 1.8e12, p: { u: 'u1', k: 'w', pid: 'u1-l1-t1-p3', ci: 2, a: '荷蘭東印度公司', s: '十七世紀荷蘭東印度公司為了和中國、日本貿易，在臺灣南部建立據點並修築熱蘭遮城' } }; bk[s + 'D' + i] = { d: 1, w: 9, t: 1.8e12, u: 1.8e12 }; } big4[s] = bk; });
   const mkBytes = SM.bytes(SM.normMk(big4));
   ok(mkBytes < 500 * 1024, 'mk at maximum stays well under the 1MB server limit: ' + mkBytes + ' B');
   // 2026-11-01 🔁 隔天複習：社會、自然每筆多一個 due（下次到期的日子）→ 塞滿時仍在 500KB 預算內

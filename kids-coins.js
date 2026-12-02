@@ -36,6 +36,7 @@
       case 'ai_page_done': return /^ai:(hallucinate|ask-well|secrets)$/.test(item);
       case 'scratch_lesson_done': return /^scratch-td:L[1-7]$/.test(item);
       case 'lab_level': return /^lab:L(0\d\d|100)$/.test(item) && item !== 'lab:L000';   // 🤖 機器人實驗室第一次過關（AI_LAB_SPEC §11；後端 GAS kids-2026-12-02-f）
+      case 'finance_unit': return /^finance:unit:(f1u[1-4]|f2u[1-5]|f3u[1-6]|f4u[1-5])$/.test(item);   // 💰 單元第一次完成 +10（20 單元；後端 GAS kids-2026-12-02-i，COINS_CONTRACT §1）
       case 'tick': return SUBJECTS.indexOf(item) >= 0;
       default:
         var p = TEST_PREFIX[type];
