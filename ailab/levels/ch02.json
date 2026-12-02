@@ -723,6 +723,7 @@
   },
   {
    "n": 17,
+   "cam": "cut",
    "name": {
     "zh": "挖樓梯往下",
     "en": "Dig Down the Stairs"
@@ -1117,6 +1118,7 @@
   },
   {
    "n": 20,
+   "cam": "cut",
    "name": {
     "zh": "👑 礦坑大冒險",
     "en": "👑 Mine Adventure"

@@ -63,8 +63,8 @@
       "layers": [["gggggggggggg","gggggggggggg","gggggggggggg","gggggggggggg"],["............","adicolDsp#..","............","............"]],
       "bot": {"at":[0,1,2],"dir":"E","bag":{}},
       "marks": {"flag":[10,1,2],"crystals":[],"ghost":[],"labels":[]},
-      "ai": {"classes":["礦","不是礦"],"pool":["coal_ore","gold_ore","iron_ore","stone","sand","planks"],"examples":[],"truth":{"coal_ore":"礦","iron_ore":"礦","gold_ore":"礦","diamond_ore":"礦","dirt":"不是礦","cobblestone":"不是礦","log":"不是礦","sand":"不是礦","planks":"不是礦","stone":"不是礦"},"solve":{"examples":[["coal_ore","礦"],["gold_ore","礦"],["iron_ore","礦"],["stone","不是礦"],["sand","不是礦"],["planks","不是礦"]]}},
-      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","text","ai_classify"],
+      "ai": {"classes":["礦","不是礦"],"classesEn":["ore","not ore"],"pool":["coal_ore","gold_ore","iron_ore","stone","sand","planks"],"examples":[],"truth":{"coal_ore":"礦","iron_ore":"礦","gold_ore":"礦","diamond_ore":"礦","dirt":"不是礦","cobblestone":"不是礦","log":"不是礦","sand":"不是礦","planks":"不是礦","stone":"不是礦"},"solve":{"examples":[["coal_ore","礦"],["gold_ore","礦"],["iron_ore","礦"],["stone","不是礦"],["sand","不是礦"],["planks","不是礦"]]}},
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","ai_classify","ai_class"],
       "start": null,
       "check": [{"t":"classify","n":8},{"t":"reach"}],
       "maxActions": 60,
@@ -74,9 +74,9 @@
         {"zh":"礦石是石頭上有彩色斑點的方塊；木板、沙子不是礦。","en":"Ores are stone with coloured spots. Planks and sand are not ores."},
         {"zh":"重複 10 次 { 左轉；如果 小方猜＝「礦」就挖；右轉；前進 }","en":"repeat 10 { turn left; if guess = \"ore\": dig; turn right; forward }"}
       ],
-      "solution": [["rep",10,[["turn","L"],["if",["cmp","=",["clf"],"礦"],[["dig","F"]],null],["turn","R"],["fwd"]]]],
-      "mistakes": [{"ast":[["rep",10,[["turn","L"],["if",["cmp","=",["clf"],"礦"],[["dig","F"]],null],["turn","R"],["fwd"]]]],"miss":"classify","why":{"zh":"籃子裡沒有例子，小方什麼都猜不出來","en":"With no examples I can't guess anything"}}],
-      "intro": ["ai_classify"]
+      "solution": [["rep",10,[["turn","L"],["if",["cmp","=",["clf"],["cls","礦"]],[["dig","F"]],null],["turn","R"],["fwd"]]]],
+      "mistakes": [{"ast":[["rep",10,[["turn","L"],["if",["cmp","=",["clf"],["cls","礦"]],[["dig","F"]],null],["turn","R"],["fwd"]]]],"miss":"classify","why":{"zh":"籃子裡沒有例子，小方什麼都猜不出來","en":"With no examples I can't guess anything"}}],
+      "intro": ["ai_classify","ai_class"]
     },
     {
       "n": 94,
@@ -90,8 +90,8 @@
       "layers": [["gggggggggggg","gggggggggggg","gggggggggggg","gggggggggggg"],["............","Raqorsdi#R..","............","............"]],
       "bot": {"at":[0,1,2],"dir":"E","bag":{}},
       "marks": {"flag":[10,1,2],"crystals":[],"ghost":[],"labels":[]},
-      "ai": {"classes":["礦","不是礦"],"pool":["ruby_ore","coal_ore","gold_ore","iron_ore","stone","sand","wool_red","bricks","planks"],"examples":[["ruby_ore","礦"],["stone","不是礦"],["sand","不是礦"]],"truth":{"wool_red":"不是礦","coal_ore":"礦","bricks":"不是礦","gold_ore":"礦","ruby_ore":"礦","sand":"不是礦","dirt":"不是礦","iron_ore":"礦","stone":"不是礦"},"solve":{"examples":[["ruby_ore","礦"],["coal_ore","礦"],["gold_ore","礦"],["iron_ore","礦"],["stone","不是礦"],["sand","不是礦"],["wool_red","不是礦"],["bricks","不是礦"]]}},
-      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","text","ai_classify","ai_confidence"],
+      "ai": {"classes":["礦","不是礦"],"classesEn":["ore","not ore"],"pool":["ruby_ore","coal_ore","gold_ore","iron_ore","stone","sand","wool_red","bricks","planks"],"examples":[["ruby_ore","礦"],["stone","不是礦"],["sand","不是礦"]],"truth":{"wool_red":"不是礦","coal_ore":"礦","bricks":"不是礦","gold_ore":"礦","ruby_ore":"礦","sand":"不是礦","dirt":"不是礦","iron_ore":"礦","stone":"不是礦"},"solve":{"examples":[["ruby_ore","礦"],["coal_ore","礦"],["gold_ore","礦"],["iron_ore","礦"],["stone","不是礦"],["sand","不是礦"],["wool_red","不是礦"],["bricks","不是礦"]]}},
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","ai_classify","ai_class","ai_confidence"],
       "start": null,
       "check": [{"t":"classify","n":9},{"t":"keep","cells":[[0,1,1],[2,1,1],[9,1,1]]},{"t":"reach"}],
       "maxActions": 60,
@@ -101,8 +101,8 @@
         {"zh":"加上別的顏色的礦（煤、金、鐵），也加上紅色但不是礦的（紅羊毛、紅磚）。","en":"Add ores in other colours (coal, gold, iron), and red things that aren't ores (red wool, bricks)."},
         {"zh":"如果 小方猜＝「礦」而且 有多確定 > 60 就挖；不太確定就先別挖。","en":"if guess = \"ore\" and how sure > 60: dig. Not sure? Don't dig yet."}
       ],
-      "solution": [["rep",10,[["turn","L"],["if",["and",["cmp","=",["clf"],"礦"],["cmp",">",["conf"],60]],[["dig","F"]],null],["turn","R"],["fwd"]]]],
-      "mistakes": [{"ast":[["rep",10,[["turn","L"],["if",["and",["cmp","=",["clf"],"礦"],["cmp",">",["conf"],60]],[["dig","F"]],null],["turn","R"],["fwd"]]]],"miss":"classify","why":{"zh":"例子全是紅色的礦，小方以為紅的就是礦","en":"All the ore examples are red, so I think red means ore"}}],
+      "solution": [["rep",10,[["turn","L"],["if",["and",["cmp","=",["clf"],["cls","礦"]],["cmp",">",["conf"],60]],[["dig","F"]],null],["turn","R"],["fwd"]]]],
+      "mistakes": [{"ast":[["rep",10,[["turn","L"],["if",["and",["cmp","=",["clf"],["cls","礦"]],["cmp",">",["conf"],60]],[["dig","F"]],null],["turn","R"],["fwd"]]]],"miss":"classify","why":{"zh":"例子全是紅色的礦，小方以為紅的就是礦","en":"All the ore examples are red, so I think red means ore"}}],
       "intro": ["ai_confidence"]
     },
     {
@@ -241,8 +241,8 @@
       "layers": [["wwwwwwwwgggg","wwwwwwwwgggg","wwwwwwwwgggg","wwwwwwwwgggg","wwwwwwwwgggg","gggggggggggg","gggggggggggg","wwwwwwwwgggg"],["............","........##..","...........#",".........##.","............","aRoq#iDs##..","............","............"],["............","........##..","...........#",".........##.","............","........##..","............","............"]],
       "bot": {"at":[0,1,6],"dir":"E","bag":{}},
       "marks": {"flag":[11,1,0],"crystals":[],"ghost":[],"labels":[]},
-      "ai": {"classes":["礦","不是礦"],"pool":["coal_ore","iron_ore","gold_ore","ruby_ore","stone","sand","wool_red","bricks","planks"],"examples":[],"truth":{"coal_ore":"礦","wool_red":"不是礦","gold_ore":"礦","bricks":"不是礦","stone":"不是礦","iron_ore":"礦","diamond_ore":"礦","sand":"不是礦"},"solve":{"examples":[["coal_ore","礦"],["iron_ore","礦"],["gold_ore","礦"],["ruby_ore","礦"],["stone","不是礦"],["sand","不是礦"],["wool_red","不是礦"],["bricks","不是礦"]]}},
-      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","text","ai_classify","ai_confidence","ai_flood","ai_dist"],
+      "ai": {"classes":["礦","不是礦"],"classesEn":["ore","not ore"],"pool":["coal_ore","iron_ore","gold_ore","ruby_ore","stone","sand","wool_red","bricks","planks"],"examples":[],"truth":{"coal_ore":"礦","wool_red":"不是礦","gold_ore":"礦","bricks":"不是礦","stone":"不是礦","iron_ore":"礦","diamond_ore":"礦","sand":"不是礦"},"solve":{"examples":[["coal_ore","礦"],["iron_ore","礦"],["gold_ore","礦"],["ruby_ore","礦"],["stone","不是礦"],["sand","不是礦"],["wool_red","不是礦"],["bricks","不是礦"]]}},
+      "toolbox": ["bot_start","bot_forward","bot_turn_left","bot_turn_right","bot_dig","controls_repeat","controls_if","bot_front_is","controls_whileUntil","bot_at_goal","logic_compare","logic_operation","ai_classify","ai_class","ai_confidence","ai_flood","ai_dist"],
       "start": null,
       "check": [{"t":"classify","n":7},{"t":"keep","cells":[[1,1,5],[3,1,5],[4,1,5],[7,1,5]]},{"t":"reach"}],
       "maxActions": 120,
@@ -252,7 +252,7 @@
         {"zh":"按 ▶ 測試，看小方哪裡猜錯，再補例子修正；猜對了再去找旗子。","en":"Press ▶ to test, see where I'm wrong, add examples to fix it, then go for the flag."},
         {"zh":"重複 8 次 { 左轉；如果 小方猜＝「礦」就挖；右轉；前進 }；算距離；重複直到 到旗子了 { 前面比較近就前進，否則右轉 }","en":"repeat 8 { turn left; if guess = \"ore\": dig; turn right; forward }; spread distance; repeat until at flag { closer ahead: forward, else turn right }"}
       ],
-      "solution": [["rep",8,[["turn","L"],["if",["cmp","=",["clf"],"礦"],[["dig","F"]],null],["turn","R"],["fwd"]]],["flood"],["until",["goal"],[["if",["cmp","<",["dist","F"],["dist","H"]],[["fwd"]],[["turn","R"]]]]]],
+      "solution": [["rep",8,[["turn","L"],["if",["cmp","=",["clf"],["cls","礦"]],[["dig","F"]],null],["turn","R"],["fwd"]]],["flood"],["until",["goal"],[["if",["cmp","<",["dist","F"],["dist","H"]],[["fwd"]],[["turn","R"]]]]]],
       "intro": []
     }
   ]

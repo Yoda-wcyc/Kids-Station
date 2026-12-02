@@ -78,6 +78,13 @@ a.al-stop { color: inherit; text-decoration: none; touch-action: manipulation; }
 /* 關卡頁：觀念課連結、⏭ 一步一步、AI 小面板（例子盒、獎勵） */
 .lv-concept { font-weight: 700; }
 .lv-ai { position: absolute; right: 8px; top: 52px; z-index: 6; max-width: min(360px, calc(100% - 16px)); max-height: calc(100% - 120px); overflow: auto; background: rgba(255, 253, 247, .96); border: 2px solid #139BAE; border-radius: 14px; padding: 6px 8px; font-size: .92rem; }
+/* 有 AI 小面板的關（第 93、94、98、100 關）：小面板放在 3D 下面，不蓋地圖（3D 和它上面的泡泡、按鈕都留在第 1 格） */
+.lv-view:has(> .lv-ai) { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.lv-view:has(> .lv-ai) > #lv-3d, .lv-view:has(> .lv-ai) > .lv-say, .lv-view:has(> .lv-ai) > .lv-bag, .lv-view:has(> .lv-ai) > .lv-ctl { grid-row: 1 / 2; grid-column: 1 / 2; }   /* 絕對定位的子元素：結束線要寫明，不然會延伸到整個框 */
+.lv-view > .lv-ai { position: static; grid-row: 2; grid-column: 1; max-width: none; max-height: 42vh; border-width: 2px 0 0; border-radius: 0; background: #fffdf7; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.lv-view > .lv-ai > b { flex: 1 0 100%; margin: 0; }
+.lv-view > .lv-ai > .lv-pool, .lv-view > .lv-ai > .lv-bk { flex: 1 0 100%; margin: 0; }
+.lv-view > .lv-ai > .lv-rw { flex: 1 1 200px; margin: 0; }
 .lv-ai b { display: block; margin-bottom: 4px; }
 .lv-pool { display: flex; flex-wrap: wrap; gap: 6px; }
 .lv-ex { min-height: 44px; min-width: 44px; padding: 4px 10px; border-radius: 12px; border: 2px solid #c9d5df; background: #fff; font: inherit; font-weight: 700; cursor: pointer; touch-action: manipulation; }
@@ -87,3 +94,4 @@ a.al-stop { color: inherit; text-decoration: none; touch-action: manipulation; }
 .lv-rw { display: flex; align-items: center; gap: 6px; margin: 4px 0; } .lv-rw span { flex: 1; } .lv-rw output { min-width: 32px; text-align: center; font-weight: 800; }
 .lv-rw button { min-height: 44px; min-width: 44px; border-radius: 12px; border: 2px solid #c9d5df; background: #fff; font: inherit; font-weight: 800; touch-action: manipulation; }
 .lv-solcode { background: #1f2a36; color: #e8eef5; border-radius: 10px; padding: 8px 10px; font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: pre; overflow: auto; max-width: 100%; align-self: stretch; }
+.lv-ctl .lv-skip[hidden] { display: none; }

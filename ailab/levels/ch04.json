@@ -1528,6 +1528,7 @@
   },
   {
    "n": 39,
+   "cam": "cut",
    "name": {
     "zh": "煤礦或鐵礦都要",
     "en": "Coal OR Iron"

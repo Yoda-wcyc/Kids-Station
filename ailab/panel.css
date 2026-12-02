@@ -27,8 +27,11 @@
 .alp-note { padding: 6px 10px; background: #fff3c4; color: #6b4e00; font-weight: 700; border-bottom: 2px solid #f0e2c8; }
 .alp-note[hidden] { display: none; }
 .alp-msg .alp-btn { margin-left: 8px; }
-/* 出錯的那塊積木標紅 */
-.alp-err > .blocklyPath, .alp-err.blocklyPath { stroke: #E5484D !important; stroke-width: 5px !important; }
+/* 出錯的那塊積木：黃黑虛線粗框＋閃三下（「▶ 開始」本身是紅的，不能只標紅） */
+.alp-err > .blocklyPath, .alp-err.blocklyPath { stroke: #1a1a1a !important; stroke-width: 6px !important; stroke-dasharray: 10 6; filter: drop-shadow(0 0 3px #FFC400) drop-shadow(0 0 3px #FFC400); animation: alp-blink .45s ease-in-out 3 alternate; }
+@keyframes alp-blink { from { stroke-opacity: 1; } to { stroke-opacity: .25; } }
+/* 開著看程式碼時工作區比較矮：縮放鈕、垃圾桶藏起來，不蓋到積木（拖回積木盒一樣可以刪） */
+.alp.with-code .blocklyZoom, .alp.with-code .blocklyTrash { display: none; }
 /* Blockly：工具箱的積木大一點、選單字大一點 */
 .alp .blocklyFlyoutBackground { fill: #f6efe0; fill-opacity: 1; }
 .alp .blocklyMainBackground { fill: #fffdf7; }

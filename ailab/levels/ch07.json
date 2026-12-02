@@ -142,16 +142,16 @@
    },
    "hints": [
     {
-     "zh": "做一個變數「步數」，一開始設成 0。",
-     "en": "Make a variable \"steps\" and set it to 0."
+     "zh": "新積木①「設定 變數 為 0」：名字改成「步數」，一開始設成 0。",
+     "en": "New block ①: \"set var to 0\" — name it \"steps\", start at 0."
     },
     {
-     "zh": "每走一步，就把步數加上 1。",
-     "en": "Each step, change steps by 1."
+     "zh": "新積木②「把 步數 加上 1」：放在重複裡面，每走一步就加 1。",
+     "en": "New block ②: \"change steps by 1\" — put it inside the loop, +1 for every step."
     },
     {
-     "zh": "設定步數為 0；重複直到到旗子 { 前進；把步數加上 1 }；小方說 步數",
-     "en": "set steps to 0; repeat until flag { forward; change steps by 1 }; say steps"
+     "zh": "新積木③「小方說」：最後說出 步數。設定步數為 0；重複直到到旗子 { 前進；把步數加上 1 }；小方說 步數。",
+     "en": "New block ③: \"say\" — say steps at the end. Set steps to 0; repeat until at the flag { forward; change steps by 1 }; say steps."
     }
    ],
    "solution": [
@@ -185,7 +185,6 @@
     ]
    ],
    "intro": [
-    "math_number",
     "variables_set",
     "bot_say",
     "math_change"
@@ -250,6 +249,7 @@
   },
   {
    "n": 62,
+   "cam": "cut+lid",
    "name": {
     "zh": "數礦",
     "en": "Count the Ores"
@@ -1038,6 +1038,7 @@
   },
   {
    "n": 65,
+   "cam": "cut+lid",
    "name": {
     "zh": "背包幫你數",
     "en": "Let the Bag Count"
@@ -2700,6 +2701,7 @@
   },
   {
    "n": 70,
+   "cam": "lid",
    "name": {
     "zh": "小方會計師",
     "en": "Cubo the Accountant"
@@ -3007,7 +3009,8 @@
     "controls_for",
     "bot_pos",
     "math_random_int",
-    "text"
+    "text",
+    "bot_floor_ext"
    ],
    "start": null,
    "check": [
@@ -3030,8 +3033,8 @@
      "en": "Dig to the yellow tile. The bag counts the ores for you."
     },
     {
-     "zh": "做一個「長條 (長)」：畫「長」格、左轉、前進、左轉、走回上面、右轉兩次。依序給煤礦、鐵礦、金礦的數量。",
-     "en": "Make \"bar (len)\": draw len, left, forward, left, walk back, right twice. Feed it coal, iron, gold counts."
+     "zh": "新積木「把腳下換成（　）」：格子裡寫「紅」就是紅羊毛。做一個「長條 (長)」：畫「長」格、左轉、前進、左轉、走回上面、右轉兩次。依序給煤礦、鐵礦、金礦的數量。",
+     "en": "New block \"set floor to ( )\": type \"red\" (紅) for red wool. Make \"bar (len)\": paint len tiles, left, forward, left, walk back up, right twice. Give it the coal, iron and gold counts in turn."
     },
     {
      "zh": "最後說 煤礦數 ＋ 鐵礦數 ＋ 金礦數。",
@@ -3055,7 +3058,7 @@
        [
         [
          "floor",
-         "wool_red"
+         "紅"
         ],
         [
          "fwd"
@@ -3167,7 +3170,9 @@
      ]
     ]
    ],
-   "intro": [],
+   "intro": [
+    "bot_floor_ext"
+   ],
    "mistakes": [
     {
      "zh": "只說了鐵礦的數量 → 總數不對",

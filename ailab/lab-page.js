@@ -10,7 +10,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var Q = new URLSearchParams(location.search), LV = parseInt(Q.get('lv'), 10) || 0;
   var TEST = window.__HW_TEST__ === true || Q.get('test') === '1';
-  var FREE = 3, SPEED = { 1: 0.5, 2: 0.25, 4: 0.12 };
+  var FREE = 3, SPEED = { 1: 0.5, 2: 0.25, 4: 0.12 }, LONG = 80;
   function ldJ(k, d) { try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function svJ(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }
@@ -18,8 +18,8 @@
   var lang = lsGet(AILab.LANG_KEY, 'zh') === 'en' ? 'en' : 'zh';
   var CH = [['順序', 'Sequence'], ['重複', 'Repeat'], ['巢狀重複與圖案', 'Nested loops'], ['判斷與感測', 'Sensing'], ['直到…為止', 'Until'], ['自訂指令與參數', 'Functions'], ['變數與計數', 'Variables'], ['清單與資料', 'Lists'], ['演算法', 'Algorithms'], ['AI 觀念', 'AI ideas']];
   var T = {
-    zh: { title: '🤖 AI・機器人實驗室', back: '← 回學習島', intro: '用積木寫程式，指揮機器人小方在方塊地圖裡走路、挖、放、蓋。在這裡學會的，回到方塊世界真的能用！', ch: '第 {n} 章', soon: '即將推出', lv: '第 {n} 關', locked: '先過前一關', lib: '📚 我的程式庫', libNone: '還沒有存程式。過關時按「📚 存到程式庫」，在方塊世界也能用。', rename: '改名', del: '刪掉', concept: '📖 觀念課', conceptTip: '隨時都能看，跟第 10 章的 AI 關卡有關', game: '🎮 方塊世界的小方', gameOn: '小方已經在方塊世界的背包裡了！拿著它點地面放出來，就能用積木指揮它。', gameGo: '去方塊世界 ▶', gameOff: '第 1 章 10 關全部過關，方塊世界的背包裡就會出現小方（還差 {n} 關）。', goal: '🎯', starRule: '⭐⭐⭐ ≤ {n} 塊', hint: '💡 提示', steps: '步數 {n}', bag: '背包', bagEmpty: '空空的', ok3: '太厲害了！', ok: '過關了！', used: '用了 {b} 塊積木（3 顆星要 ≤ {s} 塊）', shorter: '還有一種更短的方法喔，再挑戰 3 顆星？', next: '下一關 ▶', again: '再挑戰 3 顆星', saveLib: '📚 存到程式庫', home: '回章節', fail: '小方停下來了', retry: '↺ 重來', sol: '看正解', solTip: '正解（看完自己排一次，照樣可以拿 3 顆星）：', ch1done: '🎉 第 1 章完成！方塊世界的背包裡出現機器人小方了！', gameLearn: '第 1 章全部過關後，方塊世界的小方也會這一招。', learnt: '學到：', stopped: '停下來了', closedLv: '這一關還沒打開，先過前一關喔', demo: '把「前進」拖到「▶ 開始」底下，接起來！', demoOk: '知道了', bubble: '小方說', concepts: [['ask-well', '怎麼問得好', '第 92 關前看'], ['hallucinate', 'AI 會唬爛', '第 94 關前看'], ['secrets', '秘密不能說', '第 99 關前看']], seen: '✓ 看過', gameLearnOn: '方塊世界的小方也學會了！', starRuleA: '⭐⭐⭐ ≤ {n} 步', starRuleL: '⭐⭐⭐ 看 ≤ {n} 次', usedA: '用了 {b} 步（3 顆星要 ≤ {s} 步）', usedL: '看了 {b} 次（3 顆星要 ≤ {s} 次）', step: '⏭ 一步一步', stepTip: '按 ⏭ 做下一步', said: '🤖 小方說：', flood: '🌊 從旗子一圈一圈算距離…', learn: '🧠 練習中…第 {n} 回', learned: '🧠 練好了：數字越大＝從那格出發越好', examples: '🧺 例子盒：點一下放進籃子（再點換籃子／拿出來）', reward: '🎁 獎勵（可以改）', rw: { flag: '走到旗子', water: '走進水裡', crystal: '撿到水晶', step: '每走一步', wall: '撞牆' }, conceptLv: '📖 觀念課', grad: '🎓 小方畢業了！實驗室和方塊世界的小方都戴上畢業帽了！' },
-    en: { title: '🤖 AI Robot Lab', back: '← Island', intro: 'Program Cubo the robot with blocks: walk, dig, place and build. What you learn here works in Block World too!', ch: 'Chapter {n}', soon: 'Coming soon', lv: 'Level {n}', locked: 'Clear the previous level first', lib: '📚 My programs', libNone: 'No saved programs yet. Tap "📚 Save" after clearing a level — you can use it in Block World.', rename: 'Rename', del: 'Delete', concept: '📖 Idea lessons', conceptTip: 'Open any time; they go with the AI levels in chapter 10', game: '🎮 Cubo in Block World', gameOn: 'Cubo is in your Block World bag! Place it on the ground and program it with blocks.', gameGo: 'Go to Block World ▶', gameOff: 'Clear all 10 levels of chapter 1 and Cubo appears in your Block World bag ({n} to go).', goal: '🎯', starRule: '⭐⭐⭐ ≤ {n} blocks', hint: '💡 Hint', steps: 'Steps {n}', bag: 'Bag', bagEmpty: 'empty', ok3: 'Amazing!', ok: 'Level clear!', used: 'You used {b} blocks (3 stars needs ≤ {s})', shorter: 'There is a shorter way. Try for 3 stars?', next: 'Next ▶', again: 'Try for 3 stars', saveLib: '📚 Save', home: 'Chapters', fail: 'Cubo stopped', retry: '↺ Reset', sol: 'Show answer', solTip: 'Answer (build it yourself — you can still get 3 stars):', ch1done: '🎉 Chapter 1 done! Cubo is now in your Block World bag!', gameLearn: 'After chapter 1, Cubo in Block World can do this too.', learnt: 'Learned: ', stopped: 'Stopped', closedLv: 'This level is locked. Clear the previous one first.', demo: 'Drag "move forward" under "▶ when run"!', demoOk: 'Got it', bubble: 'Cubo says', concepts: [['ask-well', 'Asking well', 'Before level 92'], ['hallucinate', 'AI can make things up', 'Before level 94'], ['secrets', 'Keep secrets safe', 'Before level 99']], seen: '✓ Seen', gameLearnOn: 'Cubo in Block World learned it too!', starRuleA: '⭐⭐⭐ ≤ {n} steps', starRuleL: '⭐⭐⭐ ≤ {n} looks', usedA: 'You used {b} steps (3 stars needs ≤ {s})', usedL: 'You looked {b} times (3 stars needs ≤ {s})', step: '⏭ Step', stepTip: 'Tap ⏭ for the next step', said: '🤖 Cubo says: ', flood: '🌊 Spreading distance from the flag…', learn: '🧠 Practising… round {n}', learned: '🧠 Done: bigger number = better place to start from', examples: '🧺 Examples: tap to put in a basket (tap again to switch / take out)', reward: '🎁 Rewards (you can change them)', rw: { flag: 'reach the flag', water: 'step into water', crystal: 'get a crystal', step: 'each step', wall: 'bump a wall' }, conceptLv: '📖 Idea lesson', grad: '🎓 Cubo graduated! Now Cubo wears a graduation cap here and in Block World!' }
+    zh: { title: '🤖 AI・機器人實驗室', back: '← 回學習島', intro: '用積木寫程式，指揮機器人小方在方塊地圖裡走路、挖、放、蓋。在這裡學會的，回到方塊世界真的能用！', ch: '第 {n} 章', soon: '即將推出', lv: '第 {n} 關', locked: '先過前一關', lib: '📚 我的程式庫', libNone: '還沒有存程式。過關時按「📚 存到程式庫」，在方塊世界也能用。', rename: '改名', del: '刪掉', concept: '📖 觀念課', conceptTip: '隨時都能看，跟第 10 章的 AI 關卡有關', game: '🎮 方塊世界的小方', gameOn: '小方已經在方塊世界的背包裡了！拿著它點地面放出來，就能用積木指揮它。', gameGo: '去方塊世界 ▶', gameOff: '第 1 章 10 關全部過關，方塊世界的背包裡就會出現小方（還差 {n} 關）。', goal: '🎯', starRule: '⭐⭐⭐ ≤ {n} 塊', hint: '💡 提示', steps: '步數 {n}', bag: '背包', bagEmpty: '空空的', ok3: '太厲害了！', ok: '過關了！', used: '用了 {b} 塊積木（3 顆星要 ≤ {s} 塊）', shorter: '還有一種更短的方法喔，再挑戰 3 顆星？', next: '下一關 ▶', again: '再挑戰 3 顆星', saveLib: '📚 存到程式庫', home: '回章節', fail: '小方停下來了', retry: '↺ 重來', sol: '看正解', solTip: '正解（看完自己排一次，照樣可以拿 3 顆星）：', ch1done: '🎉 第 1 章完成！方塊世界的背包裡出現機器人小方了！', gameLearn: '第 1 章全部過關後，方塊世界的小方也會這一招。', learnt: '學到：', stopped: '停下來了', closedLv: '這一關還沒打開，先過前一關喔', demo: '把「前進」拖到「▶ 開始」底下，接起來！', demoOk: '知道了', bubble: '小方說', concepts: [['ask-well', '怎麼問得好', '第 92 關前看'], ['hallucinate', 'AI 會唬爛', '第 94 關前看'], ['secrets', '秘密不能說', '第 99 關前看']], seen: '✓ 看過', gameLearnOn: '方塊世界的小方也學會了！', starRuleA: '⭐⭐⭐ ≤ {n} 步', starRuleL: '⭐⭐⭐ 看 ≤ {n} 次', usedA: '用了 {b} 步（3 顆星要 ≤ {s} 步）', usedL: '看了 {b} 次（3 顆星要 ≤ {s} 次）', step: '⏭ 一步一步', stepTip: '按 ⏭ 做下一步', said: '🤖 小方說：', flood: '🌊 從旗子一圈一圈算距離…', learn: '🧠 練習中…第 {n} 回', learned: '🧠 練好了：數字越大＝從那格出發越好', examples: '🧺 例子盒：點一下放進籃子（再點換籃子／拿出來）', reward: '🎁 獎勵（可以改）', rw: { flag: '走到旗子', water: '走進水裡', crystal: '撿到水晶', step: '每走一步', wall: '撞牆' }, conceptLv: '📖 觀念課', grad: '🎓 小方畢業了！實驗室和方塊世界的小方都戴上畢業帽了！', skip: '⏩ 跳到結果', mustUse: '這一關一定要用到{b}', noUse: '這一關不能用{b}' },
+    en: { title: '🤖 AI Robot Lab', back: '← Island', intro: 'Program Cubo the robot with blocks: walk, dig, place and build. What you learn here works in Block World too!', ch: 'Chapter {n}', soon: 'Coming soon', lv: 'Level {n}', locked: 'Clear the previous level first', lib: '📚 My programs', libNone: 'No saved programs yet. Tap "📚 Save" after clearing a level — you can use it in Block World.', rename: 'Rename', del: 'Delete', concept: '📖 Idea lessons', conceptTip: 'Open any time; they go with the AI levels in chapter 10', game: '🎮 Cubo in Block World', gameOn: 'Cubo is in your Block World bag! Place it on the ground and program it with blocks.', gameGo: 'Go to Block World ▶', gameOff: 'Clear all 10 levels of chapter 1 and Cubo appears in your Block World bag ({n} to go).', goal: '🎯', starRule: '⭐⭐⭐ ≤ {n} blocks', hint: '💡 Hint', steps: 'Steps {n}', bag: 'Bag', bagEmpty: 'empty', ok3: 'Amazing!', ok: 'Level clear!', used: 'You used {b} blocks (3 stars needs ≤ {s})', shorter: 'There is a shorter way. Try for 3 stars?', next: 'Next ▶', again: 'Try for 3 stars', saveLib: '📚 Save', home: 'Chapters', fail: 'Cubo stopped', retry: '↺ Reset', sol: 'Show answer', solTip: 'Answer (build it yourself — you can still get 3 stars):', ch1done: '🎉 Chapter 1 done! Cubo is now in your Block World bag!', gameLearn: 'After chapter 1, Cubo in Block World can do this too.', learnt: 'Learned: ', stopped: 'Stopped', closedLv: 'This level is locked. Clear the previous one first.', demo: 'Drag "move forward" under "▶ when run"!', demoOk: 'Got it', bubble: 'Cubo says', concepts: [['ask-well', 'Asking well', 'Before level 92'], ['hallucinate', 'AI can make things up', 'Before level 94'], ['secrets', 'Keep secrets safe', 'Before level 99']], seen: '✓ Seen', gameLearnOn: 'Cubo in Block World learned it too!', starRuleA: '⭐⭐⭐ ≤ {n} steps', starRuleL: '⭐⭐⭐ ≤ {n} looks', usedA: 'You used {b} steps (3 stars needs ≤ {s})', usedL: 'You looked {b} times (3 stars needs ≤ {s})', step: '⏭ Step', stepTip: 'Tap ⏭ for the next step', said: '🤖 Cubo says: ', flood: '🌊 Spreading distance from the flag…', learn: '🧠 Practising… round {n}', learned: '🧠 Done: bigger number = better place to start from', examples: '🧺 Examples: tap to put in a basket (tap again to switch / take out)', reward: '🎁 Rewards (you can change them)', rw: { flag: 'reach the flag', water: 'step into water', crystal: 'get a crystal', step: 'each step', wall: 'bump a wall' }, conceptLv: '📖 Idea lesson', grad: '🎓 Cubo graduated! Now Cubo wears a graduation cap here and in Block World!', skip: '⏩ Skip to end', mustUse: 'You must use {b} in this level', noUse: "You can't use {b} in this level" }
   };
   function t(k) { return T[lang][k]; }
   function fill(s, o) { return String(s).replace(/\{(\w+)\}/g, function (_, k) { return o[k] != null ? o[k] : ''; }); }
@@ -107,18 +107,20 @@
     var titleEl = h('b', { class: 'lv-title' }), goalEl = h('span', { class: 'lv-goal' }), starEl = h('span', { class: 'lv-rule' });
     var top = h('header', { class: 'lv-top' }, [h('a', { class: 'btn lv-back', href: 'index.html?ch=' + Math.ceil(lv.n / 10), 'aria-label': t('home'), text: '←' }), titleEl, goalEl, starEl, hintBtn, conceptA]);
     var aiBox = lv.ai && (lv.ai.pool || (lv.ai.editReward || []).length) ? h('div', { class: 'lv-ai', id: 'lv-ai' }) : null;
-    var view = h('section', { class: 'lv-view' }, [canvas, sayEl, bagEl, aiBox, h('div', { class: 'lv-ctl' }, [spBtn, stepBtn, stepsEl])]);
+    // ⏩ 跳到結果：跑的時候才出現，剩下的動作一次做完
+    var skipBtn = h('button', { class: 'btn lv-skip', type: 'button', 'data-act': 'skip', hidden: true, onclick: function () { if (!S.busy) return; S.skip = true; if (S.view && S.view.skip) S.view.skip(); if (S.waitStep) { var w = S.waitStep; S.waitStep = null; w(); } } });
+    var view = h('section', { class: 'lv-view' }, [canvas, sayEl, bagEl, aiBox, h('div', { class: 'lv-ctl' }, [spBtn, stepBtn, skipBtn, stepsEl])]);
     var pHost = h('section', { class: 'lv-panel', id: 'lv-panel' }), card = h('div', { class: 'lv-card', id: 'lv-card', hidden: true });
     main.appendChild(h('div', { class: 'lv' }, [top, h('div', { class: 'lv-main' }, [view, pHost]), card]));
     function paint() {
       titleEl.textContent = fill(t('lv'), { n: lv.n }) + '　' + tx(lv.name); goalEl.textContent = t('goal') + ' ' + tx(lv.goal); starEl.textContent = fill(t(lv.stars.by === 'actions' ? 'starRuleA' : lv.stars.by === 'looks' ? 'starRuleL' : 'starRule'), { n: lv.stars.s3 });
-      if (stepBtn) stepBtn.textContent = t('step'); if (conceptA) conceptA.textContent = t('conceptLv'); renderAi();
+      if (stepBtn) stepBtn.textContent = t('step'); skipBtn.textContent = t('skip'); if (conceptA) conceptA.textContent = t('conceptLv'); renderAi();
       hintBtn.textContent = t('hint'); stepsEl.textContent = fill(t('steps'), { n: S.steps }); renderBag(); document.title = tx(lv.name) + '｜' + t('title').replace(/^🤖 /, '');
     }
     function say(s) { sayEl.textContent = s || ''; sayEl.hidden = !s; }
     function renderBag() {
       var ids = Object.keys(S.bag).filter(function (k) { return S.bag[k] > 0; });
-      bagEl.textContent = t('bag') + '：' + (ids.length ? ids.map(function (id) { return (lang === 'en' ? (AILabPanel.EN_NAMES[id] || id.replace(/_/g, ' ')) : AILab.NAMES[id] || id) + ' ×' + S.bag[id]; }).join('、') : t('bagEmpty'));
+      bagEl.textContent = t('bag') + (lang === 'en' ? ': ' : '：') + (ids.length ? ids.map(function (id) { return bname(id) + ' ×' + S.bag[id]; }).join(lang === 'en' ? ', ' : '、') : t('bagEmpty'));
     }
     function mapFor(i) { var m = AILab.levelWorld(lv, i ? (lv.variants || [])[i - 1] : null); return { cells: m.W.cells, size: lv.size, robot: m.robot, marks: Object.assign({}, m.W.marks, { bonus: (lv.ai && lv.ai.bonus) || [] }), bag: m.W.bag, cam: lv.cam }; }
     // 第 10 章：例子盒（點一下放進第 1 個籃子 → 第 2 個 → 拿出來）、可以改的獎勵
@@ -134,7 +136,7 @@
           pool.appendChild(h('button', { class: 'lv-ex' + (k >= 0 ? ' c' + k : ''), type: 'button', 'data-ex': id, onclick: function () { if (S.busy) return; S.examples = S.examples.filter(function (x) { return x[0] !== id; }); if (k + 1 < cls.length) S.examples.push([id, cls[k + 1]]); renderAi(); } }, [bname(id)]));
         });
         aiBox.appendChild(pool);
-        aiBox.appendChild(h('div', { class: 'lv-bk' }, cls.map(function (c, i) { return h('div', { class: 'k' + i }, [h('small', { text: '🧺 ' + c + '：' + (S.examples.filter(function (x) { return x[1] === c; }).map(function (x) { return bname(x[0]); }).join('、') || '—') })]); })));
+        aiBox.appendChild(h('div', { class: 'lv-bk' }, cls.map(function (c, i) { var en = lang === 'en'; return h('div', { class: 'k' + i }, [h('small', { text: '🧺 ' + ((en && (ai.classesEn || [])[i]) || c) + (en ? ': ' : '：') + (S.examples.filter(function (x) { return x[1] === c; }).map(function (x) { return bname(x[0]); }).join(en ? ', ' : '、') || '—') })]); })));
       }
       (ai.editReward || []).length && aiBox.appendChild(h('b', { text: t('reward') }));
       (ai.editReward || []).forEach(function (k) {
@@ -148,8 +150,15 @@
     // 積木面板
     var drafts = ldJ(AILab.WS_KEY, {}), draft = drafts && drafts[lv.n], saveT = 0;
     var bagIds = Object.keys(lv.bot.bag || {}).concat((lv.marks && lv.marks.crystals || []).length ? ['crystal'] : []);
+    // 方塊選單也要有：地圖上的礦（挖了會進背包：「背包裡有幾個」第 65、70、80、90 關）、「跟小方說」地點裡的方塊（第 92 關：金礦）；每張地圖都算
+    [null].concat(lv.variants || []).forEach(function (v) {
+      var W = AILab.levelWorld(lv, v).W, add = function (id) { if (id && bagIds.indexOf(id) < 0) bagIds.push(id); };
+      Object.keys(W.cells).sort().forEach(function (k) { if (/_ore$/.test(W.cells[k])) add(W.cells[k]); });
+      ((lv.ai && lv.ai.spots) || []).forEach(function (sp) { (sp.cells || []).forEach(function (c) { add(W.get(c[0], c[1], c[2])); }); });
+    });
     S.panel = AILabPanel.create(pHost, {
-      toolbox: lv.toolbox, workspace: draft || null, ast: draft ? null : lv.start || null, lang: lang, from: 'lab:' + lv.n, digUD: lv.n >= 17, placeUp: lv.n >= 26, showCode: lv.n >= 31, spots: (lv.ai && lv.ai.spots) || [],
+      toolbox: AILab.toolboxFor(lv), allowed: lv.toolbox, workspace: draft || null, ast: draft ? null : lv.start || null, lang: lang, from: 'lab:' + lv.n, digUD: lv.n >= 17, placeUp: lv.n >= 26, showCode: lv.n >= 31, spots: (lv.ai && lv.ai.spots) || [],
+      classes: ((lv.ai && lv.ai.classes) || []).map(function (c, i) { return [c, ((lv.ai.classesEn || [])[i]) || c]; }),
       choices: function () { return bagIds.map(function (id) { return [AILab.NAMES[id] || id, id]; }); },
       onRun: run, onStop: function () { S.stop = true; if (S.view && S.view.skip) S.view.skip(); }, onReset: function () { if (S.busy && !S.waitStep) return; endStep(); hideCard(); S.panel.clearMarks(); resetMap(0); },
       onChange: function (p) { clearTimeout(saveT); saveT = setTimeout(function () { svJ(AILab.WS_KEY, AILab.wsPut(ldJ(AILab.WS_KEY, {}), lv.n, p.ws)); }, 400); }
@@ -166,12 +175,13 @@
     function hideCard() { card.hidden = true; card.innerHTML = ''; }
 
     function endStep() { if (S.waitStep) { S.stop = true; var w = S.waitStep; S.waitStep = null; w(); } }
-    function wait(sec) { return new Promise(function (r) { setTimeout(r, TEST ? 0 : sec * 1000); }); }
+    function wait(sec) { return new Promise(function (r) { setTimeout(r, TEST || S.skip ? 0 : sec * 1000); }); }
+    function sp() { return SPEED[S.spd || S.speed]; }
     // 不動的事件：說（泡泡）、一圈一圈擴散（數字一圈一圈亮）、練習（10 張快照）
     function show(ev) {
-      if (ev.op === 'say') { say(t('said') + ev.text); return wait(0.8 * SPEED[S.speed] / 0.5); }
-      if (ev.op === 'flood') { var acc = [], k = 0; say(t('flood')); return (function ring() { if (k >= ev.rings.length || S.stop) { S.view.labels(acc); return Promise.resolve(); } ev.rings[k++].forEach(function (c) { acc.push([c[0], c[1], c[2], c[3], '#1F6FB2']); }); S.view.labels(acc); return wait(0.25 * SPEED[S.speed] / 0.5).then(ring); })(); }
-      if (ev.op === 'learn') { var j = 0; return (function frame() { if (j >= ev.frames.length || S.stop) { say(t('learned')); return Promise.resolve(); } var fr = ev.frames[j++]; say(fill(t('learn'), { n: Math.round(j * ev.node[1] / ev.frames.length) })); S.view.labels(fr.map(function (c) { return [c[0], c[1], c[2], c[3], c[3] > 0 ? '#1F7A45' : c[3] < 0 ? '#B3261E' : '#6B7785']; })); return wait(0.3 * SPEED[S.speed] / 0.5).then(frame); })(); }
+      if (ev.op === 'say') { say(t('said') + ev.text); return wait(0.8 * sp() / 0.5); }
+      if (ev.op === 'flood') { var acc = [], k = 0; say(t('flood')); return (function ring() { var push = function () { ev.rings[k++].forEach(function (c) { acc.push([c[0], c[1], c[2], c[3], '#1F6FB2']); }); }; if (S.skip) while (k < ev.rings.length) push(); if (k >= ev.rings.length || S.stop) { S.view.labels(acc); return Promise.resolve(); } push(); S.view.labels(acc); return wait(0.25 * sp() / 0.5).then(ring); })(); }
+      if (ev.op === 'learn') { var j = 0; return (function frame() { if (S.skip && j < ev.frames.length - 1) j = ev.frames.length - 1; if (j >= ev.frames.length || S.stop) { say(t('learned')); return Promise.resolve(); } var fr = ev.frames[j++]; say(fill(t('learn'), { n: Math.round(j * ev.node[1] / ev.frames.length) })); S.view.labels(fr.map(function (c) { return [c[0], c[1], c[2], c[3], c[3] > 0 ? '#1F7A45' : c[3] < 0 ? '#B3261E' : '#6B7785']; })); return wait(0.3 * sp() / 0.5).then(frame); })(); }
       return null;
     }
     function run(prog, stepMode) {
@@ -187,22 +197,24 @@
       var okN = ldJ('kids_lab_ok', {}) || {}, prev = +okN[lv.n] || 0;
       if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev);
       if (res.win) { okN[lv.n] = prev + 1; svJ('kids_lab_ok', okN); }
-      S.busy = true; S.stop = false; S.panel.running(true); hideCard(); say('');
+      S.busy = true; S.stop = false; S.skip = false; S.panel.running(true); hideCard(); say('');
+      S.spd = m.trace.length > LONG ? 4 : S.speed; spBtn.textContent = S.spd + 'x';   // 超過約 80 步：自動 4 倍速
+      skipBtn.hidden = false;
       resetMap(mi).then(function () {
         var i = 0;
         function next() {
           if (S.stop || i >= m.trace.length) return done();
           var ev = m.trace[i++];
-          S.panel.highlight(ev.bid, 'run');
-          (show(ev) || S.view.play(ev, TEST ? 0 : SPEED[S.speed])).then(function () {
+          if (!S.skip) S.panel.highlight(ev.bid, 'run');
+          (show(ev) || S.view.play(ev, TEST || S.skip ? 0 : sp())).then(function () {
             if (ev.bag) S.bag = Object.assign({}, ev.bag);
-            S.steps = ev.n; paint();
+            S.steps = ev.n; if (!S.skip || i >= m.trace.length) paint();
             if (!ev.ok) S.panel.highlight(ev.bid, 'error');
-            if (stepMode && ev.ok && i < m.trace.length && !S.stop) { say(t('stepTip')); S.waitStep = next; } else next();
+            if (stepMode && ev.ok && i < m.trace.length && !S.stop && !S.skip) { say(t('stepTip')); S.waitStep = next; } else next();
           });
         }
         function done() {
-          S.busy = false; S.waitStep = null; S.panel.running(false);
+          S.busy = false; S.waitStep = null; S.panel.running(false); S.skip = false; S.spd = 0; skipBtn.hidden = true; spBtn.textContent = S.speed + 'x'; paint();
           if (m.trace.length && !m.trace[m.trace.length - 1].ok) S.panel.highlight(m.trace[m.trace.length - 1].bid, 'error');
           if (S.stop) { say('■ ' + t('stopped')); return; }
           if (res.win) win(res, prog); else lose(res, m);
@@ -237,7 +249,12 @@
       S.fails++; card.innerHTML = ''; card.hidden = false; card.className = 'lv-card lose';
       card.appendChild(h('div', { class: 'lv-bot', text: '🤖' }));
       card.appendChild(h('h2', { text: t('fail') }));
-      card.appendChild(h('p', { class: 'lv-why', text: res.reason || m.msg }));
+      // 沒過的格子在 3D 標紅叉；少用／不能用的積木寫出名字（例：一定要用到「自訂指令」）
+      var bn = function (b) { b = b.replace('procedures_call', 'procedures_def'); var s = String(AILabPanel.T[lang][b] || b), a = s.split('%')[0].trim(); return a || s.replace(/%\d/g, '').replace(/\s+/g, ' ').trim() || b; };
+      var need = (m.need || []).map(function (b) { return lang === 'en' ? '"' + bn(b) + '"' : '「' + bn(b) + '」'; }).filter(function (x, i, a) { return a.indexOf(x) === i; }).join(lang === 'en' ? ', ' : '、');
+      var why = !res.blocks ? res.reason : need &&(m.miss || [])[0] === 'must' ? fill(t('mustUse'), { b: need }) : need && (m.miss || [])[0] === 'noUse' ? fill(t('noUse'), { b: need }) : res.reason || m.msg;
+      if ((m.cells || []).length && S.view) S.view.labels(m.cells.map(function (c) { return [c[0], c[1], c[2], '✗', '#B3261E']; }));
+      card.appendChild(h('p', { class: 'lv-why', text: why }));
       var btns = h('div', { class: 'row wrap lv-btns' }, [
         h('button', { class: 'btn primary', type: 'button', 'data-act': 'redo', text: t('retry'), onclick: function () { hideCard(); S.panel.clearMarks(); resetMap(0); } }),
         h('button', { class: 'btn' + (S.fails >= 3 ? ' bounce' : ''), type: 'button', 'data-act': 'hint2', text: t('hint'), onclick: function () { hideCard(); showHint(); } }),

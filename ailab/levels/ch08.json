@@ -247,8 +247,8 @@
      "en": "The white tiles move around: repeat until the block below is a white tile, forward."
     },
     {
-     "zh": "把腳下換成「顏色的第 1 個」，前進，再換第 2 個、第 3 個。",
-     "en": "Set floor to item 1 of colors, forward, then item 2, item 3."
+     "zh": "用第 70 關的「把腳下換成（　）」，格子裡放「顏色的第 1 個」，前進，再換第 2 個、第 3 個。",
+     "en": "Use \"set floor to ( )\" from level 70 with \"item 1 of colors\", forward, then item 2 and item 3."
     }
    ],
    "solution": [
@@ -316,8 +316,7 @@
    ],
    "intro": [
     "lists_create_with",
-    "lists_getIndex",
-    "bot_floor_ext"
+    "lists_getIndex"
    ],
    "mistakes": [
     {
@@ -2303,8 +2302,8 @@
     "en": "Record every step in a list, then do it backwards"
    },
    "say": {
-    "zh": "箭頭帶我去黑地磚，可是回家要靠自己記！",
-    "en": "Arrows lead me to the black tile — going home, I must remember!"
+    "zh": "紅磚帶我去黑地磚，可是回家要靠自己記！",
+    "en": "Red tiles lead me to the black tile — going home, I must remember!"
    },
    "goal": {
     "zh": "走到黑地磚，再回到起點",
@@ -2317,19 +2316,19 @@
    ],
    "layers": [
     [
-     "gggggK",
-     "gggggg",
-     "ggRggB",
+     "gggRgg",
      "gggggg",
      "gggggg",
-     "ggBggg"
+     "gggggg",
+     "gggggg",
+     "gKgRgg"
     ]
    ],
    "bot": {
     "at": [
      0,
      1,
-     5
+     0
     ],
     "dir": "E",
     "bag": {}
@@ -2343,19 +2342,19 @@
     {
      "layers": [
       [
-       "gRgggK",
+       "ggRggg",
        "gggggg",
        "gggggg",
        "gggggg",
        "gggggg",
-       "gBgggg"
+       "gKRggg"
       ]
      ],
      "bot": {
       "at": [
        0,
        1,
-       5
+       0
       ],
       "dir": "E",
       "bag": {}
@@ -2369,19 +2368,19 @@
     {
      "layers": [
       [
-       "gggRgK",
+       "gggggR",
        "gggggg",
        "gggggg",
-       "gggRBg",
        "gggggg",
-       "ggggBg"
+       "gggggg",
+       "gKgggR"
       ]
      ],
      "bot": {
       "at": [
        0,
        1,
-       5
+       0
       ],
       "dir": "E",
       "bag": {}
@@ -2445,9 +2444,9 @@
      "t": "visit",
      "cells": [
       [
-       5,
        1,
-       0
+       1,
+       5
       ]
      ]
     },
@@ -2457,7 +2456,7 @@
       [
        0,
        1,
-       5
+       0
       ]
      ]
     },
@@ -2471,21 +2470,21 @@
    ],
    "stars": {
     "by": "blocks",
-    "s3": 38,
-    "s2": 41
+    "s3": 24,
+    "s2": 27
    },
    "hints": [
     {
-     "zh": "去程：紅磚右轉、藍磚左轉，每做一個動作就把它（F、R、L）加到 路 的最後。",
-     "en": "Going: red = right, blue = left. Add every move (F, R, L) to the end of route."
+     "zh": "去程：踩到紅磚就右轉；每做一個動作就把它（F 或 R）加到 路 的最後。",
+     "en": "Going: on red, turn right. Add every move (F or R) to the end of route."
     },
     {
-     "zh": "回程先向後轉，再從清單的最後一個往前讀：F 就前進，R 要改成左轉，L 改成右轉。",
-     "en": "Coming back: turn around, read the list from the end: F = forward, R becomes left, L becomes right."
+     "zh": "回程先向後轉，再從清單最後一個往前讀：F 就前進，R 要反過來變成左轉。",
+     "en": "Coming back: turn around and read the list from the end: F = forward, R becomes a left turn."
     },
     {
-     "zh": "數數 i 從「清單有幾個」倒數到 1：設定 m 為第 i 個，再用三個「如果」做 m 的相反動作。",
-     "en": "Count i from the length down to 1: set m to item i, then three ifs do the opposite of m."
+     "zh": "數數 i 從「路 有幾個」倒數到 1：如果 路 的第 i 個 ＝ F 就前進，否則左轉。",
+     "en": "Count i from the length of route down to 1: if item i is F, move forward, else turn left."
     }
    ],
    "solution": [
@@ -2526,28 +2525,6 @@
        null
       ],
       [
-       "if",
-       [
-        "below",
-        "wool_blue"
-       ],
-       [
-        [
-         "turn",
-         "L"
-        ],
-        [
-         "push",
-         [
-          "var",
-          "路"
-         ],
-         "L"
-        ]
-       ],
-       null
-      ],
-      [
        "fwd"
       ],
       [
@@ -2582,28 +2559,20 @@
      1,
      [
       [
-       "set",
-       "m",
-       [
-        "item",
-        [
-         "var",
-         "路"
-        ],
-        [
-         "var",
-         "i"
-        ]
-       ]
-      ],
-      [
        "if",
        [
         "cmp",
         "=",
         [
-         "var",
-         "m"
+         "item",
+         [
+          "var",
+          "路"
+         ],
+         [
+          "var",
+          "i"
+         ]
         ],
         "F"
        ],
@@ -2612,45 +2581,12 @@
          "fwd"
         ]
        ],
-       null
-      ],
-      [
-       "if",
-       [
-        "cmp",
-        "=",
-        [
-         "var",
-         "m"
-        ],
-        "R"
-       ],
        [
         [
          "turn",
          "L"
         ]
-       ],
-       null
-      ],
-      [
-       "if",
-       [
-        "cmp",
-        "=",
-        [
-         "var",
-         "m"
-        ],
-        "L"
-       ],
-       [
-        [
-         "turn",
-         "R"
-        ]
-       ],
-       null
+       ]
       ]
      ]
     ]
@@ -2698,28 +2634,6 @@
          null
         ],
         [
-         "if",
-         [
-          "below",
-          "wool_blue"
-         ],
-         [
-          [
-           "turn",
-           "L"
-          ],
-          [
-           "push",
-           [
-            "var",
-            "路"
-           ],
-           "L"
-          ]
-         ],
-         null
-        ],
-        [
          "fwd"
         ],
         [
@@ -2754,28 +2668,20 @@
        1,
        [
         [
-         "set",
-         "m",
-         [
-          "item",
-          [
-           "var",
-           "路"
-          ],
-          [
-           "var",
-           "i"
-          ]
-         ]
-        ],
-        [
          "if",
          [
           "cmp",
           "=",
           [
-           "var",
-           "m"
+           "item",
+           [
+            "var",
+            "路"
+           ],
+           [
+            "var",
+            "i"
+           ]
           ],
           "F"
          ],
@@ -2784,45 +2690,12 @@
            "fwd"
           ]
          ],
-         null
-        ],
-        [
-         "if",
-         [
-          "cmp",
-          "=",
-          [
-           "var",
-           "m"
-          ],
-          "R"
-         ],
          [
           [
            "turn",
            "R"
           ]
-         ],
-         null
-        ],
-        [
-         "if",
-         [
-          "cmp",
-          "=",
-          [
-           "var",
-           "m"
-          ],
-          "L"
-         ],
-         [
-          [
-           "turn",
-           "L"
-          ]
-         ],
-         null
+         ]
         ]
        ]
       ]
@@ -2870,28 +2743,6 @@
          null
         ],
         [
-         "if",
-         [
-          "below",
-          "wool_blue"
-         ],
-         [
-          [
-           "turn",
-           "L"
-          ],
-          [
-           "push",
-           [
-            "var",
-            "路"
-           ],
-           "L"
-          ]
-         ],
-         null
-        ],
-        [
          "fwd"
         ],
         [
@@ -2926,28 +2777,20 @@
        1,
        [
         [
-         "set",
-         "m",
-         [
-          "item",
-          [
-           "var",
-           "路"
-          ],
-          [
-           "var",
-           "i"
-          ]
-         ]
-        ],
-        [
          "if",
          [
           "cmp",
           "=",
           [
-           "var",
-           "m"
+           "item",
+           [
+            "var",
+            "路"
+           ],
+           [
+            "var",
+            "i"
+           ]
           ],
           "F"
          ],
@@ -2956,50 +2799,17 @@
            "fwd"
           ]
          ],
-         null
-        ],
-        [
-         "if",
-         [
-          "cmp",
-          "=",
-          [
-           "var",
-           "m"
-          ],
-          "R"
-         ],
          [
           [
            "turn",
            "L"
           ]
-         ],
-         null
-        ],
-        [
-         "if",
-         [
-          "cmp",
-          "=",
-          [
-           "var",
-           "m"
-          ],
-          "L"
-         ],
-         [
-          [
-           "turn",
-           "R"
-          ]
-         ],
-         null
+         ]
         ]
        ]
       ]
      ],
-     "err": "edge"
+     "miss": "at"
     }
    ],
    "maxActions": 112

@@ -2303,6 +2303,7 @@
   },
   {
    "n": 87,
+   "cam": "front",
    "name": {
     "zh": "泡泡排序（一）",
     "en": "Bubble Sort I"
@@ -2703,6 +2704,7 @@
   },
   {
    "n": 88,
+   "cam": "front",
    "name": {
     "zh": "泡泡排序（二）",
     "en": "Bubble Sort II"
@@ -3487,14 +3489,14 @@
     "en": "Everything: explore with markers, dig treasure, record the way, go home"
    },
    "say": {
-    "zh": "迷宮的死路裡藏了 3 顆鑽石，挖光以後要自己走回家！",
-    "en": "Three diamonds hide in dead ends — dig them all, then find your way home!"
+    "zh": "寶藏房裡藏了 3 顆鑽石，挖光以後要照記下來的路走回家！",
+    "en": "Three diamonds hide in the treasure room — dig them all, then follow your recorded path home!"
    },
    "goal": {
     "zh": "挖到 3 個鑽石礦，回到起點",
     "en": "Dig 3 diamond ores and return to the start"
    },
-   "cam": "top",
+   "cam": "top+lid",
    "size": [
     9,
     4,
@@ -3513,26 +3515,26 @@
      "ggggggggg"
     ],
     [
-     "........D",
-     ".bbb.b.bb",
-     "...b.b...",
-     ".b.b.bbb.",
-     ".b.....b.",
-     ".bbbbb.b.",
-     "....Db...",
-     ".b.bbb.b.",
-     "Db......."
+     ".........",
+     ".......D.",
+     ".bb......",
+     "...D.....",
+     "......D..",
+     "....b....",
+     "....b....",
+     ".........",
+     "........."
     ],
     [
-     "........b",
-     ".bbb.b.bb",
-     "...b.b...",
-     ".b.b.bbb.",
-     ".b.....b.",
-     ".bbbbb.b.",
-     "....bb...",
-     ".b.bbb.b.",
-     "bb......."
+     ".........",
+     ".........",
+     ".bb......",
+     ".........",
+     ".........",
+     "....b....",
+     "....b....",
+     ".........",
+     "........."
     ]
    ],
    "bot": {
@@ -3564,26 +3566,26 @@
        "ggggggggg"
       ],
       [
-       ".....bD..",
-       "bb.b.bbb.",
        ".........",
-       ".b.bbb.b.",
+       ".D.....b.",
        ".......b.",
-       ".bbbbb.b.",
-       "...bD..b.",
-       ".b.bbbbb.",
-       "Db......."
+       ".........",
+       ".........",
+       ".......b.",
+       ".D....Db.",
+       ".........",
+       "........."
       ],
       [
-       ".....bb..",
-       "bb.b.bbb.",
        ".........",
-       ".b.bbb.b.",
        ".......b.",
-       ".bbbbb.b.",
-       "...bb..b.",
-       ".b.bbbbb.",
-       "bb......."
+       ".......b.",
+       ".........",
+       ".........",
+       ".......b.",
+       ".......b.",
+       ".........",
+       "........."
       ]
      ],
      "bot": {
@@ -3616,25 +3618,25 @@
       ],
       [
        ".........",
-       ".b.bbbbb.",
-       ".....bDb.",
-       "bb.b.b.b.",
+       ".D.......",
+       ".........",
+       ".D.b.....",
        "...b.....",
-       ".b.bbb.b.",
-       "...bD..b.",
-       ".b.bbbbb.",
-       "Db......."
+       "......b..",
+       "......b..",
+       ".....D...",
+       "........."
       ],
       [
        ".........",
-       ".b.bbbbb.",
-       ".....bbb.",
-       "bb.b.b.b.",
+       ".........",
+       ".........",
        "...b.....",
-       ".b.bbb.b.",
-       "...bb..b.",
-       ".b.bbbbb.",
-       "bb......."
+       "...b.....",
+       "......b..",
+       "......b..",
+       ".........",
+       "........."
       ]
      ],
      "bot": {
@@ -3721,26 +3723,34 @@
        0
       ]
      ]
+    },
+    {
+     "t": "must",
+     "blocks": [
+      "bot_marked",
+      "lists_setIndex",
+      "lists_getIndex"
+     ]
     }
    ],
-   "maxActions": 2407,
+   "maxActions": 619,
    "stars": {
     "by": "blocks",
-    "s3": 51,
-    "s2": 55
+    "s3": 31,
+    "s2": 35
    },
    "hints": [
     {
-     "zh": "探索用第 84 關的記號走法；轉頭看的時候，前面是鑽石礦就挖。",
-     "en": "Explore with your level-84 marker walk; while turning, dig any diamond ahead."
+     "zh": "探索：每走一格先做記號；前面擋住了或有記號，就右轉——記號就像牆，小方會一圈一圈往裡面繞；要往前走之前，前面是鑽石礦就先挖掉。",
+     "en": "Explore: mark every cell. If blocked or marked ahead, turn right — markers work like walls, so you spiral inward; before stepping, dig any diamond ahead."
     },
     {
-     "zh": "用變數「轉」數轉了幾次（右轉 +1、左轉 −1），每前進一步就把「轉」加到清單「路」的最後、再歸零；背包裡有 3 個鑽石礦就停。",
-     "en": "Count turns in \"turns\" (right +1, left −1); each step forward, add it to the list \"route\" and reset it. Stop at 3 diamonds."
+     "zh": "每做一個動作就記進清單「路」：右轉記 R、前進記 F。背包裡有 3 個鑽石礦就停。",
+     "en": "Record every move in the list \"route\": right turn = R, forward = F. Stop when you have 3 diamonds."
     },
     {
-     "zh": "回家：向後轉，從清單最後一個倒著讀：先前進，再把那時候轉的次數反過來轉回去（右轉變左轉）。",
-     "en": "Going home: turn around, read the list from the end: forward, then undo that many turns the other way."
+     "zh": "回家：向後轉，數數 i 從「路 有幾個」倒數到 1：如果 路 的第 i 個 ＝ F 就前進，否則左轉（第 76 關的方法）。",
+     "en": "Going home: turn around, count i from the length of route down to 1: if item i is F, move forward, else turn left (the level-76 way)."
     }
    ],
    "solution": [
@@ -3750,11 +3760,6 @@
      [
       "list"
      ]
-    ],
-    [
-     "set",
-     "轉",
-     0
     ],
     [
      "until",
@@ -3772,75 +3777,45 @@
        "mark"
       ],
       [
-       "turn",
-       "R"
-      ],
-      [
-       "chg",
-       "轉",
-       1
-      ],
-      [
-       "rep",
-       4,
-       [
-        [
-         "if",
-         [
-          "front",
-          "diamond_ore"
-         ],
-         [
-          [
-           "dig",
-           "F"
-          ]
-         ],
-         null
-        ],
-        [
-         "if",
-         [
-          "or",
-          [
-           "blocked"
-          ],
-          [
-           "marked",
-           "F"
-          ]
-         ],
-         [
-          [
-           "turn",
-           "L"
-          ],
-          [
-           "chg",
-           "轉",
-           -1
-          ]
-         ],
-         null
-        ]
-       ]
-      ],
-      [
        "while",
        [
-        "blocked"
+        "or",
+        [
+         "blocked"
+        ],
+        [
+         "marked",
+         "F"
+        ]
        ],
        [
         [
          "turn",
-         "L"
+         "R"
         ],
         [
-         "chg",
-         "轉",
-         -1
+         "push",
+         [
+          "var",
+          "路"
+         ],
+         "R"
         ]
        ]
+      ],
+      [
+       "if",
+       [
+        "front",
+        "diamond_ore"
+       ],
+       [
+        [
+         "dig",
+         "F"
+        ]
+       ],
+       null
       ],
       [
        "fwd"
@@ -3851,15 +3826,7 @@
         "var",
         "路"
        ],
-       [
-        "var",
-        "轉"
-       ]
-      ],
-      [
-       "set",
-       "轉",
-       0
+       "F"
       ]
      ]
     ],
@@ -3885,82 +3852,34 @@
      1,
      [
       [
-       "fwd"
-      ],
-      [
-       "set",
-       "t",
-       [
-        "item",
-        [
-         "var",
-         "路"
-        ],
-        [
-         "var",
-         "i"
-        ]
-       ]
-      ],
-      [
        "if",
        [
         "cmp",
-        ">",
+        "=",
         [
-         "var",
-         "t"
-        ],
-        0
-       ],
-       [
-        [
-         "rep",
+         "item",
          [
           "var",
-          "t"
+          "路"
          ],
          [
-          [
-           "turn",
-           "L"
-          ]
+          "var",
+          "i"
          ]
-        ]
-       ],
-       null
-      ],
-      [
-       "if",
-       [
-        "cmp",
-        "<",
-        [
-         "var",
-         "t"
         ],
-        0
+        "F"
        ],
        [
         [
-         "rep",
-         [
-          "-",
-          0,
-          [
-           "var",
-           "t"
-          ]
-         ],
-         [
-          [
-           "turn",
-           "R"
-          ]
-         ]
+         "fwd"
         ]
        ],
-       null
+       [
+        [
+         "turn",
+         "L"
+        ]
+       ]
       ]
      ]
     ]
@@ -3968,8 +3887,8 @@
    "intro": [],
    "mistakes": [
     {
-     "zh": "挖完沒回家：停在最後一顆寶藏旁邊",
-     "en": "Not going home: you stop by the last treasure",
+     "zh": "沒有看記號，只看擋住了：一直繞外圈，找不到中間的寶藏",
+     "en": "Ignoring markers, only checking walls: you circle the outside forever",
      "prog": [
       [
        "set",
@@ -3977,11 +3896,6 @@
        [
         "list"
        ]
-      ],
-      [
-       "set",
-       "轉",
-       0
       ],
       [
        "until",
@@ -3996,63 +3910,6 @@
        ],
        [
         [
-         "mark"
-        ],
-        [
-         "turn",
-         "R"
-        ],
-        [
-         "chg",
-         "轉",
-         1
-        ],
-        [
-         "rep",
-         4,
-         [
-          [
-           "if",
-           [
-            "front",
-            "diamond_ore"
-           ],
-           [
-            [
-             "dig",
-             "F"
-            ]
-           ],
-           null
-          ],
-          [
-           "if",
-           [
-            "or",
-            [
-             "blocked"
-            ],
-            [
-             "marked",
-             "F"
-            ]
-           ],
-           [
-            [
-             "turn",
-             "L"
-            ],
-            [
-             "chg",
-             "轉",
-             -1
-            ]
-           ],
-           null
-          ]
-         ]
-        ],
-        [
          "while",
          [
           "blocked"
@@ -4060,14 +3917,31 @@
          [
           [
            "turn",
-           "L"
+           "R"
           ],
           [
-           "chg",
-           "轉",
-           -1
+           "push",
+           [
+            "var",
+            "路"
+           ],
+           "R"
           ]
          ]
+        ],
+        [
+         "if",
+         [
+          "front",
+          "diamond_ore"
+         ],
+         [
+          [
+           "dig",
+           "F"
+          ]
+         ],
+         null
         ],
         [
          "fwd"
@@ -4078,141 +3952,7 @@
           "var",
           "路"
          ],
-         [
-          "var",
-          "轉"
-         ]
-        ],
-        [
-         "set",
-         "轉",
-         0
-        ]
-       ]
-      ]
-     ],
-     "miss": "at"
-    },
-    {
-     "zh": "回家照原本方向轉：迷路",
-     "en": "Turning the same way going home: lost",
-     "prog": [
-      [
-       "set",
-       "路",
-       [
-        "list"
-       ]
-      ],
-      [
-       "set",
-       "轉",
-       0
-      ],
-      [
-       "until",
-       [
-        "cmp",
-        "=",
-        [
-         "count",
-         "diamond_ore"
-        ],
-        3
-       ],
-       [
-        [
-         "mark"
-        ],
-        [
-         "turn",
-         "R"
-        ],
-        [
-         "chg",
-         "轉",
-         1
-        ],
-        [
-         "rep",
-         4,
-         [
-          [
-           "if",
-           [
-            "front",
-            "diamond_ore"
-           ],
-           [
-            [
-             "dig",
-             "F"
-            ]
-           ],
-           null
-          ],
-          [
-           "if",
-           [
-            "or",
-            [
-             "blocked"
-            ],
-            [
-             "marked",
-             "F"
-            ]
-           ],
-           [
-            [
-             "turn",
-             "L"
-            ],
-            [
-             "chg",
-             "轉",
-             -1
-            ]
-           ],
-           null
-          ]
-         ]
-        ],
-        [
-         "while",
-         [
-          "blocked"
-         ],
-         [
-          [
-           "turn",
-           "L"
-          ],
-          [
-           "chg",
-           "轉",
-           -1
-          ]
-         ]
-        ],
-        [
-         "fwd"
-        ],
-        [
-         "push",
-         [
-          "var",
-          "路"
-         ],
-         [
-          "var",
-          "轉"
-         ]
-        ],
-        [
-         "set",
-         "轉",
-         0
+         "F"
         ]
        ]
       ],
@@ -4238,87 +3978,265 @@
        1,
        [
         [
-         "fwd"
+         "if",
+         [
+          "cmp",
+          "=",
+          [
+           "item",
+           [
+            "var",
+            "路"
+           ],
+           [
+            "var",
+            "i"
+           ]
+          ],
+          "F"
+         ],
+         [
+          [
+           "fwd"
+          ]
+         ],
+         [
+          [
+           "turn",
+           "L"
+          ]
+         ]
+        ]
+       ]
+      ]
+     ],
+     "err": "steps"
+    },
+    {
+     "zh": "挖完沒回家：停在最後一顆寶藏旁邊",
+     "en": "Not going home: you stop by the last treasure",
+     "prog": [
+      [
+       "set",
+       "路",
+       [
+        "list"
+       ]
+      ],
+      [
+       "until",
+       [
+        "cmp",
+        "=",
+        [
+         "count",
+         "diamond_ore"
+        ],
+        3
+       ],
+       [
+        [
+         "mark"
         ],
         [
-         "set",
-         "t",
+         "while",
          [
-          "item",
+          "or",
           [
-           "var",
-           "路"
+           "blocked"
           ],
           [
-           "var",
-           "i"
+           "marked",
+           "F"
+          ]
+         ],
+         [
+          [
+           "turn",
+           "R"
+          ],
+          [
+           "push",
+           [
+            "var",
+            "路"
+           ],
+           "R"
           ]
          ]
         ],
         [
          "if",
          [
-          "cmp",
-          ">",
-          [
-           "var",
-           "t"
-          ],
-          0
+          "front",
+          "diamond_ore"
          ],
          [
           [
-           "rep",
-           [
-            "var",
-            "t"
-           ],
-           [
-            [
-             "turn",
-             "R"
-            ]
-           ]
+           "dig",
+           "F"
           ]
          ],
          null
         ],
         [
-         "if",
+         "fwd"
+        ],
+        [
+         "push",
          [
-          "cmp",
-          "<",
+          "var",
+          "路"
+         ],
+         "F"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "turn",
+       "R"
+      ]
+     ],
+     "miss": "at"
+    },
+    {
+     "zh": "回家照原本方向轉（R 還是右轉）：迷路",
+     "en": "Turning the same way going home: lost",
+     "prog": [
+      [
+       "set",
+       "路",
+       [
+        "list"
+       ]
+      ],
+      [
+       "until",
+       [
+        "cmp",
+        "=",
+        [
+         "count",
+         "diamond_ore"
+        ],
+        3
+       ],
+       [
+        [
+         "mark"
+        ],
+        [
+         "while",
+         [
+          "or",
           [
-           "var",
-           "t"
+           "blocked"
           ],
-          0
+          [
+           "marked",
+           "F"
+          ]
          ],
          [
           [
-           "rep",
+           "turn",
+           "R"
+          ],
+          [
+           "push",
            [
-            "-",
-            0,
-            [
-             "var",
-             "t"
-            ]
+            "var",
+            "路"
            ],
-           [
-            [
-             "turn",
-             "L"
-            ]
-           ]
+           "R"
+          ]
+         ]
+        ],
+        [
+         "if",
+         [
+          "front",
+          "diamond_ore"
+         ],
+         [
+          [
+           "dig",
+           "F"
           ]
          ],
          null
+        ],
+        [
+         "fwd"
+        ],
+        [
+         "push",
+         [
+          "var",
+          "路"
+         ],
+         "F"
+        ]
+       ]
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "turn",
+       "R"
+      ],
+      [
+       "for",
+       "i",
+       [
+        "len",
+        [
+         "var",
+         "路"
+        ]
+       ],
+       1,
+       1,
+       [
+        [
+         "if",
+         [
+          "cmp",
+          "=",
+          [
+           "item",
+           [
+            "var",
+            "路"
+           ],
+           [
+            "var",
+            "i"
+           ]
+          ],
+          "F"
+         ],
+         [
+          [
+           "fwd"
+          ]
+         ],
+         [
+          [
+           "turn",
+           "R"
+          ]
+         ]
         ]
        ]
       ]
-     ],
-     "err": "wall"
+     ]
     }
    ]
   }

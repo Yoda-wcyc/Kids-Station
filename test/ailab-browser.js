@@ -31,6 +31,18 @@ const HOOK = `window.__rep = []; window.__ans = [];
     const go = async (u) => { await p.goto(ORIGIN + u, { waitUntil: 'load' }); await p.evaluate(HOOK); };
     const ready = () => p.waitForFunction(() => window.LabPage && LabPage.view && LabPage.view() && LabPage.panel().workspace() && !LabPage.S.busy, { timeout: 40000 });
     const shot = async name => { if (OUT) { await sleep(400); await p.screenshot({ path: path.join(OUT, name) }); log.push('shot ' + name); } };
+    // 通用：正解用到的每個下拉值（方塊、方向、類別…），在乾淨的面板選單裡都選得到（變數名、指令名除外：孩子自己取的）
+    const MENU = a => p.evaluate(a => {
+      const ws = LabPage.panel().workspace(), bad = [], B = window.Blockly; B.Events.disable();
+      try {
+        (function walk(o) {
+          if (!o || typeof o !== 'object') return; if (Array.isArray(o)) return o.forEach(walk);
+          if (o.type && o.fields) { const b = ws.newBlock(o.type); Object.keys(o.fields).forEach(k => { const f = b.getField(k); if (f && f.getOptions && !/^(VAR|NAME)$/.test(k) && !f.getOptions(false).some(x => x[1] === String(o.fields[k]))) bad.push(o.type + '.' + k + '=' + o.fields[k]); }); b.dispose(false); }
+          Object.keys(o).forEach(k => { if (k !== 'fields') walk(o[k]); });
+        })(AILabPanel.astState(AILab.clean(a)));
+      } finally { B.Events.enable(); }
+      return bad;
+    }, a);
     const runAndWait = async () => { await p.evaluate(() => { const c = document.getElementById('lv-card'); if (c) c.hidden = true; LabPage.run(); }); await p.waitForFunction(() => !LabPage.S.busy && !document.getElementById('lv-card').hidden, { timeout: 40000 }); };
     // ---- 首頁 ----
     await go('/ailab/index.html');
@@ -76,7 +88,8 @@ const HOOK = `window.__rep = []; window.__ans = [];
     const C = JSON.parse(fs.readFileSync(path.join(SITE, 'ailab', 'levels', 'ch01.json'), 'utf8'));
     for (const lv of C.levels) {
       await go('/ailab/index.html?lv=' + lv.n + '&test=1'); await ready();
-      assert(await p.evaluate(n => LabPage.lv.n === n && LabPage.panel().workspace().getFlyout().getWorkspace().getTopBlocks(false).length === LabPage.lv.toolbox.length - 1, lv.n), 'L' + lv.n + ': opens, toolbox = ' + lv.toolbox.length + ' blocks');
+      assert(await p.evaluate(n => LabPage.lv.n === n && LabPage.panel().workspace().getFlyout().getWorkspace().getTopBlocks(false).length === AILab.toolboxFor(LabPage.lv).length - 1, lv.n), 'L' + lv.n + ': opens, toolbox = ' + lv.toolbox.length + ' blocks');
+      { const bad = await MENU(lv.solution); assert(!bad.length, 'L' + lv.n + ': every dropdown value in the solution can be picked in the UI ' + JSON.stringify(bad)); }
       await p.evaluate(a => LabPage.panel().loadAst(a), lv.solution);
       assert(await p.evaluate(a => JSON.stringify(LabPage.panel().program().ast) === JSON.stringify(a), lv.solution), 'L' + lv.n + ': Blockly round-trips the solution');
       if (lv.n === 10) { await p.evaluate(() => { localStorage.removeItem('kids_lab_speed'); }); }
@@ -96,6 +109,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
       for (const lv of CC.levels) {
         await go('/ailab/index.html?lv=' + lv.n + '&test=1&preview=1'); await ready();
         const so = A.solveOpt(lv);
+        { const bad = await MENU(lv.solution); assert(!bad.length, 'L' + lv.n + ': every dropdown value in the solution can be picked in the UI ' + JSON.stringify(bad)); }
         const r = await p.evaluate(async (a, so) => {
           LabPage.panel().loadAst(a); const prog = LabPage.panel().program();
           if (so.examples) LabPage.S.examples = so.examples; LabPage.S.reward = so.reward;
@@ -103,7 +117,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
           for (let i = 0; i < 400 && (LabPage.S.busy || c.hidden); i++) await new Promise(r => setTimeout(r, 50));
           return { win: /win/.test(c.className), card: c.textContent.slice(0, 80), blocks: prog.blocks, toolbox: LabPage.panel().workspace().getFlyout().getWorkspace().getTopBlocks(false).length };
         }, lv.solution, so);
-        assert(r.win && /★★★/.test(r.card) && (lv.stars.by !== 'blocks' || r.blocks === lv.stars.s3) && r.toolbox === lv.toolbox.length - 1, 'L' + lv.n + ' ' + lv.name.zh + ': solution built in Blockly clears with 3 stars ' + JSON.stringify(r));
+        assert(r.win && /★★★/.test(r.card) && (lv.stars.by !== 'blocks' || r.blocks === lv.stars.s3) && r.toolbox === A.toolboxFor(lv).length - 1, 'L' + lv.n + ' ' + lv.name.zh + ': solution built in Blockly clears with 3 stars ' + JSON.stringify(r));
         if (lv.n === 100) assert(await p.evaluate(() => LabPage.view().info().hat === true && /畢業/.test(document.getElementById('lv-card').textContent)), 'L100 first clear: Cubo puts on the graduation cap, card says so');
       }
     }
@@ -131,8 +145,24 @@ const HOOK = `window.__rep = []; window.__ans = [];
       // 第 95 關：一圈一圈擴散的數字出現在地圖上
       await go('/ailab/index.html?lv=95&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await runAndWait();
       assert(await p.evaluate(() => LabPage.view().info().labels > 5 && /win/.test(document.getElementById('lv-card').className)), 'L95: flood numbers drawn, clears');
+      // 結果不對的失敗：說出少了哪一塊積木（第 51 關）、沒蓋好的格子在 3D 標紅叉（第 10 關）
+      await go('/ailab/index.html?lv=51&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.mistakes[0].prog || LabPage.lv.mistakes[0].ast)); await runAndWait();
+      assert(await p.evaluate(() => /一定要用到「自訂指令」/.test(document.querySelector('#lv-card .lv-why').textContent)), 'L51: the fail card names the missing block 「自訂指令」: ' + await p.evaluate(() => document.querySelector('#lv-card .lv-why').textContent));
+      await go('/ailab/index.html?lv=10&test=1'); await ready(); await p.evaluate(() => LabPage.panel().loadAst([['turn', 'L']])); await runAndWait();
+      assert(await p.evaluate(() => LabPage.view().info().labels > 0 && /lose/.test(document.getElementById('lv-card').className)), 'L10: unbuilt cells marked with red ✗ in 3D (' + await p.evaluate(() => LabPage.view().info().labels) + ')');
+      // 長動畫（> 80 步）：自動 4 倍速、⏩ 跳到結果一按就做完
+      await go('/ailab/index.html?lv=90'); await p.evaluate(HOOK); await ready(); await p.evaluate(() => { localStorage.setItem('kids_lab_speed', '1'); LabPage.panel().loadAst(LabPage.lv.solution); document.getElementById('lv-card').hidden = true; LabPage.run(); }); await sleep(600);
+      const lg = await p.evaluate(() => ({ skip: !document.querySelector('[data-act=skip]').hidden, sp: document.querySelector('[data-act=speed]').textContent, h: document.querySelector('[data-act=skip]').getBoundingClientRect().height }));
+      assert(lg.skip && lg.sp === '4x' && lg.h >= 44, 'L90 long run: auto 4x and a ⏩ skip button ≥44px ' + JSON.stringify(lg));
+      const t0 = Date.now(); await p.tap('[data-act=skip]'); await p.waitForFunction(() => !LabPage.S.busy && !document.getElementById('lv-card').hidden, { timeout: 15000 });
+      assert(await p.evaluate(() => /win/.test(document.getElementById('lv-card').className) && document.querySelector('[data-act=skip]').hidden && document.querySelector('[data-act=speed]').textContent === '1x'), 'L90: ⏩ skip jumps to the result (' + (Date.now() - t0) + ' ms), speed button back to 1x');
       // 迷宮關（"cam":"top"）：一開始就接近俯視、北朝上；畢業帽（kids_lab 第 100 關 ≥1 星）
-      for (const n of [40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await p.waitForFunction(() => LabPage.view().info().cam.cam !== undefined, { timeout: 20000 }).catch(() => { }); assert(await p.evaluate(() => { const c = LabPage.view().info().cam; return LabPage.lv.cam === 'top' && c.pitch >= 1.3 && c.yaw === 0; }), 'L' + n + ': maze level starts with the top-down camera'); }
+      for (const n of [40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await p.waitForFunction(() => LabPage.view().info().cam.cam !== undefined, { timeout: 20000 }).catch(() => { }); assert(await p.evaluate(() => { const c = LabPage.view().info().cam; return /(^|\+)top($|\+)/.test(LabPage.lv.cam) && c.pitch >= 1.3 && c.yaw === 0; }), 'L' + n + ': maze level starts with the top-down camera'); }
+      // 剖面（cut：靠鏡頭那排畫成玻璃）、掀蓋（lid：小方頭頂以上不畫）、從背後看（front）；關卡的格子本身不變
+      for (const [n, at, want] of [[17, [8, 1, 2], 'glass'], [58, [0, 2, 0], null], [90, [1, 2, 2], null]]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await p.waitForFunction((at, want) => LabPage.view().info().cam.cam !== undefined && LabPage.view().blockAt(...at) === want, { timeout: 20000 }, at, want).catch(() => { }); assert(await p.evaluate((at, want) => LabPage.view().blockAt(...at) === want && !!AILab.levelWorld(LabPage.lv).W.get(...at), at, want), 'L' + n + ': cutaway view shows ' + (want || 'nothing') + ' at ' + at + ' but the level cell is unchanged'); }
+      await go('/ailab/index.html?lv=87&test=1'); await ready(); await p.waitForFunction(() => LabPage.view().info().cam.cam !== undefined, { timeout: 20000 }).catch(() => { });
+      assert(await p.evaluate(() => Math.abs(LabPage.view().info().cam.yaw - Math.PI) < 0.01), 'L87: camera behind Cubo (screen left/right = Cubo left/right)');
+      await go('/ailab/index.html?lv=96&test=1'); await ready(); await p.waitForFunction(() => LabPage.view().info().cam.cam !== undefined, { timeout: 20000 }).catch(() => { });
       assert(await p.evaluate(() => { const i = LabPage.view().info(); LabPage.view().resetCam(); return i.hat === true && LabPage.view().info().cam.pitch >= 1.3; }), 'L96: Cubo wears the graduation cap (level 100 cleared); double-tap reset keeps the top-down camera');
       await shot('lab-level96-top.png');
       // 第 97 關：練習 100 回，每格分數顯示
@@ -156,6 +186,30 @@ const HOOK = `window.__rep = []; window.__ans = [];
         const B = await p.evaluate(() => [...document.querySelectorAll('#lv-ai button, .lv-top .btn')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [Math.round(r.width), Math.round(r.height), r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1]));
         assert(B.length && B.every(b => b[0] >= 44 && b[1] >= 44 && b[2]), `iPad ${w}×${h} L${n}: AI panel buttons ≥44px and on screen ` + JSON.stringify(B));
       }
+      // AI 小面板（例子盒、獎勵）放在 3D 下面，不蓋地圖（直／橫）；第 92 關直向「跟小方說」兩行，積木盒不會太寬
+      for (const [w, h] of [[820, 1180], [1180, 820]]) for (const n of [94, 98, 100]) {
+        await p.setViewport({ width: w, height: h, hasTouch: true, isMobile: true }); await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); await sleep(300);
+        const R = await p.evaluate(() => { const c = document.getElementById('lv-3d').getBoundingClientRect(), a = document.getElementById('lv-ai').getBoundingClientRect(), v = document.querySelector('.lv-view').getBoundingClientRect(), k = document.querySelector('.lv-ctl').getBoundingClientRect(); return { c: [c.top, c.bottom].map(Math.round), a: [a.top, a.bottom].map(Math.round), v: Math.round(v.bottom), k: Math.round(k.bottom) }; });
+        assert(R.a[0] >= R.c[1] - 1 && R.a[1] <= R.v + 1 && R.k <= R.c[1] + 1 && R.c[1] - R.c[0] > 250, `iPad ${w}×${h} L${n}: AI panel sits under the 3D view, not over the map ` + JSON.stringify(R));
+      }
+      await p.setViewport({ width: 820, height: 1180, hasTouch: true, isMobile: true }); await go('/ailab/index.html?lv=92&test=1'); await ready();
+      assert(await p.evaluate(() => LabPage.panel().workspace().getFlyout().svgGroup_.getBoundingClientRect().width <= document.querySelector('.lv-panel').getBoundingClientRect().width * 0.45), 'iPad 820×1180 L92: the "tell the robot" toolbox is not too wide');
+      // 第 99 關：手指把「王小明」那塊拖回積木盒＝只拿走那一塊（下面的接回去）；↶ 復原拿回來
+      await p.setViewport({ width: 1180, height: 820, hasTouch: true, isMobile: true }); await p.evaluate(() => localStorage.removeItem('kids_lab_ws')); await go('/ailab/index.html?lv=99&test=1'); await ready();
+      const a99 = await p.evaluate(() => LabPage.panel().program().ast), q99 = await p.evaluate(() => { const ws = LabPage.panel().workspace(), bk = ws.getAllBlocks(false).find(x => x.type === 'bot_say' && /王小明/.test(x.toString())), r = bk.getSvgRoot().getBoundingClientRect(), f = ws.getFlyout().svgGroup_.getBoundingClientRect(); return { fx: r.left + 10, fy: r.top + 14, tx: f.left + 40, ty: f.top + f.height / 2 }; });
+      await p.touchscreen.touchStart(q99.fx, q99.fy); for (let i = 1; i <= 14; i++) { await p.touchscreen.touchMove(q99.fx + (q99.tx - q99.fx) * i / 14, q99.fy + (q99.ty - q99.fy) * i / 14); await sleep(16); } await p.touchscreen.touchEnd(); await sleep(500);
+      const d99 = await p.evaluate(() => LabPage.panel().program().ast);
+      assert(a99[0][0] === 'say' && /王小明/.test(a99[0][1]) && JSON.stringify(d99) === JSON.stringify(a99.slice(1)), 'L99: dragging the 王小明 block back to the toolbox removes only that block ' + JSON.stringify(d99).slice(0, 80));
+      await p.tap('[data-act=undo]'); await sleep(400);
+      assert(await p.evaluate(a => JSON.stringify(LabPage.panel().program().ast) === JSON.stringify(a), a99), 'L99: ↶ undo brings the block back');
+      assert(await p.evaluate(() => { const b = document.querySelector('[data-act=undo]').getBoundingClientRect(); return b.width >= 44 && b.height >= 44; }), 'undo button ≥44px');
+      // 錯誤標記跟紅色「開始」分得出來（黃黑虛線，不是紅框）；開著程式碼時縮放鈕不蓋積木；英文模式登入鈕
+      assert(await p.evaluate(() => { const ws = LabPage.panel().workspace(), bk = ws.getAllBlocks(false).find(x => x.type === 'bot_say'); LabPage.panel().highlight(bk.id, 'error'); const cs = getComputedStyle(bk.getSvgRoot().querySelector('.blocklyPath')), ok = cs.strokeDasharray !== 'none' && !/229, 72, 77|224, 53, 43/.test(cs.stroke); LabPage.panel().clearMarks(); return ok; }), 'error mark: dashed outline, not red like "▶ start"');
+      await p.tap('[data-act=code]'); await sleep(300);
+      assert(await p.evaluate(() => { const z = document.querySelector('.alp .blocklyZoom'); return !z || !z.getBoundingClientRect().width; }), '</> open: zoom buttons hidden so they do not cover blocks');
+      await p.tap('[data-act=code]'); await p.tap('[data-act=lang]'); await sleep(900);
+      assert(await p.evaluate(() => { const c = document.querySelector('.ka-chip.ka-out'); return !c || /Log in/.test(c.textContent); }), 'EN: login chip says "Log in"');
+      await p.tap('[data-act=lang]'); await sleep(900);
       await p.setViewport({ width: 1180, height: 820, hasTouch: true, isMobile: false });
       await p.evaluate(() => localStorage.removeItem('kids_lab'));
       await go('/ailab/index.html?ch=6'); await p.waitForSelector('.al-lvbtn');

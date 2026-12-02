@@ -1191,12 +1191,12 @@
     "en": "Split a picture into rows; find repeats in each row"
    },
    "say": {
-    "zh": "照牆上的圖，在地板畫一顆紅色愛心！",
-    "en": "Copy the picture: paint a red heart on the floor!"
+    "zh": "照牆上的圖，在地板畫一顆紅色小愛心！",
+    "en": "Copy the picture: paint a little red heart on the floor!"
    },
    "goal": {
-    "zh": "愛心圖案對",
-    "en": "Paint the heart correctly"
+    "zh": "愛心圖案對（6 格）",
+    "en": "Paint the heart correctly (6 tiles)"
    },
    "size": [
     9,
@@ -1217,13 +1217,13 @@
    ],
    "bot": {
     "at": [
-     1,
+     2,
      1,
      2
     ],
     "dir": "E",
     "bag": {
-     "wool_red": 13
+     "wool_red": 6
     }
    },
    "marks": {
@@ -1285,12 +1285,12 @@
       [
        2,
        2,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        2,
        3,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        2,
@@ -1325,7 +1325,7 @@
       [
        3,
        4,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        3,
@@ -1360,7 +1360,7 @@
       [
        4,
        5,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        4,
@@ -1385,7 +1385,7 @@
       [
        5,
        4,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        5,
@@ -1405,12 +1405,12 @@
       [
        6,
        2,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        6,
        3,
-       "wool_red"
+       "stone_bricks"
       ],
       [
        6,
@@ -1460,24 +1460,24 @@
      ]
     }
    ],
-   "maxActions": 121,
+   "maxActions": 70,
    "stars": {
     "by": "blocks",
-    "s3": 22,
-    "s2": 24
+    "s3": 15,
+    "s2": 17
    },
    "hints": [
     {
-     "zh": "一排一排畫：第 1 排是「紅紅、空、紅紅」。",
-     "en": "Row by row: row 1 is red-red, gap, red-red."
+     "zh": "一排一排畫：第 1 排是「紅、空、紅」＝重複 2 次（前進、換紅、前進）。",
+     "en": "Row by row: row 1 is red, gap, red = repeat 2 (fwd, red, fwd)."
     },
     {
-     "zh": "每排畫完用「右轉、前進、右轉」或「左轉、前進、左轉」掉頭。",
-     "en": "U-turn with right-forward-right or left-forward-left."
+     "zh": "每排畫完用「右轉、前進、右轉」或「左轉、前進、左轉」掉頭。第 2 排 3 格紅，第 3 排中間 1 格。",
+     "en": "U-turn with right-forward-right or left-forward-left. Row 2 is 3 reds, row 3 is the middle one."
     },
     {
-     "zh": "重複 2〔重複 2（前進、換紅）、前進〕；右前右；重複 5（前進、換紅）；左前左；重複 3（前進、換紅）；右前右；前進、換紅。",
-     "en": "Repeat 2 [repeat 2 (fwd, red), fwd]; R-F-R; repeat 5 (fwd, red); L-F-L; repeat 3 (fwd, red); R-F-R; fwd, red."
+     "zh": "重複 2（前進、換紅、前進）；右前右；重複 3（前進、換紅）；左前左；前進、換紅。",
+     "en": "Repeat 2 (fwd, red, fwd); R-F-R; repeat 3 (fwd, red); L-F-L; fwd, red."
     }
    ],
    "solution": [
@@ -1486,57 +1486,27 @@
      2,
      [
       [
-       "rep",
-       2,
-       [
-        [
-         "fwd"
-        ],
-        [
-         "floor",
-         "wool_red"
-        ]
-       ]
-      ],
-      [
-       "fwd"
-      ]
-     ]
-    ],
-    [
-     "turn",
-     "R"
-    ],
-    [
-     "fwd"
-    ],
-    [
-     "turn",
-     "R"
-    ],
-    [
-     "rep",
-     5,
-     [
-      [
        "fwd"
       ],
       [
        "floor",
        "wool_red"
+      ],
+      [
+       "fwd"
       ]
      ]
     ],
     [
      "turn",
-     "L"
+     "R"
     ],
     [
      "fwd"
     ],
     [
      "turn",
-     "L"
+     "R"
     ],
     [
      "rep",
@@ -1553,14 +1523,14 @@
     ],
     [
      "turn",
-     "R"
+     "L"
     ],
     [
      "fwd"
     ],
     [
      "turn",
-     "R"
+     "L"
     ],
     [
      "fwd"
@@ -1825,16 +1795,16 @@
     "en": "👑 Cubo's Gallery"
    },
    "learn": {
-    "zh": "綜合：巢狀重複畫外框，再用之字形畫棋盤",
-    "en": "Mix: nested repeat for the frame, zigzag for the board"
+    "zh": "綜合：重複裡面再重複，之字形一次畫兩排",
+    "en": "Mix: repeats inside repeats, zigzag two rows at a time"
    },
    "say": {
-    "zh": "8×8 的畫：藍色外框，裡面是黑白棋盤。",
-    "en": "An 8×8 picture: blue frame, black-and-white board inside."
+    "zh": "石磚畫框已經做好了，在裡面畫 6×6 的黑白棋盤！",
+    "en": "The stone frame is ready — paint a 6×6 black-and-white board inside!"
    },
    "goal": {
-    "zh": "有框棋盤 64 格",
-    "en": "Framed checkerboard, 64 tiles"
+    "zh": "畫好 6×6 黑白棋盤（36 格）",
+    "en": "Paint the 6×6 checkerboard (36 tiles)"
    },
    "size": [
     10,
@@ -1857,13 +1827,12 @@
    ],
    "bot": {
     "at": [
+     2,
      1,
-     1,
-     1
+     2
     ],
-    "dir": "S",
+    "dir": "E",
     "bag": {
-     "wool_blue": 28,
      "checker_white": 18,
      "checker_black": 18
     }
@@ -1890,51 +1859,6 @@
      "t": "floor",
      "cells": [
       [
-       1,
-       1,
-       "wool_blue"
-      ],
-      [
-       1,
-       2,
-       "wool_blue"
-      ],
-      [
-       1,
-       3,
-       "wool_blue"
-      ],
-      [
-       1,
-       4,
-       "wool_blue"
-      ],
-      [
-       1,
-       5,
-       "wool_blue"
-      ],
-      [
-       1,
-       6,
-       "wool_blue"
-      ],
-      [
-       1,
-       7,
-       "wool_blue"
-      ],
-      [
-       1,
-       8,
-       "wool_blue"
-      ],
-      [
-       2,
-       1,
-       "wool_blue"
-      ],
-      [
        2,
        2,
        "checker_white"
@@ -1963,16 +1887,6 @@
        2,
        7,
        "checker_black"
-      ],
-      [
-       2,
-       8,
-       "wool_blue"
-      ],
-      [
-       3,
-       1,
-       "wool_blue"
       ],
       [
        3,
@@ -2005,16 +1919,6 @@
        "checker_white"
       ],
       [
-       3,
-       8,
-       "wool_blue"
-      ],
-      [
-       4,
-       1,
-       "wool_blue"
-      ],
-      [
        4,
        2,
        "checker_white"
@@ -2043,16 +1947,6 @@
        4,
        7,
        "checker_black"
-      ],
-      [
-       4,
-       8,
-       "wool_blue"
-      ],
-      [
-       5,
-       1,
-       "wool_blue"
       ],
       [
        5,
@@ -2085,16 +1979,6 @@
        "checker_white"
       ],
       [
-       5,
-       8,
-       "wool_blue"
-      ],
-      [
-       6,
-       1,
-       "wool_blue"
-      ],
-      [
        6,
        2,
        "checker_white"
@@ -2125,16 +2009,6 @@
        "checker_black"
       ],
       [
-       6,
-       8,
-       "wool_blue"
-      ],
-      [
-       7,
-       1,
-       "wool_blue"
-      ],
-      [
        7,
        2,
        "checker_black"
@@ -2163,109 +2037,31 @@
        7,
        7,
        "checker_white"
-      ],
-      [
-       7,
-       8,
-       "wool_blue"
-      ],
-      [
-       8,
-       1,
-       "wool_blue"
-      ],
-      [
-       8,
-       2,
-       "wool_blue"
-      ],
-      [
-       8,
-       3,
-       "wool_blue"
-      ],
-      [
-       8,
-       4,
-       "wool_blue"
-      ],
-      [
-       8,
-       5,
-       "wool_blue"
-      ],
-      [
-       8,
-       6,
-       "wool_blue"
-      ],
-      [
-       8,
-       7,
-       "wool_blue"
-      ],
-      [
-       8,
-       8,
-       "wool_blue"
       ]
      ]
     }
    ],
-   "maxActions": 469,
+   "maxActions": 280,
    "stars": {
     "by": "blocks",
-    "s3": 25,
-    "s2": 27
+    "s3": 17,
+    "s2": 19
    },
    "hints": [
     {
-     "zh": "先畫外框：每邊 7 格，往左轉，四個邊。",
-     "en": "Frame first: 7 per side, turn left, four sides."
+     "zh": "往東一排是「白、黑」重複 3 次＝重複 3（換白、前進、換黑、前進）。",
+     "en": "An east row is white, black three times = repeat 3 (white, fwd, black, fwd)."
     },
     {
-     "zh": "外框畫完走進裡面，兩排一組畫棋盤：往東一排、掉頭、往西一排、掉頭。",
-     "en": "Then step inside and paint two rows at a time: east row, U-turn, west row, U-turn."
+     "zh": "兩排一組：往東一排、右前右掉頭、往西一排（先前進再換）、左前左掉頭。",
+     "en": "Two rows at a time: east row, R-F-R U-turn, west row (move first, then paint), L-F-L U-turn."
     },
     {
-     "zh": "重複 4〔重複 7（換藍、前進）〕、左轉；前進、左轉、前進；重複 3〔重複 3（換白、前進、換黑、前進）、右前右、重複 3（前進、換白、前進、換黑）、左前左〕。",
-     "en": "Repeat 4 [repeat 7 (blue, fwd)], left; fwd, left, fwd; repeat 3 [repeat 3 (white, fwd, black, fwd), R-F-R, repeat 3 (fwd, white, fwd, black), L-F-L]."
+     "zh": "重複 3〔重複 3（換白、前進、換黑、前進）、右前右、重複 3（前進、換白、前進、換黑）、左前左〕。",
+     "en": "Repeat 3 [repeat 3 (white, fwd, black, fwd), R-F-R, repeat 3 (fwd, white, fwd, black), L-F-L]."
     }
    ],
    "solution": [
-    [
-     "rep",
-     4,
-     [
-      [
-       "rep",
-       7,
-       [
-        [
-         "floor",
-         "wool_blue"
-        ],
-        [
-         "fwd"
-        ]
-       ]
-      ],
-      [
-       "turn",
-       "L"
-      ]
-     ]
-    ],
-    [
-     "fwd"
-    ],
-    [
-     "turn",
-     "L"
-    ],
-    [
-     "fwd"
-    ],
     [
      "rep",
      3,

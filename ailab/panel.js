@@ -31,11 +31,11 @@
       logic_compare: '%1 %2 %3', math_arithmetic: '%1 %2 %3', bot_bag_count: '背包裡 %1 有幾個', controls_for: '數數：%1 從 %2 數到 %3 每次 %4', bot_pos: '小方的位置 %1', math_random_int: '隨機數字 從 %1 到 %2',
       lists_create_with: '做一個清單 %1 項', lists_getIndex: '%1 的第 %2 個', lists_length: '%1 有幾個', controls_forEach: '對 %1 裡的每一個 %2', lists_setIndex: '在 %1 最後加上 %2', bot_scan: '前面那格的名字',
       lists_indexOf: '%1 裡的 %2 在第幾個', bot_height: '前面那根柱子有幾格高', lists_sort: '把 %1 排好 %2', bot_mark: '在腳下做記號', bot_marked: '%1 有記號', bot_swap: '交換前面兩根柱子',
-      ai_classify: '小方猜：前面是哪一類', ai_confidence: '小方有多確定（0～100）', ai_practice: '讓小方自己練習 %1 回', ai_best_move: '照學到的走一步', ai_flood: '從旗子開始一圈一圈算距離', ai_dist: '%1 離旗子幾步', ai_tell: '跟小方說：%1 %2 在 %3 %4 個',
+      ai_classify: '小方猜：前面是哪一類', ai_class: '🧺 %1',ai_confidence: '小方有多確定（0～100）', ai_practice: '讓小方自己練習 %1 回', ai_best_move: '照學到的走一步', ai_flood: '從旗子開始一圈一圈算距離', ai_dist: '%1 離旗子幾步', ai_tell: '跟小方說：%1 %2', ai_tell2: '在 %1 %2 個',
       F: '前面', U: '上面', D: '下面', FU: '前面上方', L: '左邊', R: '右邊', H: '這裡', UNTIL: '直到', WHILE: '當', AND: '而且', OR: '或者', asc: '由小到大', desc: '由大到小', x: 'x', z: 'z',
       dig: '挖', place: '放', go: '走到', actQ: '做一下', whatQ: '那個', whereQ: '那邊', nQ: '一些', noProc: '（先做一個自訂指令）', newVar: '變數',
       empty: '空的', water: '水', stone: '石頭類', ore: '礦', wood: '木頭類', wool: '羊毛',
-      run: '▶ 執行', stop: '■ 停止', reset: '↺ 重來', save: '📚 存', lib: '📚 程式庫', lang: 'EN', code: '</> 程式碼', codeTip: '這是積木變成的 JavaScript（只給你看，小方照積木做）。點一行會標出對應的積木。', blocks: '積木', name: '幫程式取個名字（12 個字以內）', privacy: '不要寫自己的名字、學校、住址',
+      run: '▶ 執行', stop: '■ 停止', reset: '↺ 重來', undo: '↶ 復原', save: '📚 存', lib: '📚 程式庫', lang: 'EN', code: '</> 程式碼', codeTip: '這是積木變成的 JavaScript（只給你看，小方照積木做）。點一行會標出對應的積木。', blocks: '積木', name: '幫程式取個名字（12 個字以內）', privacy: '不要寫自己的名字、學校、住址',
       saveOk: '存好了', none: '還沒有存任何程式', load: '拿出來用', del: '刪掉', rename: '改名', close: '關閉', full: '程式庫滿了（{n} 個），先刪掉一個再存', big: '這個程式太大了，存不下',
       fromLab: '實驗室第 {n} 關', fromGame: '方塊世界', loading: '積木載入中…', loadFail: '積木面板載入失敗，請確認網路後再按一次', retry: '重試', locked: '「{b}」要在實驗室第 {n} 關學會才能用', lockedAny: '有積木還沒學會，不能執行', badName: '名字只能用中文、英文、數字（8 個字以內）'
     },
@@ -48,21 +48,21 @@
       logic_compare: '%1 %2 %3', math_arithmetic: '%1 %2 %3', bot_bag_count: 'count of %1 in bag', controls_for: 'count with %1 from %2 to %3 by %4', bot_pos: 'my position %1', math_random_int: 'random integer from %1 to %2',
       lists_create_with: 'create list with %1 items', lists_getIndex: 'item # %2 of %1', lists_length: 'length of %1', controls_forEach: 'for each %2 in list %1', lists_setIndex: 'add to end of %1 : %2', bot_scan: 'name of block ahead',
       lists_indexOf: 'find %2 in %1', bot_height: 'height of column ahead', lists_sort: 'sort %1 %2', bot_mark: 'drop a marker', bot_marked: 'marker %1', bot_swap: 'swap the two columns ahead',
-      ai_classify: 'robot guesses the class', ai_confidence: 'how sure (0–100)', ai_practice: 'let it practise %1 times', ai_best_move: 'take the best learned step', ai_flood: 'spread distance from flag', ai_dist: 'steps to flag %1', ai_tell: 'tell the robot: %1 %2 at %3 × %4',
+      ai_classify: 'robot guesses the class', ai_class: '🧺 %1',ai_confidence: 'how sure (0–100)', ai_practice: 'let it practise %1 times', ai_best_move: 'take the best learned step', ai_flood: 'spread distance from flag', ai_dist: 'steps to flag %1', ai_tell: 'tell the robot: %1 %2', ai_tell2: 'at %1 × %2',
       F: 'forward', U: 'up', D: 'down', FU: 'forward-up', L: 'left', R: 'right', H: 'here', UNTIL: 'until', WHILE: 'while', AND: 'and', OR: 'or', asc: 'small → big', desc: 'big → small', x: 'x', z: 'z',
       dig: 'dig', place: 'place', go: 'go to', actQ: 'do it', whatQ: 'that', whereQ: 'over there', nQ: 'some', noProc: '(define one first)', newVar: 'var',
       empty: 'empty', water: 'water', stone: 'stone', ore: 'ore', wood: 'wood', wool: 'wool',
-      run: '▶ Run', stop: '■ Stop', reset: '↺ Reset', save: '📚 Save', lib: '📚 Library', lang: '中', code: '</> Code', codeTip: 'This is the JavaScript your blocks make (just to look at — the robot follows the blocks). Tap a line to see its block.', blocks: 'blocks', name: 'Name your program (≤ 12)', privacy: "Don't write your own name, school or address",
+      run: '▶ Run', stop: '■ Stop', reset: '↺ Reset', undo: '↶ Undo', save: '📚 Save', lib: '📚 Library', lang: '中', code: '</> Code', codeTip: 'This is the JavaScript your blocks make (just to look at — the robot follows the blocks). Tap a line to see its block.', blocks: 'blocks', name: 'Name your program (≤ 12)', privacy: "Don't write your own name, school or address",
       saveOk: 'Saved', none: 'No saved programs yet', load: 'Use', del: 'Delete', rename: 'Rename', close: 'Close', full: 'The library is full ({n}). Delete one first.', big: 'This program is too big to save',
       fromLab: 'Lab level {n}', fromGame: 'Block World', loading: 'Loading blocks…', loadFail: 'Could not load the blocks. Check the internet and try again.', retry: 'Try again', locked: '"{b}" unlocks at lab level {n}', lockedAny: 'Some blocks are not unlocked yet', badName: 'Letters, Chinese or digits only (≤ 8)'
     }
   };
-  var EN_NAMES = { grass: 'grass', dirt: 'dirt', stone: 'stone', cobblestone: 'cobblestone', planks: 'planks', water: 'water', sand: 'sand', log: 'log', coal_ore: 'coal ore', iron_ore: 'iron ore', gold_ore: 'gold ore', diamond_ore: 'diamond ore', glass: 'glass', stone_bricks: 'stone bricks', cracked_stone_bricks: 'cracked bricks', wool: 'white wool', wool_red: 'red wool', wool_yellow: 'yellow wool', wool_blue: 'blue wool', wool_green: 'green wool', checker_black: 'black tile', checker_white: 'white tile', flower_rose: 'rose', torch: 'torch', bedrock: 'bedrock', coal: 'coal', crystal: 'crystal', leaves: 'leaves', ruby_ore: 'ruby ore' };
+  var EN_NAMES = { grass: 'grass', dirt: 'dirt', stone: 'stone', cobblestone: 'cobblestone', planks: 'planks', water: 'water', sand: 'sand', log: 'log', coal_ore: 'coal ore', iron_ore: 'iron ore', gold_ore: 'gold ore', diamond_ore: 'diamond ore', glass: 'glass', stone_bricks: 'stone bricks', cracked_stone_bricks: 'cracked bricks', wool: 'white wool', wool_red: 'red wool', wool_yellow: 'yellow wool', wool_blue: 'blue wool', wool_green: 'green wool', wool_orange: 'orange wool', wool_purple: 'purple wool', wool_pink: 'pink wool', wool_cyan: 'cyan wool', bricks: 'bricks', checker_black: 'black tile', checker_white: 'white tile', flower_rose: 'rose', torch: 'torch', bedrock: 'bedrock', coal: 'coal', crystal: 'crystal', leaves: 'leaves', ruby_ore: 'ruby ore' };
   var KINDS = ['empty', 'water', 'stone', 'ore', 'wood', 'wool'];
   var COL = { start: '#E0352B', move: '#3B7DD8', build: '#D9822B', ctrl: '#C9A227', sense: '#2FA37A', logic: '#7A5CC9', proc: '#B5527C', vars: '#D9603B', math: '#4C6EB0', list: '#7E57A8', text: '#3F9A7E', ai: '#139BAE' };
   var STMT = { bot_forward: 'move', bot_turn_right: 'move', bot_turn_left: 'move', bot_dig: 'build', bot_place: 'build', bot_pave: 'build', bot_floor: 'build', bot_floor_ext: 'build', controls_flow_statements: 'ctrl', bot_mark: 'build', bot_swap: 'build', bot_say: 'text', variables_set: 'vars', math_change: 'vars', lists_setIndex: 'list', procedures_ifreturn: 'proc', ai_practice: 'ai', ai_best_move: 'ai', ai_flood: 'ai', ai_tell: 'ai', procedures_callnoreturn: 'proc' };
   var COND = { bot_front_is: 1, bot_below_is: 1, bot_blocked: 1, bot_can_go: 1, bot_at_goal: 1, bot_bag_has: 1, logic_negate: 1, logic_operation: 1 };
-  var VALS = { math_number: 1, text: 1, variables_get: 1, logic_compare: 1, math_arithmetic: 1, bot_bag_count: 1, bot_pos: 1, math_random_int: 1, lists_create_with: 1, lists_getIndex: 1, lists_length: 1, bot_scan: 1, lists_indexOf: 1, bot_height: 1, lists_sort: 1, bot_marked: 1, ai_classify: 1, ai_confidence: 1, ai_dist: 1, procedures_callreturn: 1 };
+  var VALS = { math_number: 1, text: 1, variables_get: 1, logic_compare: 1, math_arithmetic: 1, bot_bag_count: 1, bot_pos: 1, math_random_int: 1, lists_create_with: 1, lists_getIndex: 1, lists_length: 1, bot_scan: 1, lists_indexOf: 1, bot_height: 1, lists_sort: 1, bot_marked: 1, ai_classify: 1, ai_confidence: 1, ai_dist: 1, ai_class: 1, procedures_callreturn: 1 };
   var CTRL = { controls_repeat: 1, controls_if: 1, controls_whileUntil: 1, controls_repeat_ext: 1, controls_for: 1, controls_forEach: 1, procedures_defnoreturn: 1, procedures_defreturn: 1 };
   var ALL = ['bot_start'].concat(Object.keys(STMT), Object.keys(CTRL), Object.keys(COND), Object.keys(VALS));
   var NAME_RE = /^[A-Za-z_㐀-鿿][A-Za-z0-9_㐀-鿿]{0,7}$/;
@@ -145,10 +145,11 @@
       value('bot_height', t.bot_height, [], COL.sense, 'Number'),
       value('lists_sort', t.lists_sort, [vin('LIST'), { type: 'field_dropdown', name: 'DIR', options: dd(['asc', 'desc']) }], COL.list),
       st('bot_mark', t.bot_mark, [], COL.build), value('bot_marked', t.bot_marked, [{ type: 'field_dropdown', name: 'WHERE', options: dd(['F', 'H']) }], COL.sense, 'Boolean'), st('bot_swap', t.bot_swap, [], COL.build),
-      value('ai_classify', t.ai_classify, [], COL.ai), value('ai_confidence', t.ai_confidence, [], COL.ai, 'Number'),
+      value('ai_classify', t.ai_classify, [], COL.ai), value('ai_class', t.ai_class, [{ type: 'field_dropdown', name: 'CLS', options: function () { var o = (ctx.classes || []).map(function (c) { return [(L === 'en' && c[1]) || c[0], c[0]]; }); return o.length ? o : [['—', '-']]; } }], COL.ai, 'String'), value('ai_confidence', t.ai_confidence, [], COL.ai, 'Number'),
       st('ai_practice', t.ai_practice, [{ type: 'field_number', name: 'TIMES', value: 100, min: 1, max: 100, precision: 1 }], COL.ai), st('ai_best_move', t.ai_best_move, [], COL.ai), st('ai_flood', t.ai_flood, [], COL.ai),
       value('ai_dist', t.ai_dist, [{ type: 'field_dropdown', name: 'WHERE', options: dd(['H', 'F']) }], COL.ai, 'Number'),
-      st('ai_tell', t.ai_tell, [{ type: 'field_dropdown', name: 'ACT', options: [[t.dig, 'dig'], [t.place, 'place'], [t.go, 'go'], [t.actQ, '?']] }, { type: 'field_dropdown', name: 'WHAT', options: function () { return blockMenu().concat([[t.whatQ, '?']]); } }, { type: 'field_dropdown', name: 'WHERE', options: spotMenu }, { type: 'field_dropdown', name: 'N', options: tellN }], COL.ai)
+      // 兩行（第 92 關直向時積木盒才不會太寬）
+      Object.assign(st('ai_tell', t.ai_tell, [{ type: 'field_dropdown', name: 'ACT', options: [[t.dig, 'dig'], [t.place, 'place'], [t.go, 'go'], [t.actQ, '?']] }, { type: 'field_dropdown', name: 'WHAT', options: function () { return blockMenu().concat([[t.whatQ, '?']]); } }], COL.ai), { message1: t.ai_tell2, args1: [{ type: 'field_dropdown', name: 'WHERE', options: spotMenu }, { type: 'field_dropdown', name: 'N', options: tellN }], inputsInline: false })
     ];
   }
   // 名字欄位：只收規則內的名字（FORMAT.md：中文、英文、數字、底線，≤ 8 字）；參數格可以空著
@@ -188,12 +189,18 @@
   var loading = null, MSG = {};
   function script(f) { return new Promise(function (res, rej) { var s = document.createElement('script'); s.src = CDN + f; s.async = false; if (SRI[f]) { s.integrity = SRI[f]; s.crossOrigin = 'anonymous'; } s.onload = res; s.onerror = function () { s.remove(); rej(new Error('load ' + f)); }; document.head.appendChild(s); }); }
   function css() { if (document.getElementById('alp-css') || !BASE) return; var l = document.createElement('link'); l.id = 'alp-css'; l.rel = 'stylesheet'; l.href = BASE + 'panel.css?v=' + (G.AILAB_V || '3'); document.head.appendChild(l); }
+  // 從一串中間拿起積木＝只拿那一塊，下面的接回上面（Blockly 預設要按 Ctrl 才這樣；iPad 沒有 Ctrl，拖回積木盒會整串刪掉）
+  function healDrag(B) {
+    var S = B.dragging && B.dragging.BlockDragStrategy, p = S && S.prototype;
+    if (!p || p.alpHeal || !p.disconnectBlock) return;
+    var dis = p.disconnectBlock; p.disconnectBlock = function () { return dis.call(this, true); }; p.alpHeal = true;
+  }
   function load() {
     css();
     if (loading) return loading;
     loading = (G.Blockly && G.Blockly.inject ? Promise.resolve() : script('blockly_compressed.js'))
       .then(function () { return script('msg/en.js'); }).then(function () { MSG.en = Object.assign({}, G.Blockly.Msg); return script('msg/zh-hant.js'); })
-      .then(function () { MSG.zh = Object.assign({}, G.Blockly.Msg); return G.Blockly; })
+      .then(function () { MSG.zh = Object.assign({}, G.Blockly.Msg); healDrag(G.Blockly); return G.Blockly; })
       ['catch'](function (e) { loading = null; throw e; });
     return loading;
   }
@@ -233,6 +240,7 @@
       case 'bot_height': return keep(b, ['height']);
       case 'bot_marked': return keep(b, ['marked', b.getFieldValue('WHERE')]);
       case 'ai_classify': return keep(b, ['clf']);
+      case 'ai_class': return keep(b, ['cls', String(b.getFieldValue('CLS') || '')]);
       case 'ai_confidence': return keep(b, ['conf']);
       case 'ai_dist': return keep(b, ['dist', b.getFieldValue('WHERE')]);
     }
@@ -324,6 +332,7 @@
       case 'height': return { type: 'bot_height' };
       case 'marked': return { type: 'bot_marked', fields: { WHERE: e[1] } };
       case 'clf': return { type: 'ai_classify' };
+      case 'cls': return { type: 'ai_class', fields: { CLS: e[1] } };
       case 'conf': return { type: 'ai_confidence' };
       case 'dist': return { type: 'ai_dist', fields: { WHERE: e[1] } };
     }
@@ -404,12 +413,12 @@
     opt = opt || {};
     var lang = opt.lang || lsGet(AILab.LANG_KEY, 'zh'); if (!T[lang]) lang = 'zh';
     var toolbox = (opt.toolbox || ['bot_start', 'bot_forward']).filter(function (b) { return ALL.indexOf(b) >= 0 && b !== 'bot_start'; });
-    var ctx = { choices: opt.choices || function () { return []; }, extra: [], vars: [], procs: [], digUD: !!opt.digUD, placeUp: !!opt.placeUp, spots: opt.spots || [], ws: null };
+    var ctx = { choices: opt.choices || function () { return []; }, extra: [], vars: [], procs: [], digUD: !!opt.digUD, placeUp: !!opt.placeUp, spots: opt.spots || [], classes: opt.classes || [], ws: null };
     var root = el('div', 'alp'), bar = el('div', 'alp-bar'), note = el('div', 'alp-note'), wsBox = el('div', 'alp-ws'), cover = el('div', 'alp-cover'), dlg = el('div', 'alp-dlg'), codeBox = el('div', 'alp-code');
-    var bRun = el('button', 'alp-btn run'), bStop = el('button', 'alp-btn stop'), bReset = el('button', 'alp-btn'), cnt = el('span', 'alp-cnt'), bSave = el('button', 'alp-btn'), bLib = el('button', 'alp-btn'), bLang = el('button', 'alp-btn lang'), bCode = el('button', 'alp-btn code');
-    [bRun, bStop, bReset, bSave, bLib, bLang, bCode].forEach(function (b) { b.type = 'button'; });
-    bRun.setAttribute('data-act', 'run'); bStop.setAttribute('data-act', 'stop'); bReset.setAttribute('data-act', 'reset'); bSave.setAttribute('data-act', 'save'); bLib.setAttribute('data-act', 'lib'); bLang.setAttribute('data-act', 'lang'); bCode.setAttribute('data-act', 'code');
-    bar.appendChild(bRun); bar.appendChild(bStop); if (opt.onReset) bar.appendChild(bReset); bar.appendChild(cnt);
+    var bRun = el('button', 'alp-btn run'), bStop = el('button', 'alp-btn stop'), bReset = el('button', 'alp-btn'), bUndo = el('button', 'alp-btn'), cnt = el('span', 'alp-cnt'), bSave = el('button', 'alp-btn'), bLib = el('button', 'alp-btn'), bLang = el('button', 'alp-btn lang'), bCode = el('button', 'alp-btn code');
+    [bRun, bStop, bReset, bUndo, bSave, bLib, bLang, bCode].forEach(function (b) { b.type = 'button'; });
+    bRun.setAttribute('data-act', 'run'); bStop.setAttribute('data-act', 'stop'); bReset.setAttribute('data-act', 'reset'); bUndo.setAttribute('data-act', 'undo'); bSave.setAttribute('data-act', 'save'); bLib.setAttribute('data-act', 'lib'); bLang.setAttribute('data-act', 'lang'); bCode.setAttribute('data-act', 'code');
+    bar.appendChild(bRun); bar.appendChild(bStop); if (opt.onReset) bar.appendChild(bReset); bar.appendChild(bUndo); bar.appendChild(cnt);
     bar.appendChild(el('span', 'alp-sp')); if (opt.showCode) bar.appendChild(bCode); bar.appendChild(bSave); bar.appendChild(bLib); bar.appendChild(bLang);
     if (opt.extra) bar.appendChild(opt.extra);
     dlg.hidden = true; cover.hidden = true; note.hidden = true; codeBox.hidden = true; wsBox.appendChild(el('p', 'alp-msg', T[lang].loading));
@@ -417,7 +426,7 @@
     var ws = null, isRunning = false, P, marks = [], pending = opt.workspace || (opt.ast ? astState(AILab.clean(opt.ast)) : null), noteT = 0, codeOn = false;
 
     function t(k) { return T[lang][k]; }
-    function labels() { bRun.textContent = t('run'); bStop.textContent = t('stop'); bReset.textContent = t('reset'); bSave.textContent = t('save'); bLib.textContent = t('lib'); bLang.textContent = t('lang'); bCode.textContent = t('code'); bLang.setAttribute('aria-label', lang === 'zh' ? 'English' : '中文'); renderCount(); }
+    function labels() { bRun.textContent = t('run'); bStop.textContent = t('stop'); bReset.textContent = t('reset'); bUndo.textContent = t('undo'); bSave.textContent = t('save'); bLib.textContent = t('lib'); bLang.textContent = t('lang'); bCode.textContent = t('code'); bLang.setAttribute('aria-label', lang === 'zh' ? 'English' : '中文'); renderCount(); }
     function say(s, ms) { note.textContent = s || ''; note.hidden = !s; clearTimeout(noteT); if (s && ms !== 0) noteT = setTimeout(function () { note.hidden = true; }, ms || 3500); }
     function tbJson() { var c = []; toolbox.forEach(function (b, i) { if (i) c.push({ kind: 'sep', gap: '20' }); var it = { kind: 'block', type: b }; if (SHADOW[b]) it.inputs = SHADOW[b]; if (b === 'lists_create_with') { it.extraState = { n: 3 }; it.fields = { N: '3' }; } c.push(it); }); return { kind: 'flyoutToolbox', contents: c }; }
     function program() {
@@ -488,6 +497,7 @@
     };
     bStop.onclick = function () { if (opt.onStop) opt.onStop(); };
     bReset.onclick = function () { clearMarks(); if (opt.onReset) opt.onReset(); };
+    bUndo.onclick = function () { if (ws && !isRunning) ws.undo(false); };
     bLang.onclick = function () { setLang(lang === 'zh' ? 'en' : 'zh'); };
     bCode.onclick = function () { code(); };
 

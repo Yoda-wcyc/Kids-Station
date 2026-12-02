@@ -38,7 +38,7 @@
 
   // ---- 字元表（§4-4）與方塊種類 ----
   var PALETTE = { '.': null, g: 'grass', d: 'dirt', '#': 'stone', c: 'cobblestone', p: 'planks', w: 'water', s: 'sand', l: 'log', a: 'coal_ore', i: 'iron_ore', o: 'gold_ore', D: 'diamond_ore', G: 'glass', b: 'stone_bricks', x: 'cracked_stone_bricks', W: 'wool', R: 'wool_red', Y: 'wool_yellow', B: 'wool_blue', N: 'wool_green', K: 'checker_black', k: 'checker_white', f: 'flower_rose', t: 'torch', X: 'bedrock' };
-  var NAMES = { grass: '草地', dirt: '泥土', stone: '石頭', cobblestone: '碎石', planks: '木板', water: '水', sand: '沙子', log: '木頭', coal_ore: '煤礦', iron_ore: '鐵礦', gold_ore: '金礦', diamond_ore: '鑽石礦', glass: '玻璃', stone_bricks: '石磚', cracked_stone_bricks: '裂開的石磚', wool: '白羊毛', wool_red: '紅羊毛', wool_yellow: '黃羊毛', wool_blue: '藍羊毛', wool_green: '綠羊毛', checker_black: '黑地磚', checker_white: '白地磚', flower_rose: '玫瑰', torch: '火把', bedrock: '基岩', coal: '煤炭', crystal: '水晶', leaves: '樹葉', ruby_ore: '紅晶礦' };
+  var NAMES = { grass: '草地', dirt: '泥土', stone: '石頭', cobblestone: '碎石', planks: '木板', water: '水', sand: '沙子', log: '木頭', coal_ore: '煤礦', iron_ore: '鐵礦', gold_ore: '金礦', diamond_ore: '鑽石礦', glass: '玻璃', stone_bricks: '石磚', cracked_stone_bricks: '裂開的石磚', wool: '白羊毛', wool_red: '紅羊毛', wool_yellow: '黃羊毛', wool_blue: '藍羊毛', wool_green: '綠羊毛', wool_orange: '橙羊毛', wool_purple: '紫羊毛', wool_pink: '粉紅羊毛', wool_cyan: '青羊毛', bricks: '紅磚', checker_black: '黑地磚', checker_white: '白地磚', flower_rose: '玫瑰', torch: '火把', bedrock: '基岩', coal: '煤炭', crystal: '水晶', leaves: '樹葉', ruby_ore: '紅晶礦' };
   var labSolid = function (id) { return !!id && id !== 'water' && !/^flower|^torch|^tall_grass/.test(id); };
   var labLiquid = function (id) { return id === 'water'; };
   // 方塊種類（「前面是」「腳下是」）：empty／water／stone／ore／wood／wool，或直接寫方塊 id
@@ -76,7 +76,7 @@
     set: 'variables_set', 'var': 'variables_get', chg: 'math_change', say: 'bot_say', cmp: 'logic_compare', '+': 'math_arithmetic', '-': 'math_arithmetic', '*': 'math_arithmetic', '/': 'math_arithmetic',
     count: 'bot_bag_count', 'for': 'controls_for', pos: 'bot_pos', rand: 'math_random_int', list: 'lists_create_with', item: 'lists_getIndex', len: 'lists_length', each: 'controls_forEach', push: 'lists_setIndex',
     scan: 'bot_scan', find: 'lists_indexOf', height: 'bot_height', sort: 'lists_sort', mark: 'bot_mark', marked: 'bot_marked', swap: 'bot_swap',
-    clf: 'ai_classify', conf: 'ai_confidence', learn: 'ai_practice', best: 'ai_best_move', flood: 'ai_flood', dist: 'ai_dist', tell: 'ai_tell'
+    clf: 'ai_classify', conf: 'ai_confidence', cls: 'ai_class', learn: 'ai_practice', best: 'ai_best_move', flood: 'ai_flood', dist: 'ai_dist', tell: 'ai_tell'
   };
   var ID_RE = /^[a-z][a-z0-9_]{0,30}$/, NAME_RE = /^[A-Za-z_㐀-鿿][A-Za-z0-9_㐀-鿿]{0,7}$/, SPOT_RE = /^[A-Za-z0-9_]{1,12}$/;
   var CMP = { '=': 1, '!=': 1, '<': 1, '>': 1, '<=': 1, '>=': 1 }, MATH = { '+': 1, '-': 1, '*': 1, '/': 1 };
@@ -95,6 +95,7 @@
     else if (op === 'front' || op === 'below' || op === 'has' || op === 'count') o = typeof e[1] === 'string' && ID_RE.test(e[1]) && [op, e[1]];
     else if (op === 'cango') o = (e[1] === 'L' || e[1] === 'R') && ['cango', e[1]];
     else if (op === 'blocked' || op === 'goal' || op === 'scan' || op === 'height' || op === 'clf' || op === 'conf') o = [op];
+    else if (op === 'cls') o = typeof e[1] === 'string' && ['cls', e[1].slice(0, 40)];
     else if (op === 'dist' || op === 'marked') o = [op, e[1] === 'F' ? 'F' : 'H'];
     else if (op === 'pos') o = ['pos', e[1] === 'z' ? 'z' : e[1] === 'y' ? 'y' : 'x'];
     else if (op === 'var') o = isName(e[1]) && ['var', e[1]];
@@ -160,7 +161,7 @@
   }
   function walk(ast, f) { var go = function (n) { if (!Array.isArray(n) || typeof n[0] !== 'string') return; f(n); kids(n).forEach(go); }; (ast || []).forEach(go); }
   // 積木數（§4-1、FORMAT.md §6）：開始底下＋自訂指令裡的所有積木（含條件、變數），不含「開始」、數字、文字
-  function countBlocks(ast) { var n = 0; walk(ast, function () { n++; }); return n; }
+  function countBlocks(ast) { var n = 0; walk(ast, function (x) { if (x[0] !== 'cls') n++; }); return n; }   // 類別下拉（["cls",…]）跟文字一樣不算
   // 用到哪些積木（Blockly 積木 id）；「重複 N 次」次數是數字＝controls_repeat，是值＝controls_repeat_ext
   function bidOf(n) { return n[0] === 'turn' ? (n[1] === 'L' ? 'bot_turn_left' : 'bot_turn_right') : n[0] === 'rep' && typeof n[1] !== 'number' ? 'controls_repeat_ext' : n[0] === 'floor' && !(typeof n[1] === 'string' && ID_RE.test(n[1])) ? 'bot_floor_ext' : BID[n[0]]; }
   function used(ast) { var u = {}; walk(ast, function (n) { var b = bidOf(n); if (b) u[b] = 1; }); return Object.keys(u); }
@@ -318,6 +319,7 @@
     if (!W.markers) W.markers = {};
     (prog || []).forEach(function (n) { if (n[0] === 'def' || n[0] === 'defr') defs[n[1]] = n; });
     var here = function () { return { x: r.x, y: r.y, z: r.z, d: r.d }; };
+    var canon = function (v) { var k = typeof v === 'string' && ai.alias ? ai.alias[v.trim().toLowerCase()] : null; return k != null ? k : v; };   // 籃子類別：中文、英文都算同一類
     visited[key(r.x, r.y, r.z)] = 1;
     function think() { if (++S.think > maxT) throw new Stop('steps'); }
     function getVar(env, n) { return env && Object.prototype.hasOwnProperty.call(env, n) ? env[n] : Object.prototype.hasOwnProperty.call(G, n) ? G[n] : 0; }
@@ -386,7 +388,8 @@
           a = num(yield* val(e[1], env)); b = num(yield* val(e[2], env));
           if (op === '/' && b === 0) { cur = e; throw new Stop('math'); }
           return op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
-        case 'cmp': a = yield* val(e[2], env); b = yield* val(e[3], env);
+        case 'cls': return e[1];
+        case 'cmp': a = canon(yield* val(e[2], env)); b = canon(yield* val(e[3], env));
           switch (e[1]) { case '=': return same(a, b); case '!=': return !same(a, b); case '<': return num(a) < num(b); case '>': return num(a) > num(b); case '<=': return num(a) <= num(b); default: return num(a) >= num(b); }
         case 'not': return !truthy(yield* val(e[1], env));
         case 'and': return truthy(yield* val(e[1], env)) && truthy(yield* val(e[2], env));
@@ -523,26 +526,26 @@
   // 判定（§4-5、FORMAT.md §7）：全部成立才過關。ctx＝run() 的結果（says、guesses、visited）、ai。回 {win, miss:[…]}
   function judge(lv, W, r, ast, ctx) {
     ctx = ctx || {};
-    var miss = [], u = null, usedSet = function () { if (!u) { u = {}; used(ast).forEach(function (b) { u[b] = 1; }); } return u; };
+    var miss = [], cells = [], need = [], u = null, usedSet = function () { if (!u) { u = {}; used(ast).forEach(function (b) { u[b] = 1; }); } return u; };
     var at = function (q) { return r.x === q[0] && r.y === q[1] && r.z === q[2]; }, visited = ctx.visited || {}, says = ctx.says || [];
     var heights = function (c, cells) { return (c.cells || []).map(function (q) { var y = c.y == null ? 1 : c.y, h = 0; while (y + h < W.size[1] && labSolid(cells[q[0] + ',' + (y + h) + ',' + q[1]])) h++; return h; }); };
     (lv.check || []).forEach(function (c) {
       var t = c.t;
       if (t === 'reach') { var f = W.flag; if (!f || !at(f)) miss.push('reach'); }
-      else if (t === 'crystals') { if (W.crystals.some(function (q) { return !q.got; })) miss.push('crystals'); }
+      else if (t === 'crystals') { W.crystals.forEach(function (q) { if (!q.got) { miss.push('crystals'); cells.push(q.at); } }); }
       else if (t === 'dug') { var before = 0; Object.keys(W.start).forEach(function (q) { if (W.start[q] === c.block) before++; }); if (before - W.count(c.block) < (c.n | 0)) miss.push('dug'); }
-      else if (t === 'build') { (W.marks.ghost || []).forEach(function (g) { var id = W.get(g[0], g[1], g[2]); if (g[3] === '*' ? !W.solid(id) : id !== g[3]) miss.push('build'); }); }
-      else if (t === 'floor') { (c.cells || []).forEach(function (q) { if (W.get(q[0], 0, q[1]) !== q[2]) miss.push('floor'); }); }
+      else if (t === 'build') { (W.marks.ghost || []).forEach(function (g) { var id = W.get(g[0], g[1], g[2]); if (g[3] === '*' ? !W.solid(id) : id !== g[3]) { miss.push('build'); cells.push(g.slice(0, 3)); } }); }
+      else if (t === 'floor') { (c.cells || []).forEach(function (q) { if (W.get(q[0], 0, q[1]) !== q[2]) { miss.push('floor'); cells.push([q[0], 0, q[1]]); } }); }
       else if (t === 'keep') {   // 這些格子要維持原樣（cells），或某種方塊一個都不能動（block）
-        (c.cells || []).forEach(function (q) { if (W.get(q[0], q[1], q[2]) !== (W.start[q[0] + ',' + q[1] + ',' + q[2]] || null)) miss.push('keep'); });
-        if (c.block) Object.keys(W.start).forEach(function (q) { if (W.start[q] === c.block && W.cells[q] !== c.block) miss.push('keep'); });
+        (c.cells || []).forEach(function (q) { if (W.get(q[0], q[1], q[2]) !== (W.start[q[0] + ',' + q[1] + ',' + q[2]] || null)) { miss.push('keep'); cells.push(q); } });
+        if (c.block) Object.keys(W.start).forEach(function (q) { if (W.start[q] === c.block && W.cells[q] !== c.block) { miss.push('keep'); cells.push(q.split(',').map(Number)); } });
       }
-      else if (t === 'noUse') { if ((c.blocks || []).some(function (b) { return usedSet()[b]; })) miss.push('noUse'); }
-      else if (t === 'must') { if (!(c.blocks || []).every(function (b) { return usedSet()[b] || (b === 'controls_repeat' && usedSet().controls_repeat_ext); })) miss.push('must'); }
+      else if (t === 'noUse') { (c.blocks || []).forEach(function (b) { if (usedSet()[b]) { miss.push('noUse'); need.push(b); } }); }
+      else if (t === 'must') { (c.blocks || []).forEach(function (b) { if (!(usedSet()[b] || (b === 'controls_repeat' && usedSet().controls_repeat_ext))) { miss.push('must'); need.push(b); } }); }
       else if (t === 'say') { var ans = W.marks.answer; if (ans === undefined || !says.length || !(c.seq ? sameAnswer(says, ans) : sameAnswer(says[says.length - 1], ans))) miss.push('say'); }
       else if (t === 'marks') {
-        var need = c.cells ? c.cells.map(function (q) { return q.join(','); }) : Object.keys(visited).filter(function (q) { return q !== key(r.x, r.y, r.z); });
-        if (need.some(function (q) { return !W.markers[q]; })) miss.push('marks');
+        var want = c.cells ? c.cells.map(function (q) { return q.join(','); }) : Object.keys(visited).filter(function (q) { return q !== key(r.x, r.y, r.z); });
+        want.forEach(function (q) { if (!W.markers[q]) { miss.push('marks'); cells.push(q.split(',').map(Number)); } });
       }
       else if (t === 'sorted') {
         var h = heights(c, W.cells), h0 = heights(c, W.start), ord = h.every(function (x, i) { return !i || (c.dir === 'desc' ? h[i - 1] >= x : h[i - 1] <= x); });
@@ -550,13 +553,13 @@
         if (!ord || (c.same !== false && h.slice().sort(num2).join() !== h0.slice().sort(num2).join())) miss.push('sorted');
       }
       else if (t === 'classify') { var truth = (ctx.ai && ctx.ai.truth) || (lv.ai && lv.ai.truth) || {}, good = 0; Object.keys(ctx.guesses || {}).forEach(function (q) { var g = ctx.guesses[q]; if (truth[g.id] != null && truth[g.id] === g.g) good++; }); if (good < (c.n | 0)) miss.push('classify'); }
-      else if (t === 'at') { if (!(c.cells || []).some(at) || (c.dir && ORD[r.d] !== c.dir)) miss.push('at'); }
-      else if (t === 'visit') { if ((c.cells || []).some(function (q) { return !visited[q.join(',')]; })) miss.push('visit'); }
+      else if (t === 'at') { if (!(c.cells || []).some(at) || (c.dir && ORD[r.d] !== c.dir)) { miss.push('at'); cells = cells.concat(c.cells || []); } }
+      else if (t === 'visit') { (c.cells || []).forEach(function (q) { if (!visited[q.join(',')]) { miss.push('visit'); cells.push(q); } }); }
       else if (t === 'bag') { if ((W.has(c.id) | 0) !== (c.n | 0)) miss.push('bag'); }
       else if (t === 'secret') { var txt = JSON.stringify(ast || []); if ((c.words || []).some(function (w) { return w && txt.indexOf(w) >= 0; })) miss.push('secret'); }
       else miss.push('unknown:' + t);
     });
-    return { win: !miss.length, miss: miss.filter(function (m, i) { return miss.indexOf(m) === i; }) };
+    return { win: !miss.length, miss: miss.filter(function (m, i) { return miss.indexOf(m) === i; }), cells: cells.slice(0, 40), need: need.filter(function (b, i) { return need.indexOf(b) === i; }) };   // cells／need：沒過的格子、少用（或不能用）的積木，畫面標出來
   }
   var MISS_ZH = { reach: '小方還沒走到旗子', crystals: '還有水晶沒撿到', dug: '要挖的方塊還沒挖完', build: '半透明的地方還沒蓋好', floor: '地板的顏色還不對', keep: '有不能動的方塊被動到了', noUse: '這一關不能用某些積木', must: '這一關一定要用到指定的積木', blocks: '還沒有放任何積木喔', say: '小方說的答案不對', marks: '有走過的格子沒做記號', sorted: '柱子還沒排好', classify: '小方分類分錯太多了', at: '小方沒有停在對的地方', visit: '有要去的地方還沒去', bag: '背包裡剩的數量不對', secret: '程式裡還有找得到本人的字' };
   var MISS_EN = { reach: "I'm not at the flag yet", crystals: 'Some crystals are left', dug: 'Not everything is dug yet', build: 'The see-through spots are not built yet', floor: 'The floor colors are not right yet', keep: 'Something that must stay was changed', noUse: "Some blocks can't be used here", must: 'You must use the required block', blocks: 'Add some blocks first', say: 'The answer I said is wrong', marks: 'Some cells I walked on have no marker', sorted: 'The columns are not sorted yet', classify: 'Too many wrong guesses', at: "I didn't stop at the right spot", visit: "I haven't been everywhere I need to go", bag: 'The number left in my bag is wrong', secret: 'The program still has personal words' };
@@ -567,7 +570,17 @@
   // 第 10 章：畫面上給的例子／獎勵（opt.examples／opt.reward），沒給用關卡一開始的設定
   function aiOf(lv, opt) {
     var ai = lv.ai || {};
-    return { examples: opt.examples || ai.examples || [], reward: Object.assign({}, ai.reward || {}, opt.reward || {}), bonus: ai.bonus || [], spots: ai.spots || [], guess: ai.guess || {}, truth: ai.truth || {} };
+    return { examples: opt.examples || ai.examples || [], reward: Object.assign({}, ai.reward || {}, opt.reward || {}), bonus: ai.bonus || [], spots: ai.spots || [], guess: ai.guess || {}, truth: ai.truth || {}, alias: classAlias(lv) };
+  }
+  // 籃子類別的另一種寫法（classesEn）→ 中文類別；比對「＝」時兩種都算對
+  function classAlias(lv) { var ai = lv.ai || {}, out = null; (ai.classes || []).forEach(function (c, i) { out = out || {}; out[String(c).toLowerCase()] = c; var en = (ai.classesEn || [])[i]; if (en) out[String(en).trim().toLowerCase()] = c; }); return out; }
+  // 積木盒：toolbox 太長（> 14）時只放這關會用到的（正解、一開始的程式、新積木、常見錯誤）＋最近 5 關學的（合理的干擾）＋走路三塊＋數字／文字／變數；能執行的照舊是整個 toolbox
+  function toolboxFor(lv) {
+    var tb = lv.toolbox || ['bot_start'];
+    if (tb.length <= 14) return tb.slice();
+    var need = ['bot_start', 'bot_forward', 'bot_turn_left', 'bot_turn_right', 'math_number', 'text', 'variables_get'].concat(lv.intro || [], used(lv.solution || []), used(lv.start || []));
+    (lv.mistakes || []).forEach(function (m) { need = need.concat(used(m.prog || m.ast || [])); });
+    return tb.filter(function (b) { return unlockAt(b) >= (lv.n | 0) - 5 || need.some(function (u) { return u === b || allowedIn([b], u); }); });   // 最近 5 關學的也留著（合理的干擾）
   }
   // 測試正解用的設定（ai.solve）
   function solveOpt(lv) { var ai = lv.ai || {}, s = ai.solve || {}; return { examples: s.examples || ai.examples, reward: Object.assign({}, ai.reward || {}, s.reward || {}) }; }
@@ -578,7 +591,7 @@
       var m = levelWorld(lv, v), res = run(ast, m.robot, m.W, { maxActions: lv.maxActions || 300, lang: opt.lang, trusted: true, ai: ai, seed: (lv.n | 0) * 7919 + i * 101 + 1 });
       var j = res.err ? { win: false, miss: [] } : judge(lv, m.W, res.robot, ast, { says: res.says, guesses: res.guesses, visited: res.visited, ai: ai });
       var why = res.err ? res.msg : j.miss.length ? (opt.lang === 'en' ? MISS_EN : MISS_ZH)[j.miss[0]] || j.miss[0] : '';
-      return { i: i, start: m.robot, trace: res.trace, robot: res.robot, W: m.W, err: res.err, msg: why, miss: j.miss, win: !res.err && j.win, actions: res.actions, looks: res.looks, says: res.says };
+      return { i: i, start: m.robot, trace: res.trace, robot: res.robot, W: m.W, err: res.err, msg: why, miss: j.miss, cells: j.cells, need: j.need, win: !res.err && j.win, actions: res.actions, looks: res.looks, says: res.says };
     });
     var win = blocks > 0 && maps.every(function (m) { return m.win; }), mx = function (k) { return Math.max.apply(null, maps.map(function (m) { return m[k]; })); }, actions = mx('actions'), looks = mx('looks');
     var bad = maps.filter(function (m) { return !m.win; })[0];
@@ -616,6 +629,7 @@
       case 'height': return 'bot.height()';
       case 'marked': return 'bot.marked(' + q(JSDIR[e[1]]) + ')';
       case 'clf': return 'ai.classify()';
+      case 'cls': return JSON.stringify(e[1]);
       case 'conf': return 'ai.confidence()';
       case 'dist': return 'ai.dist(' + q(JSDIR[e[1]]) + ')';
     }
@@ -697,12 +711,12 @@
     40: { caps: { speed: 4 } }, 41: { blocks: ['controls_whileUntil', 'bot_at_goal'] }, 46: { blocks: ['bot_bag_has'] }, 48: { blocks: ['controls_flow_statements'] }, 49: { caps: { stepBtn: true } }, 50: { caps: { steps: 2000 } },
     51: { blocks: ['procedures_defnoreturn', 'procedures_callnoreturn'] }, 54: { blocks: ['controls_repeat_ext', 'variables_get'] }, 58: { blocks: ['procedures_defreturn', 'procedures_ifreturn', 'procedures_callreturn'] }, 60: { caps: { lib: 30 } },
     61: { blocks: ['math_number', 'variables_set', 'bot_say', 'math_change'] }, 63: { blocks: ['logic_compare'] }, 64: { blocks: ['math_arithmetic'] }, 65: { blocks: ['bot_bag_count'] }, 66: { blocks: ['controls_for'] },
-    67: { blocks: ['bot_pos'] }, 68: { blocks: ['math_random_int'] }, 69: { blocks: ['text'] }, 70: { caps: { sayBubble: true } },
-    71: { blocks: ['lists_create_with', 'lists_getIndex', 'bot_floor_ext'] }, 72: { blocks: ['lists_length'] }, 73: { blocks: ['controls_forEach'] }, 74: { blocks: ['lists_setIndex', 'bot_scan'] }, 77: { blocks: ['lists_indexOf'] }, 78: { blocks: ['bot_height'] }, 79: { blocks: ['lists_sort'] },
+    67: { blocks: ['bot_pos'] }, 68: { blocks: ['math_random_int'] }, 69: { blocks: ['text'] }, 70: { blocks: ['bot_floor_ext'], caps: { sayBubble: true } },
+    71: { blocks: ['lists_create_with', 'lists_getIndex'] }, 72: { blocks: ['lists_length'] }, 73: { blocks: ['controls_forEach'] }, 74: { blocks: ['lists_setIndex', 'bot_scan'] }, 77: { blocks: ['lists_indexOf'] }, 78: { blocks: ['bot_height'] }, 79: { blocks: ['lists_sort'] },
     83: { blocks: ['bot_mark', 'bot_marked'] }, 95: { blocks: ['ai_flood', 'ai_dist'] }, 100: { caps: { steps: 5000, hat: true } }
   };
   // 只在實驗室用、不解鎖到遊戲的積木（面板提示「第 N 關」用）
-  var LAB_ONLY = { bot_swap: 87, ai_tell: 92, ai_classify: 93, ai_confidence: 94, ai_practice: 97, ai_best_move: 97 };
+  var LAB_ONLY = { bot_swap: 87, ai_tell: 92, ai_classify: 93, ai_class: 93, ai_confidence: 94, ai_practice: 97, ai_best_move: 97 };
   function unlocks(o) {
     var s = normLab(o).s, blocks = [], caps = { steps: 100, bag: 9, speed: 1, lib: LIB_MAX, name: false, pick: false, mine: false, libGame: false, digUD: false, placeUp: false };
     Object.keys(UNLOCK).map(Number).sort(function (a, b) { return a - b; }).forEach(function (n) {
@@ -746,7 +760,7 @@
     KEY: KEY, WS_KEY: WS_KEY, LIB_KEY: LIB_KEY, LANG_KEY: LANG_KEY, LIB_MAX: LIB_MAX, LIB_BYTES: LIB_BYTES, NAME_MAX: NAME_MAX, UNLOCK: UNLOCK, LAB_ONLY: LAB_ONLY, ROBOT_UNLOCK: ROBOT_UNLOCK,
     toId: toId, COLOR: COLOR, clean: clean, cleanExpr: cleanExpr, walk: walk, countBlocks: countBlocks, used: used, bidOf: bidOf, allowedIn: allowedIn, isKind: isKind, front: front, tryMove: tryMove, sense: sense, act: act, Stop: Stop, vm: vm, run: run,
     explore: explore, pathTo: pathTo, classify: classify, same: same, sameAnswer: sameAnswer, show: show, columnH: columnH, toJS: toJS, jsVal: jsVal,
-    levelWorld: levelWorld, judge: judge, starsOf: starsOf, playLevel: playLevel, solveOpt: solveOpt, aiOf: aiOf,
+    levelWorld: levelWorld, judge: judge, starsOf: starsOf, playLevel: playLevel, solveOpt: solveOpt, aiOf: aiOf, toolboxFor: toolboxFor, classAlias: classAlias,
     normLab: normLab, record: record, stars: stars, isOpen: isOpen, unlocks: unlocks, unlockAt: unlockAt, robotUnlocked: robotUnlocked, libNorm: libNorm, libSave: libSave, wsPut: wsPut, bytes: bytes
   };
 });

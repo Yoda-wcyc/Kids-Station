@@ -38,6 +38,7 @@
     },
     {
       "n": 42,
+      "cam": "cut",
       "name": {"zh":"挖到鑽石為止","en":"Dig Until Diamond"},
       "learn": {"zh":"「直到前面是某種方塊」","en":"Repeat until a certain block is ahead"},
       "say": {"zh":"鑽石藏在石頭隧道的某個地方。","en":"A diamond is hidden somewhere in this stone tunnel."},

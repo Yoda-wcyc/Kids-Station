@@ -180,8 +180,11 @@ chs.forEach(f => {
       ok(Array.isArray(prog) && !r.win && (!m.err || r.maps.some(x => x.err === m.err)) && (!m.miss || r.maps.some(x => x.miss.includes(m.miss))), tag + ': mistake ' + i + ' fails as written ' + JSON.stringify(r.maps.map(x => [x.err, x.miss])));
     });
     ok(Array.isArray(lv.hints) && lv.hints.length === 3 && lv.hints.every(x => x.zh && x.en), tag + ': 3 hints');
-    ok(lv.cam === undefined || lv.cam === 'top', tag + ': cam is "top" or not set');
-    if ([40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96].includes(lv.n)) ok(lv.cam === 'top', tag + ': maze level uses the top-down camera (cam "top")');
+    ok(lv.cam === undefined || /^(top|cut|lid|front)(\+(top|cut|lid|front))*$/.test(lv.cam), tag + ': cam is top/cut/lid/front (joined with +) or not set');
+    if ([40, 43, 50, 81, 82, 83, 84, 89, 90, 95, 96].includes(lv.n)) ok(/(^|\+)top($|\+)/.test(lv.cam), tag + ': maze level uses the top-down camera (cam "top")');
+    // 礦／旗子埋在地底或牆裡的關：剖面（cut）或掀蓋（lid）；換柱子的關從小方背後看（front）
+    const CAM = { 17: 'cut', 20: 'cut', 39: 'cut', 42: 'cut', 58: 'lid', 62: 'cut', 65: 'cut', 70: 'lid', 90: 'lid', 87: 'front', 88: 'front' };
+    if (CAM[lv.n]) ok(String(lv.cam).split('+').includes(CAM[lv.n]), tag + ': buried/side level camera (' + lv.cam + ')');
     if (C.ch === 1) ok(lv.stars.s2 === lv.stars.s3 + 2 && lv.maxActions === res.actions * 3 + 10 && lv.stars.by === 'blocks', tag + ': s2 = s3 + 2, maxActions = actions × 3 + 10');
   });
 });
@@ -213,6 +216,19 @@ chs.forEach(f => {
   ok(A.libSave({}, { name: 'big', ws: { x: 'x'.repeat(17000) } }).err === 'big' && A.libSave({}, { name: '一二三四五六七八九十一二三四', ws: {} }).lib.progs[0].name.length === 12, 'library: 16 KB, name ≤ 12');
   ok(A.libNorm({ v: 1, progs: [null, { id: 1 }, { id: 'a', name: 'n', ws: { x: 1 }, from: 'javascript:', used: [1, 'bot_forward'] }, 'junk'] }).progs.length === 1 && A.libNorm({ progs: [{ id: 'a', name: 'n', ws: {}, from: 'x' }] }).progs[0].from === 'lab', 'library: bad entries dropped, from sanitised');
   let ws = {}; for (let i = 1; i <= 35; i++) ws = A.wsPut(ws, i, { i }); ok(Object.keys(ws).length === 30 && ws[35] && !ws[1], 'drafts keep the latest 30 levels');
+}
+// ---- 驗收修正（2026-12-02）：積木盒精簡、類別中英、沒過的格子／積木 ----
+{ const all = []; for (let c = 1; c <= 10; c++) JSON.parse(fs.readFileSync(path.join(root, 'ailab', 'levels', 'ch' + String(c).padStart(2, '0') + '.json'), 'utf8')).levels.forEach(l => all.push(l));
+  all.forEach(lv => { const tb = A.toolboxFor(lv); ok(tb[0] === 'bot_start' && tb.length <= 24 && A.used(lv.solution).every(b => A.allowedIn(tb, b)) && tb.every(b => lv.toolbox.includes(b)) && (lv.intro || []).every(b => tb.includes(b)), 'L' + lv.n + ': shown toolbox ' + tb.length + '/' + lv.toolbox.length + ' has the solution + new blocks'); });
+  ok(Math.max(...all.map(l => A.toolboxFor(l).length)) <= 24, 'no toolbox longer than 24');
+  const l93 = all.find(l => l.n === 93), so = A.solveOpt(l93), en = JSON.parse(JSON.stringify(l93.solution).split('["cls","礦"]').join('"ORE "'));
+  ok(l93.ai.classesEn.length === l93.ai.classes.length && A.playLevel(l93, en, so).win && A.playLevel(l93, l93.solution, so).blocks === l93.stars.s3, 'L93: class dropdown not counted; typing the English class name also works');
+  ok(A.countBlocks([['say', ['cls', '礦']]]) === 1 && JSON.stringify(A.clean([['say', ['cls', '礦']]])) === '[["say",["cls","礦"]]]', 'cls node: kept by clean, not a block');
+  const l51 = all.find(l => l.n === 51), m51 = A.playLevel(l51, l51.mistakes[0].prog || l51.mistakes[0].ast).maps.find(m => !m.win);
+  ok(m51 && m51.need.length && m51.need.every(b => /^procedures_/.test(b)), 'L51 missing custom command → need names the block: ' + JSON.stringify(m51 && m51.need));
+  const lb = all.find(l => (l.check || []).some(c => c.t === 'build') && l.marks && (l.marks.ghost || []).length), mb = A.playLevel(lb, [['turn', 'L']]).maps[0];
+  ok(mb.cells.length > 0 && mb.cells.every(c => c.length === 3), 'L' + lb.n + ' build not done → the unbuilt cells come back to mark in 3D');
+  ok(A.NAMES.bricks === '紅磚' && A.NAMES.wool_orange && A.NAMES.wool_purple, 'block names: bricks / orange / purple wool');
 }
 // ---- 同步（pg Bs1～3）----
 { const a = SM.pgFromLocal({ lab: { s: { 1: 3, 2: 1, 10: 2 }, best: { 1: [3, 3] }, t: { 1: 9 } } }), b = SM.pgFromLocal({ lab: { s: { 2: 3, 3: 1 } } });

@@ -249,13 +249,15 @@
       chip.setAttribute('aria-label', '我的帳號');
     } else {
       chip.className = chip.className.replace(/\bka-(in|out)\b/g, '').trim() + ' ka-out';
-      chip.textContent = '🔑 登入'; chip.href = loginUrl(); chip.setAttribute('aria-label', '登入');
+      var en = /\/ailab\//.test(location.pathname) && get('kids_bot_lang') === 'en'; // 只有 AI 實驗室有英文模式
+      chip.textContent = en ? '🔑 Log in' : '🔑 登入'; chip.href = loginUrl(); chip.setAttribute('aria-label', en ? 'Log in' : '登入');
     }
     try { window.dispatchEvent(new Event('resize')); } catch (e) { } // 科目列高度可能變了
   }
   // 連結是當下網址：點下去時才算 next（hash 換頁後也正確）
   document.addEventListener('click', function (e) { var a = e.target && e.target.closest && e.target.closest('.ka-chip.ka-out'); if (a) a.href = loginUrl(); }, true);
   window.addEventListener('hashchange', function () { if (chip && chip.classList.contains('ka-out')) chip.href = loginUrl(); });
+  document.addEventListener('ailab-lang', function () { if (chip) refreshWidget(); }); // AI 實驗室中英切換
   window.addEventListener('storage', function (e) { if (e.key === K_JWT || e.key === K_MEMBER || e.key === null) refreshWidget(); });
 
   // ---------- 自動續期：剩不到 30 天，背景換一張新票；票被撤銷或過期就登出 ----------

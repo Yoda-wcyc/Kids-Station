@@ -4391,6 +4391,7 @@
   },
   {
    "n": 58,
+   "cam": "lid",
    "name": {
     "zh": "會回答的指令",
     "en": "A Command That Answers"
@@ -4532,7 +4533,6 @@
     "controls_repeat_ext",
     "variables_get",
     "procedures_defreturn",
-    "procedures_ifreturn",
     "procedures_callreturn"
    ],
    "start": null,
@@ -4572,16 +4572,16 @@
    },
    "hints": [
     {
-     "zh": "「前面是礦」連煤礦也算，所以要自己做一個判斷。",
-     "en": "\"Ore ahead\" includes coal, so make your own check."
+     "zh": "「前面是礦」連煤礦也算，所以要自己做一個判斷。新積木①「會回答的指令」：名字改成「是寶藏嗎」。",
+     "en": "\"Ore ahead\" also counts coal, so make your own check. New block ①: \"define with answer\" — name it \"isTreasure\"."
     },
     {
-     "zh": "做一個會回答的指令「是寶藏嗎」：回答 前面是鐵礦 或者 前面是金礦 或者 前面是鑽石礦。",
-     "en": "Make \"is treasure?\": answer iron ahead OR gold ahead OR diamond ahead."
+     "zh": "在它的「回答」格放：前面是鐵礦 或者 前面是金礦 或者 前面是鑽石礦。新積木②（積木盒最下面、選「是寶藏嗎」）可以放進「如果」。",
+     "en": "In its answer slot: iron ahead or gold ahead or diamond ahead. New block ② (bottom of the box, pick \"isTreasure\") fits into \"if\"."
     },
     {
-     "zh": "每走一格：左轉、如果是寶藏就挖、右轉兩次、如果是寶藏就挖、左轉、前進。",
-     "en": "Each step: left, dig if treasure, right twice, dig if treasure, left, forward."
+     "zh": "每走一格：左轉、如果 是寶藏嗎 就挖、右轉兩次、如果 是寶藏嗎 就挖、左轉、前進；重複直到到旗子。",
+     "en": "Each cell: left, if isTreasure dig, right twice, if isTreasure dig, left, forward; repeat until at the flag."
     }
    ],
    "solution": [
@@ -4669,7 +4669,6 @@
    ],
    "intro": [
     "procedures_defreturn",
-    "procedures_ifreturn",
     "procedures_callreturn"
    ],
    "mistakes": [
