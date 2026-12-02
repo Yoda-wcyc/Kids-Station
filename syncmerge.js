@@ -401,7 +401,8 @@
   // 2026-11-09 多 6 欄：句型,片語,乘法,異分母（0～99）,歷史,地理（0～9）（舊 4 欄照收）；一筆變長，只留最新 3 筆才放得進 DG_MAX_BYTES（預算不放寬）
   // 2026-11-24 再多第 11 欄：單字（0～99）；3 筆最長 133 B，還在 160 B 內
   // 2026-11-26 再多第 12 欄：英文閱讀（0～9 篇）；3 筆最長 139 B，還在 160 B 內（上限不放寬）
-  const DG_KEEP = 3, DG_MAX_BYTES = 160, DG_VAL = /^\d{1,3},\d{1,3},\d{1,2},\d{1,2}(,\d{1,2},\d{1,2},\d{1,2},\d{1,2},\d,\d(,\d{1,2}(,\d)?)?)?$/;
+  // 2026-12-02 再多第 13 欄：財商（0～9 單元，FINANCE_SPEC §5）；3 筆最長 145 B，還在 160 B 內（上限不放寬）
+  const DG_KEEP = 3, DG_MAX_BYTES = 160, DG_VAL = /^\d{1,3},\d{1,3},\d{1,2},\d{1,2}(,\d{1,2},\d{1,2},\d{1,2},\d{1,2},\d,\d(,\d{1,2}(,\d(,\d)?)?)?)?$/;
   const dgSeq = v => +v.split(',')[3];
   const pickDg = (a, b) => { if (!a) return b; if (!b) return a; const x = dgSeq(a), y = dgSeq(b); return x !== y ? (x > y ? a : b) : (a >= b ? a : b); };
   function normDg(x) { const d = obj(x), o = {}; Object.keys(d).filter(k => /^\d{6}$/.test(k) && typeof d[k] === 'string' && DG_VAL.test(d[k])).sort().slice(-DG_KEEP).forEach(k => { o[k] = d[k]; }); return o; }
@@ -463,7 +464,7 @@
   function normPg(x) { const d = obj(x), o = {}; [['f', normF], ['v', normV], ['e', normE], ['m', normMock]].forEach(([k, fn]) => { const s = fn(d[k]); if (s) o[k] = s; }); return o; }
   function mergePg(a, b) { a = obj(a); b = obj(b); return normPg({ f: mergeF(a.f, b.f), v: mergeV(a.v, b.v), e: mergeE(a.e, b.e), m: mergeMock(a.m, b.m) }); }
 
-  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er} 各 key 的原始物件；er＝kids_en_reading）----
+  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er, lab} 各 key 的原始物件；er＝kids_en_reading、lab＝kids_lab）----
   const COMIC_EPS = 7 * 6;   // 世界史漫畫 7 冊 × 6 話（comics/catalog.js；test 會對）。沒載入目錄的頁面照這個順序找「下一話」
   const comicSlot = id => { const m = /^v([1-9])e([1-9])$/.exec(id); return m ? (m[1] - 1) * 9 + (m[2] - 1) : -1; };
   const comicId = i => 'v' + (Math.floor(i / 9) + 1) + 'e' + (i % 9 + 1);
@@ -504,6 +505,9 @@
     { const c = obj(obj(L.mg).c); Object.keys(c).forEach(id => { const s = mgSlot(id), n = Math.floor(num(c[id], 0)); if (n >= 2) setF('Ms2', s); }); }
     // 英文閱讀（2026-11-24）：不能跳篇 → 只同步「照順序完成到第幾篇」p 一個整數＝v 群組 'R' 第 0 格（合併每格取大），約 5 B（smoke 最壞情況有算）。每篇次數、鎖、每題 ok 只留本機
     { const p = Math.floor(num(obj(L.er).p, 0)); if (p > 0) setV('R', 0, Math.min(999, p)); }
+    // 🤖 機器人實驗室（2026-12-02，AI_LAB_SPEC §10）：kids_lab.s 每關星星 → f 旗標三層 'Bs1'／'Bs2'／'Bs3'（第 i 格＝關號−1；≥1／≥2／≥3 顆星；合併＝聯集＝每關取大）。
+    //   100 關全 3 星約 75 B（smoke 最壞情況有算）；best、t 只留本機
+    { const s = obj(obj(L.lab).s); Object.keys(s).forEach(k => { const n = /^\d{1,3}$/.test(k) ? +k : 0, v = Math.min(3, Math.floor(num(s[k], 0))); if (n >= 1 && n <= 100) for (let j = 1; j <= v; j++) setF('Bs' + j, n - 1); }); }
     const f = {}, v = {}; Object.keys(F).forEach(g => { f[g] = bitStr(F[g]); }); Object.keys(V).forEach(g => { v[g] = cellStr(Array.from(V[g])); });
     return normPg({ f: pgJoin(f), v: pgJoin(v), e: exClose(E), m: mockClose(mocks) });
   }
@@ -548,6 +552,7 @@
     { const x = cl(L.geoQ); Object.keys(F).forEach(k => { const m = /^Q([mtw])([12])$/.exec(k); if (m) F[k].forEach(i => { const id = geoId(m[1], i); if (i < 280 && !(num(x[id], 0) >= +m[2])) x[id] = +m[2]; }); }); put('geoQ', obj(L.geoQ), x); }
     { const x = cl(L.mg); x.c = obj(x.c); (F.Ms2 || []).forEach(i => { const id = mgId(i); if (id && !(num(x.c[id], 0) >= 2)) x.c[id] = 2; }); put('mg', obj(L.mg), x); }
     { const p = (V.R || [])[0]; if (p > 0) { const x = cl(L.er); if (!(num(x.p, 0) >= p)) x.p = p; put('er', obj(L.er), x); } }   // 只補 p；閱讀頁打開時 EnReading.syncIn 再把前 p 篇補成完成
+    { const x = cl(L.lab); x.s = obj(x.s); [1, 2, 3].forEach(j => (F['Bs' + j] || []).forEach(i => { if (i < 100 && !(num(x.s[i + 1], 0) >= j)) x.s[i + 1] = j; })); put('lab', obj(L.lab), x); }   // 機器人實驗室星星只往上補；best、t 不動
     return out;
   }
 

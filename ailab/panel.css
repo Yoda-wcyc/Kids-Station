@@ -1,0 +1,35 @@
+/* panel.css — 積木面板（實驗室、方塊世界共用；panel.js 自己載入）。按鈕 ≥44px（iPad 手指） */
+.alp { display: flex; flex-direction: column; min-height: 0; height: 100%; position: relative; background: #fffdf7; border: 2px solid #f0e2c8; border-radius: 16px; overflow: hidden; font: 16px/1.4 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #263445; }
+.alp-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; background: #fff8ec; border-bottom: 2px solid #f0e2c8; }
+.alp-btn { min-height: 44px; min-width: 44px; padding: 6px 12px; border: 2px solid #f0e2c8; border-radius: 12px; background: #fff; color: #263445; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 2px 0 #f0e2c8; touch-action: manipulation; }
+.alp-btn:active { transform: translateY(2px); box-shadow: none; }
+.alp-btn:disabled { opacity: .45; }
+.alp-btn.run { background: #2fb36d; border-color: #2fb36d; color: #fff; box-shadow: 0 2px 0 #1f8a50; }
+.alp-btn.stop { background: #fff; color: #e5484d; border-color: #f5c2c3; }
+.alp-btn.lang { min-width: 52px; }
+.alp-cnt { font-size: .9rem; color: #6b7785; padding: 0 4px; white-space: nowrap; }
+.alp-sp { flex: 1; }
+.alp-ws { position: relative; flex: 1; min-height: 240px; touch-action: none; }
+.alp-ws .injectionDiv { position: absolute; inset: 0; }
+.alp-msg { padding: 20px; color: #6b7785; text-align: center; }
+.alp-cover { position: absolute; inset: 0; z-index: 80; background: rgba(255, 248, 236, .25); }
+.alp-cover[hidden] { display: none; }
+.alp-dlg { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(38, 52, 69, .3); padding: 12px; }
+.alp-dlg[hidden] { display: none; }
+.alp-box { background: #fff; border-radius: 16px; padding: 14px; width: min(420px, 100%); max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 8px 20px rgba(38, 52, 69, .2); }
+.alp-in { min-height: 44px; font: inherit; font-size: 1.05rem; padding: 6px 10px; border: 2px solid #f0e2c8; border-radius: 10px; -webkit-user-select: text; user-select: text; }
+.alp-row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.alp-list { display: flex; flex-direction: column; gap: 6px; }
+.alp-item { display: flex; align-items: center; gap: 6px; border: 2px solid #f3e6cf; border-radius: 12px; padding: 4px 6px; }
+.alp-nm { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.alp-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.alp-muted { color: #6b7785; font-size: .85rem; }
+.alp-note { padding: 6px 10px; background: #fff3c4; color: #6b4e00; font-weight: 700; border-bottom: 2px solid #f0e2c8; }
+.alp-note[hidden] { display: none; }
+.alp-msg .alp-btn { margin-left: 8px; }
+/* 出錯的那塊積木標紅 */
+.alp-err > .blocklyPath, .alp-err.blocklyPath { stroke: #E5484D !important; stroke-width: 5px !important; }
+/* Blockly：工具箱的積木大一點、選單字大一點 */
+.alp .blocklyFlyoutBackground { fill: #f6efe0; fill-opacity: 1; }
+.alp .blocklyMainBackground { fill: #fffdf7; }
+.blocklyDropDownDiv .blocklyMenuItem { min-height: 40px; display: flex; align-items: center; font-size: 18px; }

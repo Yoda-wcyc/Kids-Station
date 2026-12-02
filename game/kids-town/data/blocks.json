@@ -241,7 +241,8 @@
     {"id":"bow","name_zh":"弓","icon":"bow","color":"#A97E4E","maxStack":1,"buy":null,"tool":{"type":"bow","tier":0,"durability":96}},
     {"id":"arrow","name_zh":"箭","icon":"arrow","color":"#8C8A84","maxStack":64,"buy":{"price":4,"qty":8}},
     {"id":"raw_meat","name_zh":"生肉","icon":"meat","color":"#D9776A","maxStack":64,"buy":null,"food":1},
-    {"id":"cooked_meat","name_zh":"烤肉","icon":"meat","color":"#A8643F","maxStack":64,"buy":null,"food":7}
+    {"id":"cooked_meat","name_zh":"烤肉","icon":"meat","color":"#A8643F","maxStack":64,"buy":null,"food":7},
+    {"id":"robot","name_zh":"機器人小方","icon":"robot","color":"#4F9FD8","maxStack":1,"buy":null}
   ],
   "blueprints": [
     {"id":"bp_iron","name_zh":"鐵工具藍圖","price":30,"desc":"解鎖：鐵鎬、鐵斧、鐵鏟、鐵劍、鐵鋤頭、鐵盔甲"},

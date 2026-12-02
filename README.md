@@ -245,6 +245,24 @@ nocopy.js         全站禁止複製／剪下／貼上（2026-11-13 家長指令
 - `english-reading/index.html`（英文頁 #en 方塊、學習島英文港口）：200 篇照易→難自動排、每篇 3～4 題、答對 ≥ 60% 完成、完成 2 次上鎖；每日清單「英文閱讀 1 篇」（dd 代碼 b）、進度 p 跨裝置（pg 'R'）、錯題進 `kids_mistakes.gept`；一篇做完送 `practice_round` `english:reading`（門檻見 kids-member `docs/COINS_CONTRACT.md` practice_round）。
 - 畫面、規則、紀錄與同步、檔案都在 [`english-reading/SPEC.md`](english-reading/SPEC.md)（寫題契約 `CONTRACT.md`）；測試 `node test/english-reading.test.js`、`node english-reading/check.js`、瀏覽器 `node test/english-reading-browser.js`。
 
+## 🤖 AI・機器人實驗室（ailab/，2026-12-02 第一批：第 1 章）
+
+規格 kids-member `docs/AI_LAB_SPEC.md`。入口還沒掛（網址 `ailab/` 直接開）。
+
+```
+ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世界小方狀態、📚 程式庫、📖 觀念課＝原本 AI 小課 3 頁）／?lv=N 關卡頁
+  ├ ailab-core.js         規則（AI_LAB_SPEC §3）、直譯器、判定、進度 kids_lab、程式庫 kids_bot_lib、解鎖表（Node 可 require；方塊世界也打包同一份）
+  ├ panel.js／panel.css   Blockly 11.2.1 積木面板（unpkg＋SRI，延遲載入；中／EN；方塊世界的小方用同一個）
+  ├ lab-page.js／ailab.css 頁面
+  ├ assets/lab.js         3D 小地圖＝方塊世界引擎（game/hero-world/src/lab/，node lab/build.mjs 會順便更新 index.html 的 ?v=）
+  └ levels/chNN.json      關卡（格式＝規格 §4-3，補充在 levels/FORMAT.md）
+```
+
+- 紀錄：`kids_lab`（`s` 星星跟著同步：syncmerge.js pg 旗標 `Bs1`～`Bs3`，100 關全 3 星約 75 B；`best`、`t` 只在本機）；草稿 `kids_lab_ws`、程式庫 `kids_bot_lib`、語言 `kids_bot_lang` 只在本機（帳號頁「只存在這台」會列）。
+- 學習幣：每次 ▶ `KidsCoins.answer(過關與否,'ai')`；第一次過關 `report({type:'lab_level', item:'lab:L001'…, correct:星星, total:3})`（後端 GAS 另外接）。不進每日清單、課程地圖、完成紀錄。前 3 關免登入，第 4 關起按 ▶ 要登入、吃 AI 練習額度。
+- 方塊世界：第 1 章 10 關全過 → 背包出現「機器人小方」（game/hero-world/src/PROGRESS.md）。
+- 測試：`node test/ailab.test.js`（smoke 會跑；每關正解、常見錯、規則、同步）、瀏覽器 `node test/ailab-browser.js`（AL_SHOTS＝截圖資料夾）。
+
 ## 🃏 名詞閃卡＋🔁 隔天複習（社會、自然，2026-11-01）
 
 - **閃卡**：各單元頁模式列「🃏 閃卡」。卡片在 `mindmap/data/<科>/cards.js`（社會 u1～u4：25／20／21／20 張、自然 n1～n4：29／42／34／29 張，共 220 張；校對後刪掉重複、籠統的卡，不為了湊數補卡），只從該單元的節點標題與重點句整理，每張用 `ref` 指回節點或重點句（`node test/flashcards.test.js` 檢查 ref、正面名詞出現在 ref 文字裡、沒有籠統詞、id 唯一、張數）。一輪 15 張：沒看過 → 記不得的 → 到期該複習的 → 其他看過的；點卡片翻面（自動朗讀 zh-TW，也有 🔊 鈕）、左右滑動或 ◀ ▶ 換卡；翻面後「我記得 ✓／再想想 ✗」。看過的卡記在本機 `kids_mm_cards`（2026-11-19 起看過哪幾張跟著同步）；自己判斷記不記得，不算學習幣、不算單元完成。

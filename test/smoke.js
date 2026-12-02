@@ -911,7 +911,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   { const Wp = { window: {} }; vm.createContext(Wp);
     ['comics/catalog.js', 'gept/data/catalog.js', 'chinese/writing/data/catalog.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), Wp));
     ['social', 'science'].forEach(k => { const dir = path.join(root, 'mindmap', 'data', k); fs.readdirSync(dir).filter(f => /^(unit|cards|lit|exam)[\w-]*\.js$/.test(f)).sort((a, b) => (a.startsWith('unit') ? -1 : 0) - (b.startsWith('unit') ? -1 : 0)).forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), Wp)); });
-    const t = 1.8e12, L = { comic: { seen: {} }, anim: { seen: {} }, writing: { t: {}, l: {} }, gept: { best: {}, task: {}, mock: [] }, exam: {}, lit: {}, cards: {}, wordLv: {}, zhRead: {}, zhIdiom: {}, geoQ: {}, mg: { c: {} }, er: { p: 0 } };
+    const t = 1.8e12, L = { comic: { seen: {} }, anim: { seen: {} }, writing: { t: {}, l: {} }, gept: { best: {}, task: {}, mock: [] }, exam: {}, lit: {}, cards: {}, wordLv: {}, zhRead: {}, zhIdiom: {}, geoQ: {}, mg: { c: {} }, er: { p: 0 }, lab: { v: 1, s: {}, best: {}, t: {} } };
+    // 2026-12-02 🤖 機器人實驗室 kids_lab.s：100 關全部 3 星（pg f 旗標 Bs1～Bs3，AI_LAB_SPEC §10）；best、t 只留本機
+    for (let i = 1; i <= 100; i++) { L.lab.s[i] = 3; L.lab.best[i] = [9, 30]; L.lab.t[i] = t; }
     Wp.window.COMIC_CATALOG.vols.forEach(v => v.eps.forEach(e => { L.comic.seen[e.id] = t; }));
     'ABCDEFG'.split('').forEach(c => { L.anim.seen[c] = t; });
     Wp.window.WR_CAT.topics.forEach(c => { L.writing.t[c.id] = { done: t }; }); Wp.window.WR_CAT.lessons.forEach(c => { L.writing.l[c.id] = { best: 100, n: 99, done: t }; });
@@ -939,7 +941,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const pg = SM.pgFromLocal(L), back = SM.pgApply(pg, {});
     pgBytes = SM.bytes({ pg }) - 2;   // ,"pg":{…} 在整份文件裡的大小
     const cnt = { comic: Object.keys(back.comic.seen).length, writing: Object.keys(back.writing.t).length + Object.keys(back.writing.l).length, best: Object.keys(back.gept.best).length, task: Object.keys(back.gept.task).length, mock: back.gept.mock.length,
-      exam: Object.keys(back.exam).length, lit: Object.keys(back.lit).length, cards: Object.keys(back.cards).length, zh: Object.keys(back.zhRead).length, cy: Object.keys(back.zhIdiom).length, geoQ: Object.values(back.geoQ).filter(v => v === 2).length, mg: Object.values(back.mg.c).filter(v => v === 2).length, er: back.er && back.er.p };
+      exam: Object.keys(back.exam).length, lit: Object.keys(back.lit).length, cards: Object.keys(back.cards).length, zh: Object.keys(back.zhRead).length, cy: Object.keys(back.zhIdiom).length, geoQ: Object.values(back.geoQ).filter(v => v === 2).length, mg: Object.values(back.mg.c).filter(v => v === 2).length, er: back.er && back.er.p, lab: back.lab && Object.values(back.lab.s).filter(v => v === 3).length };
+    const labGroups = (pg.f.match(/(^|,)Bs[123]=/g) || []).length, nGroups = (pg.f + ',' + pg.v).split(',').filter(Boolean).length;
+    ok(cnt.lab === 100 && labGroups === 3 && !back.lab.best && !back.lab.t && nGroups <= 120 && !('lab' in SM.pgApply(pg, { lab: L.lab })), 'pg lab (機器人實驗室) worst case: 100 levels × 3 stars → Bs1～Bs3 (' + labGroups + ' groups, ' + nGroups + '/120 total), best/t stay local, own pg applied to own local → nothing rewritten');
     ok(cnt.comic === 42 && cnt.writing === 172 && cnt.best === Object.keys(L.gept.best).length && cnt.best >= 120 && cnt.task === Object.keys(L.gept.task).length && cnt.task >= 75 && cnt.mock === SM.PG_MOCK && cnt.exam === Object.keys(L.exam).length && mockN >= 10 && cnt.exam === allUnits.length + mockN && cnt.lit === Object.keys(L.lit).length && cnt.lit >= 160 && cnt.cards === Object.keys(L.cards).length && cnt.cards >= 1000 && cnt.zh === 100 && cnt.cy === 121 && cnt.geoQ === 720 && cnt.mg === 46 && cnt.er === 200,
       'pg worst case keeps every item (only the newest ' + SM.PG_MOCK + ' mock exams): ' + JSON.stringify(cnt));
     ok(same(SM.pgFromLocal(back), pg), 'pg worst case: local → doc → local → doc is stable');
@@ -961,6 +965,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   → 127,279 → 123,494 B，餘裕 721 → 4,506 B
   // 2026-11-26 mmBlanks.q、lastShown 不同步（只留本機；上面 fillUnit 照樣塞，確認 normalize 會丟掉）：123,494 → 95,807 B，餘裕 4,506 → 32,193 B
   ok(worstCap - pgBytes <= 124100 && worstCap <= SM.MAX_BYTES / 4 - 700, 'worst case at caps (2026-11-17 trim + 2026-11-19 pg + 2026-11-21 geoQ + 2026-11-24 g5a7 mg + english-reading p, pg ' + pgBytes + ' B): ' + worstCap + ' B, headroom ' + (SM.MAX_BYTES / 4 - worstCap) + ' B (126,883 B / 1,117 B before geoQ)');
+  // 2026-12-02 pg 多了機器人實驗室 kids_lab.s（Bs1～Bs3，100 關全 3 星）：60,237 → 60,312 B（+75 B），餘裕 67,763 → 67,688 B，仍 ≥ 700 B
   // 2026-11-26 pk（上傳壓縮）：95,807 → 60,237 B，餘裕 32,193 → 67,763 B。最壞情況整份 packDoc → JSON → normalize 逐值相同；
   //   過渡期（14 天內看到舊版寫過）原寫法也寫一份＝兩種加起來（只在整份 ≤ MAX_BYTES 時才寫，放不下就只寫壓縮的）
   const dualCap = SM.bytes(SM.packDoc(worstDoc, { mm: { x: {} } }, 1.8e12)) + SM.DD_MAX;
@@ -1411,6 +1416,8 @@ require('./spaced-review.test.js');
 // 首頁學習島（2026-11-16，island.js／island.css）：時段、任務對應島、成長階段、連續天數、首頁接線 → test/island.test.js；
 // 首頁結構：#island 在 #assist 上面、island.js 在 app.js 後面；原本的 9 張科目方塊（#app .hs-c）、課程地圖、家長、分享照留在地圖下面（全部清單、測試與無障礙用）
 require('./island.test.js');
+// 🤖 AI・機器人實驗室（2026-12-02，ailab/）：規則、直譯器、判定、每關正解、進度、程式庫、pg Bs1～3 → test/ailab.test.js
+require('./ailab.test.js');
 { const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok(ap.includes('class="tile hs-c"') && ap.includes('id="tile-map" href="map.html"') && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), 'home keeps 9 subject tiles + 課程地圖／家長／分享 under the island map');
   ok(ap.includes('function pLearn(sub, sub2)'), 'app.js pLearn 收 sub2（#learn/words/<來源>；2026-11-15 少了這個參數，單字卡頁 ReferenceError）'); }
 ['social', 'science'].forEach(k => { const h = fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8'); ok(h.includes(`<script src="data/${k}/cards.js`) && h.indexOf('kids-mistakes.js') < h.indexOf('<script src="mindmap.js'), `mindmap/${k}.html loads cards.js (flashcards) and kids-mistakes.js before mindmap.js`); });
