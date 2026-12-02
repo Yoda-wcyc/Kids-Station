@@ -1,0 +1,64 @@
+/* finance/boss.css — 🍋 小小老闆。共用 ../style.css 的 .btn／.card／.msg；觸控目標 ≥44px；動畫只在沒開「減少動態效果」時播 */
+body{background:var(--bg)}
+[hidden]{display:none!important}
+.bs{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.bs h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
+.bs h3{font-size:1.05rem;margin:14px 0 8px}
+.bs-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--muted);text-decoration:none}
+.bs-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 10px}
+.bs-mode{display:inline-block;padding:4px 12px;border-radius:99px;background:#eef4ff;border:2px solid #b9cdf5;color:#2c4f8f;font-weight:700;font-size:.9rem}
+.bs-mode.real{background:#fff7d6;border-color:#f1d27a;color:#8a5a00}
+.bs-tip{display:flex;gap:12px;align-items:center}
+.bs-tip img{width:54px;height:auto;flex:none}
+.bs-tip p{margin:0;line-height:1.8}
+.bs-warn{margin:0 0 8px;padding:10px 14px;border-radius:14px;background:#fff4e5;border:2px solid #f3c39c;font-weight:700}
+.bs-list{margin:6px 0;padding-left:1.3em;line-height:1.8}
+.bs-stake{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-weight:700}
+.bs-stake b{min-width:2.4em;text-align:center;font-size:1.6rem}
+.bs-info{margin:8px 0;padding:8px 12px;border-radius:12px;background:#eef4ff;border:2px solid #b9cdf5;font-weight:700;line-height:1.7}
+.msg{min-height:1.4em;margin:10px 0 0;font-weight:700;line-height:1.7;color:var(--no)}.msg.ok{color:var(--ok)}
+.bs-bar-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin:0 0 10px;padding:8px 14px;border-radius:16px;background:#fff;border:2px solid var(--line);font-size:1.1rem}
+.bs-grid{display:grid;gap:0 14px;grid-template-columns:1fr}
+@media (min-width:860px){.bs-grid{grid-template-columns:1fr 1.15fr}}
+.bs-fc{display:flex;gap:14px;align-items:center;background:#eef8ff;border-color:#bfe0f7}
+.bs-wx{font-size:3.2rem;line-height:1}
+.bs-it{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:2px dashed var(--line)}
+.bs-it-h{flex:1 1 220px;line-height:1.5}
+.bs-step{display:flex;align-items:center;gap:6px}
+.bs-step .btn.icon{min-width:48px;min-height:48px;font-size:1.1rem}
+.bs-step b{min-width:2.2em;text-align:center;font-size:1.4rem}
+.bs-sum{margin:12px 0 0;line-height:1.8}
+.bs-big{font-size:1.5rem}
+.bs-price{display:flex;flex-wrap:wrap;gap:8px}
+.bs-price .btn{min-width:76px}
+.bs-note{margin:10px 0 0;line-height:1.7}
+.neg{color:var(--no)}.pos{color:var(--ok)}
+.bs-eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:12px 0;padding:12px;border-radius:16px;background:#fffaf0;border:2px solid var(--line);text-align:center}
+.bs-eq div{display:flex;flex-direction:column;min-width:6.5em}
+.bs-eq small{color:var(--muted)}
+.bs-eq b{font-size:1.7rem}
+.bs-eq span{font-size:1.6rem;font-weight:900}
+.bs-fb{margin:8px 0;padding-left:1.3em;line-height:1.8}
+.bs-bars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;text-align:center;margin:0 0 8px}
+.bs-bar{display:flex;flex-direction:column;align-items:stretch;min-width:0}
+.bs-bar-up,.bs-bar-dn{height:70px;display:flex;justify-content:center}
+.bs-bar-up{align-items:flex-end;border-bottom:2px solid var(--ink)}
+.bs-bar-dn{align-items:flex-start;height:40px}
+.bs-bar i{display:block;width:70%;max-width:44px;border-radius:6px 6px 0 0;background:var(--ok)}
+.bs-bar-dn i{border-radius:0 0 6px 6px;background:var(--no);max-height:100%}
+.bs-bar b{font-size:.9rem}
+.bs-bar small{font-size:.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bs-stars{list-style:none;margin:10px 0;padding:0;line-height:2}
+.bs-stars li{color:var(--muted)}.bs-stars li.on{color:var(--ink);font-weight:700}
+.bs-coin{margin:10px 0;padding:12px 14px;border-radius:14px;background:#fff7d6;border:2px solid #f1d27a;line-height:1.8}
+.bs-endcard .bs-tip{margin:10px 0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:no-preference){
+  .bs-wx{animation:bs-bob 2.4s ease-in-out infinite}
+  #res .card,#end .card{animation:bs-pop .35s ease-out}
+  .bs-bar i{animation:bs-grow .6s ease-out}
+}
+@keyframes bs-bob{50%{transform:translateY(-6px)}}
+@keyframes bs-pop{from{transform:scale(.96);opacity:0}}
+@keyframes bs-grow{from{transform:scaleY(0)}}
+.bs-bar-up i{transform-origin:bottom}.bs-bar-dn i{transform-origin:top}

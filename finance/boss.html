@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特：小小老闆</title>
+<link rel="stylesheet" href="../style.css?v=bc1bec7c10">
+<link rel="stylesheet" href="boss.css?v=cd088f955e">
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<main class="bs">
+  <!-- 🍋 小小老闆（2026-12-02；規格 kids-member/docs/FINANCE_SPEC.md §3-3、§4-3，家長改 7 天）。入口卡片由整合的人加在 finance/index.html。 -->
+  <a class="bs-back" href="index.html">← 小小巴菲特</a>
+  <div class="bs-head"><h1>🍋 小小老闆</h1><span id="mode" class="bs-mode">🧪 練習模式（不扣真幣）</span></div>
+
+  <section id="intro">
+    <div class="card bs-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>你要開一個檸檬飲料攤，開 7 天。每天三步：① 進貨 ② 定價 ③ 看天氣預報開店。收攤時算算看：<b>收入 − 成本 ＝ 利潤</b>。</p></div>
+    <div class="card">
+      <h2>開店前要知道</h2>
+      <p class="bs-warn">⚠️ 做生意可能賺，也可能賠。賠掉的是學習幣，不是真的錢。</p>
+      <ul class="bs-list">
+        <li>開店的錢：錢箱有 <b>2000 元</b>。</li>
+        <li>材料：🍋 檸檬 1 顆 10 元做 2 杯（<b>放兩天就會壞</b>）、🧂 糖 1 包 10 元做 10 杯、🥤 杯子 1 包 10 個 20 元。</li>
+        <li>天氣會影響客人：晴天多、雨天少；價格太高客人少，太低賺不多。</li>
+        <li>7 天結束才把學習幣結算回錢包：最後的錢比開店時多，拿回的幣就變多；比較少，就變少（最多拿回 2 倍，最少 0 幣，不會欠）。</li>
+      </ul>
+      <p class="bs-info" id="in-why" hidden></p>
+      <div class="bs-stake">
+        <span>投入</span>
+        <button type="button" class="btn icon" id="st-minus" aria-label="少 10 幣">－</button><b id="st-n">50</b><span>幣</span>
+        <button type="button" class="btn icon" id="st-plus" aria-label="多 10 幣">＋</button>
+        <small class="muted">（最多 100 幣）</small>
+      </div>
+      <p class="muted" id="in-bal"></p>
+      <div class="row wrap"><button type="button" class="btn primary big" id="in-go">我知道了，開店 🍋</button><button type="button" class="btn" id="in-practice" hidden>先玩練習模式（不扣真幣）</button></div>
+      <p class="msg" id="in-msg"></p>
+    </div>
+  </section>
+
+  <section id="day" hidden>
+    <div class="bs-bar-top"><b>第 <span id="d-n">1</span> / 7 天</b><span>💰 錢箱 <b id="d-cash">2000</b> 元</span></div>
+    <div class="bs-grid">
+      <div class="bs-col">
+        <div class="card bs-fc" id="d-fc"></div>
+        <div class="card"><h2>② 定價（一杯）</h2><div class="bs-price" id="d-price"></div><p class="bs-note" id="d-unit"></p></div>
+      </div>
+      <div class="card"><h2>① 進貨</h2><div id="d-buy"></div><p class="bs-sum" id="d-sum"></p></div>
+    </div>
+    <button type="button" class="btn primary big wide" id="d-go">③ 開店！</button>
+  </section>
+
+  <section id="res" hidden>
+    <div class="card">
+      <h2>第 <span id="r-n">1</span> 天收攤 🧾</h2>
+      <p id="r-wx"></p>
+      <div id="r-eq"></div>
+      <ul class="bs-fb" id="r-fb"></ul>
+      <p class="muted" id="r-cash"></p>
+      <button type="button" class="btn primary big wide" id="r-next">下一天 ▶</button>
+    </div>
+  </section>
+
+  <section id="end" hidden>
+    <div class="card bs-endcard">
+      <h2>🧾 7 天總結卡</h2>
+      <div id="e-eq"></div>
+      <p id="e-more"></p>
+      <h3>每天的利潤</h3>
+      <div class="bs-bars" id="e-bars"></div>
+      <ul class="bs-stars" id="e-stars"></ul>
+      <div class="bs-coin" id="e-coin"></div>
+      <div class="bs-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b><span id="e-yoda"></span></p></div>
+      <h3>今天學到的</h3>
+      <ul class="bs-list">
+        <li>利潤＝收入 − 成本；賣光不一定有賺。</li>
+        <li>賣得多不一定賺得多：價格太低，每杯只賺一點點。</li>
+        <li>定價太高客人少，太低賺不到錢。</li>
+        <li>看天氣準備貨：準備太多會浪費（檸檬會壞），太少會讓客人買不到。</li>
+      </ul>
+      <button type="button" class="btn primary big wide" id="e-again">再開一家 🍋</button>
+    </div>
+  </section>
+</main>
+<script src="../kids-auth.js?v=42d7c72a13"></script>
+<script src="../kids-coins.js?v=26c755dd90"></script>
+<script src="boss.js?v=d75a468916"></script>
+<script>FinBoss.init();</script>
+</body>
+</html>
