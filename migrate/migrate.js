@@ -5,7 +5,7 @@
    - 新網址已經有同名 key：整份一樣＝不動；進行中的遊戲局（WHOLE）＝留新網址的；其他＝新網址的為準、舊的只補缺（物件補沒有的欄位、陣列依 id 聯集），
      AB 的進度部分再用 syncmerge.js 的 pgFromLocal／pgApply 合併（取大、聯集，跟裝置同步同一套規則）。
    - 大小：每個 key 各自 gzip＋base64；整包 ≤ TOTAL_MAX、每段 ≤ PART_MAX（GAS CacheService 單值 100 KB）。放不下的：小孩寫的字最後才丟，其他從最大的開始列為「搬不了」。
-   - IndexedDB 的遊戲世界（方塊世界、小朋友鎮）用 'idb:<資料庫名>' 當 key 一起打包；整份搬。新網址的世界幾乎是空的（EMPTY）→ 舊的蓋掉、先備份；玩過 → 保留，畫面讓家長確認才蓋。 */
+   - IndexedDB 的遊戲世界（方塊世界、小朋友鎮）用 'idb:<資料庫名>' 當 key 一起打包；整份搬。新網址的世界幾乎是空的（EMPTY）→ 先把它備份進這台的 IndexedDB（bakPut，留 30 天）、成功才用舊的蓋掉；玩過 → 保留，畫面讓家長確認才蓋。 */
 (function (root) {
   'use strict';
   // B：只在本機（KEYS.md「B 類白名單」）；* 結尾＝前綴
@@ -128,7 +128,7 @@
   }
 
   // 合併寫回：cur＝新網址現在的 {key: 字串}；items＝搬來的 → {write:{key:字串}, added, merged, kept, same, replaced, backup:{key: 新網址原本的字串}}
-  // replaced＝新網址的世界幾乎是空的、用舊的蓋掉（寫的時候要先清掉整個 kv，見 idbWrite 的 replace）；backup 要在寫之前存成下載檔
+  // replaced＝新網址的世界幾乎是空的、用舊的蓋掉（寫的時候要先清掉整個 kv，見 idbWrite 的 replace）；backup 要在寫之前 bakPut 存進這台（存不進去就不蓋）
   function merge(cur, items, SM) {
     const r = { write: {}, added: [], merged: [], kept: [], same: [], replaced: [], backup: {} };
     Object.keys(items).forEach(k => {
@@ -191,7 +191,38 @@
     });
   }
 
-  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, IDB, EMPTY, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, isIdb, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, nearlyEmpty, merge, idbDump, idbCollect, idbWrite };
+  // ---- 蓋掉前的備份：存在這台的 IndexedDB 'kids_migrate_backup'（store 'bak'，鍵＝'idb:<名>'，值＝{v: 世界字串, at: 時間}），留 BAK_DAYS 天 ----
+  // 一個世界只留最新一份。寫不進去（私密瀏覽、空間不夠）→ reject，呼叫端就不自動蓋
+  const BAK_DB = 'kids_migrate_backup', BAK_DAYS = 30, DAY = 864e5;
+  function bakOpen(idb) {
+    idb = idb || root.indexedDB;
+    return new Promise((res, rej) => {
+      let r; try { r = idb.open(BAK_DB, 1); } catch (e) { return rej(e); }
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('bak')) r.result.createObjectStore('bak'); };
+      r.onerror = e => { try { e.preventDefault(); } catch (x) { } rej(r.error || new Error('bak_open')); };
+      r.onsuccess = () => res(r.result);
+    });
+  }
+  function bakPut(b, idb, now) {
+    return bakOpen(idb).then(db => new Promise((res, rej) => {
+      try { const t = db.transaction('bak', 'readwrite'), s = t.objectStore('bak'), at = now || Date.now(); Object.keys(b).forEach(k => s.put({ v: b[k], at }, k)); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error || new Error('bak_write')); }; }
+      catch (e) { db.close(); rej(e); }
+    }));
+  }
+  // 讀還沒過期的備份，順便刪掉過期（> BAK_DAYS 天）和看不懂的 → Promise<{'idb:<名>': {v, at}}>；開不了 → {}
+  function bakList(idb, now) {
+    now = now || Date.now();
+    return bakOpen(idb).then(db => new Promise(res => {
+      const out = {};
+      try {
+        const t = db.transaction('bak', 'readwrite'), c = t.objectStore('bak').openCursor();
+        c.onsuccess = () => { const x = c.result; if (!x) return; const v = x.value; if (isIdb(x.key) && isObj(v) && typeof v.v === 'string' && now - v.at <= BAK_DAYS * DAY) out[x.key] = v; else x.delete(); x.continue(); };
+        t.oncomplete = () => { db.close(); res(out); }; t.onerror = t.onabort = () => { db.close(); res(out); };
+      } catch (e) { db.close(); res(out); }
+    })).catch(() => ({}));
+  }
+
+  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, IDB, EMPTY, BAK_DB, BAK_DAYS, bakPut, bakList, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, isIdb, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, nearlyEmpty, merge, idbDump, idbCollect, idbWrite };
   if (typeof module !== 'undefined' && module.exports) module.exports = KM;
   root.KidsMigrate = KM;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -56,13 +56,14 @@
       <h2>搬家結果</h2>
       <div id="groups"></div>
       <div id="worlds"></div>
-      <div id="bak" hidden>
-        <p class="msg info">💾 這裡原本的世界已經存成備份檔 <b id="bak-name"></b>。沒看到下載的話按下面的按鈕。要救回來：在這一頁按「讀入搬家檔」選這個檔，照畫面指示換回來。</p>
-        <button class="btn big wide" type="button" id="bak-dl">💾 下載備份檔</button>
-      </div>
       <p class="note" id="sync-st" style="margin-top:12px"></p>
       <p class="note muted">有同步的紀錄（作答、學會、錯題、進度…）會自動從雲端拉回來，不用搬。</p>
       <a class="btn primary big wide" href="../index.html">🏠 回學習站首頁</a>
+    </section>
+
+    <section class="card" id="bak" hidden>
+      <h2>💾 換掉之前的世界備份</h2>
+      <div id="bak-list"></div>
     </section>
 
     <section class="card">
@@ -77,7 +78,7 @@
 <script src="../syncmerge.js?v=a6fb232eab"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=faa70cb01a"></script>
-<script src="migrate.js?v=003984f812"></script>
+<script src="migrate.js?v=35328d02bc"></script>
 <script src="api.js?v=473239248b"></script>
 <script>
 (function () {
@@ -132,31 +133,57 @@
       return { url: URL.createObjectURL(new Blob([JSON.stringify({ kind: 'kids-migrate', parts: p.parts })], { type: 'application/json' })), name: 'kids-backup-' + ymd() + '.json' };
     });
   }
-  var bak = null;
-  function saveBak(f) {
-    bak = f; var a = document.createElement('a'); a.href = f.url; a.download = f.name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove();
-    $('#bak-name').textContent = f.name; $('#bak').hidden = false;
+  function saveFile(f) { var a = document.createElement('a'); a.href = f.url; a.download = f.name; a.hidden = true; document.body.appendChild(a); a.click(); a.remove(); }
+  function btn(text) { var b = document.createElement('button'); b.type = 'button'; b.className = 'btn big wide'; b.textContent = text; b.style.marginTop = '8px'; return b; }
+  // 下載鈕：檔案先做好（gzip 是非同步的），按下去當下就下載，iPad 不會擋。回傳按鈕；onDone＝下載過了
+  function dlBtn(k, str, text, onDone) {
+    var b = btn('準備中…'), f = null; b.disabled = true;
+    var o = {}; o[k] = str;
+    makeBak(o).then(function (x) { f = x; b.disabled = false; b.textContent = text; }, function () { b.textContent = '備份檔做不出來'; });
+    b.addEventListener('click', function () { if (f) { saveFile(f); if (onDone) onDone(); } });
+    return b;
   }
-  $('#bak-dl').addEventListener('click', function () { if (bak) saveBak(bak); });
-  // 新網址已經玩過的世界：保留，提示用遊戲的匯出／匯入；家長確認才用舊的蓋掉（備份先在畫面出來前做好，按下去就下載、不會被擋）
-  function drawWorlds(keys, items) {
+  var CLOSE = '請先關掉正在玩的方塊世界、小朋友鎮（不然遊戲自動存檔會蓋回去）。';
+  // 這台保留的備份（30 天，過期的 bakList 會順便刪掉）：每個世界一張，💾 下載（選用）、↩️ 救回（家長確認）
+  function showBaks() {
+    KM.bakList().then(function (list) {
+      var box = $('#bak-list'), ks = Object.keys(list); box.innerHTML = ''; $('#bak').hidden = !ks.length;
+      ks.forEach(function (k) {
+        var name = KM.label(k), until = new Date(list[k].at + KM.BAK_DAYS * 864e5), d = document.createElement('div'), p = document.createElement('p'), rb = btn('↩️ 救回原本的世界');
+        d.className = 'grp'; p.className = 'msg info';
+        p.textContent = '「' + name + '」換掉之前的世界，已在這台 iPad 保留備份 30 天（到 ' + (until.getMonth() + 1) + '/' + until.getDate() + '）。';
+        rb.addEventListener('click', function () {
+          if (!confirm('確定要把「' + name + '」換回搬家前這台原本的世界嗎？現在的會被蓋掉。\n\n' + CLOSE)) return;
+          rb.disabled = true;
+          KM.idbWrite(k.slice(4), JSON.parse(list[k].v), undefined, true).then(function () { p.className = 'msg good'; p.textContent = '「' + name + '」救回來了。'; rb.remove(); },
+            function () { p.className = 'msg bad'; p.textContent = '「' + name + '」沒救回來，現在的世界沒動，請再按一次。'; rb.disabled = false; });
+        });
+        d.appendChild(p); d.appendChild(dlBtn(k, list[k].v, '💾 下載備份檔')); d.appendChild(rb); box.appendChild(d);
+      });
+    });
+  }
+  // 保留新網址的世界（玩過的，或幾乎空的但這台存不了備份 nobak）：提示遊戲的匯出／匯入；家長確認才用舊的蓋掉
+  // 蓋之前先 bakPut 進這台；存不進去就要家長先按「下載這裡的世界」，下載過才肯蓋
+  function drawWorlds(keys, items, nobak) {
     var box = $('#worlds'); box.innerHTML = '';
     keys.forEach(function (k) {
-      var n = k.slice(4), name = KM.label(k), d = document.createElement('div'), p = document.createElement('p'), b = document.createElement('button'), ready = null;
-      d.className = 'grp'; p.className = 'msg warn'; b.type = 'button'; b.className = 'btn big wide';
-      p.textContent = '「' + name + '」這裡已經玩過了，先保留這裡的。' + (n === 'kids_town'
+      var n = k.slice(4), name = KM.label(k), d = document.createElement('div'), p = document.createElement('p'), b = btn('準備中…'), cur = null, dlDone = false;
+      d.className = 'grp'; p.className = 'msg warn';
+      p.textContent = '「' + name + '」' + (nobak.indexOf(k) >= 0 ? '這台存不了備份（可能是私密瀏覽或空間不夠），所以沒有自動換，先保留這裡的。' : '這裡已經玩過了，先保留這裡的。') + (n === 'kids_town'
         ? '小朋友鎮沒有匯出功能，要換成舊網址的只能按下面的按鈕。'
         : '想換成舊網址的世界：在舊網址的方塊世界按「設定 → 匯出世界（備份檔）」，再到這裡的方塊世界按「設定 → 匯入世界」；或按下面的按鈕。');
-      b.disabled = true; b.textContent = '準備備份中…';
-      KM.idbDump(n).then(function (now) { var o = {}; if (now) o[k] = JSON.stringify(now); return makeBak(o); })
-        .then(function (f) { ready = f; b.disabled = false; b.textContent = '🔁 用舊網址的世界蓋掉這裡的'; }, function () { b.textContent = '備份做不出來，不能蓋掉'; });
+      b.disabled = true;
+      KM.idbDump(n).then(function (x) { cur = x ? JSON.stringify(x) : null; b.disabled = false; b.textContent = '🔁 用舊網址的世界蓋掉這裡的'; if (cur) d.appendChild(dlBtn(k, cur, '💾 下載這裡的世界（備份檔）', function () { dlDone = true; })); });
       b.addEventListener('click', function () {
-        if (!confirm('確定要用舊網址的「' + name + '」蓋掉這裡的嗎？\n\n這裡的世界會先下載成備份檔。請先關掉正在玩的方塊世界、小朋友鎮。')) return;
+        if (!confirm('確定要用舊網址的「' + name + '」蓋掉這裡的嗎？\n\n這裡的世界會先備份在這台 30 天。' + CLOSE)) return;
         b.disabled = true;
-        if (ready) saveBak(ready);
-        KM.idbWrite(n, JSON.parse(items[k]), undefined, true).then(function () {
-          p.className = 'msg good'; p.textContent = '「' + name + '」換成舊網址的了。'; b.remove();
-        }, function () { p.className = 'msg bad'; p.textContent = '「' + name + '」沒換成功，這裡的世界沒動，請再按一次。'; b.disabled = false; });
+        var o = {}; if (cur) o[k] = cur;
+        (cur ? KM.bakPut(o) : Promise.resolve()).then(function () { return true; }, function () { return dlDone; }).then(function (ok) {
+          if (!ok) { p.className = 'msg bad'; p.textContent = '「' + name + '」這台存不了備份，所以沒有換。請先按「💾 下載這裡的世界」存好檔案，再按一次蓋掉。'; b.disabled = false; return; }
+          return KM.idbWrite(n, JSON.parse(items[k]), undefined, true).then(function () {
+            p.className = 'msg good'; p.textContent = '「' + name + '」換成舊網址的了。'; b.remove(); showBaks();
+          }, function () { p.className = 'msg bad'; p.textContent = '「' + name + '」沒換成功，這裡的世界沒動，請再按一次。'; b.disabled = false; });
+        });
       });
       d.appendChild(p); d.appendChild(b); box.appendChild(d);
     });
@@ -173,24 +200,23 @@
   function run(getParts, fromServer) {
     if (busy) return; busy = true;
     gb.disabled = true; gb.textContent = '📥 取回中…'; say(res, '');
-    var u, r;
+    var u, r, nobak = [];
     Promise.resolve().then(getParts).then(function (parts) { return KM.unpack(parts); }).then(function (x) {
       u = x;
       if (u.mid && String(u.mid) !== String(API.sub())) throw fail('other_account');
       return current(u.items);
     }).then(function (cur) {
       r = KM.merge(cur, u.items, window.KESyncMerge);
-      // 蓋掉幾乎空的世界之前先備份；備份做不出來就不蓋（改成保留）
-      return makeBak(r.backup).catch(function () { return null; }).then(function (f) {
-        if (f) saveBak(f);
-        else r.replaced.splice(0).forEach(function (k) { delete r.write[k]; r.kept.push(k); });
-        return writeAll(r.write, r.replaced);
-      });
+      // 蓋掉幾乎空的世界之前，先把它備份進這台的 IndexedDB（30 天）；存不進去就不自動蓋，改成保留、讓家長按按鈕
+      return (r.replaced.length ? KM.bakPut(r.backup) : Promise.resolve()).then(function () { }, function () {
+        nobak = r.replaced.splice(0); nobak.forEach(function (k) { delete r.write[k]; r.kept.push(k); });
+      }).then(function () { return writeAll(r.write, r.replaced); });
     }).then(function (bad) {
       var notIn = function (k) { return bad.indexOf(k) < 0; };
       r.added = r.added.filter(notIn); r.merged = r.merged.filter(notIn); r.replaced = r.replaced.filter(notIn);
       draw(r, bad.concat(u.bad || []));
-      drawWorlds(r.kept.filter(KM.isIdb), u.items);
+      drawWorlds(r.kept.filter(KM.isIdb), u.items, nobak);
+      showBaks();
       if (bad.length) say(res, '有幾項沒寫進去（列在下面），請再按一次「取回搬家資料」。', 'warn');
       else {
         say(res, '✅ 搬好了！', 'good');
@@ -213,6 +239,8 @@
     });
   });
 
+  // 一打開就列出這台保留的備份（順便清掉過期 30 天的），之後回來也救得回來
+  showBaks();
   // 登入好了就自動取一次（從舊網址「去新網址」過來的家長不用再找按鈕）
   gb.click();
 })();

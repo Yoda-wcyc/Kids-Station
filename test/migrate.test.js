@@ -353,6 +353,38 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   // 備份檔＝下載搬家檔同格式 → 讀入搬家檔解得回來，逐字相同
   const bp = await KM.pack(m3.backup, { mid: 'P1', backup: 1 }, { total: Infinity, part: Infinity }), bu = await KM.unpack(bp.parts);
   ok(bu.items['idb:hw_world'] === fresh && !bu.bad.length, '備份檔用「讀入搬家檔」解回來跟新網址原本的逐字相同');
+  // 這台的備份（kids_migrate_backup，30 天）：存取、過期清理、救回、寫入失敗
+  const D = 864e5, T0 = Date.UTC(2026, 11, 2), ib = fakeIDB();
+  await KM.bakPut(m3.backup, ib, T0);
+  const bl = await KM.bakList(ib, T0 + D);
+  ok(KM.BAK_DB === 'kids_migrate_backup' && KM.BAK_DAYS === 30 && eqArr(Object.keys(bl), ['idb:hw_world']) && bl['idb:hw_world'].v === fresh && bl['idb:hw_world'].at === T0, '備份存取：bakPut → bakList 逐字相同、帶存的時間');
+  await KM.bakPut({ 'idb:kids_town': '{"kt_home":{}}' }, ib, T0 + 20 * D);
+  ib.dbs.get('kids_migrate_backup').stores.get('bak').set('junk', { v: 1 });
+  const b30 = await KM.bakList(ib, T0 + 30 * D);
+  ok(eqArr(Object.keys(b30).sort(), ['idb:hw_world', 'idb:kids_town']) && !ib.dbs.get('kids_migrate_backup').stores.get('bak').has('junk'), '30 天內都在；看不懂的順便刪掉');
+  const b31 = await KM.bakList(ib, T0 + 30 * D + 1);
+  ok(eqArr(Object.keys(b31), ['idb:kids_town']) && !ib.dbs.get('kids_migrate_backup').stores.get('bak').has('idb:hw_world'), '30 天過期：清單不列、而且從這台刪掉（過期清理）');
+  await KM.bakPut({ 'idb:hw_world': fresh }, ib, T0 + 40 * D); await KM.bakPut({ 'idb:hw_world': played }, ib, T0 + 41 * D);
+  ok((await KM.bakList(ib, T0 + 41 * D))['idb:hw_world'].v === played, '同一個世界只留最新一份');
+  // 救回：用備份整份蓋掉現在的（先清 kv），回到蓋掉前的樣子
+  const idb5 = fakeIDB();
+  await KM.bakPut(m3.backup, ib, T0);
+  await KM.idbWrite('hw_world', JSON.parse(m3.write['idb:hw_world']), idb5, true);   // 搬家把舊世界蓋上去之後
+  await KM.idbWrite('hw_world', JSON.parse((await KM.bakList(ib, T0 + D))['idb:hw_world'].v), idb5, true);   // ↩️ 救回
+  const fo = JSON.parse(fresh);
+  ok(J(await KM.idbDump('hw_world', idb5)) === J(Object.fromEntries(Object.keys(fo).sort().map(k => [k, fo[k]]))), '救回：世界回到搬家前新網址原本的樣子（舊世界的區塊沒混進來）');
+  // 寫入失敗（私密瀏覽、空間不夠）→ bakPut reject、bakList 回 {}；in.html 收到 reject 就不自動蓋（上面接線測試）
+  const broken = { open() { const r = {}; setTimeout(() => { r.error = new Error('QuotaExceededError'); if (r.onerror) r.onerror({ preventDefault() { } }); }, 0); return r; } };
+  const thrower = { open() { throw new Error('SecurityError'); } };
+  let rej1 = false, rej2 = false; await KM.bakPut(m3.backup, broken).catch(() => { rej1 = true; }); await KM.bakPut(m3.backup, thrower).catch(() => { rej2 = true; });
+  ok(rej1 && rej2 && J(await KM.bakList(broken)) === '{}' && J(await KM.bakList(thrower)) === '{}', '備份寫不進去 → bakPut reject（不自動蓋）、bakList 回空的');
+  const quota = fakeIDB(); quota.failWrite = 'bak';
+  let rej3 = false; await KM.bakPut(m3.backup, quota).catch(() => { rej3 = true; });
+  ok(rej3, '備份 transaction 失敗（空間不夠）→ reject');
+  // 模擬 in.html 的自動流程：備份失敗 → replaced 改成 kept、write 拿掉，新網址的世界不動
+  const m4 = KM.merge({ 'idb:hw_world': fresh }, u.items, SM), nb = [];
+  await KM.bakPut(m4.backup, broken).catch(() => { nb.push(...m4.replaced.splice(0)); nb.forEach(k => { delete m4.write[k]; m4.kept.push(k); }); });
+  ok(eqArr(nb, ['idb:hw_world']) && !('idb:hw_world' in m4.write) && m4.kept.includes('idb:hw_world') && !m4.replaced.length, '寫入失敗時不自動蓋：改走「保留」，讓家長按按鈕');
   // 沒有 replace：維持舊行為（只 put，不清）
   const idb4 = fakeIDB(); await KM.idbWrite('kids_town', { a: 1 }, idb4); await KM.idbWrite('kids_town', { b: 2 }, idb4);
   ok(J(await KM.idbDump('kids_town', idb4)) === J({ a: 1, b: 2 }), '沒有 replace → 只寫不清');
@@ -361,11 +393,14 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   ok(/KM\.idbWrite\(/.test(inh) && /KM\.idbDump\(/.test(inh) && /if \(fromServer\) API\.ack\(\)/.test(inh) && inh.indexOf('API.ack()') > inh.indexOf('if (bad.length)') && inh.includes('請再按一次'), 'in.html：寫 IDB、寫回失敗不 ack 並請孩子再按一次、全部成功才 ack');
   ok(/localStorage\.getItem\(k\) !== w\[k\]/.test(inh), 'in.html：localStorage 寫完讀回比對');
   const runSrc = inh.slice(inh.indexOf('function run('));
-  ok(runSrc.indexOf('makeBak(r.backup)') > 0 && runSrc.indexOf('makeBak(r.backup)') < runSrc.indexOf('writeAll(r.write, r.replaced)') && /r\.replaced\.splice\(0\)\.forEach[^\n]*r\.kept\.push/.test(runSrc), 'in.html：蓋掉前先備份（makeBak → saveBak 再 writeAll）、備份做不出來就改保留');
+  ok(runSrc.indexOf('KM.bakPut(r.backup)') > 0 && runSrc.indexOf('KM.bakPut(r.backup)') < runSrc.indexOf('writeAll(r.write, r.replaced)') && /nobak = r\.replaced\.splice\(0\); nobak\.forEach[^\n]*r\.kept\.push/.test(runSrc), 'in.html：蓋掉前先 bakPut 進這台、存不進去就不自動蓋（改成保留）');
+  ok(!/saveFile\(/.test(runSrc.slice(0, runSrc.indexOf('gb.addEventListener'))), 'in.html：自動蓋掉時不自動下載（下載檔是選用的）');
   ok(/KM\.idbWrite\(k\.slice\(4\), JSON\.parse\(w\[k\]\), undefined, rep\.indexOf\(k\) >= 0\)/.test(inh), 'in.html：replaced 的世界寫的時候先清 kv');
   const dw = inh.slice(inh.indexOf('function drawWorlds('), inh.indexOf('function writeAll('));
-  ok(dw.includes('匯出世界') && dw.includes('匯入世界') && /if \(!confirm\(/.test(dw) && dw.indexOf('saveBak(ready)') > dw.indexOf('if (!confirm(') && dw.indexOf('saveBak(ready)') < dw.indexOf('KM.idbWrite(n,') && /KM\.idbWrite\(n, JSON\.parse\(items\[k\]\), undefined, true\)/.test(dw), 'in.html：玩過的世界提示匯出／匯入、家長 confirm 才蓋、先下載備份再寫');
-  ok(/drawWorlds\(r\.kept\.filter\(KM\.isIdb\), u\.items\)/.test(inh) && inh.includes('id="bak-dl"') && inh.includes("'kids-backup-'"), 'in.html：保留的世界畫按鈕、備份檔可再下載');
+  ok(dw.includes('匯出世界') && dw.includes('匯入世界') && /if \(!confirm\(/.test(dw) && dw.indexOf('KM.bakPut(o)') > dw.indexOf('if (!confirm(') && dw.indexOf('KM.bakPut(o)') < dw.indexOf('KM.idbWrite(n,') && /return dlDone/.test(dw) && /KM\.idbWrite\(n, JSON\.parse\(items\[k\]\), undefined, true\)/.test(dw), 'in.html：玩過的世界提示匯出／匯入、家長 confirm 才蓋、先 bakPut（存不了就要先下載過）再寫');
+  const sb = inh.slice(inh.indexOf('function showBaks('), inh.indexOf('function drawWorlds('));
+  ok(sb.includes('KM.bakList()') && sb.includes('已在這台 iPad 保留備份 30 天') && sb.includes('💾 下載備份檔') && sb.includes('↩️ 救回原本的世界') && /if \(!confirm\([^\n]*CLOSE\)\) return/.test(sb) && sb.indexOf('if (!confirm(') < sb.indexOf('KM.idbWrite(') && /var CLOSE = '請先關掉正在玩的方塊世界/.test(inh), 'in.html：備份卡寫「保留 30 天」、下載＋救回兩顆按鈕、救回前家長 confirm 並提醒關遊戲');
+  ok(/drawWorlds\(r\.kept\.filter\(KM\.isIdb\), u\.items, nobak\)/.test(inh) && /\n  showBaks\(\);\n[\s\S]*gb\.click\(\);/.test(inh) && inh.includes("'kids-backup-'"), 'in.html：一打開就列備份（清過期）、保留的世界畫按鈕');
   ok(/KM\.idbCollect\(\)/.test(fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8')), 'out.html：打包前收 IndexedDB 世界');
 }
 
@@ -398,22 +433,25 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
 }
 
 // 最小的假 IndexedDB：open(name[, ver])／onupgradeneeded（可 abort）／objectStoreNames／createObjectStore／transaction→put、openCursor／oncomplete。值照 structured clone 複製一份
+// failWrite＝store 名：那個 store 的 readwrite transaction 一律失敗（模擬空間不夠）；有開 cursor 的 transaction 等 cursor 走完才 complete
 function fakeIDB() {
-  const dbs = new Map(), later = f => setTimeout(f, 0);
+  const dbs = new Map(), later = f => setTimeout(f, 0), self = { dbs };
   const conn = d => ({
     objectStoreNames: { contains: n => d.stores.has(n) }, createObjectStore: n => d.stores.set(n, new Map()), close() { },
     transaction(n, mode) {
       const m = d.stores.get(n); if (!m) throw new Error('NotFoundError');
+      if (mode === 'readwrite' && self.failWrite === n) { const t = { objectStore: () => ({ put() { }, clear() { } }) }; later(() => { t.error = new Error('QuotaExceededError'); (t.onabort || t.onerror || (() => { }))(); }); return t; }
+      let cur = false;
       const t = { objectStore: () => ({
         put: (v, k) => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.set(String(k), structuredClone(v)); },
         clear: () => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.clear(); },
-        openCursor() { const ks = [...m.keys()].sort(); let i = 0; const c = {}; const step = () => later(() => { c.result = i < ks.length ? { key: ks[i], value: structuredClone(m.get(ks[i])), continue() { i++; step(); } } : null; if (c.onsuccess) c.onsuccess(); if (!c.result) later(() => t.oncomplete && t.oncomplete()); }); step(); return c; }
+        openCursor() { cur = true; const ks = [...m.keys()].sort(); let i = 0; const c = {}; const step = () => later(() => { const key = ks[i]; c.result = i < ks.length ? { key, value: structuredClone(m.get(key)), continue() { i++; step(); }, delete() { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.delete(key); } } : null; if (c.onsuccess) c.onsuccess(); if (!c.result) later(() => t.oncomplete && t.oncomplete()); }); step(); return c; }
       }) };
-      if (mode === 'readwrite') later(() => t.oncomplete && t.oncomplete());
+      if (mode === 'readwrite') later(() => !cur && t.oncomplete && t.oncomplete());
       return t;
     }
   });
-  return { dbs, open(name) {
+  return Object.assign(self, { open(name) {
     const r = {}; later(() => {
       let d = dbs.get(name);
       if (!d) {
@@ -425,7 +463,7 @@ function fakeIDB() {
       }
       r.result = conn(d); if (r.onsuccess) r.onsuccess();
     }); return r;
-  } };
+  } });
 }
 
 // ---------- 9. 轉址殼 mapUrl ----------
