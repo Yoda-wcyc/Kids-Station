@@ -55,6 +55,11 @@
         <p class="msg warn">同步沒完成：作答、學會、錯題這些有同步的紀錄可能還沒上雲端，建議先到帳號頁按「立刻上傳並同步」再搬。</p>
         <button class="btn" type="button" id="sync-retry">再試一次</button>
       </div>
+      <p class="note" id="coin-st" hidden></p>
+      <div id="coin-warn" hidden>
+        <p class="msg warn" id="coin-msg"></p>
+        <button class="btn" type="button" id="coin-retry">再送一次</button>
+      </div>
     </section>
 
     <section class="card" id="none" hidden>
@@ -71,7 +76,7 @@
 
       <section class="card">
         <h2>③ 打包上傳</h2>
-        <p class="note">按下「打包上傳」後，這些資料會壓縮後暫存在學習站的伺服器 30 分鐘，只有同一個帳號登入才拿得到；新網址取回後立刻刪除，30 分鐘沒取回也會自動刪除。舊網址這台的資料不會被刪。</p>
+        <p class="note">按下「打包上傳」後，這些資料會壓縮後暫存在學習站的伺服器 30 分鐘，只有同一個帳號登入才拿得到；新網址寫好後立刻刪除，30 分鐘沒取回也會自動刪除。舊網址這台的資料不會被刪。</p>
         <p class="note" id="pii-note" hidden></p>
         <p class="note">搬家之後在舊網址玩的遊戲進度不會跟過去（以按下打包那一刻為準）。</p>
         <button class="btn primary big wide" type="button" id="pack">📦 打包上傳</button>
@@ -98,21 +103,21 @@
     <section class="card small">
       <h2 style="font-size:1rem">注意事項</h2>
       <ul>
-        <li>方塊世界的世界存在另一個地方，這裡搬不到：請在方塊世界裡按「匯出世界」，到新網址再按「匯入世界」。</li>
-        <li>小朋友鎮目前沒辦法搬。</li>
+        <li>方塊世界、小朋友鎮的世界也會一起打包。世界太大、上傳放不下時，會列在「搬不了」，請改用「下載搬家檔」。</li>
+        <li>新網址已經玩過方塊世界或小朋友鎮的話，會保留新網址的世界、不蓋掉。</li>
         <li>家長密碼不會搬，到新網址要重設。</li>
         <li>用主畫面 App 的：要在<b>舊的主畫面 App 裡</b>打開這頁按搬家；搬好後刪掉舊圖示，到新網址重新「加入主畫面」。</li>
       </ul>
     </section>
   </div>
 </main>
-<script src="../kids-auth.js?v=372656cafd"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=0645482ca8"></script>
 <script src="../syncmerge.js?v=a6fb232eab"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=faa70cb01a"></script>
-<script src="migrate.js?v=87408fc0fd"></script>
-<script src="api.js?v=1c3b2a72fe"></script>
+<script src="migrate.js?v=adfda5aec2"></script>
+<script src="api.js?v=473239248b"></script>
 <script>
 (function () {
   'use strict';
@@ -146,8 +151,19 @@
   if (!API.loggedIn()) { $('#login').hidden = false; $('#login-go').href = A.loginUrl(location.href); return; }
   $('#main').hidden = false;
 
-  // 順便把這台還沒送出的學習幣送掉
-  try { if (C && C.flush) Promise.resolve(C.flush()).catch(function () { }); } catch (e) { }
+  // 先把這台離線時賺到、還沒送出的學習幣（kids_coin_queue）送掉；送不出去就提醒「連上網路再搬」（佇列不搬，留在這裡會不見）
+  function coinsFirst() {
+    var st = $('#coin-st'), w = $('#coin-warn'), b = $('#coin-retry'), mid = API.sub();
+    if (!API.coinsPending(localStorage, mid)) return;
+    w.hidden = true; b.disabled = true; st.hidden = false; st.textContent = '🪙 先把還沒送出的學習幣送出去…';
+    API.flushCoins(C, localStorage, mid).then(function (left) {
+      if (!left) { st.textContent = '🪙 學習幣都送出去了。'; return; }
+      st.hidden = true; w.hidden = false;
+      $('#coin-msg').textContent = '還有 ' + left + ' 筆學習幣沒送出去（可能沒連上網路）。請先連上網路再搬，不然這些學習幣會留在這裡。';
+    }).then(function () { b.disabled = false; });
+  }
+  $('#coin-retry').addEventListener('click', coinsFirst);
+  coinsFirst();
 
   // ① 先同步（不擋後面的打包）
   function syncFirst() {
@@ -163,9 +179,12 @@
   $('#sync-retry').addEventListener('click', syncFirst);
   syncFirst();
 
-  // ② 要搬的資料
+  // ② 要搬的資料：localStorage 的 B＋AB，加上 IndexedDB 的遊戲世界
   var m = A && A.member ? (A.member() || {}) : {};
-  var items = KM.collect(KM.snapshot(localStorage), [m.pub_id, m.email]), keys = Object.keys(items);
+  var items = KM.collect(KM.snapshot(localStorage), [m.pub_id, m.email]);
+  KM.idbCollect().catch(function () { return {}; }).then(function (w) { Object.assign(items, w); start(); });
+  function start() {
+  var keys = Object.keys(items);
   if (!keys.length) { $('#none').hidden = false; return; }
   $('#has').hidden = false;
   var gs = groups(keys, function (k) { return items[k].length; });
@@ -209,6 +228,7 @@
       say($('#dl-res'), '已產生搬家檔 kids-move-' + ymd + '.json，到新網址的搬家頁按「讀入搬家檔」。', 'good');
     }, function () { say($('#dl-res'), '搬家檔做不出來，請稍後再試。', 'bad'); }).then(function () { db.disabled = false; });
   });
+  }
 })();
 </script>
 </body>

@@ -1564,6 +1564,8 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 [[path.join(root, 'english-reading', 'check.js'), '--final'], [path.join(root, 'test', 'english-reading.test.js')], [path.join(root, 'test', 'symmetry.test.js')]].forEach(a => { const r = require('child_process').spawnSync(process.execPath, a, { encoding: 'utf8' }); ok(r.status === 0, path.basename(a[0]) + ' ' + (a[1] || '') + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-02 財商區：20 單元資料／頁面（finance.test.js）＋四支模擬
 ['finance.test.js', 'boss.test.js', 'stocktown.test.js', 'scam.test.js', 'timemachine.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8' }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+// 2026-12-02 網站搬家（migrate/）：KEYS.md 清單、打包／解包、捨棄順序（小孩寫的字最後丟）、後端合約 migratePut／Get／Ack、離線學習幣、IndexedDB 世界 → test/migrate.test.js
+{ const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'migrate.test.js')], { encoding: 'utf8' }); ok(r.status === 0, 'test/migrate.test.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); }
 // 2026-11-13 全站禁止複製貼上：每一頁（跟 deploy_copy 部署的同一批）都在 <head> 載入根目錄的 nocopy.js
 { const pages = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
     const f = path.join(d, e.name), rel = path.relative(root, f).split(path.sep);

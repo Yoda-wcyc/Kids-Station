@@ -164,6 +164,8 @@
 
 ## IndexedDB（不是 localStorage，migrate 白名單管不到）
 
+12-02 做了 IDB 搬移：`migrate.js` 的 `IDB`／`idbCollect`／`idbWrite`，搬家包 key＝`idb:<資料庫名>`、值＝整個 `kv` 的 JSON；整份搬，新網址已經有那個世界就保留新網址的（同 WHOLE）；太大放不下就列「搬不了」、走下載搬家檔。不改 game\ 的程式。
+
 | 資料庫 | object store | 來源 | 內容 | 跨網域怎麼辦 |
 |---|---|---|---|---|
 | `hw_world` | `kv` | game/hero-world/src/save.js | 方塊世界生存模式：`hw_meta`、`hw_player`、`hw_inventory`、`hw_coins`（小朋友鎮也讀寫這個）、`hw_furnaces(_s)`、`hw_chests(_s)`、`hw_crops(_s)`、`hw_map(_s)`、`hw_vehicles(_s)`、`hw_portal_claimed`、`hw_quests`、`hw_ach`、`hw_story`、`hw_bot`、`hw_bot_s`、`hw_chunk:*`、`hw_chunk_s:*` | 方塊世界有內建「匯出／匯入世界」（JSON 檔，含這個 DB 全部＋`hw_` 開頭的 localStorage、排除 `hw_mode`），可以請家長在舊網址匯出、新網址匯入；要自動搬得另寫 IDB 搬移 |
@@ -214,5 +216,5 @@ A 類（有同步、不用搬，列出來給程式做「三表互斥」自我檢
 4. **（12-02 先做：搬。`migrate.js` 吃 B＋A＋B；新網址已有同名 key 時新網址為準、舊的補缺，A＋B 的進度部分再用 syncmerge pgFromLocal／pgApply 取大；進行中的遊戲局 `hi_*`、`stocktown_cur`、`fin_boss_v1:*` 整份留新網址的）** A＋B 那 10 個 key 要不要搬：照你的分類它們不是純 B，所以沒放進白名單；但作文內容、三種開放題的字**只有本機有**，不搬就永久不見。我建議搬（整份照抄、新網域還沒有該 key 才寫），由你決定 migrate 要不要吃第二個陣列。`ke_agg` 與 `kids_mm_exam` 的本機部分價值低（家長頁正確率細節、7 天內避免重複出題），可以不搬。
 5. **`kids_mg`**：README 寫它是 B，但程式（`pgFromLocal`）其實會同步線對稱 g5a7 答對 2 次的題，所以我歸 A＋B。
 6. **`kids_lab_ws` 沒有每關大小上限**：最壞值是估的（30 × 10 KB）；若 migrate 有單筆大小上限要特別處理。
-7. **IndexedDB 三個遊戲世界**：不在 localStorage，白名單搬不到。方塊世界可以靠內建匯出／匯入讓家長手動搬；小朋友鎮沒有匯出功能，不另寫程式就會重來。要不要另做 IDB 搬移？
+7. **（12-02 先做：搬，見 IndexedDB 段）IndexedDB 三個遊戲世界**：不在 localStorage，白名單搬不到。方塊世界可以靠內建匯出／匯入讓家長手動搬；小朋友鎮沒有匯出功能，不另寫程式就會重來。要不要另做 IDB 搬移？
 8. **`ks_parent_pin`（照指示歸 C）**：不搬的連帶影響——勇者島「延長遊戲時間」與方塊世界「創造模式」在新網址都要家長先重設密碼；`hi_parent` 裡的密碼錯誤冷卻會跟著搬過去但沒影響。

@@ -110,16 +110,25 @@ const sample = { ke_settings: '{"rate":0.8,"acc":"us"}', kids_writing: J({ t: { 
   ok(p.parts.join('').length === p.size && (await KM.unpack(p.parts)).items.kids_bot_lib === items.kids_bot_lib, 'join 後可還原');
   const s1 = KM.split('ab😀cd', 3);
   ok(s1.join('') === 'ab😀cd' && eqArr(KM.split('', 5), ['']), 'split：join 回原字串（含 emoji 被切在中間）、空字串＝[""]');
-  // total 小 → 從最大的開始丟
+  // total 小 → 小孩寫的字（kids_bot_lib＝程式庫，雖然最大）最後才丟；其他從最大的開始丟
   const z = {}; for (const k of Object.keys(items)) z[k] = await KM.gz(items[k]);
-  const lim = 1000 + z.kids_mm_ia.length + z.kids_lab_ws.length;   // 放得下 mm_ia＋lab_ws，放不下 bot_lib
+  ok(z.kids_bot_lib.length > z.kids_lab_ws.length && z.kids_lab_ws.length > z.kids_mm_ia.length, '前提：程式庫壓縮後最大');
+  const lim = 1000 + z.kids_bot_lib.length + z.kids_mm_ia.length;   // 放得下 bot_lib＋mm_ia，放不下 lab_ws
   const q = await KM.pack(items, { mid: 'P1' }, { total: lim, part: 5000 });
-  ok(eqArr(q.skipped.map(x => x.key), ['kids_bot_lib']), '放不下 → 只丟最大的: ' + J(q.skipped.map(x => x.key)));
-  ok(q.skipped[0].size === z.kids_bot_lib.length, 'skipped 帶壓縮後大小');
-  ok(['ke_settings', 'kids_bot_lang', 'kids_gept_ui', 'kids_mm_ia', 'kids_lab_ws'].every(k => q.packed.includes(k)), '小的都還在');
+  ok(eqArr(q.skipped.map(x => x.key), ['kids_lab_ws']), '放不下 → 程式庫（小孩寫的）留著、丟最大的非小孩寫的: ' + J(q.skipped.map(x => x.key)));
+  ok(q.skipped[0].size === z.kids_lab_ws.length, 'skipped 帶壓縮後大小');
+  ok(['ke_settings', 'kids_bot_lang', 'kids_gept_ui', 'kids_mm_ia', 'kids_bot_lib'].every(k => q.packed.includes(k)), '小的、小孩寫的都還在');
   ok(q.size <= lim && q.parts.every(s => s.length <= 5000), '整包 size ≤ total、每段 ≤ part: ' + q.size + ' ≤ ' + lim);
-  const q2 = await KM.pack(items, {}, { total: z.kids_mm_ia.length + 1000 });
-  ok(eqArr(q2.skipped.map(x => x.key).sort(), ['kids_bot_lib', 'kids_lab_ws']) && q2.size <= z.kids_mm_ia.length + 1000, '更小 → 丟兩個最大的: ' + J(q2.skipped.map(x => x.key)));
+  const q2 = await KM.pack(items, {}, { total: z.kids_bot_lib.length + 1000 });
+  ok(eqArr(q2.skipped.map(x => x.key).sort(), ['kids_lab_ws', 'kids_mm_ia']) && q2.packed.includes('kids_bot_lib') && q2.size <= z.kids_bot_lib.length + 1000, '只放得下程式庫 → 其他大的全丟、程式庫留著: ' + J(q2.skipped.map(x => x.key)));
+  const q4 = await KM.pack(items, {}, { total: z.kids_mm_ia.length + 1000 });
+  ok(eqArr(q4.skipped.map(x => x.key).sort(), ['kids_bot_lib', 'kids_lab_ws']) && q4.packed.includes('kids_mm_ia'), '程式庫自己就放不下 → 才丟它（其他照樣放）: ' + J(q4.skipped.map(x => x.key)));
+  // 四種小孩寫的字（作文、國語閱讀、成語、程式庫）都比遊戲世界、草稿晚丟
+  const kidTxt = { kids_writing: noise(9000), kids_zh_reading: noise(9000), kids_zh_idioms: noise(9000), kids_bot_lib: noise(9000), 'idb:hw_world': noise(30000), kids_lab_ws: noise(20000), kids_mm_ia: noise(12000) };
+  const zk = {}; for (const k of Object.keys(kidTxt)) zk[k] = await KM.gz(kidTxt[k]);
+  const four = ['kids_writing', 'kids_zh_reading', 'kids_zh_idioms', 'kids_bot_lib'], fourSize = four.reduce((s, k) => s + zk[k].length, 0);
+  const q5 = await KM.pack(kidTxt, {}, { total: fourSize + zk.kids_mm_ia.length + 1000 });
+  ok(four.every(k => q5.packed.includes(k)) && eqArr(q5.skipped.map(x => x.key).sort(), ['idb:hw_world', 'kids_lab_ws']), '作文／國語閱讀／成語／程式庫都留著，先丟世界、草稿: ' + J(q5.skipped.map(x => x.key)));
   const q3 = await KM.pack(items, {}, { total: Infinity, part: Infinity });
   ok(q3.skipped.length === 0 && q3.packed.length === 6 && q3.parts.length === 1, '{total: Infinity, part: Infinity} → 全部都在、一段');
   ok(q.packed.length + q.skipped.length === Object.keys(items).length, 'packed＋skipped＝全部');
@@ -233,18 +242,156 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   ok(w.t.t01 && w.t.t02 && w.l.L01.best === 90 && w.l.L01.n === 3, '寫回：作文兩題都在、課進度取大');
   ok(newLS.kids_bot_lib === oldLS.kids_bot_lib && newLS.kids_mx_ok === oldLS.kids_mx_ok && newLS['fin_boss_v1:P1'] === oldLS['fin_boss_v1:P1'], '寫回：新網址沒有的原樣搬過來');
   const code = async pr => { try { await pr; return 'ok'; } catch (e) { return e.code; } };
-  ok(await code(be.get('sub-1')) === 'migrate_none', '再 get 一次 → migrate_none（取完即刪）');
+  ok(typeof g.at === 'number' && g.at === t - 10 * 60e3 && g.expiresAt === put.expiresAt, 'get 帶 at、expiresAt（毫秒數字）');
+  const g2 = await be.get('sub-1');
+  ok(g2.parts.join('') === p.parts.join(''), '再 get 一次還拿得到（取回不刪，MIGRATION.md）');
+  ok(await code(be.ack('sub-1')) === 'ok', 'ack → 刪');
+  ok(await code(be.get('sub-1')) === 'migrate_none' && await code(be.ack('sub-1')) === 'migrate_none', 'ack 之後 get／再 ack → migrate_none');
   await be.put('sub-1', p.parts); t += 31 * 60e3;
-  ok(await code(be.get('sub-1')) === 'migrate_none', 'put 後 +31 分鐘 → migrate_none');
+  ok(await code(be.get('sub-1')) === 'migrate_none' && await code(be.ack('sub-1')) === 'migrate_none', 'put 後 +31 分鐘 → get／ack 都 migrate_none');
   ok(await code(be.put('sub-1', Array(12).fill('x'.repeat(API.PART_MAX)))) === 'too_large', '總量超過 1,000,000 → too_large');
-  ok(await code(be.put('sub-1', ['x'.repeat(API.PART_MAX + 1)])) === 'bad_request', '段太長 → bad_request');
-  ok(await code(be.put('sub-1', [])) === 'bad_request' && await code(be.put('sub-1', Array(API.PARTS_MAX + 1).fill('x'))) === 'bad_request' && await code(be.put('sub-1', [1])) === 'bad_request', '空的、超過 20 段、不是字串 → bad_request');
+  ok(await code(be.put('sub-1', ['x'.repeat(API.PART_MAX + 1)])) === 'too_large', '段太長 → too_large');
+  ok(await code(be.put('sub-1', Array(API.PARTS_MAX + 1).fill('x'))) === 'too_large', '超過 20 段 → too_large');
+  ok(await code(be.put('sub-1', [])) === 'bad_request' && await code(be.put('sub-1', [1])) === 'bad_request' && await code(be.put('sub-1', 'x')) === 'bad_request', '空的、不是字串陣列 → bad_request');
   ok(await code(be.put('', p.parts)) === 'expired', '沒有 sub → expired');
   await be.put('sub-A', p.parts);
-  ok(await code(be.get('sub-B')) === 'migrate_none', '帳號 B 拿不到帳號 A 的');
+  ok(await code(be.get('sub-B')) === 'migrate_none' && await code(be.ack('sub-B')) === 'migrate_none', '帳號 B 拿不到、刪不掉帳號 A 的');
   ok(await code(be.get('sub-A')) === 'ok', '帳號 B 試過之後帳號 A 還拿得到');
   await be.put('sub-A', ['{"v":1,"items":{}}']); await be.put('sub-A', p.parts);
   ok((await be.get('sub-A')).parts.join('') === p.parts.join(''), '同帳號再放一次＝覆蓋');
+  // 每帳號每小時 20 次（上面 sub-A 已 put 3 次）
+  const rl = []; for (let i = 0; i < 18; i++) rl.push(await code(be.put('sub-A', ['x'])));
+  ok(rl.slice(0, 17).every(c => c === 'ok') && rl[17] === 'rate_limited', '一小時第 21 次 → rate_limited: ' + rl.slice(-2));
+  ok(await code(be.put('sub-C', ['x'])) === 'ok', '別的帳號不受影響');
+  t += 3600e3 + 1;
+  ok(await code(be.put('sub-A', ['x'])) === 'ok', '過了一小時又可以放');
+}
+
+// ---------- 8b. 前端 api.js 的接線（假 KidsAuth：正式後端走 KidsAuth.api） ----------
+{
+  const calls = [], fakeKA = { configured: () => true, isLoggedIn: () => true, token: () => 'h.' + Buffer.from(J({ sub: 'M9' })).toString('base64url') + '.s', member: () => null,
+    api: (a, d) => { calls.push([a, d]); return Promise.resolve(a === 'migratePut' ? { ok: true, expiresAt: 5 } : a === 'migrateGet' ? { ok: true, parts: ['p'], at: 1, expiresAt: 5 } : { ok: true }); } };
+  const saved = globalThis.KidsAuth, loc = globalThis.location; globalThis.KidsAuth = fakeKA; globalThis.location = { search: '' };
+  try {
+    ok(!API.isMock() && API.sub() === 'M9', '設定好的會員後端 → 不走模擬、sub 取自票');
+    await API.put(['a']); await API.get(); await API.ack();
+    ok(eqArr(calls.map(c => c[0]), ['migratePut', 'migrateGet', 'migrateAck']) && calls.every(c => c[1].token === fakeKA.token()) && eqArr(calls[0][1].parts, ['a']) && !('parts' in calls[1][1]) && !('parts' in calls[2][1]), 'put／get／ack → migratePut {token, parts}／migrateGet {token}／migrateAck {token}');
+    ok(API.errorText('rate_limited') !== API.errorText('xx') && API.errorText('too_large').includes('下載搬家檔'), 'rate_limited、too_large 有自己的說明');
+  } finally { globalThis.KidsAuth = saved; globalThis.location = loc; }
+}
+
+// ---------- 8c. 離線學習幣 kids_coin_queue：搬家頁先送出，送不出去要提醒 ----------
+{
+  const st = mapStore(), ev = (id, mid) => ({ event_id: id, mid, ts: 1 });
+  st.setItem('kids_coin_queue', J([...Array.from({ length: 120 }, (_, i) => ev('e' + i, 'M1')), ev('x1', 'M2'), ev('x2', 'M2')]));
+  ok(API.coinsPending(st, 'M1') === 120 && API.coinsPending(st, 'M2') === 2 && API.coinsPending(st, 'M3') === 0, 'coinsPending 只算這個帳號的');
+  ok(API.coinsPending(mapStore(), 'M1') === 0 && API.coinsPending({ getItem: () => '{bad' }, 'M1') === 0 && API.coinsPending({ getItem: () => '{"a":1}' }, 'M1') === 0, '沒有佇列、壞掉、不是陣列 → 0');
+  // 線上：KidsCoins.flush 每次送 50 筆（同 kids-coins.js BATCH_MAX）
+  let n = 0; const online = { flush: async () => { n++; const q = JSON.parse(st.getItem('kids_coin_queue')), mine = q.filter(e => e.mid === 'M1').slice(0, 50).map(e => e.event_id); st.setItem('kids_coin_queue', J(q.filter(e => !mine.includes(e.event_id)))); return true; } };
+  ok(await API.flushCoins(online, st, 'M1') === 0 && n === 3, '線上：送 3 批送完、剩 0（flush ' + n + ' 次）');
+  ok(API.coinsPending(st, 'M2') === 2, '別的帳號的佇列不動');
+  // 離線：flush 回 false（kids-coins.js network 錯誤）→ 停、回剩幾筆
+  st.setItem('kids_coin_queue', J([ev('a', 'M1'), ev('b', 'M1')])); n = 0;
+  ok(await API.flushCoins({ flush: async () => { n++; return false; } }, st, 'M1') === 2 && n === 1, '離線：flush 失敗一次就停、還剩 2 筆');
+  ok(await API.flushCoins({ flush: () => Promise.reject(new Error('x')) }, st, 'M1') === 2 && await API.flushCoins(null, st, 'M1') === 2, 'flush 丟錯／沒有 KidsCoins → 剩 2 筆（不會壞）');
+  ok(await API.flushCoins({ flush: async () => true }, st, 'M1', 4) === 2, 'flush 說成功但佇列沒變 → 最多試 tries 次就停');
+  // out.html 接線：打開就送、送不出去提醒「連上網路再搬」
+  const out = fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8');
+  ok(/API\.flushCoins\(C, localStorage, mid\)/.test(out) && out.includes('請先連上網路再搬') && /coinsFirst\(\);/.test(out) && out.includes('id="coin-retry"'), 'out.html：打開先送學習幣、送不出去提醒連上網路再搬、有再送一次');
+  ok(KM.has(KM.C, 'kids_coin_queue'), 'kids_coin_queue 本身不搬（C）');
+}
+
+// ---------- 8d. IndexedDB 世界（方塊世界 hw_world／hw_creative、小朋友鎮 kids_town） ----------
+{
+  const idb = fakeIDB();
+  ok(await KM.idbDump('hw_world', idb) === null && !idb.dbs.has('hw_world'), '沒有這個庫 → null，而且不會建出空庫（遊戲之後 open(name,1) 才會建 kv）');
+  idb.dbs.set('hw_creative', { stores: new Map() });
+  ok(await KM.idbDump('hw_creative', idb) === null, '有庫沒有 kv → null');
+  const world = { hw_meta: { v: 1, seed: 7, time: 0.3 }, hw_player: { x: 1.5, y: 22, z: -3, pets: [] }, hw_coins: { c: 120 }, 'hw_chunk:0,0': [1, 5, 300, 7], 'hw_chunk:-1,2': [16383, 170], hw_map: { tops: { '0,0': 'AAEC' }, portals: [] } };
+  const town = { kt_player: { x: 0.5, y: 22, z: 8.5 }, kt_home: { id: 'h3', locked: true }, 'kt_chunk:1,1': [2, 3] };
+  await KM.idbWrite('hw_world', world, idb); await KM.idbWrite('kids_town', town, idb);
+  ok(J(await KM.idbDump('hw_world', idb)) === J(Object.fromEntries(Object.keys(world).sort().map(k => [k, world[k]]))), 'idbWrite → idbDump 逐鍵相同');
+  const col = await KM.idbCollect(idb);
+  ok(eqArr(Object.keys(col).sort(), ['idb:hw_world', 'idb:kids_town']) && J(JSON.parse(col['idb:kids_town']).kt_home) === J(town.kt_home), 'idbCollect：有資料的庫才收，key＝idb:<庫名>');
+  ok(KM.movable('idb:hw_world') && KM.movable('idb:kids_town') && KM.movable('idb:hw_creative') && !KM.movable('idb:evil') && !KM.movable('idb:') && !KM.movable('idb:__proto__'), 'movable：只認三個世界');
+  ok(KM.label('idb:kids_town') === '小朋友鎮的世界' && KM.label('idb:hw_world').includes('方塊世界'), '畫面名稱');
+  // 舊網址 → 打包 → 新網址（還沒有世界）→ 寫回
+  const ls = KM.collect({ ke_settings: '{"rate":1}', kids_writing: J({ t: { t01: { ideas: ['作文'] } } }) }, []);
+  const p = await KM.pack(Object.assign(ls, col), { mid: 'P1' });
+  const u = await KM.unpack(p.parts.concat([]));
+  ok(u.items['idb:hw_world'] === col['idb:hw_world'] && !u.bad.length, '世界跟著搬家包來回逐字相同');
+  const evil = await KM.unpack([J({ v: 1, items: { 'idb:evil': 'b:' + Buffer.from('{}').toString('base64') } })]);
+  ok(!('idb:evil' in evil.items) && evil.bad.includes('idb:evil'), 'unpack 擋不認得的 idb:');
+  const idb2 = fakeIDB(), m = KM.merge({}, u.items, SM);
+  ok(m.added.includes('idb:hw_world') && m.added.includes('idb:kids_town'), '新網址沒有世界 → added');
+  for (const k of Object.keys(m.write).filter(KM.isIdb)) await KM.idbWrite(k.slice(4), JSON.parse(m.write[k]), idb2);
+  ok(J(await KM.idbDump('hw_world', idb2)) === J(await KM.idbDump('hw_world', idb)) && J(await KM.idbDump('kids_town', idb2)) === J(await KM.idbDump('kids_town', idb)), '新網址寫進 IndexedDB 後跟舊網址一樣');
+  // 新網址已經有世界 → 保留新網址的（不蓋）；一樣 → same
+  const mine = J({ hw_meta: { v: 1, seed: 9 } }), m2 = KM.merge({ 'idb:hw_world': mine, 'idb:kids_town': u.items['idb:kids_town'] }, u.items, SM);
+  ok(m2.kept.includes('idb:hw_world') && !('idb:hw_world' in m2.write) && m2.same.includes('idb:kids_town'), '新網址已經有世界 → kept 不蓋；一樣 → same');
+  // in.html 接線：IndexedDB 寫回、全部寫進去才 ack
+  const inh = fs.readFileSync(path.join(root, 'migrate', 'in.html'), 'utf8');
+  ok(/KM\.idbWrite\(/.test(inh) && /KM\.idbDump\(/.test(inh) && /if \(fromServer\) API\.ack\(\)/.test(inh) && inh.indexOf('API.ack()') > inh.indexOf('if (bad.length)') && inh.includes('請再按一次'), 'in.html：寫 IDB、寫回失敗不 ack 並請孩子再按一次、全部成功才 ack');
+  ok(/localStorage\.getItem\(k\) !== w\[k\]/.test(inh), 'in.html：localStorage 寫完讀回比對');
+  ok(/KM\.idbCollect\(\)/.test(fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8')), 'out.html：打包前收 IndexedDB 世界');
+}
+
+// ---------- 8e. 世界大小估計（印數字；超過上限的走下載搬家檔） ----------
+{
+  const rnd = prng(99), PAL = 24;
+  // hw_map：每個走過的區塊一份 16×16 地表顏色（mapcols.js encodeTops＝base64）；顏色成片出現
+  const tops = () => { const a = new Uint8Array(256); let c = 0; for (let i = 0; i < 256; i++) { if (rnd() < 0.3) c = Math.floor(rnd() * PAL); a[i] = c; } return Buffer.from(a).toString('base64'); };
+  // hw_chunk：改過的方塊 [索引, 方塊代碼, …]（savediff.js encodeChunk；VOL＝16×16×64）
+  const chunk = n => { const a = []; let b = 1 + Math.floor(rnd() * 170); for (let i = 0; i < n; i++) { if (rnd() < 0.2) b = 1 + Math.floor(rnd() * 170); a.push(Math.floor(rnd() * 16384), b); } return a; };
+  const mk = (explored, edited, perChunk) => {
+    const o = { hw_meta: { v: 1, seed: 1, time: 0.4 }, hw_player: { x: 1, y: 2, z: 3 }, hw_inventory: Array.from({ length: 36 }, (_, i) => ({ id: 'b' + i, count: 64 })), hw_coins: { c: 999 }, hw_ach: { stats: {} }, hw_map: { tops: {}, portals: [] } };
+    for (let i = 0; i < explored; i++) o.hw_map.tops[(i % 97) + ',' + Math.floor(i / 97)] = tops();
+    for (let i = 0; i < edited / perChunk; i++) o['hw_chunk:' + i + ',' + (i * 7 % 31)] = chunk(perChunk);
+    return J(o);
+  };
+  const res = [];
+  for (const [nm, ex, ed, pc] of [['剛開始玩', 60, 500, 25], ['玩一陣子', 400, 8000, 80], ['蓋很多', 2000, 60000, 150], ['超大', 6000, 200000, 250]]) {
+    const raw = mk(ex, ed, pc), zz = await KM.gz(raw);
+    res.push({ nm, ex, ed, raw: raw.length, z: zz.length, fits: zz.length + 2000 <= KM.TOTAL_MAX });
+  }
+  console.log('方塊世界大小估計（走過區塊／改過方塊 → JSON 字 → gzip+base64 字，上傳上限 ' + KM.TOTAL_MAX.toLocaleString() + '）：\n' + res.map(r => `  ${r.nm}：${r.ex}／${r.ed.toLocaleString()} → ${r.raw.toLocaleString()} → ${r.z.toLocaleString()}（${r.fits ? '上傳放得下' : '放不下 → 下載搬家檔'}）`).join('\n'));
+  ok(res[0].fits && !res[res.length - 1].fits, '小世界上傳放得下、超大世界放不下（走下載搬家檔）');
+  // 超大世界＋小孩寫的字：世界被丟、字留著；下載搬家檔（不設上限）全部都在
+  const big = { 'idb:hw_world': mk(6000, 200000, 250), kids_writing: J({ t: { t01: { main: ['我的作文'.repeat(500)] } } }), ke_settings: '{"rate":1}' };
+  const pb = await KM.pack(big, { mid: 'P1' });
+  ok(eqArr(pb.skipped.map(s => s.key), ['idb:hw_world']) && pb.packed.includes('kids_writing') && pb.parts.length <= API.PARTS_MAX, '超大世界 → 上傳時列「搬不了」、作文照樣上傳');
+  const pf = await KM.pack(big, { mid: 'P1' }, { total: Infinity, part: Infinity });
+  ok(!pf.skipped.length && (await KM.unpack(pf.parts)).items['idb:hw_world'] === big['idb:hw_world'], '下載搬家檔（不設上限）→ 世界也在、逐字相同');
+}
+
+// 最小的假 IndexedDB：open(name[, ver])／onupgradeneeded（可 abort）／objectStoreNames／createObjectStore／transaction→put、openCursor／oncomplete。值照 structured clone 複製一份
+function fakeIDB() {
+  const dbs = new Map(), later = f => setTimeout(f, 0);
+  const conn = d => ({
+    objectStoreNames: { contains: n => d.stores.has(n) }, createObjectStore: n => d.stores.set(n, new Map()), close() { },
+    transaction(n, mode) {
+      const m = d.stores.get(n); if (!m) throw new Error('NotFoundError');
+      const t = { objectStore: () => ({
+        put: (v, k) => { if (mode !== 'readwrite') throw new Error('ReadOnlyError'); m.set(String(k), structuredClone(v)); },
+        openCursor() { const ks = [...m.keys()].sort(); let i = 0; const c = {}; const step = () => later(() => { c.result = i < ks.length ? { key: ks[i], value: structuredClone(m.get(ks[i])), continue() { i++; step(); } } : null; if (c.onsuccess) c.onsuccess(); if (!c.result) later(() => t.oncomplete && t.oncomplete()); }); step(); return c; }
+      }) };
+      if (mode === 'readwrite') later(() => t.oncomplete && t.oncomplete());
+      return t;
+    }
+  });
+  return { dbs, open(name) {
+    const r = {}; later(() => {
+      let d = dbs.get(name);
+      if (!d) {
+        d = { stores: new Map() }; let aborted = false;
+        r.transaction = { abort: () => { aborted = true; } }; r.result = conn(d);
+        if (r.onupgradeneeded) r.onupgradeneeded();
+        if (aborted) { r.error = new Error('AbortError'); if (r.onerror) r.onerror({ preventDefault() { } }); return; }
+        dbs.set(name, d);
+      }
+      r.result = conn(d); if (r.onsuccess) r.onsuccess();
+    }); return r;
+  } };
 }
 
 // ---------- 9. 轉址殼 mapUrl ----------

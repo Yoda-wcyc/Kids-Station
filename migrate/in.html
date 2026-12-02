@@ -68,12 +68,12 @@
     </section>
   </div>
 </main>
-<script src="../kids-auth.js?v=372656cafd"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../syncmerge.js?v=a6fb232eab"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=faa70cb01a"></script>
-<script src="migrate.js?v=87408fc0fd"></script>
-<script src="api.js?v=1c3b2a72fe"></script>
+<script src="migrate.js?v=adfda5aec2"></script>
+<script src="api.js?v=473239248b"></script>
 <script>
 (function () {
   'use strict';
@@ -114,22 +114,44 @@
   }
 
   var gb = $('#get'), res = $('#res'), busy = false;
-  // getParts：回 Promise<parts>（後端或搬家檔）；之後解包、檢查帳號、合併寫回
-  function run(getParts) {
+  // 新網址現在的資料：localStorage＋（搬家包有帶的）IndexedDB 世界，給 KM.merge 比對
+  function current(items) {
+    var cur = KM.snapshot(localStorage), ks = Object.keys(items).filter(KM.isIdb);
+    return Promise.all(ks.map(function (k) { return KM.idbDump(k.slice(4)).then(function (d) { if (d) cur[k] = JSON.stringify(d); }); })).then(function () { return cur; });
+  }
+  // 寫回：localStorage 寫完讀回來比對；IndexedDB 世界整份寫 → Promise<[沒寫進去的 key]>
+  function writeAll(w) {
+    var bad = [];
+    return Promise.all(Object.keys(w).map(function (k) {
+      if (KM.isIdb(k)) return Promise.resolve().then(function () { return KM.idbWrite(k.slice(4), JSON.parse(w[k])); }).catch(function () { bad.push(k); });
+      try { localStorage.setItem(k, w[k]); if (localStorage.getItem(k) !== w[k]) bad.push(k); } catch (e) { bad.push(k); }
+    })).then(function () { return bad; });
+  }
+  // getParts：回 Promise<parts>（後端或搬家檔）；之後解包、檢查帳號、合併寫回；fromServer＝全部寫進去才 migrateAck（後端這時才刪）
+  function run(getParts, fromServer) {
     if (busy) return; busy = true;
     gb.disabled = true; gb.textContent = '📥 取回中…'; say(res, '');
-    Promise.resolve().then(getParts).then(function (parts) { return KM.unpack(parts); }).then(function (u) {
+    var u, r;
+    Promise.resolve().then(getParts).then(function (parts) { return KM.unpack(parts); }).then(function (x) {
+      u = x;
       if (u.mid && String(u.mid) !== String(API.sub())) throw fail('other_account');
-      var r = KM.merge(KM.snapshot(localStorage), u.items, window.KESyncMerge), bad = [];
-      Object.keys(r.write).forEach(function (k) { try { localStorage.setItem(k, r.write[k]); } catch (e) { bad.push(k); } });
+      return current(u.items);
+    }).then(function (cur) {
+      r = KM.merge(cur, u.items, window.KESyncMerge);
+      return writeAll(r.write);
+    }).then(function (bad) {
       var notIn = function (k) { return bad.indexOf(k) < 0; };
       r.added = r.added.filter(notIn); r.merged = r.merged.filter(notIn);
       draw(r, bad.concat(u.bad || []));
-      say(res, bad.length ? '大部分搬好了，有幾項這台放不下（容量滿了），列在下面。' : '✅ 搬好了！', bad.length ? 'warn' : 'good');
+      if (bad.length) say(res, '有幾項沒寫進去（列在下面），請再按一次「取回搬家資料」。', 'warn');
+      else {
+        say(res, '✅ 搬好了！', 'good');
+        if (fromServer) API.ack().catch(function () { });   // 已經 ack 過／過期（migrate_none）不用管
+      }
       syncAfter();
     }).catch(function (e) { say(res, errText(e), 'bad'); }).then(function () { busy = false; gb.disabled = false; gb.textContent = '📥 取回搬家資料'; });
   }
-  gb.addEventListener('click', function () { run(function () { return API.get().then(function (r) { return r.parts; }); }); });
+  gb.addEventListener('click', function () { run(function () { return API.get().then(function (r) { return r.parts; }); }, true); });
 
   $('#file').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; e.target.value = '';

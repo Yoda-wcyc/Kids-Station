@@ -4,7 +4,8 @@
    - 只搬 B（只在本機）＋AB（進度有同步、內容只在本機：作文、開放題…）；A 由帳號同步自己拉回，C 一律不搬（解包時也擋，後端回什麼都不寫）。
    - 新網址已經有同名 key：整份一樣＝不動；進行中的遊戲局（WHOLE）＝留新網址的；其他＝新網址的為準、舊的只補缺（物件補沒有的欄位、陣列依 id 聯集），
      AB 的進度部分再用 syncmerge.js 的 pgFromLocal／pgApply 合併（取大、聯集，跟裝置同步同一套規則）。
-   - 大小：每個 key 各自 gzip＋base64；整包 ≤ TOTAL_MAX、每段 ≤ PART_MAX（GAS CacheService 單值 100 KB）。放不下的從最大的開始列為「搬不了」。 */
+   - 大小：每個 key 各自 gzip＋base64；整包 ≤ TOTAL_MAX、每段 ≤ PART_MAX（GAS CacheService 單值 100 KB）。放不下的：小孩寫的字最後才丟，其他從最大的開始列為「搬不了」。
+   - IndexedDB 的遊戲世界（方塊世界、小朋友鎮）用 'idb:<資料庫名>' 當 key 一起打包；整份搬、新網址已經有世界就不蓋。 */
 (function (root) {
   'use strict';
   // B：只在本機（KEYS.md「B 類白名單」）；* 結尾＝前綴
@@ -32,12 +33,16 @@
     kids_writing: '作文寫的內容', kids_zh_reading: '國語閱讀開放題寫的字', kids_zh_idioms: '成語故事開放題寫的字', kids_mm_lit: '素養題組開放題寫的字', kids_mm_exam: '單元測驗出題紀錄',
     kids_gept: '英檢每題答對紀錄', kids_en_reading: '英文閱讀每篇紀錄', kids_lab: '機器人實驗室最佳紀錄', kids_mg: '數學五下起答對紀錄', ke_agg: '英文舊作答細節'
   };
+  // IndexedDB 的遊戲世界（KEYS.md 文末）：搬家包裡的 key＝'idb:<資料庫名>'，值＝JSON.stringify({鍵: 值})。
+  // 格式照 game/hero-world/src/save.js、town/main.js：store 'kv'、鍵是字串、值是 JSON 能表示的（遊戲自己的「匯出世界」也是 JSON.stringify）
+  const IDB = { hw_world: '方塊世界的世界', hw_creative: '方塊世界（創造模式）的世界', kids_town: '小朋友鎮的世界' };
   const PART_MAX = 90000, TOTAL_MAX = 1000000, TTL_MIN = 30, V = 1;
 
   const has = (list, k) => list.some(p => (p.endsWith('*') ? k.startsWith(p.slice(0, -1)) : p === k));
+  const isIdb = k => typeof k === 'string' && k.startsWith('idb:') && Object.prototype.hasOwnProperty.call(IDB, k.slice(4));
   const rule = k => B.concat(AB).find(p => (p.endsWith('*') ? k.startsWith(p.slice(0, -1)) : p === k)) || null;
-  const label = k => { const r = rule(k); return (r && LABEL[r]) || (r && /^hw_/.test(k) ? '方塊世界設定' : '其他資料'); };   // 不認得的不回原始 key（可能含 email）
-  const movable = k => typeof k === 'string' && !has(C, k) && !has(A, k) && (has(B, k) || has(AB, k));
+  const label = k => { if (isIdb(k)) return IDB[k.slice(4)]; const r = rule(k); return (r && LABEL[r]) || (r && /^hw_/.test(k) ? '方塊世界設定' : '其他資料'); };   // 不認得的不回原始 key（可能含 email）
+  const movable = k => isIdb(k) || (typeof k === 'string' && !has(C, k) && !has(A, k) && (has(B, k) || has(AB, k)));
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
   const pii = k => has(PII, k);
 
@@ -69,14 +74,14 @@
     return new Response(new Blob([unb64(z.slice(2))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
   }
 
-  // 打包：items＝collect() 的結果 → {parts:[≤PART_MAX 的字串], packed:[key], skipped:[{key,size}], size}
-  // 放不下 TOTAL_MAX 時從最大的開始丟（小的全部搬得到；丟掉的畫面列出來、可改用下載檔）
+  // 打包：items＝collect()（＋idbCollect()）的結果 → {parts:[≤PART_MAX 的字串], packed:[key], skipped:[{key,size}], size}
+  // 放不下 TOTAL_MAX 時：小孩寫的字（PII）最先放、最後才丟；其他從最大的開始丟（遊戲世界通常最大）。丟掉的畫面列出來、可改用下載檔
   async function pack(items, meta, lim) {
     lim = Object.assign({ total: TOTAL_MAX, part: PART_MAX }, lim);
     const z = {}; for (const k of Object.keys(items)) z[k] = await gz(items[k]);
     const head = JSON.stringify(Object.assign({ v: V, at: Date.now() }, meta || {}, { items: {} })).length;
     let size = head; const keep = {}, skipped = [];
-    Object.keys(z).sort((a, b) => z[a].length - z[b].length || (a < b ? -1 : 1)).forEach(k => {
+    Object.keys(z).sort((a, b) => pii(b) - pii(a) || z[a].length - z[b].length || (a < b ? -1 : 1)).forEach(k => {
       const n = JSON.stringify(k).length + JSON.stringify(z[k]).length + 2;
       if (size + n <= lim.total) { keep[k] = z[k]; size += n; } else skipped.push({ key: k, size: z[k].length });
     });
@@ -113,7 +118,7 @@
       if (!movable(k)) return;
       if (now == null) { r.write[k] = old; r.added.push(k); return; }
       if (now === old) { r.same.push(k); return; }
-      if (has(WHOLE, k)) { r.kept.push(k); return; }
+      if (has(WHOLE, k) || isIdb(k)) { r.kept.push(k); return; }   // 遊戲世界也是整份：新網址已經有世界就不蓋
       let nv, ov; try { nv = JSON.parse(now); ov = JSON.parse(old); } catch (e) { r.kept.push(k); return; }
       let m = fill(nv, ov, has(DEEP, k) ? 2 : 1);
       if (PG[k] && SM && SM.pgApply && SM.pgFromLocal) { const pp = SM.pgApply(SM.pgFromLocal({ [PG[k]]: ov }), { [PG[k]]: m }); if (pp[PG[k]]) m = pp[PG[k]]; }
@@ -123,7 +128,46 @@
     return r;
   }
 
-  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, merge };
+  // ---- IndexedDB 世界：讀（舊網址）、寫（新網址）。idb＝indexedDB（測試傳假的） ----
+  // 讀一個資料庫的 kv 全部 → Promise<{鍵: 值} | null>（沒有這個庫、沒有 kv、是空的、讀不到 → null）
+  function idbDump(name, idb) {
+    idb = idb || root.indexedDB;
+    return new Promise(res => {
+      let r; try { r = idb.open(name); } catch (e) { return res(null); }
+      r.onupgradeneeded = () => { try { r.transaction.abort(); } catch (e) { } };   // 這台沒有這個庫：不要建空的（遊戲之後 open(name, 1) 會拿到沒有 kv 的庫）
+      r.onerror = e => { try { e.preventDefault(); } catch (x) { } res(null); };
+      r.onsuccess = () => {
+        const db = r.result, out = {};
+        if (!db.objectStoreNames.contains('kv')) { db.close(); return res(null); }
+        const t = db.transaction('kv', 'readonly'), c = t.objectStore('kv').openCursor();
+        c.onsuccess = () => { const x = c.result; if (x) { out[x.key] = x.value; x.continue(); } };
+        t.oncomplete = () => { db.close(); res(Object.keys(out).length ? out : null); };
+        t.onerror = t.onabort = () => { db.close(); res(null); };
+      };
+    });
+  }
+  // 舊網址：把三個世界讀成搬家包的 items → Promise<{'idb:<名>': JSON 字串}>
+  async function idbCollect(idb) {
+    const out = {};
+    for (const n of Object.keys(IDB)) { const d = await idbDump(n, idb); if (d) out['idb:' + n] = JSON.stringify(d); }
+    return out;
+  }
+  // 新網址：整份寫進去（跟遊戲一樣 open(name, 1)、沒有 kv 就建）→ Promise（失敗 reject，呼叫端不 ack）
+  function idbWrite(name, obj, idb) {
+    idb = idb || root.indexedDB;
+    return new Promise((res, rej) => {
+      const r = idb.open(name, 1);
+      r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('kv')) r.result.createObjectStore('kv'); };
+      r.onerror = () => rej(r.error || new Error('idb_open'));
+      r.onsuccess = () => {
+        const db = r.result;
+        try { const t = db.transaction('kv', 'readwrite'), s = t.objectStore('kv'); for (const k of Object.keys(obj)) s.put(obj[k], k); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error || new Error('idb_write')); }; }
+        catch (e) { db.close(); rej(e); }
+      };
+    });
+  }
+
+  const KM = { B, AB, A, C, WHOLE, PII, PG, LABEL, IDB, PART_MAX, TOTAL_MAX, TTL_MIN, V, has, isIdb, movable, label, pii, collect, snapshot, gz, ungz, pack, split, unpack, fill, merge, idbDump, idbCollect, idbWrite };
   if (typeof module !== 'undefined' && module.exports) module.exports = KM;
   root.KidsMigrate = KM;
 })(typeof window !== 'undefined' ? window : globalThis);
