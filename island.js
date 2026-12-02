@@ -66,10 +66,12 @@
     ['social', 640, 130, 100, 58, 3, '市集廣場', '每個攤位是一個單元，認識臺灣和社會生活。'], ['history', 862, 205, 96, 56, 4, '時光碼頭', '坐上時光搖搖車，從古文明一路看到今天。'],
     ['geo', 868, 425, 92, 54, 5, '燈塔・地圖站', '看懂方位和地圖，認識臺灣和全世界。'], ['science', 680, 530, 104, 58, 6, '森林', '太陽、植物、天氣、星空…在森林裡找答案。'],
     ['english', 430, 545, 112, 58, 7, '港口', '單字、句型、課本，還有全民英檢考場。'], ['ai', 190, 500, 96, 56, 8, '機器人實驗室', '學會和 AI 好好相處：不被唬、問得好、守住秘密。'],
-    ['game', 120, 325, 96, 56, 9, '遊樂園', '做自己的遊戲，或穿過傳送門去其他遊戲島。']];
+    ['game', 120, 325, 96, 56, 9, '遊樂園', '做自己的遊戲，或穿過傳送門去其他遊戲島。'],
+    // 2026-12-02：💰 小小巴菲特（不是分頁列的科目，subjects.js KidsIslandsExtra）：廣場右邊、時光碼頭和燈塔之間的空位；不算成長、任務（KS 不含它）
+    ['finance', 750, 318, 62, 40, 10, '小銀行', '跟 Yoda 老師學管錢：需要和想要、存錢、分享。']];
   const BY = {}; ISL.forEach(a => { BY[a[0]] = { k: a[0], x: a[1], y: a[2], rx: a[3], ry: a[4], seed: a[5], b: a[6], line: a[7] }; });
   const PZ = { x: 500, y: 330, rx: 118, ry: 66 };
-  const SUBJ = {}; G.KidsSubjects.forEach(s => { SUBJ[s.k] = s; });
+  const EXTRA = G.KidsIslandsExtra || [], SUBJ = {}; G.KidsSubjects.concat(EXTRA).forEach(s => { SUBJ[s.k] = s; });
   const PORTALS = [['hero-island', '勇者島', '#e0614f'], ['hero-world', '方塊世界', '#4f8a4a'], ['kids-town', '小朋友鎮', '#d9a63a']];
   const f1 = n => +(+n).toFixed(1);
   const pts = a => a.map(p => f1(p[0]) + ',' + f1(p[1])).join(' ');
@@ -119,6 +121,10 @@
       return box(x - 30, y, 50, 22, '#e6ecf3', '#bcc8d6') + `<path d="M${x - 30} ${y - 22}a25 24 0 0 1 50 0z" fill="#c9d7e6" stroke="#8ea3ba" stroke-width="2"/><path d="M${x - 6} ${y - 46}v-12" stroke="#5d7f99" stroke-width="2"/>`
         + win(x - 24, y - 14, 9, 7) + win(x + 6, y - 14, 9, 7) + `<rect x="${x + 30}" y="${y - 24}" width="18" height="16" rx="4" fill="#7cc4f2" stroke="#1f2a37" stroke-width="2"/><circle cx="${x + 35}" cy="${y - 16}" r="2.4" fill="#1f2a37"/><circle cx="${x + 43}" cy="${y - 16}" r="2.4" fill="#1f2a37"/><rect x="${x + 32}" y="${y - 8}" width="14" height="10" rx="2" fill="#5d7f99"/>`
         + (s >= 3 ? `<path d="M${x - 58} ${y - 4}a12 12 0 0 1 20 -14z" fill="#fff" stroke="#8ea3ba" stroke-width="2"/><path d="M${x - 48} ${y - 10}v12" stroke="#8ea3ba" stroke-width="2"/>` : ''); },
+    // 小銀行：三角山牆＋柱子＋金幣招牌（成長階段不變大：財商不算成長）
+    finance: (x, y) => box(x - 30, y, 52, 24, '#fdf3dc', '#e3cfa2') + poly([[x - 35, y - 24], [x - 4, y - 42], [x + 27, y - 24]], '#d9a63a') + poly([[x + 27, y - 24], [x - 4, y - 42], [x + 13, y - 52], [x + 44, y - 34]], '#b8862a')
+      + [0, 1, 2, 3].map(i => `<rect x="${x - 26 + i * 13}" y="${y - 22}" width="4" height="20" fill="#e3cfa2"/>`).join('') + `<circle cx="${x - 4}" cy="${y - 31}" r="6" fill="#ffd36b" stroke="#b8862a" stroke-width="1.5"/>`
+      + `<g transform="translate(${x + 44} ${y - 6})"><path d="M-10 0a10 9 0 0 1 20 0v8h-20z" fill="#9cc7e8" stroke="#4f9fd3" stroke-width="1.5"/><circle cy="-4" r="3" fill="#ffd36b"/></g>`,
     game: (x, y, s) => { let sp = ''; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; sp += `<path d="M0 0L${f1(Math.cos(a) * 26)} ${f1(Math.sin(a) * 26)}" stroke="#8a6236" stroke-width="2"/><circle cx="${f1(Math.cos(a) * 26)}" cy="${f1(Math.sin(a) * 26)}" r="4.5" fill="${['#e0614f', '#ffd36b', '#4f9fd3', '#5cb85f'][i % 4]}"/>`; }
       let o = `<path d="M${x - 46} ${y + 2}l12 -40l12 40" stroke="#8a6236" stroke-width="3" fill="none"/><g transform="translate(${x - 34} ${y - 40})"><g class="isl-wheel"><circle r="26" fill="none" stroke="#e0614f" stroke-width="3"/>${sp}</g></g>`;
       PORTALS.forEach((p, i) => { const px = x + 4 + i * 26, py = y + 10 - i * 6; o += `<path d="M${px} ${py}v-20a10 10 0 0 1 20 0v20z" fill="${p[2]}"/><path d="M${px + 4} ${py}v-17a6 6 0 0 1 12 0v17z" fill="#b8f0ff"/>`; LIGHTS.push(['lamp', px + 10, py - 12]); });
@@ -273,7 +279,7 @@
     const quest = r ? `<a class="isl-quest ${r.done ? 'done' : ''}" href="${esc(strip(((r.subs || []).find(x => !x.done) || r).href))}">${r.full ? '🎉 這裡全部學會了' : r.done ? '✓ 今天的任務完成了' : '！ 今天的任務'}：${esc(r.name)} ${r.full ? '（沒有新的可以學，今天算完成）' : r.n + ' / ' + r.goal + ' ' + esc(r.unit)}${r.done ? '' : ' ▶'}</a>` : '';
     card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${quest}`
       + `<ol class="isl-acts">${xs.map((a, i) => { const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
-      + `<div class="isl-cf"><a class="isl-b" href="${k === 'english' ? '#en' : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
+      + `<div class="isl-cf"><a class="isl-b" href="${S.home ? esc(S.home) : k === 'english' ? '#en' : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
     card.setAttribute('aria-label', S.n + '島說明');
   }
 
@@ -281,7 +287,7 @@
   let listDone = false;
   function listHtml() {
     listDone = true;
-    $('isl-items').innerHTML = G.KidsSubjects.map(s => { const xs = actsOf(s.k); return xs.length ? `<section class="isl-lg" data-k="${s.k}"><h3>${s.i} ${esc(s.n)}</h3><ul>${xs.map(a => { const lk = lock(a); return `<li data-q="${esc((s.n + ' ' + a.title + ' ' + (typeof a.desc === 'string' ? a.desc : '')).toLowerCase())}"><a href="${esc(hrefOf(s.k, a))}"${lk.off ? ' class="kl-off"' : ''}>${/^</.test(a.icon || '') ? '🎮' : a.icon || '•'} ${esc(a.title)}${lk.tag}</a></li>`; }).join('')}</ul></section>` : ''; }).join('') + '<p class="isl-none" id="isl-none" hidden>找不到，換個字試試看 🔍</p>';
+    $('isl-items').innerHTML = G.KidsSubjects.concat(EXTRA).map(s => { const xs = actsOf(s.k); return xs.length ? `<section class="isl-lg" data-k="${s.k}"><h3>${s.i} ${esc(s.n)}</h3><ul>${xs.map(a => { const lk = lock(a); return `<li data-q="${esc((s.n + ' ' + a.title + ' ' + (typeof a.desc === 'string' ? a.desc : '')).toLowerCase())}"><a href="${esc(hrefOf(s.k, a))}"${lk.off ? ' class="kl-off"' : ''}>${/^</.test(a.icon || '') ? '🎮' : a.icon || '•'} ${esc(a.title)}${lk.tag}</a></li>`; }).join('')}</ul></section>` : ''; }).join('') + '<p class="isl-none" id="isl-none" hidden>找不到，換個字試試看 🔍</p>';
     filter();
   }
   function filter() {

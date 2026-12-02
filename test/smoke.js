@@ -1180,7 +1180,7 @@ ok(idx.indexOf('syncmerge.js') < idx.indexOf('syncauto.js') && idx.indexOf('sync
 ['account.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/short-division.html', 'math/multiples.html', 'math/multiply.html', 'math/fraction.html', 'math/grade.html'].forEach(f => { const h = fs.readFileSync(path.join(root, f), 'utf8'), a = h.search(/src="(\.\.\/)?syncauto\.js(\?v=[0-9a-f]+)?"/), s = h.search(/src="(\.\.\/)?sync\.js(\?v=[0-9a-f]+)?"/); ok(h.search(/src="(\.\.\/)?syncmerge\.js(\?v=[0-9a-f]+)?"/) < a && a >= 0 && a < s, f + ' loads syncmerge.js → syncauto.js → sync.js'); });
 const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
 ['國語', '數學', '社會', '歷史', '自然', '英文', "n: 'AI'", '遊戲', '#s/', 'math/balance.html', '準備中，敬請期待', '← 回'].forEach(t => ok(sj.includes(t), 'subjects.js has ' + t));
-ok((sj.match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 subject tabs（2026-11-08 加 🌍 地理）');
+ok((sj.match(/const SUBJ = \[(.*)\];/)[1].match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 subject tabs（2026-11-08 加 🌍 地理；2026-12-02 💰 小小巴菲特只在學習島 KidsIslandsExtra，不是分頁）');
 ok(/repeat\(9,/.test(fs.readFileSync(path.join(root, 'subjects.css'), 'utf8')) && sj.includes("href: 'comics/index.html'") && fs.existsSync(path.join(root, 'comics/index.html')) && fs.existsSync(path.join(root, 'comics/catalog.js')), '歷史科：分頁列 9 欄、漫畫卡指到目錄頁 comics/index.html（各話檢查在 test/comics.test.js）');
 
 // ---- AI 與 遊戲（Scratch 塔防）：檔案存在、非空；活動卡片的 src 都找得到 ----

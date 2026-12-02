@@ -42,6 +42,9 @@
       { id: 'anim', title: '🎬 動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
+    // 2026-12-02：💰 小小巴菲特（finance/，整頁開；規格 kids-member/docs/FINANCE_SPEC.md）。只在學習島上有一座島（KidsIslandsExtra），不加分頁列、不加首頁科目卡、不接每日清單
+    finance: [{ id: 'f1u1', title: '1. 需要 vs 想要', grp: '第 1 級 錢從哪裡來', desc: '漫畫＋重點卡＋10 題練習＋5 題測驗：分得出需要和想要，錢不夠時先付需要', icon: '🛒', href: 'finance/unit.html?u=f1u1' },
+      { id: 'jars', title: '三個罐子', desc: '用真的學習幣：花用罐、存錢罐（預估利息）、分享罐（全站一起完成目標）', icon: '🫙', href: 'finance/jars.html' }],
     history: [{ id: 'comics', title: '世界史漫畫《時光搖搖車》', desc: '阿凱和小禾搭時光搖搖車，從古文明一路坐到今天：7 冊 42 話照時代順序，每話看完有重點、地圖和 5 題小測驗（陸續上架）', icon: '📖', href: 'comics/index.html' }],
     ai: [
       { id: 'hallucinate', title: 'AI 會唬爛', desc: 'AI 有時會很有自信地說錯。學會三招不被騙：自己查、問大人、多找一個地方對答案。', icon: '🤥', src: 'ai/hallucinate.html', dk: 'ai:hallucinate' },
@@ -153,6 +156,7 @@
 
   window.KidsSubjects = SUBJ;   // 首頁的全部科目卡（app.js）
   window.KidsActs = ACTS;   // 首頁學習島（island.js）：說明卡、圖釘、清單面板都用這份活動清單
+  window.KidsIslandsExtra = [{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance/index.html' }];   // 只在學習島出現的島（不是分頁列的科目；home＝說明卡「打開…」的整頁連結）
   document.body.classList.add('has-subjects');
   bar.innerHTML = `<div class="subj-in"><a class="brand" href="#home" aria-label="回首頁">🏠 小朋友學習站</a><div class="stabs" role="tablist">${SUBJ.map(s => `<a class="stab" role="tab" data-k="${s.k}" href="${s.k === 'english' ? '#en' : '#s/' + s.k}"><span>${s.i}</span><b>${s.n}</b></a>`).join('')}</div></div>`;
   const setH = () => document.documentElement.style.setProperty('--subj-h', bar.offsetHeight + 'px');

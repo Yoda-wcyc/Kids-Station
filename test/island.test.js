@@ -70,8 +70,10 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
 {
   const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), js = fs.readFileSync(path.join(root, 'island.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
   ok(/<link rel="stylesheet" href="island\.css(\?v=[0-9a-f]+)?">/.test(idx) && /<script src="island\.js(\?v=[0-9a-f]+)?"><\/script>/.test(idx) && idx.indexOf('app.js') < idx.indexOf('island.js') && idx.indexOf('id="island"') < idx.indexOf('id="assist"'), 'index.html: island.css, #island above #assist, island.js after app.js');
-  const sk = [...sj.matchAll(/\{ k: '([a-z]+)', n: /g)].map(m => m[1]);
+  const sk = [...sj.match(/const SUBJ = \[(.*)\];/)[1].matchAll(/\{ k: '([a-z]+)', n: /g)].map(m => m[1]);
   ok(sk.length === 9 && sk.every(k => I.KS.includes(k)) && I.KS.length === 9, 'islands = 9 subject tabs ' + sk);
+  // 2026-12-02 💰 小小巴菲特：只在島上多一座（KidsIslandsExtra，不是分頁、不算成長和任務），說明卡「打開」整頁去 finance/index.html，活動清單照 ACTS.finance
+  ok(/window\.KidsIslandsExtra = \[\{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance\/index\.html' \}\]/.test(sj) && /finance: \[\{ id: 'f1u1'[^\n]*href: 'finance\/unit\.html\?u=f1u1'/.test(sj) && /\['finance', \d+, \d+/.test(js) && /finance: \(x, y\) =>/.test(js) && !I.KS.includes('finance') && fs.readFileSync(path.join(root, 'island.css'), 'utf8').includes('svg[data-z=finance] .isl-i:not([data-k=finance])'), 'finance island: extra island + unit 1 act + building + zoom dimming, not in KS');
   ok(sj.includes('window.KidsActs = ACTS') && /english: \[\{ id: 'learn'/.test(sj) && sj.includes("href: 'gept/index.html'"), 'subjects.js exposes ACTS (+ english harbour list incl. 全民英檢)');
   ok(!/requestAnimationFrame\(|requestPointerLock|addEventListener\('(touchmove|wheel)'/.test(js), 'no rAF loop, no pointer lock, no scroll capture');
   ok(js.includes("UIK = 'kids_island_ui'") && !fs.readFileSync(path.join(root, 'sync.js'), 'utf8').includes('kids_island_ui') && !fs.readFileSync(path.join(root, 'syncmerge.js'), 'utf8').includes('island'), 'only local kids_island_ui; nothing new in sync');

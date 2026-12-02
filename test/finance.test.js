@@ -35,7 +35,9 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   const h = fs.readFileSync(path.join(F, f), 'utf8');
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'finance/' + f + ' loads ../nocopy.js in <head>');
 });
-['index.html', 'subjects.js', 'island.js', 'app.js', 'map.html'].forEach(f => ok(!/finance\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to finance/ from ' + f + ' (sample is unlinked)'));
+// 2026-12-02 家長要學習島上看得到：入口只有學習島那一座島（subjects.js ACTS.finance＋KidsIslandsExtra），首頁科目卡、分頁列、課程地圖、每日清單都不接
+['index.html', 'app.js', 'map.html', 'kids-daily.js'].forEach(f => ok(!/finance\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to finance/ from ' + f));
+{ const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'); ok(!/k: 'finance'/.test(sj.match(/const SUBJ = \[(.*)\];/)[1]) && /finance: \[\{ id: 'f1u1'/.test(sj), 'finance only on the island (ACTS), not a subject tab/card'); }
 // 🫙 三個罐子：預估利息跟後端同一條規則（每 100 幣每週 2 幣、最多算 500、無條件捨去、利滾利）
 const J = require(path.join(F, 'jars.js'));
 ok(J.weekly(0, 500, 2) === 0 && J.weekly(49, 500, 2) === 0 && J.weekly(50, 500, 2) === 1 && J.weekly(500, 500, 2) === 10 && J.weekly(900, 500, 2) === 10 && J.weekly(-5, 500, 2) === 0, 'jars weekly interest');
