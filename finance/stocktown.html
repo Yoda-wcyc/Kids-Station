@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>小小巴菲特：股票小鎮</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+body{background:var(--bg)}
+[hidden]{display:none!important}
+.fj{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
+.fj h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
+.fj-back{display:inline-flex;align-items:center;min-height:44px;font-weight:700;color:var(--muted);text-decoration:none}
+.fj-tip{display:flex;gap:12px;align-items:center}
+.fj-tip img{width:54px;height:auto;flex:none}
+.fj-tip p{margin:0;line-height:1.8}
+.msg{min-height:1.4em;margin:10px 0 0;font-weight:700;line-height:1.7;color:var(--no)}.msg.ok{color:var(--ok)}
+.st-badge{display:inline-block;padding:2px 12px;border-radius:99px;font-weight:800;font-size:.95rem}
+.st-badge.real{background:#fff1c9;color:#8a5a00;border:2px solid #f1d27a}
+.st-badge.prac{background:#e9f5ff;color:#1d5d99;border:2px solid #9fcdf0}
+.st-risk{margin:10px 0;padding:10px 14px;border-radius:14px;background:#fff4e5;border:2px solid #f3c39c;font-weight:700;line-height:1.7}
+.st-stake{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0}
+.st-step{display:flex;align-items:center;gap:6px}.st-step b{min-width:2.4em;text-align:center;font-size:1.4rem}
+.st-hud{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px 0}
+.st-hud b{font-size:1.2rem}
+#news{display:flex;gap:12px;align-items:flex-start;background:#fffdf3;border-color:#f1d27a}
+#news p{margin:4px 0;font-size:1.15rem;font-weight:700;line-height:1.6}
+.st-news-i{font-size:2.4rem;line-height:1;flex:none}
+#cos{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));margin:0 0 14px}
+.st-co{border:3px solid var(--line);border-radius:20px;background:#fff;padding:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px}
+.st-co-h{display:flex;gap:8px;align-items:center}.st-co-h small{display:block;color:var(--muted)}
+.st-co-i{font-size:2rem}
+.st-co-p b{font-size:1.6rem}
+.st-co-p .up{color:#d2321e;font-weight:800}.st-co-p .dn{color:#16884f;font-weight:800}
+.st-spark{width:100%;height:34px}.st-spark polyline{fill:none;stroke:var(--pri);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.st-co details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:#1d5d99}
+.st-co details p{margin:0 0 4px;line-height:1.7;font-size:.95rem}
+.st-own{margin:0}
+.st-bs{display:flex;gap:8px}.st-bs .btn{flex:1;min-height:48px;padding:6px 8px}
+.st-bd{display:flex;flex-direction:column;gap:2px;border:2px dashed var(--line);border-radius:16px;padding:10px 12px;opacity:.6}
+.st-bd span{font-size:2rem}.st-bd.on{opacity:1;border-style:solid;border-color:#9fe0bd;background:var(--ok-bg)}
+#end-badges{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.st-list{margin:0;padding-left:1.3em;line-height:1.8}.st-list li{margin:0 0 6px}
+.st-tagw{display:inline-block;padding:0 8px;border-radius:8px;font-size:.85rem;font-weight:800}
+.st-tagw.real{background:#e6f8ee;color:#16784a}.st-tagw.noise{background:#f1f1f1;color:#666}
+#news,.st-co{transition:background-color .4s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<script src="../nocopy.js"></script>
+</head>
+<body>
+<main class="fj">
+  <!-- 🏙️ 股票小鎮（2026-12-02）：只用虛構公司；真的學習幣（後端 simStart／simEnd 還沒上就自動練習模式）。入口卡片由 finance/index.html 整合的人加。 -->
+  <a class="fj-back" href="index.html">← 小小巴菲特</a>
+  <h1>🏙️ 股票小鎮</h1>
+
+  <section id="intro">
+    <div class="card fj-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>買股票＝買下一家公司的一小塊。小鎮裡有 4 家公司，每週會有一則新聞。有的新聞真的會讓公司多賺或少賺，有的只是大家在聊天。玩 10 週，看看你能不能做到<b>分散</b>、<b>抱得住</b>、<b>不追消息</b>。</p></div>
+    <div class="card">
+      <p id="mode">讀取中…</p>
+      <h2>這局要投入多少？</h2>
+      <div class="st-stake">
+        <div class="st-step"><button type="button" class="btn icon" id="st-minus" aria-label="少 10">－</button><b id="st-amt">50</b><span>學習幣</span><button type="button" class="btn icon" id="st-plus" aria-label="多 10">＋</button></div>
+        <span>＝ <b id="st-town">500</b> 小鎮幣（1 學習幣換 10 小鎮幣；一局最多投入 100 幣）</span>
+      </div>
+      <p class="st-risk">⚠️ 股票可能賺也可能賠。玩完 10 週才結算：拿回的學習幣可能比投入的多，也可能比較少（最少 0、最多投入的 2 倍）。</p>
+      <div id="st-real-warn" hidden>
+        <p class="st-risk">🪙 這局用的是<b>真的學習幣</b>，開始時會先從花用罐扣掉投入的幣，玩完才放回結果。變少的只是學習幣，不是真的錢。</p>
+        <label class="ck"><input type="checkbox" id="st-ok"> 我知道了，可能變多也可能變少</label>
+      </div>
+      <div class="row" style="flex-wrap:wrap"><button type="button" class="btn primary big" id="st-go" disabled>開始</button><button type="button" class="btn" id="st-prac" hidden>🎈 先用練習模式玩</button></div>
+      <p class="msg" id="st-msg"></p>
+      <p class="muted">小鎮裡的公司、新聞全部是編出來的，跟真的公司、真的股票都沒有關係。這裡不比誰賺最多，只看你養成哪些好習慣。</p>
+    </div>
+  </section>
+
+  <section id="game" hidden>
+    <div class="st-hud"><b id="st-week"></b><span id="st-tag"></span><span>💵 現金 <b id="st-cash"></b></span><span>📦 總值 <b id="st-val"></b> 小鎮幣</span><span>本週還能交易 <b id="st-left"></b> 次</span></div>
+    <div class="card" id="news" role="status" aria-live="polite"></div>
+    <div id="cos"></div>
+    <p class="msg" id="st-gmsg" role="status" aria-live="polite"></p>
+    <div class="row"><button type="button" class="btn primary big" id="st-next">這週不動了，下一週 ▶</button></div>
+    <p class="muted">買賣每次手續費 1 小鎮幣。每 5 週，賺錢的公司會發股息給有股票的人。不能借錢、不能賣自己沒有的股票。</p>
+  </section>
+
+  <section id="end" hidden>
+    <div class="card fj-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>10 週過去了！我們先看看你這局做得好的地方。</p></div>
+    <div class="card"><h2>👍 你做得好的地方</h2><ul class="st-list" id="end-good"></ul>
+      <div id="end-tip" hidden><h3>💡 下次可以試試</h3><ul class="st-list" id="end-tip-l"></ul></div></div>
+    <div class="card"><h2>🏅 好習慣徽章</h2><div id="end-badges"></div></div>
+    <div class="card"><h2>📰 這 10 週的新聞，哪些是真的有影響？</h2><ul class="st-list" id="end-news"></ul></div>
+    <div class="card"><h2>🧮 這局的結果</h2><div id="end-money"></div>
+      <div class="row"><button type="button" class="btn primary big" id="end-again">🔁 再玩一局</button><a class="btn" href="index.html">回小小巴菲特</a></div></div>
+  </section>
+</main>
+<script src="../kids-auth.js"></script>
+<script src="../kids-coins.js"></script>
+<script src="sim-stock.js"></script>
+<script src="stocktown.js"></script>
+<script>StockTown.init();</script>
+</body>
+</html>
