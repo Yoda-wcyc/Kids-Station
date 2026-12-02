@@ -143,7 +143,25 @@
     return out;
   }
 
-  const API = { HP, IMG, LONG_MS, KEEP, E, LEN, pts, b64Len, fitSize, compress, jpegSize, imageOk, planHolds, hold, settle, validate, summarize, mistakesFrom, keepResults, bytes };
+  // ---- 錯誤碼 → 給家長看的白話（§17-4）。STOP＝整個功能現在不能用：換成整張說明卡，不只一行字 ----
+  const ERR = {
+    photo_disabled: '拍照批改還在準備中，還沒開放使用。開放後這一頁就能用了。',
+    photo_not_configured: '批改服務還在設定中，暫時不能送出照片；這次沒有扣點，請過一陣子再試。',
+    photo_not_paid: '拍照批改是付費會員的功能。開通或續訂會員之後就能使用。',
+    photo_closed: '拍照批改目前只開放給試用的家庭，正式開放後就能使用。',
+    photo_consent_required: '送照片之前，要先請家長看過說明並按「同意」。',
+    photo_no_points: '點數不夠了（每頁至少要 1 點）：請先加購點數，或等下個月點數重新給。',
+    photo_too_large: '這張照片太大了，請重拍一次（拍整頁就好，不用拉近）。',
+    photo_bad_image: '這張照片讀不出來：請用相機拍整頁作業，別太小、別太模糊，再試一次。',
+    photo_busy: '現在批改的人太多，這頁沒有扣點；請過幾分鐘再按一次送出。',
+    rate_limited: '送太快了，請等一下再送。', network: '網路斷了，連上後再按一次送出（已送出的頁不會重複扣點）。',
+    expired: '登入過期了，請重新登入。', revoked: '這次登入已經失效，請重新登入。', bad_credentials: '登入資料不對，請重新登入。',
+    bad_request: '資料有問題，請重拍一次。', not_implemented: '加購點數還在準備中。', server_error: '伺服器出了點問題，請稍後再試。'
+  };
+  const STOP = ['photo_disabled', 'photo_not_configured', 'photo_not_paid', 'photo_closed'];
+  const errText = code => ERR[code] || ERR.server_error;
+
+  const API = { ERR, STOP, errText, HP, IMG, LONG_MS, KEEP, E, LEN, pts, b64Len, fitSize, compress, jpegSize, imageOk, planHolds, hold, settle, validate, summarize, mistakesFrom, keepResults, bytes };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   root.PGCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

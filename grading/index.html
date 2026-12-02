@@ -66,8 +66,8 @@ pre.mk{white-space:pre-wrap;word-break:break-all;background:#faf6ee;border-radiu
 </head>
 <body>
 <main class="pg">
-  <!-- 📸 拍照批改（2026-12-02 前端預覽；規格 kids-member/docs/PHOTO_GRADING_SPEC.md）。後端是模擬的（api.js），不掛任何入口。 -->
-  <div class="pg-preview" role="status">🧪 預覽版（模擬資料）：還沒接真的 AI，批改結果是假的，點數也只是模擬。</div>
+  <!-- 📸 拍照批改（2026-12-02 前端預覽；規格 kids-member/docs/PHOTO_GRADING_SPEC.md）。後端預設是模擬的（api.js REAL=false），不掛任何入口。 -->
+  <div class="pg-preview" role="status" id="pv">🧪 預覽版（模擬資料）：還沒接真的 AI，批改結果是假的，點數也只是模擬。</div>
   <h1>📸 拍照批改</h1>
   <p class="msg" id="msg" aria-live="polite"></p>
 
@@ -75,7 +75,8 @@ pre.mk{white-space:pre-wrap;word-break:break-all;background:#faf6ee;border-radiu
     <h2>拍照批改作業：使用前請家長確認</h2>
     <ol>
       <li>照片會傳到本站伺服器，再交給 Anthropic 公司（美國）的 Claude AI 批改。批改由 AI 完成，可能出錯，請家長確認結果。</li>
-      <li>本站<b>不保存照片</b>：批改完成就刪除；批改結果只存在這台 iPad。</li>
+      <li>本站伺服器<b>不保存照片</b>：批改完成就刪除；批改結果只存在這台 iPad。</li>
+      <li>照片只暫存在這台 iPad 3 天（AI 要放大再看、或要重新送出時用），批改完成就刪，最晚 3 天自動清掉。</li>
       <li>Anthropic 不會用這些照片訓練 AI；保留期限見<a href="../terms.html">服務條款</a>。</li>
       <li>請不要拍到孩子的姓名、學號、照片或其他個人資料；拍之前可以先遮住姓名欄。</li>
     </ol>
@@ -105,26 +106,40 @@ pre.mk{white-space:pre-wrap;word-break:break-all;background:#faf6ee;border-radiu
 
   <div id="v-result" hidden></div>
 
+  <section class="card" id="v-stop" hidden>
+    <h2>📸 拍照批改現在不能用</h2>
+    <p id="stop-tx"></p>
+    <p><a class="btn" href="../index.html">回首頁</a></p>
+  </section>
+
   <details class="card pg-dev" id="dev" hidden>
     <summary>🧪 預覽控制（模擬後端）</summary>
     <div class="row">
       <label>下一次送出的情境 <select id="dv-sc">
         <option value="normal">一般（簡單頁，1 點）</option><option value="visual">看圖頁（2.5 點）</option>
-        <option value="unclear">看不清楚（會放大再看）</option><option value="fail">失敗（點數全退）</option>
+        <option value="unclear">看不清楚（會放大再看）</option><option value="resend">要重新送出（自動重送、不重扣點）</option><option value="fail">失敗（點數全退）</option>
         <option value="slow">比平常久</option><option value="injection">照片上有像指令的字</option></select></label>
+      <label>後端回錯誤 <select id="dv-err">
+        <option value="">不回錯誤</option><option value="photo_disabled">photo_disabled 功能關著</option><option value="photo_not_configured">photo_not_configured 沒設好</option>
+        <option value="photo_not_paid">photo_not_paid 不是付費會員</option><option value="photo_closed">photo_closed 還沒開放</option>
+        <option value="photo_consent_required">photo_consent_required 沒同意</option><option value="photo_no_points">photo_no_points 點數不夠</option>
+        <option value="photo_too_large">photo_too_large 照片太大</option><option value="photo_bad_image">photo_bad_image 照片壞掉</option>
+        <option value="photo_busy">photo_busy 太多人在用</option></select></label>
     </div>
     <div class="row" style="margin-top:10px">
       <button type="button" class="btn sm" id="dv-sample">🖼️ 用範例照片（假作業）</button>
       <button type="button" class="btn sm" id="dv-low">點數設成 0.5 點</button>
       <button type="button" class="btn sm" id="dv-mid">點數設成 3 點</button>
       <button type="button" class="btn sm" id="dv-full">點數重設（本月 60）</button>
+      <button type="button" class="btn sm" id="dv-shop">加購開／關（即將開放）</button>
       <button type="button" class="btn sm danger" id="dv-reset">全部重來（含家長同意）</button>
     </div>
   </details>
 </main>
-<script src="../parent-pin.js?v=851f2808f2"></script>
-<script src="core.js?v=821ec9d6b2"></script>
-<script src="api.js?v=04004fa1d6"></script>
-<script src="app.js?v=a090df0dfa"></script>
+<script src="../parent-pin.js?v=e41047046a"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
+<script src="core.js?v=3cb02e6d55"></script>
+<script src="api.js?v=4c2a574971"></script>
+<script src="app.js?v=c2a2e58367"></script>
 </body>
 </html>

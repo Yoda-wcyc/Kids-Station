@@ -1,10 +1,12 @@
 /* grading/app.js — 📸 拍照批改畫面（規格 §2 流程、§7 結果、§9 家長同意）。後端只透過 GradingAPI（api.js）。
-   本機資料：kids_pg_jobs（未完成工作，只有 id）、kids_pg_results（結果 JSON，30 份／300 KB），都不進同步。
-   照片只在記憶體（File／Blob 物件），不寫 localStorage；完成或關掉頁面就沒了。AI 回的字一律 textContent。 */
+   本機資料：kids_pg_jobs（未完成工作，只有 id）、kids_pg_results（結果 JSON，30 份／300 KB），都不進同步；模擬後端時 key 多加 _mock，不跟真的混。
+   相機原圖：送出成功後存 IndexedDB kids_pg_photos（§3 ①，只在這台），給「放大再看」裁切（§6-4）和 resend_wait 重送（§17-3）用；
+   工作完成／失敗就刪，進頁時清掉超過 3 天的。不寫 localStorage。AI 回的字一律 textContent。 */
 (function () {
   'use strict';
   const C = window.PGCore, A = window.GradingAPI, PIN = window.KSParentPin;
-  const K_JOBS = 'kids_pg_jobs', K_RES = 'kids_pg_results', POLL_MS = A.MOCK ? 2000 : 30000;   // 真後端照 §2 每 30 秒問一次
+  let K_JOBS = 'kids_pg_jobs', K_RES = 'kids_pg_results';   // boot() 依模式定
+  const K_BUY = 'kids_pg_buy', BUY_RETRY_MS = 5000;          // 加購付款前記下的加購點數（回來確認入點用，1 小時內有效）
   const $ = id => document.getElementById(id);
   function h(tag, at, ...kids) {
     const e = document.createElement(tag);
@@ -16,20 +18,34 @@
     get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
   };
-  const ERR = {
-    photo_no_points: '點數不夠了，請先加購點數', photo_consent_required: '要先請家長同意', photo_too_large: '照片太大，請重拍一次',
-    photo_bad_image: '照片格式或大小不對，請把整頁拍清楚再試', photo_busy: '現在太多人在用，請稍後再送', photo_not_paid: '這是付費會員的功能',
-    photo_closed: '這個功能還沒開放', network: '網路斷了，連上後再按一次送出（已送出的頁不會重複扣點）', rate_limited: '送太快了，請等一下再送',
-    bad_request: '資料有問題，請重拍', server_error: '伺服器出了點問題，請稍後再試'
-  };
-  const errText = e => ERR[e && e.code] || ERR.server_error;
+  const errText = e => C.errText(e && e.code);
   const say = (t, cls) => { const m = $('msg'); m.textContent = t || ''; m.className = 'msg ' + (cls || ''); };
   const when = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const SUBJ = { math: '數學', chinese: '國語', english: '英文', science: '自然', social: '社會', other: '其他' };
   const WHY = { blurry: '字跡模糊', cut_off: '照片切到了', handwriting: '字跡不好辨認', not_ai_gradable: 'AI 判不準（寫字、作文這類）', ambiguous_question: '題目可以有兩種解讀', no_answer_key: '沒辦法確定標準答案', none: '' };
 
   const S = { quota: null, pages: [], answer: null, subject: 'math', busy: false, status: {}, unlocked: false, view: null };
-  const photos = new Map();   // client_page_id → {file, w, h}：放大再看（§6-4）要從原圖裁切，只留在記憶體
+  // ---------- 相機原圖：IndexedDB kids_pg_photos，key＝client_page_id → {file, ans, w, h, at}（w/h＝送出的縮圖尺寸，裁切換算用） ----------
+  // 打不開（私密瀏覽等）就當沒有：放大再看送空的（那幾格標黃）、resend_wait 等後端 3 天後全退
+  const PH = (() => {
+    const ST = 'p', TTL = 3 * 86400000; let dbp = null;
+    const open = () => dbp || (dbp = new Promise((res, rej) => {
+      const r = indexedDB.open('kids_pg_photos', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore(ST); r.onsuccess = () => res(r.result); r.onerror = () => { dbp = null; rej(r.error); };
+    }));
+    const tx = (rw, fn) => open().then(db => new Promise((res, rej) => {
+      const t = db.transaction(ST, rw ? 'readwrite' : 'readonly'), q = fn(t.objectStore(ST));
+      t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error);
+    }));
+    return {
+      TTL,
+      put: (id, v) => tx(true, s => s.put(Object.assign({ at: Date.now() }, v), id)).catch(() => { }),
+      get: id => tx(false, s => s.get(id)).then(v => v || null, () => null),
+      del: id => tx(true, s => s.delete(id)).catch(() => { }),
+      keys: () => tx(false, s => s.getAllKeys()).catch(() => []),
+      sweep: now => tx(true, s => { const c = s.openCursor(); c.onsuccess = () => { const k = c.result; if (!k) return; if (!((now || Date.now()) - k.value.at < TTL)) k.delete(); k.continue(); }; }).catch(() => { })
+    };
+  })();
 
   // ---------- 縮圖（§3 ②：長邊約 2,000px JPEG） ----------
   function loadImg(blob) {
@@ -62,9 +78,14 @@
     show('v-consent');
     const ck = $('cs-ck'), go = $('cs-go');
     ck.onchange = () => { go.disabled = !ck.checked; };
-    go.onclick = () => { go.disabled = true; A.consent().then(() => boot(), e => { go.disabled = false; say(errText(e), 'no'); }); };
+    go.onclick = () => { go.disabled = true; A.consent().then(() => boot(), e => { go.disabled = false; if (!showStop(e)) say(errText(e), 'no'); }); };
   }
-  function show(id) { ['v-consent', 'v-home', 'v-result'].forEach(v => { $(v).hidden = v !== id; }); S.view = id; window.scrollTo(0, 0); }
+  function show(id) { ['v-consent', 'v-home', 'v-result', 'v-stop'].forEach(v => { $(v).hidden = v !== id; }); S.view = id; window.scrollTo(0, 0); }
+  // 整個功能現在不能用（後端關著、沒設好、不是付費會員、還沒開放）→ 整張說明卡；回 true＝已處理
+  function showStop(e) {
+    const code = e && e.code || e; if (!C.STOP.includes(code)) return false;
+    $('stop-tx').textContent = C.errText(code); $('v-stop').setAttribute('data-code', code); say(''); show('v-stop'); return true;
+  }
 
   // ---------- 畫面：首頁（點數卡、拍照、確認、工作清單） ----------
   function renderQuota() {
@@ -75,12 +96,29 @@
       h('div', null, '本月內含 剩', h('b', null, q.monthly_left, ' 點'), h('small', { class: 'muted' }, '每月 60 點，下個月重新給、不累積')),
       h('div', { class: 'pk' }, '加購 剩', h('b', null, q.pack_left, ' 點'), h('small', { class: 'muted' }, '不會過期'))));
     el.append(h('p', { class: 'muted' }, '簡單頁（是非、選擇、填空）', q.cost.simple, ' 點；看圖頁（作圖、幾何、圖表）', q.cost.visual, ' 點；答案頁不扣點。'));
-    const box = h('div', { class: 'row', hidden: true });
-    Object.keys(q.packs || {}).forEach(pt => box.append(h('button', { type: 'button', class: 'btn', onclick: () => buy(pt) }, pt + ' 點 NT$' + q.packs[pt])));
-    el.append(h('p', null, h('button', { type: 'button', class: 'btn', onclick: () => { box.hidden = !box.hidden; } }, '➕ 加購點數')), box);
+    if (q.paid === false) return;   // 加購限付費會員（§17-6）
+    if (q.shop_open === false) return el.append(h('p', { class: 'muted', id: 'shop-soon' }, '➕ 加購點數：即將開放'));
+    const box = h('div', { class: 'row', hidden: true, id: 'shop' });
+    Object.keys(q.packs || {}).forEach(pt => box.append(h('button', { type: 'button', class: 'btn', 'data-pack': pt, onclick: () => buy(pt) }, pt + ' 點 NT$' + q.packs[pt])));
+    el.append(h('p', null, h('button', { type: 'button', class: 'btn', id: 'shop-open', onclick: () => { box.hidden = !box.hidden; } }, '➕ 加購點數')), box, h('p',{ class: 'muted' }, '付款後點數會自動加進「加購」，有時會晚幾秒；回到這頁會自動確認。'));
   }
+  // 真的加購：記下買之前的加購點數，整頁換到綠界；回來後 checkBuy 重問 photoQuota 確認入點
   function buy(pt) {
-    A.buyPack(pt).then(() => { say('預覽版：模擬加購 ' + pt + ' 點（沒有真的付款）', 'ok'); return refreshQuota(); }, e => say(errText(e), 'no'));
+    if (A.mode() === 'mock') return A.buyPack(pt).then(() => { say('預覽版：模擬加購 ' + pt + ' 點（沒有真的付款）', 'ok'); return refreshQuota(); }, e => say(errText(e), 'no'));
+    LS.set(K_BUY, { before: S.quota ? S.quota.pack_left : 0, pack: pt, at: Date.now() });
+    say('正在前往付款頁…');
+    A.buyPack(pt).catch(e => { try { localStorage.removeItem(K_BUY); } catch (x) { } say(errText(e), 'no'); });
+  }
+  function checkBuy(q, n) {
+    const b = LS.get(K_BUY, null); n = n || 0;
+    if (!b || !q) return;
+    const done = q.pack_left > b.before;
+    if (done || n >= 6 || Date.now() - b.at > 3600000) { try { localStorage.removeItem(K_BUY); } catch (x) { } }
+    if (done) return say('加購的點數已經入帳：加購 剩 ' + q.pack_left + ' 點', 'ok');
+    if (Date.now() - b.at > 3600000) return;
+    if (n >= 6) return say('還沒看到加購的點數：入帳有時會晚一點，請過幾分鐘再打開這頁；付了款一直沒入帳請聯絡我們。', 'no');
+    say('正在確認加購的點數（付款完成後可能晚幾秒才入帳）…');
+    setTimeout(() => refreshQuota().then(q2 => checkBuy(q2, n + 1), () => checkBuy(q, n + 1)), BUY_RETRY_MS);
   }
   function refreshQuota() { return A.quota().then(q => { S.quota = q; if (S.view === 'v-home') { renderQuota(); renderConfirm(); } return q; }); }
 
@@ -116,9 +154,11 @@
     if (!jobs.length) ul.append(h('li', { class: 'muted' }, '目前沒有批改中的作業。'));
     jobs.forEach(j => {
       const st = S.status[j.job_id] || {}, s = st.status || 'queued', long = Date.now() - Math.min(j.created, st.created || Infinity) > C.LONG_MS;
-      const txt = s === 'failed' ? '⚠️ 失敗（點數已退）' : s === 'zoom_wait' || (s === 'processing' && st.phase === 'zoom') ? '🔍 放大再看中' : long ? '⏳ 比平常久，完成會自動出現' : '⏳ 批改中';
+      const txt = s === 'failed' ? '⚠️ 失敗（點數已退）' + (st.error === 'resend_timeout' ? '：超過 3 天沒重新送出' : '')
+        : s === 'resend_wait' ? (st.lost ? '⚠️ 要重新送出，但這台 iPad 已經沒有原圖：3 天後自動取消、點數全退' : '🔁 重新送出中（不會重扣點）')
+        : s === 'zoom_wait' || (s === 'processing' && st.phase === 'zoom') ? '🔍 放大再看中' : long ? '⏳ 比平常久，完成會自動出現' : '⏳ 批改中';
       ul.append(h('li', { 'data-status': s }, h('span', null, SUBJ[j.subject] || '', ' 第 ' + j.n + ' 頁（' + when(j.created) + ' 送出）'), h('b', null, txt),
-        s === 'failed' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { dropJob(j.job_id); renderJobs(); } }, '移除') : null));
+        s === 'failed' ? h('button', { type: 'button', class: 'btn sm', onclick: () => { dropJob(j.job_id); PH.del(j.client_page_id); renderJobs(); } }, '移除') : null));
     });
     const res = LS.get(K_RES, []), dl = $('done'); dl.textContent = '';
     if (!res.length) dl.append(h('li', { class: 'muted' }, '還沒有批改結果。'));
@@ -136,20 +176,22 @@
     if (S.busy || !S.pages.length) return;
     S.busy = true; renderThumbs(); renderConfirm(); say('');
     const ans = S.answer ? await b64(S.answer.blob) : undefined, list = S.pages.slice();
-    let sent = 0, stop = null;
+    let sent = 0, stop = null, last = null;
     for (let i = 0; i < list.length && !stop; i++) {
       const p = list[i]; p.err = '';
       $('bar').style.width = Math.round(i / list.length * 100) + '%'; $('bar-tx').textContent = '上傳第 ' + (i + 1) + '／' + list.length + ' 頁…';
       try {
         const r = await A.submit({ client_page_id: p.id, page_b64: await b64(p.blob), answer_b64: ans, subject_hint: S.subject });
         LS.set(K_JOBS, LS.get(K_JOBS, []).filter(j => j.job_id !== r.job_id).concat([{ job_id: r.job_id, client_page_id: p.id, created: Date.now(), n: i + 1, subject: S.subject }]));
-        photos.set(r.job_id, { file: p.file, w: p.w, h: p.h });
+        await PH.put(p.id, { file: p.file, ans: S.answer ? S.answer.file : null, w: p.w, h: p.h });
         S.pages.splice(S.pages.indexOf(p), 1); URL.revokeObjectURL(p.url); sent++;
-      } catch (e) { p.err = errText(e); if (['photo_no_points', 'network', 'photo_consent_required', 'photo_busy', 'rate_limited'].includes(e.code)) stop = e; }
+      } catch (e) { p.err = errText(e); last = e; if (['photo_no_points', 'network', 'photo_consent_required', 'photo_busy', 'rate_limited'].concat(C.STOP).includes(e.code)) stop = e; }
     }
     if (!S.pages.length && S.answer) { URL.revokeObjectURL(S.answer.url); S.answer = null; }
     S.busy = false;
-    say(sent ? '已送出 ' + sent + ' 頁，通常幾分鐘，最晚約 2 小時。關掉頁面也沒關係，下次打開會接著拿。' + (S.pages.length ? '（還有 ' + S.pages.length + ' 頁沒送出）' : '') : errText(stop), sent && !S.pages.length ? 'ok' : 'no');
+    if (showStop(stop)) return;
+    if (stop && stop.code === 'photo_consent_required') { showConsent(); return say(errText(stop), 'no'); }   // 拍好的頁還留著，同意後回來再送
+    say(sent ? '已送出 ' + sent + ' 頁，通常幾分鐘，最晚約 2 小時。關掉頁面也沒關係，下次打開會接著拿。' + (S.pages.length ? '（還有 ' + S.pages.length + ' 頁沒送出）' : '') : errText(stop || last), sent && !S.pages.length ? 'ok' : 'no');
     renderHome(); refreshQuota(); poll();
   }
 
@@ -169,20 +211,32 @@
           const v = C.validate(st.result);
           if (!v.data) { S.status[st.job_id] = { status: 'failed' }; continue; }
           LS.set(K_RES, C.keepResults(LS.get(K_RES, []), { job_id: st.job_id, at: Date.now(), n: j.n, settled: st.settled, data: v.data, ov: {} }));
-          dropJob(st.job_id); photos.delete(st.job_id); quotaChanged = true;
+          dropJob(st.job_id); PH.del(j.client_page_id); quotaChanged = true;
           A.ack(st.job_id).catch(() => { });
           say('有一頁批改好了！', 'ok');
-        } else if (st.status === 'failed') { photos.delete(st.job_id); quotaChanged = true; A.ack(st.job_id).catch(() => { }); }
-        else if (st.status === 'zoom_wait') await sendZoom(st);
+        } else if (st.status === 'failed') { PH.del(j.client_page_id); quotaChanged = true; A.ack(st.job_id).catch(() => { }); }
+        else if (st.status === 'zoom_wait') await sendZoom(st, j);
+        else if (st.status === 'resend_wait') await resend(st, j);
       }
       if (quotaChanged) refreshQuota();
-    } catch (e) { /* 網路斷了：下一輪再問 */ }
+    } catch (e) { if (!showStop(e)) { /* 網路斷了：下一輪再問 */ } }
     polling = false;
     if (S.view === 'v-home') renderJobs();
   }
-  // 放大再看（§6-4）：從記憶體的原圖依 box 換算、四周多留 15%、長邊 ≤1,000px；原圖不在了就送空的（跳過放大，那幾格標黃）
-  async function sendZoom(st) {
-    const ph = photos.get(st.job_id), crops = [];
+  // resend_wait（§17-3）：照片已不在後端 → 用 IndexedDB 原圖重縮、同一個 client_page_id 再送一次 photoSubmit（後端認得，不重扣點）
+  // 失敗（網路、photo_busy…）就等下一輪再試；原圖不在這台就只能等後端 3 天後自動取消全退
+  async function resend(st, j) {
+    const ph = await PH.get(j.client_page_id);
+    if (!ph) { st.lost = true; return; }
+    try {
+      const pg = await shrink(ph.file), an = ph.ans ? await shrink(ph.ans) : null;
+      const r = await A.submit({ client_page_id: j.client_page_id, page_b64: await b64(pg.blob), answer_b64: an ? await b64(an.blob) : undefined, subject_hint: j.subject });
+      S.status[st.job_id] = { status: r.status || 'queued', phase: 'retry', created: st.created };
+    } catch (e) { if (showStop(e)) throw e; }
+  }
+  // 放大再看（§6-4）：從 IndexedDB 的原圖依 box 換算、四周多留 15%、長邊 ≤1,000px；原圖不在了就送空的（跳過放大，那幾格標黃）
+  async function sendZoom(st, j) {
+    const ph = await PH.get(j.client_page_id), crops = [];
     if (ph) {
       try {
         const { img, url } = await loadImg(ph.file), k = img.naturalWidth / ph.w;
@@ -278,9 +332,10 @@
     return new Promise(r => cv.toBlob(b => r(new File([b], 'sample.jpg', { type: 'image/jpeg' })), 'image/jpeg', 0.95));
   }
   function bindDev() {
-    if (!A.mock) return;
     $('dev').hidden = false;
     const sc = $('dv-sc'); sc.value = A.mock.get().scenario || 'normal'; sc.onchange = () => A.mock.set({ scenario: sc.value });
+    $('dv-shop').onclick = () => { A.mock.set({ shop: A.mock.get().shop === false }); refreshQuota(); };
+    const fe = $('dv-err'); fe.value = A.mock.get().force || ''; fe.onchange = () => { A.mock.set({ force: fe.value }); location.reload(); };
     $('dv-sample').onclick = () => sampleFile().then(f => addPhoto(f, 'page'));
     const setPts = (m, p) => () => { A.mock.set({ monthHp: m, packHp: p }); refreshQuota(); };
     $('dv-low').onclick = setPts(1, 0); $('dv-mid').onclick = setPts(6, 0); $('dv-full').onclick = setPts(120, 0);
@@ -291,14 +346,21 @@
   function boot() {
     A.quota().then(q => {
       S.quota = q;
+      if (!q.paid) return showStop('photo_not_paid');
+      if (!q.open) return showStop('photo_closed');
       if (!q.consent) return showConsent();
-      show('v-home'); renderHome(); poll();
-    }, e => say(errText(e), 'no'));
+      show('v-home'); renderHome(); poll(); checkBuy(q);
+    }, e => { if (!showStop(e)) say(errText(e), 'no'); });
   }
+  window.addEventListener('pageshow', e => { if (e.persisted && S.quota) refreshQuota().then(checkBuy, () => { }); });   // 從綠界按「上一頁」回來（bfcache）
   $('shot').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f, 'page'); };
   $('ans').onchange = e => { const f = e.target.files[0]; e.target.value = ''; addPhoto(f, 'answer'); };
-  setInterval(() => { if (!document.hidden) poll(); }, POLL_MS);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
-  bindDev(); boot();
-  window.PGApp = { addPhoto, showResult, poll, shrink };   // 測試用
+  const started = A.init().then(m => {
+    const mock = m === 'mock';
+    if (mock) { K_JOBS += '_mock'; K_RES += '_mock'; bindDev(); } else $('pv').hidden = true;   // 預覽橫幅與預覽控制只在模擬時出現
+    setInterval(() => { if (!document.hidden) poll(); }, mock ? 2000 : 30000);   // 真後端照 §2 每 30 秒問一次
+    return PH.sweep().then(boot);
+  });
+  window.PGApp = { addPhoto, showResult, poll, shrink, PH, started, keys: () => ({ K_JOBS, K_RES }) };   // 測試用
 })();

@@ -38,7 +38,7 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   const s3 = C.settle({ m: 3, p: 0 }, 'visual'); ok(s3.settled === 3 && s3.refund.m === 0, 'settle visual with only 1.5 held: site absorbs 1 point (D15)');
 
   // ---- 模擬後端：照 §4-5 action 走一遍（時間用假的時鐘快轉） ----
-  ok(A.MOCK === true && A.ACTIONS.join() === 'photoConsent,photoQuota,photoSubmit,photoStatus,photoZoom,photoAck', 'api: mock on, actions = spec §4-5 photo* names');
+  ok(A.REAL === false && A.mode() === 'mock' && await A.init() === 'mock' && A.ACTIONS.join() === 'photoConsent,photoQuota,photoSubmit,photoStatus,photoZoom,photoAck', 'api: mock on, actions = spec §4-5 photo* names');
   const M = A.mock; let T = Date.UTC(2026, 11, 2, 4); M.now = () => T; M.latency = 0; M.reset();
   const code = p => p.then(() => 'ok', e => e.code);
   const img = jpeg(2000, 1500).toString('base64'), pg = id => ({ client_page_id: id, page_b64: img, subject_hint: 'math' });
@@ -56,7 +56,7 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   await A.ack(j1.job_id); ok((await A.status([j1.job_id])).jobs.length === 0, 'photoAck clears the job');
   const run = async (sc, id) => { M.set({ scenario: sc }); const j = await A.submit(pg(id)); T += 7000; return { j, st: (await A.status([j.job_id])).jobs[0] }; };
   let x = await run('visual', 'v1'); ok(x.st.status === 'done' && x.st.settled === 2.5 && (await A.quota()).total_left === 56.5, 'visual page: 2.5 points → 56.5');
-  x = await run('fail', 'f1'); ok(x.st.status === 'failed' && x.st.settled === 0 && (await A.quota()).total_left === 56.5, 'failed: full refund');
+  x = await run('fail', 'f1'); ok(x.st.status === 'failed' && x.st.settled === 0 && x.st.error === 'errored' && (await A.quota()).total_left === 56.5, 'failed: full refund, error reason');
   x = await run('unclear', 'u1'); ok(x.st.status === 'zoom_wait' && x.st.zoom_cells.length === 1 && x.st.zoom_cells[0].qid === '三-3', 'unclear: zoom_wait with only the blurry cell (cut_off not zoomed)');
   await A.zoom(x.j.job_id, [{ qid: '三-3', b64: img }]); T += 5000; st = (await A.status([x.j.job_id])).jobs[0];
   const items = st.result.sections.flatMap(s => s.items);
@@ -67,7 +67,49 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   M.set({ monthHp: 2, packHp: 10 }); x = await run('normal', 'n3'); q = await A.quota(); ok(q.monthly_left === 0 && q.pack_left === 5, 'month used first; refund goes back to pack');
   M.set({ month: '1999-01', monthHp: 0 }); ok((await A.quota()).monthly_left === 60, 'new Taipei month → monthly 60 again, no carry-over');
   ok((await A.buyPack(50)).pack_left === q.pack_left + 50 &&await code(A.buyPack(77)) === 'bad_request', 'mock buy pack 50 / unknown pack rejected');
-  M.reset();
+  // ---- resend_wait（§17-3）：照片不在後端 → 同一個 client_page_id 再送一次，不重扣點 ----
+  const left0 = (await A.quota()).total_left, zoomSt = st;   // 下面 schema 測試要用 zoom 那份結果
+  x = await run('resend', 'r1'); ok(x.st.status === 'resend_wait' && x.st.resend === true && !x.st.result && x.j.held === 2.5 && (await A.quota()).total_left === left0 - 2.5, 'resend scenario: resend_wait + resend:true, 2.5 still held');
+  const rs = await A.submit(pg('r1')); ok(rs.job_id === x.j.job_id && rs.status === 'queued' && rs.total_left === left0 - 2.5, 'resend with same client_page_id → same job, queued again, no second hold');
+  T += 7000; st = (await A.status([x.j.job_id])).jobs[0];
+  ok(st.status === 'done' && st.phase === 'retry' && st.settled === 1 && !st.resend && (await A.quota()).total_left === left0 - 1, 'resend round finishes: phase retry, settled 1, only 1 point charged in total');
+  ok((await A.submit(pg('r1'))).job_id === x.j.job_id && (await A.quota()).total_left === left0 - 1, 'submitting the finished page again → same job, still no charge');
+  x = await run('resend', 'r2'); T += 3 * 86400000 + 1; st = (await A.status([x.j.job_id])).jobs[0];
+  ok(st.status === 'failed' && st.error === 'resend_timeout' && (await A.quota()).total_left === left0 - 1, 'resend_wait 3 days without resend → failed resend_timeout, full refund');
+  M.set({ force: 'photo_busy' }); ok(await code(A.submit(pg('e1'))) === 'photo_busy' && await code(A.consent()) === 'photo_busy' && (await A.quota()).ok, 'preview control force: submit/consent return that error code, quota still answers');
+  M.set({ force: '' });
+  M.reset(); st = zoomSt;
+
+  // ---- 錯誤碼 → 白話（§17-4）----
+  const CODES = ['photo_disabled', 'photo_not_configured', 'photo_not_paid', 'photo_closed', 'photo_consent_required', 'photo_no_points', 'photo_too_large', 'photo_bad_image', 'photo_busy'];
+  ok(CODES.every(k => C.ERR[k] && C.errText(k) === C.ERR[k] && C.ERR[k] !== C.ERR.server_error && !/photo_|[a-z]{4,}_[a-z]/.test(C.ERR[k])), 'every §17-4 photo_* code has its own plain-language text (no raw code shown)');
+  ok(C.STOP.join() === 'photo_disabled,photo_not_configured,photo_not_paid,photo_closed' && C.errText('weird') === C.ERR.server_error && /沒有扣點/.test(C.ERR.photo_busy), 'feature-level codes get the full stop card; unknown → server_error text');
+
+  // ---- 換真後端的開關：REAL=true 也只有 photoQuota 回 enabled:true 才走真後端 ----
+  const vm = require('vm'), apiSrc = fs.readFileSync(path.join(G, 'api.js'), 'utf8');
+  ok(/const REAL = false;/.test(apiSrc), 'api.js ships with REAL = false (mock by default)');
+  const realApi = auth => { const ctx = { PGCore: C, KidsAuth: auth, setTimeout, console }; vm.createContext(ctx); vm.runInContext(apiSrc.replace('const REAL = false;', 'const REAL = true;'), ctx); return ctx.GradingAPI; };
+  const seen = [], auth = (o, res) => Object.assign({ configured: () => true, isLoggedIn: () => true, token: () => 't', api: a => (seen.push(a), res) }, o);
+  let R = realApi(auth({}, Promise.resolve({ ok: true, enabled: false }))); ok(await R.init() === 'mock' && seen.join() === 'photoQuota', 'REAL on, backend PHOTO_ENABLED off (enabled:false) → mock');
+  ok(await code(R.consent()) === 'ok' && seen.length === 1, '…and nothing after that reaches the real backend');
+  R = realApi(auth({}, Promise.reject(Object.assign(new Error('network'), { code: 'network' })))); ok(await R.init() === 'mock', 'REAL on, backend unreachable → mock');
+  seen.length = 0; R = realApi(auth({ isLoggedIn: () => false }, null)); ok(await R.init() === 'mock' && !seen.length, 'REAL on, not logged in → mock, no call');
+  R = realApi(undefined); ok(await R.init() === 'mock', 'REAL on, no kids-auth.js → mock');
+  seen.length = 0; R = realApi(auth({}, Promise.resolve({ ok: true, enabled: true }))); ok(await R.init() === 'real' && R.mode() === 'real', 'REAL on + enabled:true → real');
+  await R.status(['abc']); ok(seen.join() === 'photoQuota,photoStatus', 'real mode goes through KidsAuth.api');
+  // 加購（§17-6）：真的＝整頁 form POST 到 payUrl/api/ecpay-create（token、pack），不經 KidsAuth.api／fetch
+  { const made = [], doc = { createElement: t => { const e = { tag: t, kids: [], appendChild(c) { this.kids.push(c); }, submit() { this.sent = true; } }; made.push(e); return e; }, body: { appendChild(e) { this.got = e; } } };
+    const a = auth({ payUrl: 'https://pay.example', token: () => 'TK' }, Promise.resolve({ ok: true, enabled: true })), ctx = { PGCore: C, KidsAuth: a, document: doc, setTimeout, console };
+    vm.createContext(ctx); vm.runInContext(apiSrc.replace('const REAL = false;', 'const REAL = true;'), ctx); const P = ctx.GradingAPI; seen.length = 0; await P.init();
+    let settled = false; P.buyPack('120').then(() => { settled = true; }, () => { settled = true; }); await new Promise(r => setTimeout(r, 20));
+    const f = doc.body.got;
+    ok(f && f.tag === 'form' && f.method === 'POST' && f.action === 'https://pay.example/api/ecpay-create' && f.target === '_self' && f.sent && !settled &&
+      f.kids.map(i => i.type + ':' + i.name + '=' + i.value).join() === 'hidden:token=TK,hidden:pack=120' && seen.join() === 'photoQuota', 'real buyPack: full-page form POST {token, pack} to payUrl/api/ecpay-create, _self, no API call'); }
+  { const ctx = { PGCore: C, KidsAuth: auth({ payUrl: '' }, Promise.resolve({ ok: true, enabled: true })), document: {}, setTimeout, console };
+    vm.createContext(ctx); vm.runInContext(apiSrc.replace('const REAL = false;', 'const REAL = true;'), ctx); await ctx.GradingAPI.init();
+    ok(await code(ctx.GradingAPI.buyPack('50')) === 'not_configured', 'real buyPack without payUrl → not_configured'); }
+  ok(!/fetch\(/.test(apiSrc.slice(apiSrc.indexOf('buyPack(pts)'))), 'buyPack never uses fetch');
+  M.reset(); ok((await A.quota()).shop_open === true && (M.set({ shop: false }), (await A.quota()).shop_open === false), 'mock quota has shop_open (preview control can close the shop)'); M.reset();
 
   // ---- §6-3 schema 驗證 ----
   const good = () => JSON.parse(JSON.stringify(st.result));
@@ -107,11 +149,12 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   const html = fs.readFileSync(path.join(G, 'index.html'), 'utf8'), app = fs.readFileSync(path.join(G, 'app.js'), 'utf8'), api = fs.readFileSync(path.join(G, 'api.js'), 'utf8');
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(html.slice(0, html.indexOf('</head>'))), 'grading/index.html loads ../nocopy.js in <head>');
   ok(html.includes('預覽版（模擬資料）') && /capture="environment"/.test(html) && /accept="image\/\*"/.test(html), 'preview banner; camera input capture');
-  ok(html.indexOf('parent-pin.js') < html.indexOf('app.js') && !/kids-auth\.js/.test(html), 'loads parent-pin.js; no kids-auth.js while mocked (no real API calls)');
+  ok(html.indexOf('parent-pin.js') < html.indexOf('app.js') && html.indexOf('../kids-auth.js') > 0 && html.indexOf('../kids-auth.js') < html.indexOf('src="api.js"'), 'loads parent-pin.js and kids-auth.js before api.js (real mode still gated by REAL + enabled)');
+  ok(html.includes('照片只暫存在這台 iPad 3 天') && /id="v-stop"/.test(html) && /id="dv-err"/.test(html) && /value="resend"/.test(html), 'consent says photos stay on this iPad 3 days; stop card; preview controls for error codes and resend');
   ok(!/api\.anthropic\.com|x-api-key|sk-ant|ANTHROPIC_API_KEY\s*[:=]/i.test(api + app + html), 'no Anthropic endpoint or key in front-end');
   ok(!/fetch\(|XMLHttpRequest|sendBeacon/.test(api.slice(0, api.indexOf('function realCall')) + api.slice(api.indexOf('// ====')) + app), 'mock + UI make no network calls');
   ok((app.match(/innerHTML/g) || []).length === 1 && /innerHTML = PIN \? PIN\.cardHtml\(\)/.test(app), 'AI text never via innerHTML (only the site PIN card)');
-  ok(!/localStorage\.setItem\([^)]*(b64|blob|file)/i.test(app) && !/indexedDB/i.test(app), 'photos never written to localStorage / IndexedDB');
+  ok(!/localStorage\.setItem\([^)]*(b64|blob|file)/i.test(app) && /indexedDB\.open\('kids_pg_photos', 1\)/.test(app) && /TTL = 3 \* 86400000/.test(app), 'photos never in localStorage; originals only in IndexedDB kids_pg_photos, 3-day TTL');
   ['sync.js', 'syncmerge.js'].forEach(f => ok(!/kids_pg/.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' does not sync kids_pg_*'));
   ['index.html', 'account.html', 'subjects.js', 'map.html', 'kids-daily.js', 'island.js'].forEach(f => ok(!/grading\//.test(fs.readFileSync(path.join(root, f), 'utf8')), 'no entry to grading/ from ' + f));
   // 2026-12-02 新首頁：📸 大按鈕已經寫好、用開關藏著（app.js PHOTO_ON）；上線那天改成 true 再改這一行
