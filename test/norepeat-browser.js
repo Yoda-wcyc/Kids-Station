@@ -15,7 +15,8 @@ const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Applica
 const ORIGIN = `http://127.0.0.1:${PS}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 // 家長區要先輸入家長密碼（2026-12-02）：沒設過就設 1234，輸入後打開，5 組全部展開
-const PIN_OK = `if (!KSParentPin.isSet()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
+// 假登入時 isSet() 會在背景跟後端對（外連全擋＝很快失敗）；先等它對完，set() 才不會回「正在跟帳號確認」（parent-pin.js 後端版 e9881d7）
+const PIN_OK = `await KSParentPin.sync(); if (!KSParentPin.read()) { KSParentPin.set('1234', '1234'); KEApp.render(); } const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
@@ -131,7 +132,7 @@ async function run() {
   await ev(`const t = document.getElementById('td'); if (t) t.scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('6-home-all-learned');
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
   const pc = await ev(`const c = document.querySelector('#dailyCard .dl-check'); return c ? c.textContent : (document.getElementById('dailyCard') || {}).textContent || ''`);
-  assert(/歷史 🎉 全部學會了/.test(pc) && /地理 🎉 全部學會了/.test(pc) && /完成 2\/6/.test(pc) && /、英文閱讀 0\/1$/.test(pc), '家長頁今天：完成 2/6 項（歷史、地理 🎉 全部學會了；11/24 起多英文閱讀） ' + pc);
+  assert(/歷史 🎉 全部學會了/.test(pc) && /地理 🎉 全部學會了/.test(pc) && new RegExp('完成 2/' + T.length + ' 項').test(pc) && /、英文閱讀 0\/1(、財商 0\/1)?$/.test(pc), `家長頁今天：完成 2/${T.length} 項（歷史、地理 🎉 全部學會了；11/24 起多英文閱讀、12/03 起多財商） ` + pc);
   await ev(`document.getElementById('dailyCard').scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('7-parent-daily-card');
   const wide = await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`);
   assert(wide, 'iPad 820px: no horizontal scroll on the parent page');
@@ -141,7 +142,7 @@ async function run() {
     const c = document.querySelector('#dailyCard .dl-check'), dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'), k = Object.keys(dg).sort().pop();
     return { v0, check: c ? c.textContent : '', sum: (document.querySelector('#dgBox summary') || {}).textContent || '', dg: dg[k], rows: KidsDaily.today().rows.map(r => r.key) }`);
   // 2026-12-02 dg 多第 13 欄「財商」（kids-daily.js GOAL index 12）：英文閱讀仍是第 12 欄（index 11）
-  assert(f5 && f5.v0 === '1' && f5.dg.split(',').length === 13 && f5.dg.split(',')[11] === '0' && /完成 2\/5/.test(f5.check) && !/英文閱讀/.test(f5.check) && /英文閱讀 0 篇、財商 1 單元）/.test(f5.sum) && !f5.rows.includes('b'), '家長改英文閱讀 0 篇 → dg 13 欄、第 12 欄 0、清單不列英文閱讀（完成 2/5）' + JSON.stringify(f5));
+  assert(f5 && f5.v0 === '1' && f5.dg.split(',').length === 13 && f5.dg.split(',')[11] === '0' && new RegExp('完成 2/' + (T.length - 1) + ' 項').test(f5.check) && !/英文閱讀/.test(f5.check) && /英文閱讀 0 篇、財商 1 單元）/.test(f5.sum) && !f5.rows.includes('b'), `家長改英文閱讀 0 篇 → dg 13 欄、第 12 欄 0、清單不列英文閱讀（完成 2/${T.length - 1}）` + JSON.stringify(f5));
   await shot('8-parent-goal-english-reading-0');
 
   // ---- 6. 國語閱讀／成語重讀（2026-11-26）：同一篇全對做 2 次（第 2 次照算）→ 鎖住 → 家長解鎖 → 第 3 次的題不算（記 r）----
