@@ -10,7 +10,12 @@ body{background:var(--bg)}
 [hidden]{display:none!important}
 .fj{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
 .fj h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
-.fj-back{display:inline-block;margin:0 0 4px;font-weight:700;color:var(--muted);text-decoration:none}
+.fj-back{display:inline-flex;align-items:center;min-height:44px;margin:0 0 4px;font-weight:700;color:var(--muted);text-decoration:none}
+/* 右上角浮著「👋小朋友」「🪙」兩顆徽章（kids-auth／kids-coins，約到 112px 高）：頁首右邊留空，不要被壓到 */
+.fj-head{padding-right:min(48vw,200px);min-height:calc(104px + env(safe-area-inset-top))}
+.pa-row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0}
+.pa-row label{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:700}
+.pa-row input[type=checkbox]{width:24px;height:24px}
 .fj-tip{display:flex;gap:12px;align-items:center}
 .fj-tip img{width:54px;height:auto;flex:none}
 .fj-tip p{margin:0;line-height:1.8}
@@ -34,8 +39,8 @@ body{background:var(--bg)}
 <body>
 <main class="fj">
   <!-- 🫙 三個罐子（真的學習幣，2026-12-02 樣品；規格 kids-member/docs/FINANCE_SPEC.md §3-1、§4）。不掛任何入口。 -->
-  <a class="fj-back" href="index.html">← 小小巴菲特</a>
-  <h1>🫙 三個罐子</h1>
+  <header class="fj-head"><a class="fj-back" href="index.html">← 小小巴菲特</a>
+  <h1>🫙 三個罐子</h1></header>
   <div class="card fj-tip"><img src="yoda.png" alt="Yoda 老師的剪影"><p><b>Yoda 老師：</b>拿到學習幣，先分再花。花用罐是在遊戲裡花的；存錢罐會慢慢長利息；分享罐會加進全站一起完成的目標。</p></div>
   <section class="card" id="login" hidden><p>登入後，你賺的學習幣會出現在這三個罐子裡。</p><p><a class="btn primary" href="../login.html">去登入</a></p></section>
   <section id="mine" hidden>
@@ -50,13 +55,28 @@ body{background:var(--bg)}
       </div>
       <div class="mv-sure" id="mv-sure" hidden><p style="margin:0 0 8px">分享出去就拿不回來囉，也不能再拿去花。確定要分享嗎？</p><button type="button" class="btn primary" id="mv-yes">確定分享 💝</button> <button type="button" class="btn" id="mv-no">再想想</button></div>
       <p class="msg" id="mv-msg"></p>
+      <button type="button" class="btn" id="mv-reload" hidden>🔄 重新讀取</button>
+    </div>
+  </section>
+  <section class="card" id="parent" hidden>
+    <h2>🔒 家長設定</h2>
+    <p id="pa-nopin" class="muted" hidden>要先在 <a href="../index.html#parent">家長頁</a> 設定家長密碼，才能改這裡。</p>
+    <div id="pa-form" hidden>
+      <div class="pa-row">
+        <label><input type="checkbox" id="pa-jars"> 🫙 使用三個罐子</label>
+        <label><input type="checkbox" id="pa-bank"> ⛄ 雪球銀行（存錢罐每週長利息）</label>
+      </div>
+      <p class="muted">關掉雪球銀行或整個罐子：存錢罐的幣會全部退回花用罐、不再長利息；關掉整個罐子也不能再分享。已經分享出去的不會退。</p>
+      <div class="pa-row"><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="pa-pin" placeholder="家長密碼" aria-label="家長密碼"><button type="button" class="btn primary" id="pa-save">儲存</button></div>
+      <p class="msg" id="pa-msg"></p>
     </div>
   </section>
   <section class="card" id="pool"><h2>🌱 全站一起完成目標</h2><p class="muted">讀取中…</p></section>
 </main>
 <script src="../kids-auth.js?v=42d7c72a13"></script>
-<script src="../kids-coins.js?v=26c755dd90"></script>
-<script src="jars.js?v=70c1e879f4"></script>
+<script src="../kids-coins.js?v=287500e229"></script>
+<script src="../parent-pin.js?v=851f2808f2"></script>
+<script src="jars.js?v=1ec4e44651"></script>
 <script>FinJars.init();</script>
 </body>
 </html>

@@ -42,6 +42,14 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
 const J = require(path.join(F, 'jars.js'));
 ok(J.weekly(0, 500, 2) === 0 && J.weekly(49, 500, 2) === 0 && J.weekly(50, 500, 2) === 1 && J.weekly(500, 500, 2) === 10 && J.weekly(900, 500, 2) === 10 && J.weekly(-5, 500, 2) === 0, 'jars weekly interest');
 ok(J.project(100, 500, 2, 1) === 102 && J.project(100, 500, 2, 2) === 104 && J.project(500, 500, 2, 52) === 1020 && J.project(0, 500, 2, 52) === 0, 'jars 52-week projection (compound, capped base)');
+// 前端學習幣白名單要認財商（後端 GAS kids-2026-12-02-d/f 同步；不然事件會在前端被丟掉）
+{ const C = require(path.join(root, 'kids-coins.js'))._core;
+  ok(['finance:practice', 'finance:quiz', 'finance:mistakes', 'finance:detective'].every(i => C.itemOk('practice_round', i)) && !C.itemOk('practice_round', 'finance:x') && C.itemOk('tick', 'finance'), 'kids-coins whitelist knows finance');
+  ok(C.itemOk('lab_level', 'lab:L001') && C.itemOk('lab_level', 'lab:L100') && !C.itemOk('lab_level', 'lab:L000') && !C.itemOk('lab_level', 'lab:L101') && !C.itemOk('lab_level', 'lab:L5'), 'kids-coins whitelist knows lab_level'); }
+// 分享一定要過確認框：「分享出去」連點兩下都只是開確認框，只有「確定分享」送得出去；送出中什麼都不做
+ok(J.act('go', 'share', false) === 'confirm' && J.act('go', 'share', false) === 'confirm' && J.act('yes', 'share', false) === 'send' && J.act('yes', 'share', true) === 'none' && J.act('go', 'save', true) === 'none' && J.act('go', 'save', false) === 'send' && J.act('yes', 'save', false) === 'none', 'jars share needs confirm (double-click safe)');
+{ const j = { spend: 800, save: 470, share: 5, save_max: 500 };
+  ok(J.maxMove(j, 'spend', 'save') === 30 && J.maxMove(j, 'spend', 'share') === 500 && J.maxMove(j, 'save', 'spend') === 470 && J.maxMove({ spend: 7, save: 0, share: 0, save_max: 500 }, 'spend', 'share') === 7 && J.maxMove(null, 'spend', 'save') === 0 && J.maxMove(j, 'save', 'save') === 0, 'jars max move = min(500, source, save room)'); }
 ok(J.pct(0, 10000) === 0 && J.pct(65, 10000) === 0 && J.pct(5000, 10000) === 50 && J.pct(12000, 10000) === 100 && J.pct(5, 0) === 0, 'pool percent');
 // 畫面不用「捐」字（家長 12-02：沒有要捐款，用「分享」「一起完成目標」）
 fs.readdirSync(F).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(F, 'data')).map(f => 'data/' + f)).forEach(f => ok(!/捐/.test(fs.readFileSync(path.join(F, f), 'utf8')), 'no 捐 wording in finance/' + f));

@@ -13,9 +13,9 @@
   var BATCH_MAX = 50, QUEUE_MAX = 500;
   var MODES = ['practice', 'words', 'roots', 'grammar', 'patterns', 'mistakes', 'bank', 'redo', 'drill', 'speak', 'textbook', 'test', 'gept', 'reading'];   // bank＝已刪的例題庫（2026-11-26）：新版不再送，留著讓舊裝置佇列裡的 english:bank 照樣送得出去；reading＝📰 英文閱讀測驗做完一篇（2026-11-24；後端 Code.gs kids-2026-11-24-a 同步加，家長部署 GAS 前送了會被當 bad_event、移出佇列，不影響頁面）；textbook／test＝📘 課本進度的專屬題一輪／考試（2026-10-18）；gept＝🏅 全民英檢準備區一組練習／一份模擬考（2026-11-16；後端 Code.gs kids-2026-11-16-a 同步加，家長部署 GAS 前送了會被當 bad_event）
   var TEST_PREFIX = { test_word: 'word', test_phrase: 'phrase', test_root: 'root', test_grammar: 'grammar', test_pattern: 'pattern' };
-  var SUBJECTS = ['english', 'math', 'ai', 'social', 'science', 'chinese'];   // social／science＝心智圖（2026-10-09）；chinese＝國語閱讀（2026-11-01）
+  var SUBJECTS = ['english', 'math', 'ai', 'social', 'science', 'chinese', 'finance'];   // social／science＝心智圖（2026-10-09）；chinese＝國語閱讀（2026-11-01）；finance＝💰 小小巴菲特（2026-12-02，後端 GAS kids-2026-12-02-d）
   // geo:practice／geo:test＝🌍 地理練習一組 10 題／單元測驗 10 題（2026-11-08；後端 Code.gs COIN_PRACTICE_RE 要同步加，家長部署前送了會被當 bad_event）
-  var MM_RE = /^(geo:(practice|test)|chinese:(reading|mistakes|idioms|idioms-test)|(social|science):(arch|cloze|quiz|mistakes)|(math|ai):mistakes|math:multiples|math:multiples-test|math:multiply|math:fraction|math:fraction-test|math:gcd|math:gcdword)$/;   // chinese:reading／chinese:mistakes＝國語閱讀一篇（自動判分題）／國語錯題一輪（2026-11-01）；chinese:idioms／chinese:idioms-test＝成語一則或成語素養閱讀一篇／成語單元測驗或總測驗（2026-11-01）；math:fraction／math:fraction-test＝分數比較大小練習一輪／考試（2026-10-27）；心智圖一輪：背架構／考考自己／練習題；各科 📕 只練錯題一輪（2026-10-11）；math:gcd＝短除法換你算一輪（2026-10-14）；math:gcdword＝短除法應用題一輪（2026-10-14）；math:multiples／math:multiples-test＝倍數與公倍數練習一輪／考試、math:multiply＝乘法快算一輪（2026-10-21）
+  var MM_RE = /^(finance:(practice|quiz|mistakes|detective)|geo:(practice|test)|chinese:(reading|mistakes|idioms|idioms-test)|(social|science):(arch|cloze|quiz|mistakes)|(math|ai):mistakes|math:multiples|math:multiples-test|math:multiply|math:fraction|math:fraction-test|math:gcd|math:gcdword)$/;   // chinese:reading／chinese:mistakes＝國語閱讀一篇（自動判分題）／國語錯題一輪（2026-11-01）；chinese:idioms／chinese:idioms-test＝成語一則或成語素養閱讀一篇／成語單元測驗或總測驗（2026-11-01）；math:fraction／math:fraction-test＝分數比較大小練習一輪／考試（2026-10-27）；心智圖一輪：背架構／考考自己／練習題；各科 📕 只練錯題一輪（2026-10-11）；math:gcd＝短除法換你算一輪（2026-10-14）；math:gcdword＝短除法應用題一輪（2026-10-14）；math:multiples／math:multiples-test＝倍數與公倍數練習一輪／考試、math:multiply＝乘法快算一輪（2026-10-21）
   var TICK_RE = /^tick:(\d{4}-\d{2}-\d{2}):(\d{4})$/;
 
   function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
@@ -35,6 +35,7 @@
       case 'math_level': return /^balance:b[1-8]$/.test(item) || /^balance:own:.+$/.test(item);
       case 'ai_page_done': return /^ai:(hallucinate|ask-well|secrets)$/.test(item);
       case 'scratch_lesson_done': return /^scratch-td:L[1-7]$/.test(item);
+      case 'lab_level': return /^lab:L(0\d\d|100)$/.test(item) && item !== 'lab:L000';   // 🤖 機器人實驗室第一次過關（AI_LAB_SPEC §11；後端 GAS kids-2026-12-02-f）
       case 'tick': return SUBJECTS.indexOf(item) >= 0;
       default:
         var p = TEST_PREFIX[type];

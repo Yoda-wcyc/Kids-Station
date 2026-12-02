@@ -86,6 +86,9 @@
     }
     const prep = q => q.type === 'calc' ? { q, done: false, right: false } : root.QuizKit.prep(q);
     const answer = q => q.type === 'calc' ? q.a + (q.unit || '') : root.QuizKit.answerText(q);
+    // 學習幣（後端 kids-2026-12-02-d 認 finance）：一輪做完送 practice_round；頁面沒載 kids-coins.js 時什麼都不做。
+    // 每題的有效分鐘（KidsCoins.answer）要跟 KidsDaily.rec 一起接（daily-stats.test 規定），留給接每日清單那一批
+    const coinRound = (item, ok, total) => { try { root.KidsCoins && root.KidsCoins.report({ type: 'practice_round', item, correct: ok, total }); } catch (e) { } };
 
     // ✏️ 練：一題一題，答完馬上看對錯＋解析
     const prac = (() => {
@@ -94,6 +97,7 @@
         const box = $('prac');
         if (i >= u.prac.length) {
           const ok = sts.filter(s => s.right).length;
+          coinRound('finance:practice', ok, u.prac.length);
           box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.prac.length + '</p><p>' + (ok >= 8 ? '好厲害！可以去考考看了 📝' : '錯的題目在 📕 錯題，再練一次就會了。') + '</p><div class="row"><button type="button" class="btn" id="p-again">🔁 再練一次</button><button type="button" class="btn primary" id="p-exam">去考試 📝</button></div></div>' +
             '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + (s.right ? '' : '<br><span class="right">答案：' + esc(answer(s.q)) + '</span>') + '</div>').join('') + '</div>';
           $('p-again').onclick = () => { started = false; start(); };
@@ -117,6 +121,7 @@
         if (i >= u.exam.length) {
           const ok = sts.filter(s => s.right).length, pass = ok >= PASS;
           sts.forEach(s => { if (!s.right) mkAdd(s.q.id); });
+          coinRound('finance:quiz', ok, u.exam.length);
           box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.exam.length + '</p><p>' + (pass ? (ok === u.exam.length ? '全對！你是小小巴菲特 🏅' : '及格了！你分得出需要和想要 🎉') : '差一點！去 📕 錯題看看，再考一次。') + '</p><div class="row"><button type="button" class="btn" id="x-again">🔁 再考一次</button></div></div>' +
             '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + '<br>' + (s.right ? '' : '<span class="right">答案：' + esc(answer(s.q)) + '</span><br>') + '<small>' + esc(s.q.why) + '</small></div>').join('') + '</div>';
           $('x-again').onclick = () => { started = false; start(); };
