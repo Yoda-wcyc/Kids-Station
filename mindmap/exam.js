@@ -44,8 +44,9 @@
   }
   function cmp(a, b) { for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; }
   // 題目 → 一份卷子裡的一題：key（避開最近做過）、mk（錯題庫 id）、src（'x' 新題／'q' 題庫）
-  function bankItem(u, q, hash) { var h = hash(q.q); return { q: q, u: u.id, src: 'q', key: 'q:' + h, mk: u.id + '|q|' + h }; }
-  function freshItem(u, q, grp) { return { q: q, u: u.id, src: 'x', key: 'x:' + q.id, mk: u.id + '|X|' + q.id, grp: grp || null }; }
+  // 程式題（國一自然 gens，q.gid）錯題 id '<單元>|G|<gid>'（G7_SCIENCE_SPEC §4-2 S2）；pk＝錯題 p.k
+  function bankItem(u, q, hash) { var h = hash(q.q); return { q: q, u: u.id, src: 'q', key: 'q:' + h, mk: u.id + (q.gid ? '|G|' + q.gid : '|q|' + h), pk: q.gid ? 'G' : 'q' }; }
+  function freshItem(u, q, grp) { return { q: q, u: u.id, src: 'x', key: 'x:' + q.id, mk: u.id + '|X|' + q.id, grp: grp || null, pk: 'X' }; }
   function bankOf(u, hash) { var seen = {}; return (u.quiz || []).filter(function (q) { var h = hash(q.q); if (seen[h]) return false; seen[h] = 1; return true; }).map(function (q) { return bankItem(u, q, hash); }); }
   function grpItems(u, E) { return E && E.grp ? E.grp.qs.slice().sort(function (a, b) { return dOf(a) - dOf(b); }).map(function (q) { return freshItem(u, q, E.grp); }) : []; }
   // 一般題照 d（同 d 照題型）排、題組接在最後；配分讓總分剛好 100（題數除不盡時，後面的難題多 1 分）
@@ -78,6 +79,42 @@
       plain = plain.concat(fresh, bank); groups.push(gi);
     }
     return { kind: 'mock', id: 'mock-' + uids.join('-'), units: uids.slice(), items: finish(plain, groups) };
+  }
+  /* 📝 段考模擬・自選節（國一自然 science7.html?mock=sel，G7_SCIENCE_SPEC §6、§4-2 S7）：
+     勾到的節輪流抽 22 題（練習題＋程式題＋單元測驗新題；難度 4:4:2；最近 7 天做過的排最後）＋1 組素養題組 3 題（D.lit 勾到的節；沒有就用單元測驗題組）＝25 題、每題 4 分。 */
+  var SEL_N = 22;
+  function selPaper(D, uids, o) {
+    o = opts0(o);
+    var us = (uids || []).map(function (id) { return (D.units || []).filter(function (x) { return x.id === id; })[0]; }).filter(Boolean); if (!us.length) return null;
+    var pools = us.map(function (u) { var E = D.exam && D.exam[u.id]; return shuffle(bankOf(u, o.hash).concat(E ? E.qs.map(function (q) { return freshItem(u, q); }) : []), o.rand); });
+    // 題組：素養題組（只收自動判分的題，要剛好 3 題）優先、沒有再用單元測驗題組；沒做過的先
+    var gs = [];
+    us.forEach(function (u) {
+      ((D.lit && D.lit[u.id]) || []).forEach(function (L) { var qs = L.qs.filter(function (q) { return q.type !== 'open'; }); if (qs.length === 3) gs.push({ u: u, g: L, lit: 1, qs: qs }); });
+    });
+    if (!gs.length) us.forEach(function (u) { var E = D.exam && D.exam[u.id]; if (E && E.grp) gs.push({ u: u, g: E.grp, qs: E.grp.qs }); });
+    var gi = [];
+    if (gs.length) {
+      var g = shuffle(gs, o.rand).sort(function (a, b) { return (o.recent('g:' + a.g.id) ? 1 : 0) - (o.recent('g:' + b.g.id) ? 1 : 0); })[0];
+      gi = g.qs.slice().sort(function (a, b) { return dOf(a) - dOf(b); }).map(function (q) {
+        return g.lit ? { q: q, u: g.u.id, src: 'l', key: 'g:' + g.g.id, mk: g.u.id + '|L|' + g.g.id + ':' + q.id, grp: g.g, pk: 'L' } : freshItem(g.u, q, g.g);
+      });
+    }
+    var used = us.map(function () { return {}; }), need = minus(target(SEL_N + gi.length), gi), plain = [], seenQ = {};
+    for (var go = true; go && plain.length < SEL_N;) {
+      go = false;
+      for (var k = 0; k < us.length && plain.length < SEL_N; k++) {
+        var best = null, bk = null;
+        pools[k].forEach(function (it, i) {
+          if (used[k][i] || seenQ[it.q.q]) return;
+          var d = dOf(it.q), key = [o.recent(it.key) ? 1 : 0, need[d] > 0 ? 0 : 1, -(need[d] || 0), i];
+          if (!bk || cmp(key, bk) < 0) { best = i; bk = key; }
+        });
+        if (best == null) continue;
+        go = true; used[k][best] = 1; seenQ[pools[k][best].q.q] = 1; plain.push(pools[k][best]); need[dOf(pools[k][best].q)]--;
+      }
+    }
+    return { kind: 'sel', id: 'mock-sel', units: us.map(function (u) { return u.id; }), items: finish(plain, [gi]) };
   }
   // 判分：st＝quizkit 作答狀態（mc/tf 用 pick；order 用 placed；match 用 map）
   function isRight(q, st) {
@@ -135,5 +172,5 @@
   // 最近做過的題：seen＝{key: 時間}；fresh(seen, now) → 回傳判斷函式；prune 只留 7 天內的
   function recentFn(seen, now) { seen = seen || {}; return function (k) { return seen[k] > now - SEEN_DAYS * DAY; }; }
   function prune(seen, now) { var o = {}; Object.keys(seen || {}).forEach(function (k) { if (seen[k] > now - SEEN_DAYS * DAY) o[k] = seen[k]; }); return o; }
-  return { unitPaper: unitPaper, mockPaper: mockPaper, pick: pick, target: target, isRight: isRight, answered: answered, score: score, nodeOf: nodeOf, nodeInfo: nodeInfo, suggest: suggest, recentFn: recentFn, prune: prune, tOf: tOf, SEEN_DAYS: SEEN_DAYS };
+  return { unitPaper: unitPaper, mockPaper: mockPaper, selPaper: selPaper, SEL_N: SEL_N, pick: pick, target: target, isRight: isRight, answered: answered, score: score, nodeOf: nodeOf, nodeInfo: nodeInfo, suggest: suggest, recentFn: recentFn, prune: prune, tOf: tOf, SEEN_DAYS: SEEN_DAYS };
 });

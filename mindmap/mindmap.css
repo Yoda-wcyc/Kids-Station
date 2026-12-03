@@ -160,7 +160,9 @@ body{overflow:hidden;overscroll-behavior:none;font-size:19px}
 /* ---- 正式版補充（2026-10-09） ---- */
 .n.sent{width:300px;font-weight:600;font-size:19px}
 .n.sent.slot,.n.sent.f-good,.n.sent.f-bad,.n.sent.f-hint{font-weight:600}
-.n .blank{min-height:38px}
+.n .blank{min-height:38px;position:relative}
+/* 心智圖自動縮放最小 0.72：外框 38px 只剩 27px；透明的點擊範圍上下各加 13、左右各加 7（64×≥64 → 縮放後 ≥46px），框本身不變、版面不動 */
+.n .blank::after{content:"";position:absolute;top:-13px;bottom:-13px;left:-7px;right:-7px}
 .mm-home{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:800;border:2px solid var(--line);background:#fff}
 .mm-auth{margin-left:8px;display:inline-flex;align-items:center}
 .mm-top h1 small{font-size:.8rem;color:var(--muted);font-weight:700;margin-left:6px}

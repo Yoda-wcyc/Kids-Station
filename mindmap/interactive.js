@@ -113,9 +113,17 @@
   function strF(s) { return Math.round(2400 * Math.sqrt(ST_T[s.t].k) / (s.L * ST_D[s.d].k)); }
   function strVol(s) { return s.p > 1 ? '大' : '小'; }
 
+  /* ---------- 外掛元件（國一 interactive7.js，G7_SCIENCE_SPEC §4-2 S6）----------
+     register(名稱, {label?, init(q,st)?, vals(q,st)?, check(q,st)?, ansText(q)?, html(q,st,done,o)?, act(q,st,k,v)→true＝處理了?})；
+     題目 kind:'sim' 用 q.sim 找、其他 kind 用 q.kind 找；既有元件（map／time／shadow…strg）不經過這裡。 */
+  var REG = {};
+  function register(name, impl) { REG[name] = impl; }
+  function ext(q) { return (q.kind === 'sim' ? REG[q.sim] : REG[q.kind]) || null; }
+
   /* ---------- 狀態、判分 ---------- */
   function initState(q) {
-    var st = JSON.parse(JSON.stringify(q.init || {}));
+    var st = JSON.parse(JSON.stringify(q.init || {})), X = ext(q);
+    if (X && X.init) X.init(q, st);
     if (q.kind === 'time') { st.slots = q.items.map(function () { return -1; }); st.sel = null; }
     if (q.kind === 'map') st.pick = null;
     if (q.sim === 'litmus') { st.red = 'red'; st.blue = 'blue'; st.tried = {}; }
@@ -147,11 +155,13 @@
     if (q.sim === 'lever') v.tilt = leverTilt(st);
     if (q.sim === 'pulley') { v.pull = pullF(st.m, st.w); v.dir = pullDir(st.m); v.lift = pullLift(st.m, st.r); }
     if (q.sim === 'strg') { v.f = strF(st); v.vol = strVol(st); }
+    var X = ext(q); if (X && X.vals) Object.assign(v, X.vals(q, st));
     return v;
   }
   // set 題的目標：{鍵: 值} 或 {鍵: [最小, 最大]}；全部符合才算對
   function meets(goal, v) { return Object.keys(goal).every(function (k) { var g = goal[k]; return Array.isArray(g) ? v[k] >= g[0] && v[k] <= g[1] : v[k] === g; }); }
   function check(q, st) {
+    var X = ext(q); if (X && X.check) return !!X.check(q, st);
     if (q.mode === 'mc') return st.pick === q.a;
     if (q.mode === 'tap') return st.pick === q.a;
     if (q.mode === 'order') return st.slots.every(function (v, i) { return v === i; });
@@ -159,12 +169,13 @@
     return false;
   }
   function ansText(q, map) {
+    var X = ext(q); if (X && X.ansText) return X.ansText(q, map);
     if (q.mode === 'mc') return q.opts[q.a];
     if (q.mode === 'tap') { var p = map && map.places[q.a]; return p ? p.name : q.a; }
     if (q.mode === 'order') return q.items.join(' → ');
     return q.ans || '';
   }
-  function label(q) { return KLAB[q.kind] || '互動題'; }
+  function label(q) { var X = ext(q); return (X && X.label) || KLAB[q.kind] || '互動題'; }
 
   /* ---------- 畫面：CSS（只注入一次） ---------- */
   var CSS = '.ia{display:grid;gap:12px}.ia-fig{background:#fff;border:2px solid var(--line,#e6dccb);border-radius:18px;padding:8px;text-align:center}' +
@@ -506,8 +517,11 @@
       (done ? '' : '<div class="ia-pool" data-ia="pool">' + (pool.filter(function (i) { return !used[i]; }).map(card).join('') || '<span class="ia-hint">卡片都放好了，按「確定」</span>') + '</div><p class="ia-hint">把卡片拖到時間軸上；或先點一張卡片，再點要放的位置。點已放好的卡片可以換位置。</p>');
   }
   function html(q, st, o) {
-    var done = !!o.done, map = o.map, h = '', act = '';
-    if (q.kind === 'map') {
+    var done = !!o.done, map = o.map, h = '', act = '', X = ext(q);
+    if (X && X.html) {
+      h = X.html(q, st, done, o);
+      if (q.mode === 'set' && !done) act = '<div class="ia-ctl">' + bt('data-ia="ok"', '✅ 就是這樣', 'go') + '</div>';
+    } else if (q.kind === 'map') {
       h = '<div class="ia-fig ia-map">' + mapSVG(q, map, st, done) + '</div>';
       if (q.mode === 'tap') {
         var sp = spots(q, map);
@@ -527,6 +541,7 @@
 
   /* ---------- 互動 ---------- */
   function mount(box, q, st, o) {
+    var X = ext(q); if (X && X.mount) return X.mount(box, q, st, o);   // 註冊的元件（國一 interactive7.js）自己畫、自己接拖拉與鍵盤
     o = o || {}; css();
     if (!st._init) { Object.assign(st, initState(q)); st._init = 1; }
     var timer = 0, drag = null, skipClick = false;
@@ -544,7 +559,9 @@
       if (o.done) return;
       if (k === 'opt') { st.pick = +v; answer(); return; }
       if (k === 'ok') { if (q.mode === 'tap' && !st.pick) return; answer(); return; }
-      if (k === 'pin') st.pick = v;
+      var X = ext(q);
+      if (X && X.act && X.act(q, st, k, v)) { /* 外掛元件自己改了 st */ }
+      else if (k === 'pin') st.pick = v;
       else if (k === 'side') st.side = v;
       else if (k === 'ang') st.ang = clamp(st.ang + (+v), 15, 90);
       else if (k === 'sol') { st.sol = v; st.red = 'red'; st.blue = 'blue'; st.tried = {}; }
@@ -648,5 +665,6 @@
     ST_L: ST_L, ST_D: ST_D, ST_T: ST_T, strF: strF, strVol: strVol,
     proj: proj, segPts: segPts, placeXY: placeXY, spots: spots, hitAt: hitAt, noOverlap: noOverlap, perm: perm, hash: hash,
     shadowLen: shadowLen, paper: paper, springLen: springLen, frictionPull: frictionPull,
-    initState: initState, simVals: simVals, meets: meets, check: check, ansText: ansText, label: label, html: html, mount: mount, css: css };
+    initState: initState, simVals: simVals, meets: meets, check: check, ansText: ansText, label: label, html: html, mount: mount, css: css,
+    register: register, esc: esc, bt: bt };
 });

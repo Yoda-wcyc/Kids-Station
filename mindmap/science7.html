@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>國一自然心智圖｜小朋友學習站</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%94%AC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../style.css?v=b26d6c0fc5">
+<link rel="stylesheet" href="../chinese/reading.css?v=50349946ba">
+<link rel="stylesheet" href="mindmap.css?v=e84527bb22">
+<style>
+/* 國一自然才有的畫面（G7_SCIENCE_SPEC §4-2 S3、S4、S7、S9）：圖表、SVG 選項、錯誤類型回饋、自選範圍、版本小字 */
+.qfig{margin:8px 0 12px;max-width:100%;overflow-x:auto}
+.qfig svg{display:block;max-width:100%;height:auto;max-height:60vh;margin:0 auto}
+.qfig-t{border-collapse:collapse;margin:0 auto;font-size:.98rem;background:#fff}
+.qfig-t caption{font-weight:700;padding:4px 0;color:#4a5566;font-size:.92rem}
+.qfig-t th,.qfig-t td{border:1px solid #d6cfc2;padding:6px 10px;text-align:center}
+.qfig-t thead th{background:#f6efe2}
+.opt-svg{display:inline-block;vertical-align:middle;max-width:100%}
+.opt-svg svg{display:block;max-width:100%;height:auto;max-height:28vh}
+.oe{margin:6px 0;padding:8px 10px;border-radius:10px;background:#fff6dd;line-height:1.6}
+.oe .mm-b{min-height:44px;margin-left:6px;vertical-align:middle}
+.mm-tbv{margin:2px 0 4px;font-size:.88rem;color:#5b6676}
+.ex-hint{margin:0 0 8px;font-size:.9rem;color:#5b6676;line-height:1.6}
+.sel-box{display:flex;flex-direction:column;gap:10px;margin:0 0 14px}
+.sel-g{border:2px solid #e4dccd;border-radius:12px;padding:6px 10px 8px;margin:0}
+.sel-g legend{font-weight:800;padding:0 6px}
+.sel-u{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;line-height:1.4}
+.sel-u input{width:26px;height:26px;flex:none}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body data-subj="science" data-jh="sc">
+<!-- 國一自然心智圖（G7_SCIENCE_SPEC §1-1、S1）：?u=g7a1～g7b20 只開那一節；?mock=sel 段考模擬（自選範圍）；?mistakes=1／?review=1 錯題（全部年級的自然錯題，國一排前；&t=J1 只出國一）。
+     引擎同 science.html（mindmap.js），g7 的紀錄寫 kids_jh_sc／kids_jh_sc_loc（data-jh="sc"），不寫 kids_mm_*。每節一檔 data/science/g7/<單元>.js；素養題組 g7lit-a.js、g7lit-b.js；互動元件 interactive7.js（S-U 包交件後補上）。 -->
+<div id="mm"></div>
+<!-- 年級登記檔（同 index.html 那一組）：直接開網址（不在首頁 iframe）也有 KidsGrades → 章節鎖照樣排出冊別；在 iframe 裡是自己一份，不影響首頁 -->
+<script src="../grades.js?v=bc85ebeb01"></script><script src="../grades/j1-math.js?v=85735ce7bd"></script><script src="../grades/j1-english.js?v=b9fff84f36"></script><script src="../grades/j2-english.js?v=9917eddabf"></script>
+<script src="../grades/j1-chinese.js?v=145d7b397e"></script><script src="../grades/j2-chinese.js?v=ff549c6607"></script><script src="../grades/j1-social.js?v=3cee8b32fd"></script><script src="../grades/j1-science.js?v=d16c8249e7"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
+<script src="../kids-coins.js?v=e1cc7b7d69"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
+<script src="../completion.js?v=876139e998"></script>
+<script src="../kids-done.js?v=524e1e8a93"></script>
+<script src="../kids-lock.js?v=383404c0a0"></script>
+<script src="../syncauto.js?v=d7ed49f73e"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
+<script src="../data/textbook-versions.js?v=00e8993ac4"></script>
+<script src="blanks.js?v=4ea3c4ae85"></script>
+<script src="sgen.js?v=e7dde6cf85"></script>
+<!-- 國一各節（S-C 包交件時往下加；test/j1-science.test.js 對登記檔 grades/j1-science.js） -->
+<script src="data/science/g7/g7a1.js?v=6838f8de9b"></script>
+<script src="data/science/g7/g7a2.js?v=6ec094bf9d"></script>
+<script src="data/science/g7/g7a3.js?v=ddf68a58bd"></script>
+<script src="data/science/g7/g7a4.js?v=f45c4052d0"></script>
+<script src="data/science/g7/g7a5.js?v=b906fccde2"></script>
+<script src="data/science/g7/g7a6.js?v=ba010210de"></script>
+<script src="data/science/g7/g7a7.js?v=05398b243a"></script>
+<script src="data/science/g7/g7a8.js?v=66b69e446c"></script>
+<script src="data/science/g7/g7a9.js?v=2c4a9f2525"></script>
+<script src="data/science/g7/g7a10.js?v=da6d6b37dc"></script>
+<script src="data/science/g7/g7a11.js?v=8134cdc54b"></script>
+<script src="data/science/g7/g7a12.js?v=766b00ff99"></script>
+<script src="data/science/g7/g7a13.js?v=f2e5b8e7b2"></script>
+<script src="data/science/g7/g7a14.js?v=e36283a4f5"></script>
+<script src="data/science/g7/g7a15.js?v=1aebff49d9"></script>
+<script src="data/science/g7/g7a16.js?v=153663bc62"></script>
+<script src="data/science/g7/g7a17.js?v=c7e02dae37"></script>
+<script src="data/science/g7/g7a18.js?v=d14047597d"></script>
+<script src="data/science/g7/g7a19.js?v=7d01e7105b"></script>
+<script src="data/science/g7/g7a20.js?v=03d89561d1"></script>
+<script src="data/science/g7/g7a21.js?v=ea94a3d0a7"></script>
+<script src="data/science/g7/g7b1.js?v=5d256db729"></script>
+<script src="data/science/g7/g7b2.js?v=8bd1f9be77"></script>
+<script src="data/science/g7/g7b3.js?v=8bb1bf6258"></script>
+<script src="data/science/g7/g7b4.js?v=1a044552b2"></script>
+<script src="data/science/g7/g7b5.js?v=11b80baa06"></script>
+<script src="data/science/g7/g7b6.js?v=07761d4a67"></script>
+<script src="data/science/g7/g7b7.js?v=5147604b81"></script>
+<script src="data/science/g7/g7b8.js?v=9192eb004f"></script>
+<script src="data/science/g7/g7b9.js?v=d0c684e4b6"></script>
+<script src="data/science/g7/g7b10.js?v=627286fb8f"></script>
+<script src="data/science/g7/g7b11.js?v=eda03e2286"></script>
+<script src="data/science/g7/g7b12.js?v=d11b1e76cb"></script>
+<script src="data/science/g7/g7b13.js?v=056b18490d"></script>
+<script src="data/science/g7/g7b14.js?v=9b6c2b9814"></script>
+<script src="data/science/g7/g7b15.js?v=c0df1ae8f4"></script>
+<script src="data/science/g7/g7b16.js?v=a3ee207a72"></script>
+<script src="data/science/g7/g7b17.js?v=4c67bb1798"></script>
+<script src="data/science/g7/g7b18.js?v=eb2f3b96ef"></script>
+<script src="data/science/g7/g7b19.js?v=aa6df70e17"></script>
+<script src="data/science/g7/g7b20.js?v=5878138731"></script>
+<script src="data/science/g7/g7lit-a.js?v=a410e267ac"></script>
+<script src="data/science/g7/g7lit-b.js?v=5c58b53c67"></script>
+<script>
+/* 錯題／今天要複習：五六年級的自然錯題也要能重做 → 這時才載入五六年級資料（&t=J1 只出國一，不用載） */
+(function () {
+  var s = location.search;
+  if (!/[?&](mistakes|review)=1/.test(s) || /[?&]t=J1\b/i.test(s)) return;
+  ['unit1-2', 'unit3-4', 'unit5-6', 'unit7-8', 'unit9-10', 'unit11-12', 'unit13-15',
+   'lit1-2', 'lit3-4', 'lit5-6', 'lit7-8', 'lit9-10', 'lit11-12', 'lit13-15',
+   'exam1-4', 'exam5-6', 'exam7-8', 'exam9-10', 'exam11-12', 'exam13-15',
+   'cards', 'cards5-6', 'cards7-8', 'cards9-10', 'cards11-12', 'cards13-15',
+   'interactive', 'interactive5-6', 'interactive7-8', 'interactive9-10', 'interactive11-12', 'interactive13-15'
+  ].forEach(function (f) { document.write('<script src="data/science/' + f + '.js"><\/script>'); });
+})();
+</script>
+<script src="../quizkit.js?v=a6ae14fac8"></script>
+<script src="../chinese/reading-core.js?v=cd10460e5f"></script>
+<script src="exam.js?v=96e182cc62"></script>
+<script src="interactive.js?v=959a2b1610"></script>
+<script src="interactive7.js?v=2cc3718421"></script>
+<script src="mindmap.js?v=ba16d75920"></script>
+</body>
+</html>
