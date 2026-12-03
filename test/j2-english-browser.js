@@ -72,8 +72,9 @@ async function run() {
     await shot('g8-02-round1-result-' + tag);
     // 3. 家長頁練習範圍
     await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
-    const pr = await ev(`const c = document.getElementById('rgCard'); return c ? { en: [...c.querySelectorAll('.rg-s')].some(s => /英文/.test(s.querySelector('summary').textContent) && s.textContent.includes(${JSON.stringify(rg.u)})), cell: !!c.querySelector('.rg-c[aria-label*="${rg.u.replace(/"/g, '')}"]') } : null`);
-    assert(pr && pr.en && pr.cell, `${tag}：家長頁「各科練習範圍」英文列出「${rg.u}」、有今天的格子`);
+    const shown = rg.u.replace(/\bUnit (\d+)\b/, 'U$1');   // 熱度圖顯示「Unit 1」→「U1」、全名不截斷（12-04）
+    const pr = await ev(`const c = document.getElementById('rgCard'); return c ? { en: [...c.querySelectorAll('.rg-s')].some(s => /英文/.test(s.querySelector('summary').textContent) && s.textContent.includes(${JSON.stringify(shown)})), cell: !!c.querySelector('.rg-c[aria-label*="${shown.replace(/"/g, '')}"]'), th: !!c.querySelector('th.rg-u[title="${shown.replace(/"/g, '')}"]') } : null`);
+    assert(pr && pr.en && pr.cell && pr.th, `${tag}：家長頁「各科練習範圍」英文列出「${shown}」（全名、th 有 title）、有今天的格子`);
     assert(await ev(noX), `${tag}：家長頁不左右捲`);
     await ev(`document.getElementById('rgCard').scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('g8-03-parent-range-' + tag);
     // 4. 第 2 輪 → 第 3 次進練習

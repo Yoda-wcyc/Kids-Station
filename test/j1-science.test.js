@@ -80,6 +80,19 @@ D.units.forEach(u => {
   const P3 = EX.selPaper({ units, exam, lit }, ['s1', 's3'], { rand });
   ok(P3.items.slice(-3).every(it => it.pk === 'L' && it.mk === 's3|L|s3-L1:' + it.q.id && it.grp.id === 's3-L1'), 'selPaper：有素養題組先用素養題組（錯題 id <單元>|L|<組>:<題>）');
   ok(EX.selPaper({ units, exam }, [], {}) === null, 'selPaper：沒勾＝null');
+  // ext:true（延伸題）：留在練習、三種卷子都不抽（題庫、新題都排除）
+  const xu = units.map(u => Object.assign({}, u, { quiz: u.quiz.map((q, i) => i % 4 === 0 ? Object.assign({}, q, { ext: true }) : q) })), xe = {};
+  Object.keys(exam).forEach(k => { xe[k] = Object.assign({}, exam[k], { qs: exam[k].qs.concat([{ id: k + '-x02', type: 'mc', q: k + ' 延伸新題', opts: ['a', 'b', 'c', 'd'], a: 0, d: 1, ext: true }]) }); });
+  const XP = [EX.selPaper({ units: xu, exam: xe }, ['s1', 's3'], { rand }), EX.unitPaper({ units: xu, exam: xe }, 's2', { rand }), EX.mockPaper({ units: xu, exam: xe }, ['s1', 's2'], { rand })];
+  ok(XP.every(p => p && p.items.length && p.items.every(it => !it.q.ext)), 'ext 延伸題不進自選段考／單元測驗／段考模擬：' + XP.map(p => p && p.items.filter(it => it.q.ext).length));
+  ok(XP[0].items.length === 25, 'ext 排除後自選段考照樣 25 題');
+})();
+// 真資料：g7b7 延伸題（複製動物、基改標示、基因轉殖步驟）在練習題庫，但單元測驗抽不到
+(function () {
+  const u = D.units.find(x => x.id === 'g7b7'); if (!u) return;
+  const ext = u.quiz.filter(q => q.ext).map(q => q.id);
+  ok(JSON.stringify(ext) === '["g7b7-q15","g7b7-q16","g7b7-q20","g7b7-q26"]' && u.lessons.find(l => l.id === 'g7b7-l4').ext === true, 'g7b7 延伸：l4 複製動物＋q15／q16／q20／q26：' + ext);
+  for (let s = 1; s <= 20; s++) { let z = s; const P = EX.unitPaper(D, 'g7b7', { rand: () => (z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff }); ok(P.items.length === 25 && P.items.every(it => !it.q.ext), 'g7b7 單元測驗 seed ' + s + '：25 題、沒有延伸題'); }
 })();
 
 // ---------- 4. sgen.js ----------

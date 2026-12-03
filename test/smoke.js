@@ -981,7 +981,10 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     let finN = 0;
     { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
       L.fin = { f1u1: 'c', f4u5: 'p', ok: {} }; Object.values(Fd.window.FIN_DATA).forEach(u => u.prac.concat(u.exam).forEach(q => { L.fin.ok[q.id] = 9; finN++; })); }
+    // 2026-12-04 📚 教科書版本（ke_settings.tbv＋tbn → v 群組 Xb）：5 科都南一、每科改到上限 322 次（',Xb=' 最壞 14 B）
+    L.tbv = { rate: 1, tbv: 'nnnnn', tbn: [322, 322, 322, 322, 322] };
     const pg = SM.pgFromLocal(L), back = SM.pgApply(pg, {});
+    ok(back.tbv && back.tbv.tbv === 'nnnnn' && back.tbv.tbn.join() === '322,322,322,322,322' && !('rate' in back.tbv) && /(^|,)Xb=/.test(pg.v), 'pg 📚 教科書版本 worst case 回得來、只帶 tbv／tbn: ' + (/(?:^|,)(Xb=[^,]*)/.exec(pg.v) || [])[1]);
     { const fb = (back.fin || {}).ok || {}, fG = (pg.f.match(/(^|,)Yf[1-4][12]=/g) || []).length, one = SM.pgFromLocal({ fin: { ok: { 'f1u1-p01': 1, 'f4u5-t5': 2, 'f1u1-p11': 2, 'f5u1-p01': 2 } } });
       ok(finN === 300 && Object.keys(fb).length === 300 && Object.values(fb).every(v => v === 2) && !('f1u1' in (back.fin || {})) && fG === 8 && !('fin' in SM.pgApply(pg, { fin: L.fin })) && !('fin' in SM.pgApply(pg, { fin: { ok: Object.assign({}, L.fin.ok) } })),
         'pg ⭐ 財商 ' + finN + ' 題全部答對 2 次 → 一題不少回來（' + fG + ' 組；c／p 不進 pg；本機已經有的不重寫）');
@@ -1058,6 +1061,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   → 上傳的樣子（含國語第二批）90,251 → 91,315 B（餘裕 36,685 B ≥ 700 B）、原寫法 125,821 → 126,624 B（≤ 128,000 B），上限都沒動
   // 2026-12-03 🎓 國一數學 done.mg 52 格＋done.n g7a／g7b（上面 J1 math 那段）：上傳的樣子 91,313 → 91,698 B（+385 B，餘裕 36,302 B ≥ 700 B）、
   //   原寫法 126,883 → 127,564 B（+681 B，≤ 128,000 B，只剩 436 B → 國一英文 done.tb 進非英文這份前要先處理）；上限都沒動
+  // 2026-12-04 pg 多了 📚 教科書版本（v 群組 Xb，5 格最壞 14 B）：上傳的樣子 91,698 → 91,712 B（餘裕 36,288 B）、原寫法 127,564 → 127,578 B（剩 422 B）；上限都沒動
   // 2026-12-02 pg 多了機器人實驗室 kids_lab.s（Bs1～Bs3，100 關全 3 星）：60,237 → 60,312 B（+75 B），餘裕 67,763 → 67,688 B，仍 ≥ 700 B
   // 2026-11-26 pk（上傳壓縮）：95,807 → 60,237 B，餘裕 32,193 → 67,763 B。最壞情況整份 packDoc → JSON → normalize 逐值相同；
   //   過渡期（14 天內看到舊版寫過）原寫法也寫一份＝兩種加起來（只在整份 ≤ MAX_BYTES 時才寫，放不下就只寫壓縮的）

@@ -185,10 +185,15 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   const KG = require(path.join(root, 'grades.js'));
   try {
     global.KidsGrades = KG; KG.add(require(path.join(root, 'grades', 'j1-chinese.js'))); KG.add(require(path.join(root, 'grades', 'j2-chinese.js')));
-    // 12-04 只開七上：七下（hl-g7b）、國二（kh-g8a）的錯題不列
+    // 12-04 四冊全開：照檔案國一兩冊、國二都成組；再模擬只開七上，七下、國二的錯題不列
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'J1' });
+    ok(grp(d, 'chinese', 'jc-J1').n === 2 && !grp(d, 'chinese', 'jc-J2') && grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J2').n === 1, 'jc: 照登記檔（四冊全開）→ 篩國一有七上七下 2 題、不篩時國二成組');
+    const zall = KG.entries('chinese').reduce((a, e) => a.concat(e.books), []), zr = zall.map(b => b.ready);
+    zall.forEach(b => { b.ready = b.id === 'g7a'; });
     d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'J1' });
     ok(grp(d, 'chinese', 'chinese').n === 0 && grp(d, 'chinese', 'jc-J1').n === 1 && grp(d, 'chinese', 'jc-J1').items[0].id === 'jc:hl-g7a-u1:p01' && !grp(d, 'chinese', 'jc-J2'), 'jc: 篩國一 → 只剩國一國文七上（七下沒開、國二的、國語的濾掉）');
     ok(!grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J2'), 'jc: 有登記檔時，沒開的冊（國二）不成組');
+    zall.forEach((b, i) => { if (zr[i] == null) delete b.ready; else b.ready = zr[i]; });   // 還原成登記檔原樣
     d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'G5' });
     ok(grp(d, 'chinese', 'chinese').n === 1 && !grp(d, 'chinese', 'jc-J1'), 'jc: 篩五年級 → 只剩國語');
     ok(grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J1').track === 'J1', 'jc: 組上標年級（篩選列計數用）');

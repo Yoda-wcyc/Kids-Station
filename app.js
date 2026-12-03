@@ -25,7 +25,7 @@
     if (SYNCED.includes(k) && window.KESync) KESync.touch(); // 有變動 → 3 秒後同步
   }
   // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）：存檔時以磁碟上最新的為準，不要蓋掉
-  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbv'].concat('j1done').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
+  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbn', 'tbv'].concat('j1done').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
   const KEYS = ['ke_progress', 'ke_mistakes', 'ke_settings', 'ke_log', 'ke_learned', 'ke_correct', 'ke_agg', 'kids_daily'];
   let S;
   function loadAll() {

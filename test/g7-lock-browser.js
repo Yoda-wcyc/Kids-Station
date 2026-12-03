@@ -4,8 +4,8 @@
 //   1b. 直接開網址（不在 iframe；12-04 補：單元頁自己載 grades.js，不然沒有 KidsGrades → 冊別排不出來、鎖不住）：國一數學、國一自然第 3 輪被擋、單元測驗照樣開
 //   2. 🌏 國一社會：真的做完 2 組練習（kids_jh_so.done.<單元>n）→ 第 3 輪（再做一次）被擋；📝 單元測驗照樣開（820／375）
 //   3. 🔬 國一自然（首頁 iframe）、4. 📙 國文七上：這一輪 2 次 → 練習被擋、單元測驗照樣開（820／375）
-//   5. 家長頁熱度圖：國文、社會、自然都有 ✓✓🔒、解鎖鈕、這冊解鎖進度；國文七下（還沒開）不畫（820／375）
-//   社會、自然的登記檔在這支測試裡假裝 ready:true（上線包才改檔案）；國文照檔案（12-04 只開七上）
+//   5. 家長頁熱度圖：國文、社會、自然都有 ✓✓🔒、解鎖鈕、這冊解鎖進度；國文七下（12-04 已開）也畫（820／375）
+//   社會、自然的登記檔在這支測試裡假裝 ready:true（上線包才改檔案）；國文照檔案（12-04 四冊全開）
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
@@ -147,7 +147,7 @@ async function run() {
   }
   await size(820, 1180);
 
-  // ---- 5. 家長頁熱度圖：國文、社會、自然 ✓✓🔒＋這冊解鎖進度；國文七下不畫；家長解鎖社會 → 同步用的紀錄有 b ----
+  // ---- 5. 家長頁熱度圖：國文、社會、自然 ✓✓🔒＋這冊解鎖進度；國文七下（已開）也畫；家長解鎖社會 → 同步用的紀錄有 b ----
   await go('/index.html'); await ev(SEED);
   await ev(`const C = KidsDaily._core, SM = KESyncMerge, now = Date.now(); let R = {};
     const add = (dAgo, subj, id, name, n) => { for (let i = 0; i < n; i++) { const t = now - dAgo * 864e5 - (n - i) * 6e4; R = C.rangeAdd(R, SM.ddDay(t), t, subj, { id, name }, i % 3 !== 0); } };
@@ -164,8 +164,8 @@ async function run() {
     const rg = await ev(`const c = document.getElementById('rgCard'); if (!c) return null; const sec = k => c.querySelector('.rg-s[data-subj="' + k + '"]');
       const one = k => { const s = sec(k); return s ? { lk: /✓✓🔒/.test(s.textContent), mk: /✓·/.test(s.textContent), bar: !!s.querySelector('.kl-bar'), un: s.querySelectorAll('[data-kl-unlock]').length, re: !!s.querySelector('[data-kl-restart]'), name: s.querySelector('summary b').textContent, txt: s.textContent } : null; };
       return { order: [...c.querySelectorAll('.rg-s')].map(s => s.dataset.subj), jc: one('jc'), so: one('social'), sc: one('science'), zh: !!sec('chinese') }`);
-    assert(rg && ['jc', 'so', 'sc'].every(k => rg[k] && rg[k].lk && rg[k].mk && rg[k].bar && rg[k].un === 1 && rg[k].re) && rg.jc.name === '國文' && !/七下/.test(rg.jc.txt) && /1\/15 章練滿/.test(rg.jc.txt) && /1\/19 章練滿/.test(rg.so.txt) && !rg.zh,
-      tag + ' 家長熱度圖：國文（另一組）、社會、自然都有 ✓✓🔒／✓·、解鎖鈕、這冊解鎖進度；國文七下（還沒開）不畫 ' + JSON.stringify(rg && { order: rg.order, jc: rg.jc && rg.jc.name }));
+    assert(rg && ['jc', 'so', 'sc'].every(k => rg[k] && rg[k].lk && rg[k].mk && rg[k].bar && rg[k].un === (k === 'jc' ? 2 : 1) && rg[k].re) && rg.jc.name === '國文' && /七下第一課/.test(rg.jc.txt) && /1\/15 章練滿/.test(rg.jc.txt) && /1\/19 章練滿/.test(rg.so.txt) && !rg.zh,
+      tag + ' 家長熱度圖：國文（另一組）、社會、自然都有 ✓✓🔒／✓·、解鎖鈕、這冊解鎖進度；國文七下（已開）也畫、兩課各一個解鎖鈕 ' + JSON.stringify(rg && { order: rg.order, jc: rg.jc && rg.jc.name, un: rg.jc && rg.jc.un }));
     assert(await ev(noX('document')), tag + ' 家長頁沒有左右捲動');
     for (const k of ['jc', 'social', 'science']) { await ev(`document.querySelector('#rgCard .rg-s[data-subj="${k}"]').scrollIntoView({ block: 'start' }); return 1`); await sleep(150); await shot('5-parent-heat-' + k + '-' + tag); }
   }

@@ -2,8 +2,9 @@
    單元順序一律照 108 課綱（本站順序），這裡只給「這個單元在某一版是第幾課」的標籤；不重排、不碰段考範圍（各校不同）。
    資料來源：kids-member/docs/G7_MATH_SPEC.md §3、G7_ENGLISH_SPEC.md §4（三家都是學校 115／114 學年度公開課程計畫，不是出版社目次，待課本目錄核對）；
              康軒另以 5 校數學、3 校英語課程計畫交叉確認（數學 25 節一對一；英語順序差 0，七上 L3＝u3＋u4、七下 L1＝b-u1＋b-u2）。
-   設定存哪：ke_settings.tbv（這台；ke_settings 不同步、不新增 key）。5 個字元依序＝國文、英語、數學、自然、社會；'0'＝不指定、k 康軒、h 翰林、n 南一。
+   設定存哪：ke_settings.tbv（不新增 key）。5 個字元依序＝國文、英語、數學、自然、社會；'0'＝不指定、k 康軒、h 翰林、n 南一。
              全部不指定＝不存（預設）。例：只有數學選康軒 → "00k00"。
+             同步（2026-12-04）：ke_settings.tbn＝每科改過幾次 [5 個數字]；syncmerge.js 把 tbv＋tbn 放進主文件 pg v 群組 'Xb'（次數多的那台勝），跟著帳號走。ke_settings 其他欄位照舊不同步。
    介面：get(科)＝那一科的對照表 {單元id: {k,h,n}}　label(科, 單元id[, 版])＝'康軒 1-2'｜'康軒沒列（延伸）'｜''（不指定、不是國一單元）
          chosen(科)＝'k'|'h'|'n'|''　choose(科, 版)　parentHtml()　bindParent(root, rerender)　事件 'kids-versions-changed' */
 (function (root) {
@@ -105,11 +106,14 @@
   function chosen(subj) { var i = SUBJ.indexOf(subj), c = String(ld().tbv || '').charAt(i); return i >= 0 && PUB[c] ? c : ''; }
   function choose(subj, code) {
     var i = SUBJ.indexOf(subj); if (i < 0) return false;
-    var s = ld(), a = SUBJ.map(function (x) { return chosen(x) || '0'; });
+    var s = ld(), a = SUBJ.map(function (x) { return chosen(x) || '0'; }), n = SUBJ.map(function (x, j) { return Math.floor(+(s.tbn || [])[j]) || 0; });
     a[i] = PUB[code] ? code : '0';
+    n[i] = Math.min(322, n[i] + 1);   // shortcut: 一科改滿 322 次（同步格子上限）之後兩台同次數比版本碼；真有人改這麼多次再改成時間
+    s.tbn = n;
     if (/^0+$/.test(a.join(''))) delete s.tbv; else s.tbv = a.join('');
     try { LS().setItem('ke_settings', JSON.stringify(s)); } catch (e) { /* 私密模式 */ }
     try { root.dispatchEvent(new Event('kids-versions-changed')); } catch (e) { }
+    try { if (root.KESync) root.KESync.touch(); } catch (e) { }   // ke_settings 不在 sync.js WATCH 裡：改版本自己排一次上傳
     return true;
   }
   function get(subj) { return DATA[subj] || {}; }
@@ -130,7 +134,7 @@
   // ---------- 家長區卡（放在「🔧 範圍與上鎖」的 🎓 年級卡下面） ----------
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function parentHtml() {
-    return '<section class="card" id="pg-tbv"><h2>📚 國中教科書版本</h2><p class="muted">選了版本，國一單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。段考範圍各校不同，請照學校公告。設定只記在這台。</p>'
+    return '<section class="card" id="pg-tbv"><h2>📚 國中教科書版本</h2><p class="muted">選了版本，國一單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。國文會把選的那一版的冊排前面。段考範圍各校不同，請照學校公告。有登入同步就跟著帳號走，換裝置一樣。</p>'
       + SUBJ.map(function (k) {
         var c = chosen(k), wip = k === 'math' || k === 'english' ? !Object.keys(DATA[k]).length : !(root.KidsGrades && root.KidsGrades.ready(k));   // 國文、自然、社會：登記檔還沒 ready＝製作中
         return '<div class="row wrap tbv-row" role="group" aria-label="' + NAMES[k] + '版本"><b class="tbv-n">' + NAMES[k] + '</b>'

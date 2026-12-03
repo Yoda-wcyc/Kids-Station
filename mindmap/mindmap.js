@@ -392,8 +392,10 @@ function cardHTML(d){
 function titleHTML(d){
   var t = titleNp(d);
   var vf = UI.mode !== 'cloze' && d.verify === true && !t ? '<sup class="vf">?待確認</sup>' : '';
-  return (t ? pointHTML(t, d.id + '-s', d.verify || []) : esc(d.title)) + vf;
+  return (t ? pointHTML(t, d.id + '-s', d.verify || []) : esc(d.title)) + vf + extTag(d);
 }
+// ext:true＝延伸（超出課綱）：節點與練習題標「延伸」；不進單元測驗／段考（exam.js）
+function extTag(o){ return o && o.ext ? '<span class="ext" title="超出課綱的延伸內容，不考">延伸</span>' : ''; }
 function badgeHTML(n){
   var keys = BL_BY[n.id] || []; if(!keys.length) return '';
   var s = scoreOf(keys);
@@ -914,7 +916,7 @@ function renderQuiz(){
   P.innerHTML = '<div class="mm-wrap"><div class="qz-head"><span>' + headL + '</span><span>第 ' + (QZ.i + 1) + ' / ' + QZ.items.length + ' 題　答對 ' + QZ.ok + '</span></div>' +
     '<div class="bar"><i style="width:' + Math.round(QZ.i / QZ.items.length * 100) + '%"></i></div>' +
     (q.ctx ? '<details class="lit-ctx" open><summary>📖 看資料〈' + esc(q.ctx.title) + '〉</summary>' + litArt(q.ctx) + '</details>' : '') +
-    '<div class="card qcard" style="margin-top:12px;text-align:left"><span class="qtype">' + (q.tl || QTYPE[q.type]) + '</span><div class="qz-q">' + (q.type === 'fill' ? mkFillHTML(it) : q.type === 'card' ? '' : esc(q.q)) + '</div>' + figHTML(q) + body + '</div>' + fb + '</div>';
+    '<div class="card qcard" style="margin-top:12px;text-align:left"><span class="qtype">' + (q.tl || QTYPE[q.type]) + '</span>' + extTag(q) + '<div class="qz-q">' + (q.type === 'fill' ? mkFillHTML(it) : q.type === 'card' ? '' : esc(q.q)) + '</div>' + figHTML(q) + body + '</div>' + fb + '</div>';
   var ibx = $('#iaBox'); if(ibx) IAx().mount(ibx, q, it.st || (it.st = {}), {map:D.iaMap, done:it.done, toast:toast, onAnswer:function(ok){ quizDone(ok); }});
   var mi = $('#mkIn'); if(mi){ try{ mi.focus(); }catch(e){} mi.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ACT.qfill(); } }); }
 }
@@ -1018,11 +1020,14 @@ function fcPick(){
     .map(function(x){ return {c:x.c, tier:x.tier, ans:null}; });
 }
 function startCards(){ sayStop(); FC = {i:0, flip:false, items:fcPick()}; renderCards(); }
-function fcFace(f, b, flip, act, tag){
+function fcFace(f, b, flip, act, tag, ext){
+  var x = extTag({ext:ext});
   return '<button type="button" class="fc-card' + (flip ? ' flip' : '') + '" data-act="' + act + '" aria-label="' + (flip ? '翻回正面' : '點一下翻面') + '"><span class="fc-in">' +
-    '<span class="fc-face fc-front">' + (tag ? '<small>' + tag + '</small>' : '') + '<b>' + esc(f) + '</b><small>👆 點一下翻面</small></span>' +
-    '<span class="fc-face fc-back"><b>' + esc(f) + '</b><span>' + esc(b) + '</span></span></span></button>';
+    '<span class="fc-face fc-front">' + (tag ? '<small>' + tag + '</small>' : '') + '<b>' + esc(f) + x + '</b><small>👆 點一下翻面</small></span>' +
+    '<span class="fc-face fc-back"><b>' + esc(f) + x + '</b><span>' + esc(b) + '</span></span></span></button>';
 }
+// 閃卡 ref 指到延伸節點（'<節點>-p<i>'／'<節點>-s'／節點 id）→ 也標延伸
+function cardExt(u, c){ var d = c && c.ref ? findPid(u, c.ref) || findPid(u, c.ref + '-s') : null; return !!(d && d.ext); }
 function renderCards(){
   var P = $('#panel'), u = unit(), n = FC.items.length;
   if(!n){ P.innerHTML = '<div class="mm-wrap"><p>這個單元還沒有閃卡。</p></div>'; return; }
@@ -1036,7 +1041,7 @@ function renderCards(){
   var it = FC.items[FC.i];
   P.innerHTML = '<div class="mm-wrap"><div class="qz-head"><span>🃏 閃卡・' + esc(unitLabel(u)) + '</span><span>第 ' + (FC.i + 1) + ' / ' + n + ' 張</span></div>' +
     '<div class="bar"><i style="width:' + Math.round(FC.i / n * 100) + '%"></i></div>' +
-    '<div class="fc-stage" id="fcStage">' + fcFace(it.c.f, it.c.b, FC.flip, 'fcFlip', FCTAG[it.tier]) + '</div><div id="fcRows">' + fcRows() + '</div></div>';
+    '<div class="fc-stage" id="fcStage">' + fcFace(it.c.f, it.c.b, FC.flip, 'fcFlip', FCTAG[it.tier], cardExt(u, it.c)) + '</div><div id="fcRows">' + fcRows() + '</div></div>';
 }
 function fcRows(){
   var it = FC.items[FC.i];
@@ -1091,7 +1096,7 @@ function mkQ(e){
     var xq = E.qs.filter(function(x){ return x.id === xid; })[0]; if(xq) return Object.assign({}, xq, {tl:'📄 單元測驗'});
     var gq = E.grp && E.grp.qs.filter(function(x){ return x.id === xid; })[0]; return gq ? Object.assign({}, gq, {tl:'📄 單元測驗・題組', ctx:E.grp}) : null; }
   if(p.k === 'I'){ var iq = iaById(u.id, e.id.split('|I|')[1]); return iq ? Object.assign({}, iq, {type:'ia', tl:IAx().label(iq)}) : null; }   // 互動圖題／實驗模擬：原題重做（同一張圖、同一個起始狀態）
-  if(p.k === 'F'){ var cd = cardById(u.id, e.id.split('|F|')[1]) || {f:p.a, b:p.s}; return cd.f ? {type:'card', tl:'🃏 閃卡', q:cd.f, f:cd.f, b:cd.b || '', why:''} : null; }   // 閃卡：翻面、自己判斷記不記得
+  if(p.k === 'F'){ var cd = cardById(u.id, e.id.split('|F|')[1]) || {f:p.a, b:p.s}; return cd.f ? {type:'card', tl:'🃏 閃卡', q:cd.f, f:cd.f, b:cd.b || '', why:'', ext:cardExt(u, cd)} : null; }   // 閃卡：翻面、自己判斷記不記得
   if(p.k === 'a'){
     var nid = e.id.split('|a|')[1], seq = archSeq(u), it = seq.filter(function(s){ return s.id === nid; })[0]; if(!it || it.nq) return null;
     var sib = {}; seq.forEach(function(s){ if(s.par === it.par) sib[s.title] = 1; });   // 同一上層的兄弟也是對的 → 不當干擾項

@@ -497,6 +497,7 @@
   const comicSlot = id => { const m = /^v([1-9])e([1-9])$/.exec(id); return m ? (m[1] - 1) * 9 + (m[2] - 1) : -1; };
   const comicId = i => 'v' + (Math.floor(i / 9) + 1) + 'e' + (i % 9 + 1);
   const ld2 = n => String(n).padStart(2, '0');
+  const TBV = '0khn';   // 📚 教科書版本碼（data/textbook-versions.js）：0 不指定、k 康軒、h 翰林、n 南一
   const SUBJ_OF = { u: 'social', n: 'science' };
   // 地理每一題答對過幾次（kids_geo_q＝{題目 id: 1|2}，2026-11-21 學過 2 次就不算）→ f 旗標兩層：'Q<區>1'＝答對過 ≥1 次、'Q<區>2'＝≥2 次（合併＝聯集，只會變多）。
   //   區＝m／t／w；第 i 格＝(單元號−1)×40＋題號（練習 p01～p30＝0～29、測驗 t01～t10＝30～39）。720 題全滿約 320 B（smoke 最壞情況有算）
@@ -569,6 +570,8 @@
     [L.zhRead, L.zhIdiom].forEach(o => Object.keys(obj(o)).forEach(aid => { const ok = obj(obj(o[aid]).ok); Object.keys(ok).forEach(qid => { const s = zokSlot(aid, qid), n = Math.min(2, Math.floor(num(ok[qid], 0))); for (let j = 1; s && j <= n; j++) setF(s[0] + j, s[1]); }); }));
     Object.keys(obj(L.labOk)).forEach(id => { const s = aiSlot(id), n = Math.min(2, Math.floor(num(L.labOk[id], 0))); for (let j = 1; s >= 0 && j <= n; j++) setF('Ya' + j, s); });
     { const ok = obj(obj(L.fin).ok); Object.keys(ok).forEach(id => { const s = finSlot(id), n = Math.min(2, Math.floor(num(ok[id], 0))); for (let j = 1; s && j <= n; j++) setF(s[0] + j, s[1]); }); }   // ⭐ 財商（finSlot）
+    // 📚 教科書版本（2026-12-04）：ke_settings.tbv（5 科版本碼）＋tbn（每科改過幾次）→ v 群組 'Xb' 第 i 格＝次數×4＋版本碼；合併每格取大＝改比較多次的那台勝。最壞 ',Xb=' 14 B
+    { const s = obj(L.tbv), n = Array.isArray(s.tbn) ? s.tbn : []; for (let i = 0; i < 5; i++) { const v = Math.min(322, Math.max(0, Math.floor(num(n[i], 0)))) * 4 + Math.max(0, TBV.indexOf(String(s.tbv || '').charAt(i))); if (v > 0) setV('Xb', i, v); } }
     const f = {}, v = {}; Object.keys(F).forEach(g => { f[g] = bitStr(F[g]); }); Object.keys(V).forEach(g => { v[g] = cellStr(Array.from(V[g])); });
     return normPg({ f: pgJoin(f), v: pgJoin(v), e: exClose(E), m: mockClose(mocks) });
   }
@@ -621,6 +624,11 @@
     { const x = cl(L.labOk); [1, 2].forEach(j => (F['Ya' + j] || []).forEach(i => { const id = aiId(i); if (id && !(num(x[id], 0) >= j)) x[id] = j; })); put('labOk', obj(L.labOk), x); }
     // ⭐ 財商每題答對次數 → kids_fin_step.ok：只往上補；c／p 不動
     { const x = cl(L.fin), ok = x.ok = obj(x.ok); Object.keys(F).forEach(g => { const m = /^Yf([1-4])([12])$/.exec(g); if (m) F[g].forEach(i => { const id = finId(m[1], i); if (id && !(num(ok[id], 0) >= +m[2])) ok[id] = +m[2]; }); }); put('fin', obj(L.fin), x); }
+    // 📚 教科書版本 → ke_settings.tbv／tbn：文件那格（次數×4＋版本碼）比本機大才換；ke_settings 其他欄位不動
+    { const x = cl(L.tbv), n = Array.isArray(x.tbn) ? x.tbn.slice() : [], a = [], X = V.Xb || []; let ch = false;
+      for (let i = 0; i < 5; i++) { const c = Math.max(0, TBV.indexOf(String(x.tbv || '').charAt(i))), k = Math.min(322, Math.max(0, Math.floor(num(n[i], 0)))), w = X[i];
+        a[i] = TBV[c]; n[i] = k; if (w > k * 4 + c) { a[i] = TBV[w % 4]; n[i] = Math.floor(w / 4); ch = true; } }
+      if (ch) { x.tbn = n; if (/^0+$/.test(a.join(''))) delete x.tbv; else x.tbv = a.join(''); put('tbv', obj(L.tbv), x); } }
     return out;
   }
 

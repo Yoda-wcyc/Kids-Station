@@ -46,6 +46,7 @@ body{overflow:hidden;overscroll-behavior:none;font-size:19px}
 .n.f-hint{opacity:.8}
 .n.f-hint .ft{color:#6b7785}
 .n .fh{font-size:.68rem;background:#eef2ff;color:#4338ca;border-radius:6px;padding:0 5px;margin-left:4px;white-space:nowrap}
+.ext{display:inline-block;font-size:.7rem;line-height:1.5;color:#5b21b6;background:#ede9fe;border-radius:6px;padding:0 6px;margin-left:6px;vertical-align:middle;font-weight:700;white-space:nowrap}
 .vf{font-size:.62rem;color:#b4232a;background:#fdecec;border-radius:6px;padding:0 4px;margin-left:2px;vertical-align:super;font-weight:700}
 .blank{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;margin:2px 2px;border:0;border-bottom:3px solid var(--pri);background:#fff3e2;border-radius:10px 10px 4px 4px;font:inherit;font-weight:800;color:#c2410c;cursor:pointer;vertical-align:middle;touch-action:manipulation}
 .blank.ok{background:var(--ok-bg);border-color:var(--ok);color:#16784a}

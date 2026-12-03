@@ -219,8 +219,10 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   try {
     const z1 = require(path.join(root, 'grades', 'j1-chinese.js')), z2 = require(path.join(root, 'grades', 'j2-chinese.js'));
     KG.add(z1); KG.add(z2);
-    const rd0 = z1.books.map(b => b.ready);
-    ok(KL.paths(DATA).filter(p => /^jc:/.test(p.id)).map(p => p.id).join() === (z1.books.filter(b => KG.bookReady(z1, b)).length === 1 ? 'jc:七上（翰林）' : ''), 'jc: 照登記檔 KG.bookReady 一冊一冊開（12-04 只開翰林七上；七下、康軒八上下不列）');
+    const rd0 = z1.books.map(b => b.ready), rd2 = z2.books.map(b => b.ready);
+    ok(KL.paths(DATA).filter(p => /^jc:/.test(p.id)).map(p => p.id).join() === 'jc:七上（翰林）,jc:七下（翰林）,jc:八上（康軒）,jc:八下（康軒）', 'jc: 照登記檔 KG.bookReady 一冊一冊開（12-04 四冊全開）');
+    z1.books.forEach(b => { b.ready = b.id === 'g7a'; }); z2.books.forEach(b => { b.ready = false; });   // 模擬只開七上：沒開的冊不列
+    ok(KL.paths(DATA).filter(p => /^jc:/.test(p.id)).map(p => p.id).join() === 'jc:七上（翰林）', 'jc: 模擬只開七上 → 七下、康軒八上下不列');
     z1.books.forEach(b => { b.ready = true; });
     const ps = KL.paths(DATA).filter(p => /^jc:/.test(p.id));
     ok(ps.length === 2 && ps[0].id === 'jc:七上（翰林）' && ps[0].items.length === 15 && ps[1].items[0].key === 'jc:hl-g7b-u1' && /回國文/.test(ps[0].back.label || JSON.stringify(ps[0].back)), 'jc: 一冊一條路徑（七上、七下各 15 單元）' + ps.map(p => p.id + ':' + p.items.length));
@@ -237,6 +239,7 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
     ok(LR.state('jc:hl-g7a-u5').n === 0 && LR.state('jc:hl-g7a-u5').book.done === 0 && !('jc:hl-g7b-u1' in rb), 'jc: 這冊重來（或整冊練滿開新一輪）→ 整冊從 0 算，別冊不動');
     ok(KL.lookup(DATA, { done: { n: {} }, jhzh: {} }).state('jc:hl-g7a-u1').n === 0, 'jc: 不讀 kids_done.n');
     z1.books.forEach((b, i) => { if (rd0[i] === undefined) delete b.ready; else b.ready = rd0[i]; });   // 還原
+    z2.books.forEach((b, i) => { if (rd2[i] === undefined) delete b.ready; else b.ready = rd2[i]; });
   } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
 }
 

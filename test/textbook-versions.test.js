@@ -85,10 +85,34 @@ ok(/id="pg-tbv"/.test(h) && (h.match(/data-tbv="/g) || []).length === 20 && /dat
 const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const idx = rd('index.html'), app = rd('app.js'), sj = rd('subjects.js');
 ok(idx.indexOf('src="data/textbook-versions.js"') > 0 && idx.indexOf('src="data/textbook-versions.js"') < idx.indexOf('src="subjects.js"'), 'index.html 在 subjects.js 前載入 textbook-versions.js');
-ok(/\['subject', 'gview', 'gtrack', 'tbv'\]/.test(app), 'app.js saveSettings 不蓋掉 tbv');
+ok(/\['subject', 'gview', 'gtrack', 'tbn', 'tbv'\]/.test(app), 'app.js saveSettings 不蓋掉 tbv／tbn');
 ok(/KidsVersions\.parentHtml\(\)/.test(app) && /KidsVersions\.bindParent\(app, render\)/.test(app), 'app.js 家長區「範圍與上鎖」放版本卡');
 ok(/V\.label\(k,/.test(sj) && /kids-versions-changed/.test(sj), 'subjects.js 單元標題掛版本標籤、聽 kids-versions-changed 重畫');
-ok(rd('sync.js').split('\n').some(l => /不同步/.test(l) && /ke_settings/.test(l)),'ke_settings 本來就不同步（sync.js 註解）→ 同步預算不受影響');
+const syncJs = rd('sync.js');
+ok(/tbv: 'ke_settings'/.test(syncJs) && /filter\(k => k !== PG_KEYS\.tbv\)/.test(syncJs), 'sync.js：ke_settings 經 pg 讀寫（只認 tbv／tbn），但不進 WATCH（語速、科目改了不觸發同步）');
+
+// ---- 同步（2026-12-04）：tbv＋tbn ⇄ pg v 群組 'Xb'，次數多的那台勝 ----
+const SM = require(path.join(root, 'syncmerge.js'));
+reset(); store.ke_settings = JSON.stringify({ rate: 1 });
+KV.choose('chinese', 'h'); KV.choose('chinese', 'k'); KV.choose('english', 'k');   // 國文改兩次（翰林→康軒）
+const son = JSON.parse(store.ke_settings);
+ok(son.tbv === 'kk000' && son.tbn.join() === '2,1,0,0,0', '每科記改過幾次：國文 2、英語 1 ' + JSON.stringify(son));
+const pgA = SM.pgFromLocal({ tbv: son });
+ok(/^Xb=/.test(pgA.v) && SM.bytes(pgA.v) <= 14, 'pg v 群組 Xb ' + pgA.v + '（' + SM.bytes(pgA.v) + ' B）');
+ok(SM.pgFromLocal({ tbv: { rate: 1 } }).v === undefined && !('tbv' in SM.pgApply(SM.pgFromLocal({}), { tbv: { rate: 1 } })), '沒選過版本＝文件 0 B、不寫本機');
+// 另一台（新 iPad）：沒選過 → 收到後一樣、其他設定不動
+const b1 = SM.pgApply(SM.mergePg(SM.pgFromLocal({ tbv: { rate: 2 } }), pgA), { tbv: { rate: 2 } }).tbv;
+ok(b1 && b1.tbv === 'kk000' && b1.tbn.join() === '2,1,0,0,0' && b1.rate === 2, '新裝置同步後拿到國文康軒、英語康軒，語速照自己的 ' + JSON.stringify(b1));
+// 舊的那台國文只改過 1 次（翰林）→ 合併後次數多的（康軒）勝；不指定（改回 0）也會傳過去
+const old = SM.pgFromLocal({ tbv: { tbv: 'h0000', tbn: [1, 0, 0, 0, 0] } }), m = SM.mergePg(old, pgA);
+ok(SM.pgApply(m, { tbv: { tbv: 'h0000', tbn: [1, 0, 0, 0, 0] } }).tbv.tbv === 'kk000' && !('tbv' in SM.pgApply(m, { tbv: son })), '次數多的勝（翰林 1 次 vs 康軒 2 次 → 康軒）；本機已是最新不重寫');
+const off = SM.pgFromLocal({ tbv: { tbn: [3, 1, 0, 0, 0] } });
+const offB = SM.pgApply(SM.mergePg(off, pgA), { tbv: son }).tbv;
+ok(offB.tbv === '0k000' && offB.tbn.join() === '3,1,0,0,0', '國文改回不指定（次數 3）蓋過康軒（次數 2），英語照舊 ' + JSON.stringify(offB));
+ok(!('tbv' in SM.pgApply(SM.pgFromLocal({ tbv: { tbn: [3, 2, 0, 0, 0] } }), { tbv: son }).tbv), '全部改回不指定 → 不存 tbv');
+ok(SM.pgApply(SM.pgFromLocal({ tbv: { tbv: 'nnnnn', tbn: [322, 322, 322, 322, 322] } }), {}).tbv.tbv === 'nnnnn', '格子上限 322 次×4＋南一仍放得下');
+const OLD = require(path.join(root, 'test', 'fixtures', 'syncmerge-old-1203b.js'));
+ok(SM.pgApply(OLD.mergePg({ f: 'C=1' }, pgA), {}).tbv.tbv === 'kk000', '舊版裝置合併過一輪 Xb 還在');
 
 console.log(`textbook-versions: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -426,7 +426,10 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(['dgE', 'dgW', 'dgJ', 'dgP', 'dgM', 'dgU', 'dgF', 'dgR', 'dgH', 'dgG', 'dgB', 'dgK', 'dgSave'].every(id => fJ.includes('id="' + id + '"')) && fJ.includes('<input id="dgU" type="hidden" value="0">') && !fJ.includes('其中乘法') && fJ.includes('國一數學') && fJ.includes('id="dgJ1"') && /id="dgR"[^>]*min="0"/.test(fJ), 'J1 goal form: 國一, math subs hidden as 0, reading min 0, all ids for bind()');
     ok(fG.includes('其中乘法') && !fG.includes('id="dgJ1"') && /id="dgR"[^>]*min="1"/.test(fG) && KD.cardHtml({ rows: [] }, J, false, GJ, 'J1').includes('國一英文'), 'G5 form unchanged; cardHtml passes main');
     // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文、數學列叫國一數學（國二數學退回國一）
-    { const c2 = KD.checkDay({ e: [20, 20], m: [5, 5] }, 0, KD.goalOn({}, J, 'J2'), null, J, 'J2'), f2 = KD.goalForm(GJ, true, 'J2');
+    { const c2 = KD.checkDay({ e: [26, 26], z: [20, 20], m: [5, 5] }, 0, KD.goalOn({}, J, 'J2'), null, J, 'J2'), f2 = KD.goalForm(GJ, true, 'J2');
+      // 國二英文 20 只數國二英文題（代碼 z）：e 再多也不算；J1 照舊數 e、不看 z
+      const c2n = KD.checkDay({ e: [30, 30], z: [12, 10], m: [5, 5] }, 0, GJ, null, J, 'J2'), c1z = KD.checkDay({ e: [20, 20], z: [3, 3] }, 0, GJ, null, J, 'J1');
+      ok(KD.EN2 === 'z' && c2n.rows[0].n === 12 && !c2n.rows[0].done && c2n.rows[0].left === 8 && c1z.rows[0].n === 20 && c1z.rows[0].done && KD.checkDay({ e: [30, 30] }, 0, GJ, null, J, 'J2').rows[0].n === 0, 'J2 list: 國二英文 counts only z (J2-track English); J1 still counts e');
       ok(same(KD.goalOn({}, J, 'J2'), GJ) && same(KD.goalOn(sDef, J, 'J2'), GJ) && same(KD.goalOn(sJ, J, 'J2'), GJ) && same(KD.goalOn({}, before, 'J2'), G4) && same(KD.validGoal(GJ.map(String), 'J2'), GJ), 'J2 main: J1 default goals (from J1_FROM), saved G5 default → J2 default, reading 0 ok');
       ok(c2.rows.map(r => r.name).join() === '國二英文,國一數學,英文閱讀' && c2.rows[0].done && !c2.rows[1].subs && KD.checkText(c2).startsWith('完成 1/3 項：國二英文 ✓、國一數學 5/20'), 'J2 list: 國二英文、國一數學、英文閱讀 ' + KD.checkText(c2));
       ok(f2.includes('國二英文') && f2.includes('國一數學') && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文＋國一數學, no math subs, reading min 0'); }
@@ -463,6 +466,9 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === '國一英文,國一數學,英文閱讀', 'J1 main today(): 國一 list');
     B = mk('G5', true); B.KDw.rec('math', true, null, 0, 'J1');
     ok(same(B.sum(), { m: [1, 1] }) && B.KDw.today().prep === null, 'page without grades.js: no y, no prep row (old behavior)');
+    // 國二英文題（track J2）另記 z；國一、五年級英文不記 z；舊題不記
+    B = mk('J1'); B.KDw.rec('english', true, null, 0, 'J2'); B.KDw.rec('english', false, null, 0, 'J2'); B.KDw.rec('english', true, null, 2, 'J2'); B.KDw.rec('english', true, 'word', 0, 'J1'); B.KDw.rec('english', true, null, 0);
+    ok(B.sum().e[0] === 4 && same(B.sum().z, [2, 1]) && B.sum().r[0] === 1, 'rec english track J2 → also z (fresh only, keeps accuracy); J1 / G5 English → e only ' + JSON.stringify(B.sum()));
     // ---------- 📖 練習範圍（12-03，本機 kids_daily_range）：記錄、60 天、重複、沒碰、不存題目 ----------
     {
       const RB = mk('G5'), U1 = { id: 'mg:g5b1', name: '五下 單元一　體積', q: '一個長方體長 3 公分寬 4 公分，體積是多少？' };
@@ -475,6 +481,13 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       let R = RA({}, '260920', t0 - 74 * DAY, 'math', { id: 'old', name: '很久以前' }, true);
       R = RA(R, '261203', t0, 'math', { id: 'mg:g5b2', name: '五下 單元二' }, true);
       ok(!R.d['260920'] && !R.u.old && R.d['261203'] && KD.RG_KEEP === 60, 'range: keeps 60 days (older days and their names dropped)');
+      { // 單元名稱：不再硬切 30 字（12-04 前會切出「…Rainy Da」）；超過 60 字在字的邊界切；顯示「Unit 1」→「U1」；舊紀錄的半截名稱改用課名
+        let Q = RA({}, '261203', t0, 'english', { id: 'tb:en-g8a-u1', name: '八上 Unit 1 Sunny Days, Rainy Days' }, true);
+        Q = RA(Q, '261203', t0, 'english', { id: 'long', name: 'A very long english unit name that goes on and on beyond sixty characters' }, true);
+        Q.u.cut = '八上 Unit 1 Sunny Days, Rainy Da'; Q.d['261203'].english.cut = [1, 1, 1, []];
+        const nm = KD.rangeView(Q, '261203', { st: id => (id === 'cut' ? { title: '八上 Unit 1 Sunny Days, Rainy Days' } : null) })[0].units.reduce((o, u) => (o[u.id] = u.name, o), {}), html = KD.rangeCard(KD.rangeView(Q, '261203', {}), '261203', {});
+        ok(Q.u['tb:en-g8a-u1'] === '八上 Unit 1 Sunny Days, Rainy Days' && Q.u.long === 'A very long english unit name that goes on and on beyond…' && nm['tb:en-g8a-u1'] === '八上 U1 Sunny Days, Rainy Days' && nm.cut === '八上 U1 Sunny Days, Rainy Days' && html.includes('title="八上 U1 Sunny Days, Rainy Days"') && !/overflow-wrap:anywhere/.test(html), 'range: full unit names (cut ≤ 60 at a word boundary), Unit N → UN, legacy 30-char names use the lesson title, th has title, no mid-word wrap ' + JSON.stringify(nm));
+      }
       R = RA(R, '261203', t0 + 5 * 6e4, 'math', { id: 'mg:g5b2' }, true); R = RA(R, '261203', t0 + 6 * 6e4, 'math', { id: 'mg:g5b3' }, true); R = RA(R, '261203', t0 + 7 * 6e4, 'math', { id: 'mg:g5b2' }, false);
       ok(R.d['261203'].math['mg:g5b2'][3].length === 2 && R.d['261203'].math['mg:g5b2'][3][0][2] === 2, 'range: switching chapter starts a new time span');
       ok(same(RA('x', '261203', t0, 'math', { id: '' }, true), {}) && RA({ d: 5, u: 'x' }, '261203', t0, 'math', { id: 'a' }, true).d['261203'].math.a[0] === 1, 'range: bad data / no id do not throw');

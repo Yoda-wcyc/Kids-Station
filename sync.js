@@ -10,7 +10,7 @@
    2026-10-11（文件 v4）：加各科錯題庫 kids_mistakes（社會、自然、數學、AI；kids-mistakes.js）。
    2026-10-20（文件 v5）：加單元完成用的補存紀錄 kids_done（課本考試、心智圖考考自己／練習題、天平、短除法、應用題、AI；completion.js 判定）。
    2026-11-02（文件 v9）：加每日學習統計 kids_daily（kids-daily.js，家長頁；每台裝置各記自己的計數）。
-   不同步：登入（kids_jwt、kids_member、kids_quota、kids_vchk）、學習幣（kids_coin_*）、設定（ke_settings、kids_mm_ui、ks_parent_pin）、
+   不同步：登入（kids_jwt、kids_member、kids_quota、kids_vchk）、學習幣（kids_coin_*）、設定（ke_settings〔只有 📚 教科書版本 tbv／tbn 經 pg 同步〕、kids_mm_ui、ks_parent_pin）、
    流量（kids_vid、kids_hit）、遊戲存檔（hi_*、hw_*）、推算出來的 ke_correct（從 log＋agg 重算）。
    心智圖／天平是 iframe 開在首頁裡：同網域的子框直接借用首頁的 KESync（同一個分頁只跑一份同步）。
    自動即時同步（2026-10-19）：
@@ -90,10 +90,10 @@
   const K_MM = 'kids_mm_progress', K_MMB = 'kids_mm_blanks', K_EQ = 'tianping-eq-list-v2', K_EQS = 'ke_sync_eq', K_SCR = 'kids_scratch_done', K_PROG = 'ke_progress', K_CTR = 'ke_sync_ctr', K_MK = 'kids_mistakes', K_DONE = 'kids_done', K_DD = 'kids_daily', K_DG = 'kids_daily_goal';
   // 同步範圍裡的 localStorage：別的分頁／子框（Scratch 講義、心智圖、天平）寫進來 → 也算變動，排一次上傳
   // pg（2026-11-19）：各頁自己存的進度 key → syncmerge.js pgFromLocal／pgApply 的名字
-  const PG_KEYS = { comic: 'kids_comic', anim: 'kids_anim', writing: 'kids_writing', gept: 'kids_gept', exam: 'kids_mm_exam', lit: 'kids_mm_lit', cards: 'kids_mm_cards', wordLv: 'kids_word_lv', zhRead: 'kids_zh_reading', zhIdiom: 'kids_zh_idioms', geoQ: 'kids_geo_q', mg: 'kids_mg', er: 'kids_en_reading', lab: 'kids_lab', labOk: 'kids_lab_ok', fin: 'kids_fin_step' };   // fin：⭐ 財商每題答對幾次（2026-12-03，只同步 ok；c／p 半完成狀態只留本機）   // labOk：⭐ AI 小課堂每題答對幾次（2026-12-03，只同步 '<課>|<題>'；實驗室關卡次數只留本機）   // lab：🤖 機器人實驗室每關星星（2026-12-02，只同步 s）   // er：英文閱讀只同步 p（照順序完成到第幾篇，2026-11-24）；geoQ：地理每題答對幾次（2026-11-21）；mg：數學年級單元每題答對幾次（2026-11-24 只同步線對稱 g5a7）
+  const PG_KEYS = { comic: 'kids_comic', anim: 'kids_anim', writing: 'kids_writing', gept: 'kids_gept', exam: 'kids_mm_exam', lit: 'kids_mm_lit', cards: 'kids_mm_cards', wordLv: 'kids_word_lv', zhRead: 'kids_zh_reading', zhIdiom: 'kids_zh_idioms', geoQ: 'kids_geo_q', mg: 'kids_mg', er: 'kids_en_reading', lab: 'kids_lab', labOk: 'kids_lab_ok', fin: 'kids_fin_step', tbv: 'ke_settings' };   // tbv：📚 教科書版本（2026-12-04，只同步 ke_settings.tbv／tbn；不進 WATCH，textbook-versions.js choose() 自己 touch）   // fin：⭐ 財商每題答對幾次（2026-12-03，只同步 ok；c／p 半完成狀態只留本機）   // labOk：⭐ AI 小課堂每題答對幾次（2026-12-03，只同步 '<課>|<題>'；實驗室關卡次數只留本機）   // lab：🤖 機器人實驗室每關星星（2026-12-02，只同步 s）   // er：英文閱讀只同步 p（照順序完成到第幾篇，2026-11-24）；geoQ：地理每題答對幾次（2026-11-21）；mg：數學年級單元每題答對幾次（2026-11-24 只同步線對稱 g5a7）
   // 國中分區各科自己的 key（kids_jh_<科碼>）只加 on 的、而且只加 JH_PARTS 寫明的名字；kids_jh_zh_text 這類只在本機的 C 類 key 永遠不加（不用前綴掃）
   const JH_ON = SM.jhOn ? SM.jhOn() : [];   // 國中分區：這版同步的分區（配到沒有分區的舊 syncmerge.js 時＝沒有，照舊只同步主文件）
-  const WATCH = ['ke_log', 'ke_agg', 'ke_learned', 'ke_mistakes', K_PROG, K_MM, K_MMB, K_EQ, K_SCR, K_MK, K_DD, K_DG, K_DONE].concat(Object.values(PG_KEYS), JH_ON.map(P => SM.JH_PARTS[P].key).filter(Boolean));
+  const WATCH = ['ke_log', 'ke_agg', 'ke_learned', 'ke_mistakes', K_PROG, K_MM, K_MMB, K_EQ, K_SCR, K_MK, K_DD, K_DG, K_DONE].concat(Object.values(PG_KEYS).filter(k => k !== PG_KEYS.tbv), JH_ON.map(P => SM.JH_PARTS[P].key).filter(Boolean));
   const readPg = () => { const o = {}; Object.keys(PG_KEYS).forEach(n => { o[n] = ld(PG_KEYS[n], {}); }); return o; };
   // 同步範圍的原始字串：跟上次同步後不同＝這台有還沒送出的變動（別頁趁這頁凍結時寫的也抓得到）
   const rawSnap = () => { try { return WATCH.map(k => localStorage.getItem(k) || '').join('\u0001'); } catch (e) { return ''; } };

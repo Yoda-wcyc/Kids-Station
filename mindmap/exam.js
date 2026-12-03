@@ -47,7 +47,9 @@
   // 程式題（國一自然 gens，q.gid）錯題 id '<單元>|G|<gid>'（G7_SCIENCE_SPEC §4-2 S2）；pk＝錯題 p.k
   function bankItem(u, q, hash) { var h = hash(q.q); return { q: q, u: u.id, src: 'q', key: 'q:' + h, mk: u.id + (q.gid ? '|G|' + q.gid : '|q|' + h), pk: q.gid ? 'G' : 'q' }; }
   function freshItem(u, q, grp) { return { q: q, u: u.id, src: 'x', key: 'x:' + q.id, mk: u.id + '|X|' + q.id, grp: grp || null, pk: 'X' }; }
-  function bankOf(u, hash) { var seen = {}; return (u.quiz || []).filter(function (q) { var h = hash(q.q); if (seen[h]) return false; seen[h] = 1; return true; }).map(function (q) { return bankItem(u, q, hash); }); }
+  // ext:true＝延伸題（超出課綱）：只在練習出現，不進單元測驗／段考的題庫與新題
+  function inExam(q) { return !q.ext; }
+  function bankOf(u, hash) { var seen = {}; return (u.quiz || []).filter(function (q) { if (q.ext) return false; var h = hash(q.q); if (seen[h]) return false; seen[h] = 1; return true; }).map(function (q) { return bankItem(u, q, hash); }); }
   function grpItems(u, E) { return E && E.grp ? E.grp.qs.slice().sort(function (a, b) { return dOf(a) - dOf(b); }).map(function (q) { return freshItem(u, q, E.grp); }) : []; }
   // 一般題照 d（同 d 照題型）排、題組接在最後；配分讓總分剛好 100（題數除不盡時，後面的難題多 1 分）
   function finish(plain, groups) {
@@ -62,7 +64,7 @@
   function unitPaper(D, uid, o) {
     o = opts0(o);
     var u = (D.units || []).filter(function (x) { return x.id === uid; })[0], E = D.exam && D.exam[uid]; if (!u || !E) return null;
-    var fresh = E.qs.map(function (q) { return freshItem(u, q); }), gi = grpItems(u, E);
+    var fresh = E.qs.filter(inExam).map(function (q) { return freshItem(u, q); }), gi = grpItems(u, E);
     var need = minus(target(fresh.length + gi.length + 12), fresh.concat(gi));
     var bank = pick(bankOf(u, o.hash), UNIT_Q.bank, need, o.recent, o.rand);
     return { kind: 'unit', id: uid, units: [uid], items: finish(fresh.concat(bank), [gi]) };
@@ -74,7 +76,7 @@
     for (var k = 0; k < uids.length; k++) {
       var u = (D.units || []).filter(function (x) { return x.id === uids[k]; })[0], E = D.exam && D.exam[uids[k]]; if (!u || !E) return null;
       var gi = grpItems(u, E), need = minus(target(per), gi);
-      var fresh = pick(E.qs.map(function (q) { return freshItem(u, q); }), Q.fresh, need, o.recent, o.rand);
+      var fresh = pick(E.qs.filter(inExam).map(function (q) { return freshItem(u, q); }), Q.fresh, need, o.recent, o.rand);
       var bank = pick(bankOf(u, o.hash), Q.bank, need, o.recent, o.rand);
       plain = plain.concat(fresh, bank); groups.push(gi);
     }
@@ -86,7 +88,7 @@
   function selPaper(D, uids, o) {
     o = opts0(o);
     var us = (uids || []).map(function (id) { return (D.units || []).filter(function (x) { return x.id === id; })[0]; }).filter(Boolean); if (!us.length) return null;
-    var pools = us.map(function (u) { var E = D.exam && D.exam[u.id]; return shuffle(bankOf(u, o.hash).concat(E ? E.qs.map(function (q) { return freshItem(u, q); }) : []), o.rand); });
+    var pools = us.map(function (u) { var E = D.exam && D.exam[u.id]; return shuffle(bankOf(u, o.hash).concat(E ? E.qs.filter(inExam).map(function (q) { return freshItem(u, q); }) : []), o.rand); });
     // 題組：素養題組（只收自動判分的題，要剛好 3 題）優先、沒有再用單元測驗題組；沒做過的先
     var gs = [];
     us.forEach(function (u) {

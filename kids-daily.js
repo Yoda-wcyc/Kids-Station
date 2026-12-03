@@ -30,7 +30,8 @@
   // 年級（GRADE_SWITCH_SPEC §1-7、§6，Yoda 12-03）：rec 第 5 參數 track 是先修年級（KidsGrades.isPrep）→ 同一題另記代碼 y（只記題數；不算清單，首頁清單下面一列加分、家長報表一列）
   //   主年級 J1（J1_FROM 起，以前的判定不變）：同一份 dg 13 欄，英文、數學兩欄解讀成國一；預設 GOAL_J1＝國一英文 20、國一數學 20、英文閱讀 1，其他 0（不列）；數學直接數 m（沒有乘法、異分母子目標）
   //   主年級 J2（G8_ENGLISH_SPEC §3-2，E8-D）：照 J1 同一套（同 J1_FROM、同 GOAL_J1），英文列叫「國二英文」；數學列叫「國一數學」（國二數學沒有 → 退回國一的題）
-  const PREP = 'y', J1_FROM = '261203', GOAL_J1 = [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], JHN = { J1: '國一', J2: '國二' };
+  //   主年級 J2 的「國二英文 20」只數國二英文題：rec 的 track＝'J2' 的英文題另記代碼 z（同一題也照舊記 e）；J1 照舊數 e
+  const PREP = 'y', EN2 = 'z', J1_FROM = '261203', GOAL_J1 = [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], JHN = { J1: '國一', J2: '國二' };
 
   // ---------- 純函式 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -165,7 +166,7 @@
       const subLeft = subs.reduce((t, s) => t + s.left, 0), miss = subs.find(s => !s.done);
       return Object.assign(r, { subs }, miss ? { done: false, left: Math.max(r.left, subLeft), subLeft, href: miss.href } : {});
     };
-    const en = withSubs(row('e', 'english', j1 ? JHN[main] + '英文' : '英文', e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
+    const en = withSubs(row('e', 'english', j1 ? JHN[main] + '英文' : '英文', j1 && main === 'J2' ? c(EN2) : e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
     const msub = !j1 && (goal[5] > 0 || goal[6] > 0);   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
     const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? '國一數學' : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
@@ -298,10 +299,13 @@
 
   // ---------- 📖 練習範圍（家長要看「是不是一直在練同幾章」，Yoda 12-03）----------
   // 本機 kids_daily_range（不同步，主文件沒空間）：{ d:{YYMMDD:{科:{單元id:[題數, 有對錯的題數, 答對, [[開始ms, 結束ms, 題數]…]]}}}, u:{單元id: 名稱}, c:[上一題的單元id, ms] }
-  //   只記單元 id、名稱（≤ 30 字）和數字，不記題目內容；留 60 天。同一章連續做（中間沒換章、間隔 ≤ 15 分）算同一段時間，給「點格子看時間」用。
+  //   只記單元 id、名稱（≤ 60 字，超過在字的邊界切、加…；12-04 前是硬切 30 字，會切出「…Rainy Da」）和數字，不記題目內容；留 60 天。同一章連續做（中間沒換章、間隔 ≤ 15 分）算同一段時間，給「點格子看時間」用。
   //   做過幾輪、鎖不鎖不在這裡算：讀 kids-lock.js 的 state()（同一份次數，不另存）。
   const RG_NAME = { jc: '國文' };
   const RG_KEEP = 60, RG_SHOW = 14, RG_GAP = 15 * 6e4, RG_REP_DAYS = 4, RG_REP_SHARE = 0.6, RG_REP_MIN = 20;   // 佔 ≥60% 要這科碰過 ≥2 章、≥20 題才算重複（只碰一章＝100%，做 1 題就被標）
+  const rgCut = s => { s = String(s); if (s.length <= 60) return s; const t = s.slice(0, 60); return (/\s/.test(s[60]) ? t : t.replace(/\s+\S*$/, '')) + '…'; };
+  // 熱度圖顯示：「八上 Unit 1 Sunny Days, Rainy Days」→「八上 U1 Sunny Days, Rainy Days」；舊紀錄存的是硬切 30 字的名稱 → 課名（kids-lock）以它開頭就用課名
+  const rgShow = (n, t) => String(t && n && String(t).startsWith(n) ? t : n).replace(/\bUnit (\d+)\b/, 'U$1');
   const escP = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   function rangeAdd(R, day, t, subj, unit, ok) {
     R = obj(R); const id = String(obj(unit).id || '').slice(0, 40);
@@ -312,7 +316,7 @@
     if (Array.isArray(last) && c[0] === id && t >= last[1] && t - last[1] <= RG_GAP) { last[1] = t; last[2] = (+last[2] || 0) + 1; } else rs.push([t, t, 1]);
     if (rs.length > 20) rs.splice(0, rs.length - 20);
     R.c = [id, t];
-    if (unit.name) R.u[id] = String(unit.name).slice(0, 30);
+    if (unit.name) R.u[id] = rgCut(unit.name);
     const cut = shift(day, 1 - RG_KEEP), used = {};
     Object.keys(d).forEach(k => { if (!/^\d{6}$/.test(k) || k < cut) delete d[k]; else Object.keys(obj(d[k])).forEach(s => Object.keys(obj(d[k][s])).forEach(u => { used[u] = 1; })); });
     Object.keys(R.u).forEach(k => { if (!used[k]) delete R.u[k]; });
@@ -329,7 +333,7 @@
         const sk = sk0 === 'chinese' && /^jc:/.test(id) ? 'jc' : sk0;   // 國中國文（記在國語）另成一組
         const s = subs[sk] || (subs[sk] = { k: sk, name: NAME[sk] || RG_NAME[sk] || sk, n: 0, units: {} });
         let u = s.units[id];
-        if (!u) { let st = null; try { st = L.st ? L.st(id) : null; } catch (e) { } u = s.units[id] = { id, name: (names[id] !== id && names[id]) || (st && st.title) || id, n: 0, g: 0, ok: 0, last: 0, cells: {}, lock: st && st.book && st.book.id ? st : null }; }
+        if (!u) { let st = null; try { st = L.st ? L.st(id) : null; } catch (e) { } u = s.units[id] = { id, name: rgShow((names[id] !== id && names[id]) || (st && st.title) || id, st && st.title), n: 0, g: 0, ok: 0, last: 0, cells: {}, lock: st && st.book && st.book.id ? st : null }; }
         const rs = (Array.isArray(a[3]) ? a[3] : []).filter(r => Array.isArray(r) && r[0] > 0), g = Math.max(0, +a[1] || 0), k = Math.max(0, Math.min(g, +a[2] || 0));
         u.n += n; u.g += g; u.ok += k; s.n += n; rs.forEach(r => { if (+r[1] > u.last) u.last = +r[1]; });
         u.cells[day] = { n, g, ok: k, rs };
@@ -365,7 +369,7 @@
     + '#rgCard .rg-sum{margin:6px 0 10px;padding-left:1.2em}#rgCard .rg-sum li{margin:2px 0}#rgCard .rg-s{border-top:2px solid var(--line);padding:4px 0}#rgCard .rg-s>summary{cursor:pointer;font-size:1.08rem;min-height:44px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}#rgCard .rg-s>summary small{color:var(--muted)}'
     + '#rgCard .rg-share{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:6px 0 2px}#rgCard .rg-share i{display:block;height:100%;min-width:2px}#rgCard .rg-sl{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.82rem;margin:2px 0 8px;padding:0;list-style:none}#rgCard .rg-sl b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}'
     + '#rgCard .rg-hw{overflow-x:auto;margin:4px 0;-webkit-overflow-scrolling:touch}#rgCard .rg-hm{border-collapse:separate;border-spacing:2px;table-layout:fixed;width:100%;min-width:560px}#rgCard .rg-hm th,#rgCard .rg-hm td{padding:0;text-align:center;font-weight:400}#rgCard .rg-hm thead th{font-size:.72rem;color:var(--muted);line-height:1.15;padding-bottom:2px}'
-    + '#rgCard .rg-hm .rg-u{position:sticky;left:0;z-index:1;background:var(--card);width:9.5em;text-align:left;font-size:.82rem;font-weight:700;line-height:1.25;padding:2px 6px 2px 0;overflow-wrap:anywhere}#rgCard .rg-hm .rg-u small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}'
+    + '#rgCard .rg-hm .rg-u{position:sticky;left:0;z-index:1;background:var(--card);width:9.5em;text-align:left;font-size:.82rem;font-weight:700;line-height:1.25;padding:2px 6px 2px 0;overflow-wrap:break-word}#rgCard .rg-hm .rg-u small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}'
     + '#rgCard .rg-c{display:block;width:100%;height:32px;border:0;border-radius:6px;font:inherit;font-size:.74rem;font-weight:800;padding:0;cursor:pointer}#rgCard .rg-c.on{outline:3px solid var(--ink);outline-offset:-3px}#rgCard .rg-e{display:block;height:32px;border-radius:6px;border:1px dashed #e8d7b6}'
     + '#rgCard .rg-rep{color:#b8500a}#rgCard .rg-mk{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:#145c38;white-space:nowrap;font-weight:800}#rgCard .rg-none{color:var(--muted);font-size:.88rem;margin:6px 0}#rgCard .rg-tip{font-size:.9rem;margin:4px 0;min-height:1.3em;font-weight:700}'
     + '#rgCard .rg-lk{margin:6px 0;font-size:.9rem}#rgCard .rg-lk .btn,#rgCard .rg-bk .btn{min-height:40px;padding:4px 12px;font-size:.88rem}#rgCard .rg-bk{margin:8px 0;max-width:520px}#rgCard .rg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
@@ -379,7 +383,7 @@
     const cell = (s, u, d) => { const c = u.cells[d]; if (!c) return `<td><span class="rg-e" role="img" aria-label="${fmtW(d)} ${escP(u.name)}：沒練"></span></td>`;
       const lv = rgLv(c.n), pct = c.g ? Math.round(c.ok / c.g * 100) : null, tm = c.rs.map(r => hmT(r[0]) + (r[1] - r[0] >= 6e4 ? '–' + hmT(r[1]) : '')).join('、');
       return `<td><button type="button" class="rg-c" style="background:${lv[1]};color:${lv[2]}" aria-label="${fmtW(d)} ${escP(s.name)}「${escP(u.name)}」：${c.n} 題${pct == null ? '' : `、答對 ${pct}%`}${tm ? `、${tm}` : ''}">${c.n}</button></td>`; };
-    const row = (s, u) => `<tr><th scope="row" class="rg-u">${u.rep ? '<span class="rg-rep" title="重複">⚠</span> ' : ''}${escP(u.name)}${u.lock ? ` <span class="rg-mk" title="這一輪練了 ${u.lock.n} 次${u.lock.locked ? '，鎖住了' : ''}">${mk(u.lock.n)}${u.lock.locked ? '🔒' : ''}</span>` : ''}<small>${u.rep ? '重複・' : ''}練 ${u.days} 天・${u.n} 題${u.pct == null ? '' : `・答對 ${u.pct}%`}</small></th>${days.map(d => cell(s, u, d)).join('')}</tr>`;
+    const row = (s, u) => `<tr><th scope="row" class="rg-u" title="${escP(u.name)}">${u.rep ? '<span class="rg-rep" title="重複">⚠</span> ' : ''}${escP(u.name)}${u.lock ? ` <span class="rg-mk" title="這一輪練了 ${u.lock.n} 次${u.lock.locked ? '，鎖住了' : ''}">${mk(u.lock.n)}${u.lock.locked ? '🔒' : ''}</span>` : ''}<small>${u.rep ? '重複・' : ''}練 ${u.days} 天・${u.n} 題${u.pct == null ? '' : `・答對 ${u.pct}%`}</small></th>${days.map(d => cell(s, u, d)).join('')}</tr>`;
     const share = s => { const us = s.units.slice().sort((a, b) => b.n - a.n); return `<div class="rg-share" role="img" aria-label="${escP(s.name)}各章占這兩週題數：${us.map(u => `${escP(u.name)} ${Math.round(u.share * 100)}%`).join('、')}">${us.map((u, i) => `<i style="flex:${u.n};background:${RG_PAL[i % RG_PAL.length]}"></i>`).join('')}</div><ul class="rg-sl" aria-hidden="true">${us.map((u, i) => `<li><b style="background:${RG_PAL[i % RG_PAL.length]}"></b>${escP(u.name)} ${Math.round(u.share * 100)}%</li>`).join('')}</ul>`; };
     const locks = s => { const lk = s.units.filter(u => u.lock && u.lock.locked); return lk.length ? `<p class="rg-lk">${lk.map(u => `🔒 ${escP(u.name)} <button type="button" class="btn" data-kl-unlock="${escP(u.id)}">🔓 解鎖（再 2 次）</button>`).join(' ')}</p>` : ''; };
     const book = b => `<div class="rg-bk">${L.bar ? L.bar(b) : `<p>這冊解鎖進度：${b.done}/${b.total} 章練滿</p>`}<button type="button" class="btn" data-kl-restart="${escP(b.id)}">🔄 這冊重來</button></div>`;
@@ -396,7 +400,7 @@
       + '<p class="muted">只記章節名稱和題數，不記題目內容；留 60 天。✓✓／🔒 跟「🔧 範圍與上鎖」是同一份紀錄（會同步）。</p></section>';
   }
 
-  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin, PREP, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -436,6 +440,7 @@
       let d = SM.ddAdd(ld(K, {}), dev, t, code, ok !== false);
       if (sub) d = SM.ddAdd(d, dev, t, sub, true);
       if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, true);
+      if (fresh && subj === 'english' && track === 'J2') d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題：主年級 J2 的清單英文只數這個
       localStorage.setItem(K, JSON.stringify(d));
       if (unit && unit.id) try { localStorage.setItem(K_RANGE, JSON.stringify(rangeAdd(ld(K_RANGE, {}), SM.ddDay(t), t, subj, unit, ok == null ? null : !!ok))); } catch (e) { }
       if (window.KESync && KESync.touch) KESync.touch();

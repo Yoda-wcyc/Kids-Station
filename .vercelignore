@@ -5,3 +5,5 @@ graphify-out
 node_modules
 scratchpad
 考卷
+deploy_copy.py
+game/hero-world/src
