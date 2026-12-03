@@ -554,7 +554,7 @@
       host.innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pass ? '🏆' : '💪') + '</p><p class="res-tot" id="g-score">' + (run.mode === 'test' ? pct + ' 分' : run.ok + ' / ' + n) + '</p><p>' +
         (run.mode === 'test' ? (pass ? '🎉 ' + PASS + ' 分以上，過關！' : '💪 再練一下，' + PASS + ' 分就過關') + '　答對 ' + run.ok + ' / ' + n + ' 題' : '答對 ' + pct + '%' + (pass ? '，這一組過關！' : '，' + PASS + '% 就過關，再試一次')) + '</p><div class="row">' +
         (run.mode === 'test' ? '<button type="button" class="btn primary big" data-redo="t">再考一次 ▶</button>' : '<button type="button" class="btn primary big" data-redo="' + run.g + '">再做一次 ▶</button>' + (run.g < 3 ? '<button type="button" class="btn" data-go="' + (run.g + 1) + '">第 ' + (run.g + 1) + ' 組 ▶</button>' : '<button type="button" class="btn" id="go-exam">📝 去單元測驗</button>') + '<button type="button" class="btn" id="g-home">回練習首頁</button>') +
-        '</div>' + (!setNew ? oldNote('這一組的題你都已經學過 2 次了，不算今天的「地理 1 組」，去做有新題的一組吧') : nOld ? oldNote('這一組有 ' + nOld + ' 題你已經學過 2 次，不算題數') : '') + '</div>' + list;
+        '</div>' + (!setNew ? oldNote('這一組的題你都 ⭐ 學會了（每題答對 2 次），不算今天的「地理 1 組」，去做有新題的一組吧') : nOld ? oldNote('這一組有 ' + nOld + ' 題你 ⭐ 學會了（同一題答對 2 次），不算題數') : '') + '</div>' + list;
       run = null; window.scrollTo(0, 0);
     }
     function eHome() {

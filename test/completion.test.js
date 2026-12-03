@@ -31,7 +31,7 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
   r = ev('tb:' + U, { learned: learnAll(items) });
   ok(r.status === 'doing' && /還沒有考試紀錄/.test(r.checklist[3].detail), 'tb: all learned, no exam record → doing, says 還沒有考試紀錄');
   r = ev('tb:' + U, { done: done(85) });
-  ok(r.status === 'doing' && r.checklist[3].ok && /還沒按「學會了」/.test(r.checklist[0].detail), 'tb: exam 85 but nothing learned → doing, lists missing words');
+  ok(r.status === 'doing' && r.checklist[3].ok && /還沒 ⭐ 學會/.test(r.checklist[0].detail), 'tb: exam 85 but nothing learned → doing, lists missing words');
   const words = items.filter(x => x.kind === 'word');
   r = ev('tb:' + U, { learned: learnAll(words.slice(0, 5)) });
   ok(r.status === 'doing' && /（5\/15）/.test(r.checklist[0].label) && !r.checklist[0].ok && r.pct === Math.round((5 / 15) / 4 * 100), 'tb: 5/15 words → doing, partial pct ' + r.pct);

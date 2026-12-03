@@ -225,7 +225,7 @@ async function run() {
   assert(/#s\/geo\/w7$/.test(gg), '地理全部做 2 次：m1 鎖住 → 去挑戰唯一沒鎖的最後一個（南極洲 w7） ' + gg);
   await go('/index.html'); await ev(HOOK); await sleep(300);
   const T = await ev(`const T = KidsDaily.today(); return T.rows.map(r => r.key + ':' + r.href)`);
-  assert(T.length === 6 && T[5] === 'b:english-reading/index.html', '每日清單 6 項都在（11/24 起多英文閱讀 1 篇）：' + T.join(' '));
+  assert(T.length === 7 && T[5] === 'b:english-reading/index.html' && /^k:finance\/unit\.html/.test(T[6]), '每日清單 7 項都在（11/24 起多英文閱讀 1 篇、12/03 起多財商 1 單元）：' + T.join(' '));
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   const many = await ev(`return document.querySelectorAll('#kl-parent li').length`);
   assert(many > 100, '全部鎖住時家長頁列出 ' + many + ' 個上鎖單元');

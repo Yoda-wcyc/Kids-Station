@@ -57,7 +57,7 @@ async function run() {
   assert(W.lv === 2, 'first card is level 2: ' + W.first + ' lv' + W.lv);
   const lvs = await ev(`return [...document.querySelectorAll('#wl .card .w')].slice(0, 12).map(e => DATA_WORDS.find(x => x.w === e.textContent).lv).join('')`);
   assert(lvs === '232423232423', 'auto path cards interleave lv2:lv3:lv4 = 3:2:1 (2026-11-24): ' + lvs);
-  assert(W.prog === `單字 0/${W.path} 已學會` && W.path === 2382 && W.new8 === 519, 'progress denominator = words in the path (no lv1, with words-8): ' + W.prog);
+  assert(W.prog === `單字 ⭐ 學會了 0/${W.path}` && W.path === 2382 && W.new8 === 519, 'progress denominator = words in the path (no lv1, with words-8): ' + W.prog);
   await shot('1-word-cards');
 
   // ---- 2. ability、cat ----
@@ -162,13 +162,13 @@ async function run() {
   await go('/index.html#learn/words'); await sleep(300);
   const l3 = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.lv === 3).length;
     return { all: cards.length > 0 && cards.every(w => w && w.lv === 3), prog: document.getElementById('prog').textContent, n }`);
-  assert(l3.all && l3.prog === `單字 0/${l3.n} 已學會`, 'scope lv:3 → only level-3 cards, denominator = level-3 words ' + JSON.stringify(l3));
+  assert(l3.all && l3.prog === `單字 ⭐ 學會了 0/${l3.n}`, 'scope lv:3 → only level-3 cards, denominator = level-3 words ' + JSON.stringify(l3));
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   await ev(`const s = document.getElementById('wsc'); s.value = 'src:gept1'; s.dispatchEvent(new Event('change')); return 1`);
   await go('/index.html#learn/words'); await sleep(300);
   const sc = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.src === 'gept1' && x.lv !== 1).length;
     return { all: cards.every(w => w && w.src === 'gept1' && w.lv !== 1), lv: cards[0] && cards[0].lv, prog: document.getElementById('prog').textContent, n, note: (document.getElementById('wscope-note') || {}).textContent || '' }`);
-  assert(sc.all && sc.lv === 2 && sc.prog === `單字 0/${sc.n} 已學會` && /爸爸媽媽設定的範圍/.test(sc.note), 'scope src:gept1 → only gept1 cards, lv2 first, denominator follows ' + JSON.stringify(sc));
+  assert(sc.all && sc.lv === 2 && sc.prog === `單字 ⭐ 學會了 0/${sc.n}` && /爸爸媽媽設定的範圍/.test(sc.note), 'scope src:gept1 → only gept1 cards, lv2 first, denominator follows ' + JSON.stringify(sc));
   await shot('5b-word-cards-parent-scope');
   await go('/index.html#learn/words/moe800'); await sleep(300);
   const u = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); return { all: cards.length && cards.every(w => w && w.src === 'moe800'), note: (document.getElementById('wscope-note') || {}).textContent || '' }`);

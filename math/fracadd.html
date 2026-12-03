@@ -167,7 +167,7 @@ function wSubmit() {
   R.done = true; if (ok) R.ok++; wRec(q, ok); paint();
   m.innerHTML = ok ? '✓ 答對了！' : !calc ? '✗ 第 2 步計算錯了。正確答案是 ' + A : !unit ? '✗ 數字算對了，但單位錯了：題目問的是「幾' + q.u + '」。正確答案是 ' + A : '✗ 答案和單位都對 👍，但第 1 步列式錯了，這題先不算對。';
   m.className = 'msg ' + (ok ? 'good' : 'bad');
-  if (q.old && window.KidsDaily) m.insertAdjacentHTML('beforeend', KidsDaily.oldNote('fracadd.html', '這種題你已經答對 2 次了，不算今天的題數，去練新的題吧', '練新的異分母題 →'));
+  if (q.old && window.KidsDaily) m.insertAdjacentHTML('beforeend', KidsDaily.oldNote('fracadd.html', '⭐ 這種題你學會了（答對 2 次），不算今天的題數，去練新的題吧', '練新的異分母題 →'));
   $('keys').hidden = true;
   $('fb').innerHTML = (calc ? '' : '<ol class="steps">' + FW.steps(q).map(function (s) { return '<li>' + s.head + '<details><summary>怎麼算</summary><ul>' + s.sub.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul></details></li>'; }).join('') + '</ol>') +
     '<div class="row"><button type="button" class="btn primary big" id="next">' + (R.i + 1 < N ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
@@ -199,7 +199,7 @@ function submit() {
   if (g.st === 'bad' || g.st === 'fix') { m.textContent = g.msg; m.className = 'msg bad'; return; }   // 只提醒，不算對錯
   var ok = g.st === 'ok'; R.done = true; if (ok) R.ok++; if (rec(q, ok) === 'graduated') R.grad++; paint();
   m.textContent = ok ? '✓ 答對了！' : '✗ 差一點！正確答案是 ' + FA.txt(q.ans); m.className = 'msg ' + (ok ? 'good' : 'bad');
-  if (q.old && window.KidsDaily) m.insertAdjacentHTML('beforeend', KidsDaily.oldNote('fracadd.html', '這題你已經答對 2 次了，不算今天的題數，去練新的題吧', '練新的異分母題 →'));
+  if (q.old && window.KidsDaily) m.insertAdjacentHTML('beforeend', KidsDaily.oldNote('fracadd.html', '⭐ 這題學會了（同一題答對 2 次），不算今天的題數，去練新的題吧', '練新的異分母題 →'));
   $('keys').hidden = true;
   $('fb').innerHTML = (ok ? '' : '<ol class="steps">' + FA.steps(q).map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>') +
     '<div class="row"><button type="button" class="btn primary big" id="next">' + (R.i + 1 < N ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
@@ -248,9 +248,9 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=0645482ca8"></script>
-<script src="../syncmerge.js?v=a6fb232eab"></script>
-<script src="../kids-daily.js?v=ff5b1c52d6"></script>
+<script src="../syncmerge.js?v=e3cc557de4"></script>
+<script src="../kids-daily.js?v=7e1f5f6a65"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=faa70cb01a"></script>
+<script src="../sync.js?v=4b1accd609"></script>
 </body>
 </html>

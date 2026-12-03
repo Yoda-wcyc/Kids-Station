@@ -385,8 +385,8 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(cj.includes("KidsDaily.finish('comic', KidsDaily.isNew(prev))") && /quiz\.i >= quiz\.items\.length\) \{\s*epDone\(\);/.test(cj) && cj.includes('if (quiz.fin ||'), 'comic: episode recorded once per finished quiz');
     // 2026-11-26 已學會不計：漫畫一話做完 2 次後的單題（epPrev＝done.n）、國語閱讀／成語重讀（這一輪開始前已完成 2 次，done.n）的題傳 prev 2；只練錯題、成語總測驗不帶
     const zj = read('chinese/reading.js'), yj = read('chinese/idioms/idioms.js'), D2 = 'KidsLock.getV(ld(\'kids_done\', {}), id) >= KidsLock.MAX';
-    ok((cj.match(/epPrev\(\)/g) || []).length === 3 && zj.includes('last: 0, old: done2(a.id) };') && zj.includes(D2) && zj.includes('return R && R.old ? 2 : 0;') && !/R = \{ mk: true[^\n]*old:/.test(zj), 'comic questions / reading re-reads (done 2 times) pass prev');
-    ok(yj.includes(D2) && yj.includes("id !== 'cyall'") && (yj.match(/R\.old = done2\(R\.id\)/g) || []).length === 2 && (yj.match(/rePrev\(\)\)/g) || []).length === 2, 'idiom re-reads (done 2 times) pass prev; final test not');
+    ok((cj.match(/epPrev\(\)/g) || []).length === 3 && zj.includes('last: 0, old: done2(a.id) };') && zj.includes(D2) && zj.includes('return Math.max(R && R.old ? 2 : 0, id ? okN(id) : 0);') && !/R = \{ mk: true[^\n]*old:/.test(zj), 'comic questions / reading re-reads (done 2 times) pass prev');
+    ok(yj.includes(D2) && yj.includes("id !== 'cyall'") && (yj.match(/R\.old = done2\(R\.id\)/g) || []).length === 2 && (yj.match(/rePrev\((id|oid)\)\)/g) || []).length === 2, 'idiom re-reads (done 2 times) pass prev; final test not');
     ok((gj.match(/KidsDaily\.finish\('geo', setNew\)/g) || []).length === 1 && gj.indexOf("KidsDaily.finish('geo', setNew)") > gj.indexOf('function end()') && gj.indexOf("KidsDaily.finish('geo', setNew)") < gj.indexOf('function eHome()'), 'geo: one finish, inside end() of a practice set / test');
   }
   // ---------- 小助理看清單 ----------
@@ -417,20 +417,20 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ['數學 短除法應用題', 'math/short-division.html', /function wRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok\)/],
       ['數學 五上線對稱＋五下～六下 練習＋測驗＋總複習＋錯題（2026-11-24 起帶 prev：學過 2 次不算）', 'math/grade.html', "KidsDaily.rec('math', ok, null, okN(Q.id))"],
       // 社會／自然（SUBJ＝科）
-      ['社自 挖空（考考自己）', 'mindmap/mindmap.js', 'function logBlank(b, ok){ dailyRec(ok);'],
-      ['社自 背架構四關', 'mindmap/mindmap.js', 'if(!s || s.x.nq) return; dailyRec(ok);'],
-      ['社自 練習題／填空／互動題／錯題回合／隔天複習', 'mindmap/mindmap.js', 'if(!card){ coinAnswer(right); dailyRec(right); }'],
-      ['社自 素養題組', 'mindmap/mindmap.js', 'var q = LT.items[i].q, u = unit(); coinAnswer(ok); dailyRec(ok);'],
-      ['社自 單元測驗／段考', 'mindmap/mindmap.js', 'coinAnswer(oks[i]); dailyRec(oks[i]);'],
+      ['社自 挖空（考考自己）', 'mindmap/mindmap.js', 'dailyRec(ok, +((st.w || {})[b.cand.w] || {}).ok || 0); SB.recordAnswer('],
+      ['社自 背架構四關', 'mindmap/mindmap.js', 'if(!s || s.x.nq) return; dailyRec(ok, prev);'],
+      ['社自 練習題／填空／互動題／錯題回合／隔天複習', 'mindmap/mindmap.js', 'if(!card){ coinAnswer(right); dailyRec(right, qk ? qN(uid, qk) : undefined); }'],
+      ['社自 素養題組', 'mindmap/mindmap.js', 'coinAnswer(ok); dailyRec(ok, qN(u.id, qk)); if(ok) qBump(u.id, qk);'],
+      ['社自 單元測驗／段考', 'mindmap/mindmap.js', 'coinAnswer(oks[i]); dailyRec(oks[i], it.u ? qN(it.u, qk) : undefined);'],
       // 國語
-      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev());"],
-      ['國語 閱讀想一想', 'chinese/reading.js', "KidsDaily.rec('chinese', null, null, rePrev())"],
-      ['國語 成語＋測驗（2026-11-26 起重讀的傳 prev）', 'chinese/idioms/idioms.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev());"],
-      ['國語 成語想一想', 'chinese/idioms/idioms.js', "KidsDaily.rec('chinese', null, null, rePrev())"],
+      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id);"],
+      ['國語 閱讀想一想', 'chinese/reading.js', "KidsDaily.rec('chinese', null, null, rePrev(oid)); if (oid) okBump(oid);"],
+      ['國語 成語＋測驗（2026-11-26 起重讀的傳 prev）', 'chinese/idioms/idioms.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id);"],
+      ['國語 成語想一想', 'chinese/idioms/idioms.js', "KidsDaily.rec('chinese', null, null, rePrev(oid)); if (WIRE && oid) okBump(oid);"],
       // AI
-      ['AI 幻覺', 'ai/hallucinate.html', "KidsDaily.rec('ai',ok)"],
-      ['AI 問得好', 'ai/ask-well.html', "KidsDaily.rec('ai',ok)"],
-      ['AI 秘密', 'ai/secrets.html', "KidsDaily.rec('ai',ok)"],
+      ['AI 幻覺', 'ai/hallucinate.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
+      ['AI 問得好', 'ai/ask-well.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
+      ['AI 秘密', 'ai/secrets.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
       ['AI 錯題回合', 'kids-mistakes.js', "KidsDaily.rec('ai', right)"],
       ['AI 機器人實驗室（一次 ▶ 一題；過關 2 次以上傳 prev）', 'ailab/lab-page.js', "if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev);"],
       // 歷史

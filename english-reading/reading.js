@@ -117,7 +117,7 @@
   function qCard(it, i, n) {
     var q = it.q, a = it.art || R.art, d = it.done;
     var fb = d ? '<div class="fb ' + (it.right ? 'ok' : 'no') + '"><div class="fbh">' + (it.right ? '答對了！🎉' : '再看一次 👀 正確答案：' + esc(q.opts[q.a])) + '</div><div>' + esc(q.why) + '</div>' +
-      '<div class="er-evq">📍 答案在這句：' + evQuote(a, q) + '</div>' + (it.old && window.KidsDaily && KidsDaily.oldNote ? KidsDaily.oldNote('index.html', '這題你已經會了（學過 2 次），不算今天的題數', '去讀新的一篇 →') : '') + '</div>' : '';
+      '<div class="er-evq">📍 答案在這句：' + evQuote(a, q) + '</div>' + (it.old && window.KidsDaily && KidsDaily.oldNote ? KidsDaily.oldNote('index.html', '⭐ 這題學會了（同一題答對 2 次），不算今天的題數', '去讀新的一篇 →') : '') + '</div>' : '';
     var ctx = R.mk ? '<details class="er-mkart"><summary>📖 看文章〈' + esc(a.title) + '〉</summary>' + artPanel(a, false) + '</details>' : '';
     var nx = d && !R.mk ? '<div class="er-row"><button type="button" class="btn primary big" id="er-nx" data-er="next">' + (i + 1 >= n ? '看結果 🏁' : '下一題 ▶') + '</button></div>' : '';
     return '<div class="er-q' + (d ? (it.right ? ' ok' : ' no') : '') + '" id="erq' + i + '" data-i="' + i + '">' + ctx + '<div class="er-qh"><span>第 ' + (i + 1) + ' / ' + n + ' 題</span><span class="er-k">' + ER.KINDS[q.k] + '</span>' +

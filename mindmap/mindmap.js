@@ -87,7 +87,7 @@ function gate(mode, retry){
   return true;
 }
 function coinAnswer(ok){ try{ if(window.KidsCoins) window.KidsCoins.answer(!!ok, SUBJ); }catch(e){} }
-function dailyRec(ok){ if(window.KidsDaily) window.KidsDaily.rec(SUBJ, !!ok); }   // 家長頁每日學習紀錄：一題記一次（挖空、背架構答錯重試不重複；閃卡不算）
+function dailyRec(ok, prev){ if(window.KidsDaily) window.KidsDaily.rec(SUBJ, !!ok, null, prev); }   // prev＝這題這次之前答對過幾次（≥ 2＝⭐ 學會了，不算題數）   // 家長頁每日學習紀錄：一題記一次（挖空、背架構答錯重試不重複；閃卡不算）
 function coinRound(mode, correct, total){ try{ if(window.KidsCoins && total > 0) window.KidsCoins.report({type:'practice_round', item:SUBJ + ':' + mode, correct:correct, total:total}); }catch(e){} }
 
 /* ---------- 錯題庫（../kids-mistakes.js；沒載入就不記）----------
@@ -105,7 +105,7 @@ function archPath(u, id){
   parts.push(x.depth === 1 ? '___（' + lessonLabel(x.d, x.li) + '）' : '___');
   return {path:parts.join(' › '), title:x.d.title, x:x};
 }
-function mkArch(id, ok){ if(MKMODE) return; var u = unit(), s = archPath(u, id); if(!s || s.x.nq) return; dailyRec(ok); if(!KMx()) return; mkRec(u.id + '|a|' + id, ok, {u:u.id, k:'a', s:s.path, a:s.title}); }
+function mkArch(id, ok, prev){ if(MKMODE) return; var u = unit(), s = archPath(u, id); if(!s || s.x.nq) return; dailyRec(ok, prev); if(!KMx()) return; mkRec(u.id + '|a|' + id, ok, {u:u.id, k:'a', s:s.path, a:s.title}); }
 function mkBlank(b, ok){ if(!KMx() || MKMODE) return; var u = unit(), np = npByPid(b.node, b.pi); mkRec(u.id + '|w|' + b.pid + '|' + b.cand.w, ok, {u:u.id, k:'w', pid:b.pid, ci:b.ci, a:b.cand.w, s:np ? np.text : ''}); }
 function quizAns(q){
   if(q.type === 'mc') return q.opts[q.a];
@@ -224,7 +224,7 @@ function czMiss(key){ cz(); var c = cloze[unit().id]; if(!c.miss) c.miss = {}; i
 function firstOkOf(keys){ var s = cz(), m = czMiss(); return keys.filter(function(k){ return s[k] && s[k].st === 'ok' && s[k].first && !m[k]; }).length; }
 function scoreOf(keys){ var s = cz(), ok = 0, done = 0; keys.forEach(function(k){ if(s[k]){ done++; if(s[k].st === 'ok') ok++; } }); return {ok:ok, done:done, n:keys.length}; }
 function hiddenSet(pid){ var dr = cloze[unit().id] && cloze[unit().id].draw; return new Set(UI.mode === 'cloze' && dr ? (dr.picks[pid] || []) : []); }
-function logBlank(b, ok){ dailyRec(ok); var uid = unit().id, st = bstore(uid); SB.recordAnswer(st, b.cand.w, ok, 'w'); bsave(uid, st); mkBlank(b, ok); }
+function logBlank(b, ok){ var uid = unit().id, st = bstore(uid); dailyRec(ok, +((st.w || {})[b.cand.w] || {}).ok || 0); SB.recordAnswer(st, b.cand.w, ok, 'w'); bsave(uid, st); mkBlank(b, ok); }
 
 /* ---------- 節點外觀 ---------- */
 /* 一句重點畫成 HTML：看重點＝關鍵詞上色；考考自己＝被抽中的詞變成空格按鈕 */
@@ -610,7 +610,7 @@ function l3submit(){
   if(hit != null){ if(hit !== it.id) seqSwap(it.id, hit); var h = arch.byId[hit]; arch.correct++; logArch(hit, true); coinAnswer(true); arch.filled[hit] = {title:h.title, st:'good'}; fb.className = 'l3fb ok'; fb.textContent = '✅ 答對！' + (hit !== it.id ? '（' + h.title + '）' : ''); arch.lock = true; inp.value = ''; setTimeout(function(){ fb.textContent = ''; advance(); }, 650); }
   else l3wrong(inp.value);
 }
-function logArch(id, ok){ var uid = unit().id, st = bstore(uid); SB.recordAnswer(st, id, ok, 'a'); bsave(uid, st); mkArch(id, ok); }
+function logArch(id, ok){ var uid = unit().id, st = bstore(uid), prev = +((st.a || {})[id] || {}).ok || 0; SB.recordAnswer(st, id, ok, 'a'); bsave(uid, st); mkArch(id, ok, prev); }
 function l3wrong(v){ var it = curItem(); logArch(it.id, false); coinAnswer(false); arch.filled[it.id] = {title:it.title, st:'bad'}; arch.B.fill(it.id); arch.lock = true; var fb = $('#l3fb'); fb.className = 'l3fb no'; fb.innerHTML = (v ? '你寫「' + esc(v) + '」。' : '') + '正確是：<b>' + esc(it.title) + '</b>'; $('#l3next').hidden = false; render(); }
 function l3next(){ $('#l3next').hidden = true; $('#l3fb').textContent = ''; $('#l3in').value = ''; advance(); }
 function archFinish(){
@@ -707,13 +707,18 @@ function l4grade(){
 
 /* ---------- 練習題 ---------- */
 var QTYPE = {mc:'選擇題', tf:'是非題', order:'排順序', match:'配對題'};
-/* 一輪抽 QN 題（SB.pickQuiz）：還沒答對過 → 錯題庫裡的 → 其他；各層內難度 d 由小到大，出題順序也照 d。答對過的題存在 kids_mm_blanks[單元].q（題目雜湊 → 1，會同步） */
+/* 一輪抽 QN 題（SB.pickQuiz）：還沒學會的（同層裡錯題庫的先）→ ⭐ 學會了（答對 2 次）的；各層內難度 d 由小到大，出題順序也照 d。每題答對過幾次見 qN／qBump */
 var QN = 15;
 function qHash(s){ var K = KMx(); return K ? K.hash(s) : String(s); }
 function startQuiz(){ var u = unit(), K = KMx(), mk = {};
   if(K) try{ K.list(SUBJ, u.id).forEach(function(e){ var h = e.id.split('|q|')[1]; if(h) mk[h] = 1; }); }catch(e){}
-  QZ = {i:0, ok:0, items:SB.pickQuiz(u.quiz || [], QN, qHash, bstore(u.id).q || {}, mk, R).map(prepQ)}; renderQuiz(); }
-function qzOk(q){ var uid = unit().id, st = bstore(uid), h = qHash(q.q); if((st.q || {})[h]) return; (st.q = st.q || {})[h] = 1; bsave(uid, st); }
+  var q0 = bstore(u.id).q || {}, learned = {}; Object.keys(q0).forEach(function(h){ if(+q0[h] >= 2) learned[h] = 1; });   // ⭐ 學會了的題排最後（答對 1 次的還算沒學會）
+  QZ = {i:0, ok:0, items:SB.pickQuiz(u.quiz || [], QN, qHash, learned, mk, R).map(prepQ)}; renderQuiz(); }
+/* ⭐ 學會了（2026-12-03 全站統一＝同一題答對 2 次）：練習題、單元測驗、素養題組、互動題每題答對過幾次存在 kids_mm_blanks[單元].q（封頂 2；key＝題目雜湊，素養題組 'L:<組>:<題>'、互動題 'i:<題>'）；≥ 2 不算家長頁題數。
+   挖空詞、背架構節點的次數本來就在 w／a 的 ok（跟著同步）。
+   shortcut: q 只留本機（2026-11-26 起 q 不同步；key 是題目雜湊，syncmerge 沒有題庫對不回固定格子），換裝置要在那台再答 2 次才算；要同步得先把題目對到固定格子 */
+function qN(uid, k){ return Math.min(2, +((bstore(uid).q || {})[k]) || 0); }
+function qBump(uid, k){ var st = bstore(uid), q = st.q = st.q || {}; if((+q[k] || 0) >= 2) return; q[k] = (+q[k] || 0) + 1; bsave(uid, st); }
 function prepQ(q){ var o = {q:q, done:false, right:false};
   if(q.type === 'mc') o.ord = shuffle(q.opts.map(function(_, i){ return i; }));
   if(q.type === 'order'){ o.pool = shuffle(q.items.map(function(_, i){ return i; })); o.placed = []; if(o.pool.every(function(v, i){ return v === i; })) o.pool.reverse(); }
@@ -774,10 +779,11 @@ function renderQuiz(){
   var ibx = $('#iaBox'); if(ibx) IAx().mount(ibx, q, it.st || (it.st = {}), {map:D.iaMap, done:it.done, toast:toast, onAnswer:function(ok){ quizDone(ok); }});
   var mi = $('#mkIn'); if(mi){ try{ mi.focus(); }catch(e){} mi.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); ACT.qfill(); } }); }
 }
-function quizDone(right){ var it = QZ.items[QZ.i], card = it.q.type === 'card'; it.done = true; it.right = right; if(right) QZ.ok++; if(!card){ coinAnswer(right); dailyRec(right); }   // 閃卡自己判斷，不算學習幣、不算題目
+function quizDone(right){ var it = QZ.items[QZ.i], card = it.q.type === 'card', uid = unit().id, qk = QZ.mk ? '' : QZ.ia ? 'i:' + it.q.id : qHash(it.q.q); it.done = true; it.right = right; if(right) QZ.ok++; if(!card){ coinAnswer(right); dailyRec(right, qk ? qN(uid, qk) : undefined); }   // 閃卡自己判斷，不算學習幣、不算題目
+  if(right && qk) qBump(uid, qk);
   if(QZ.mk){ try{ if(KMx().record(SUBJ, it.mk, right) === 'graduated') QZ.grad++; }catch(e){} }
   else if(QZ.ia) iaRec(it.q, right);
-  else { mkQuiz(it.q, right); if(right) qzOk(it.q); exMarkSeen(['q:' + qHash(it.q.q)]); }   // 單元測驗抽題時避開最近 7 天做過的
+  else { mkQuiz(it.q, right); exMarkSeen(['q:' + qHash(it.q.q)]); }   // 單元測驗抽題時避開最近 7 天做過的
   if(QZ.items.every(function(x){ return x.done; }) && !QZ.reported){ QZ.reported = true; var qs = QZ.items.filter(function(x){ return x.q.type !== 'card'; }); coinRound(QZ.mk ? 'mistakes' : 'quiz', qs.filter(function(x){ return x.right; }).length, qs.length); if(!QZ.mk && !QZ.ia) doneRec('qz', Math.round(QZ.ok / QZ.items.length * 100)); }
   renderQuiz(); }
 
@@ -830,7 +836,7 @@ function litResHTML(){
     '<div class="share-row"><button class="mm-b" data-act="litAgain">🔁 再做一次</button><button class="mm-b" data-act="litHome">🧩 回題組</button>' + (nx ? '<button class="mm-b on" data-act="litGo" data-v="' + (LT.i + 1) + '">下一組 ▶</button>' : '') + '</div></div>';
 }
 function litAnswer(i, ok){
-  var q = LT.items[i].q, u = unit(); coinAnswer(ok); dailyRec(ok);
+  var q = LT.items[i].q, u = unit(), qk = 'L:' + LT.st.id + ':' + q.id; coinAnswer(ok); dailyRec(ok, qN(u.id, qk)); if(ok) qBump(u.id, qk);
   mkRec(u.id + '|L|' + LT.st.id + ':' + q.id, ok, {u:u.id, k:'L', s:String(q.q).slice(0, 120), a:String(QKx().answerText(q)).slice(0, 120)});
   litPaint(i); litFinish();
 }
@@ -1067,7 +1073,7 @@ function exSubmit(force){
   exStopTimer(); EXM.done = true;
   var oks = P.items.map(function(it, i){ var st = EXM.st[i], r = M.isRight(it.q, st); st.done = true; st.right = r; return r; }), S = M.score(P.items, oks);
   EXM.S = S;
-  P.items.forEach(function(it, i){ coinAnswer(oks[i]); dailyRec(oks[i]); mkRec(it.mk, oks[i], {u:it.u, k:it.src === 'x' ? 'X' : 'q', s:String(it.q.q).slice(0, 120), a:String(QKx().answerText(it.q)).slice(0, 120)}); });
+  P.items.forEach(function(it, i){ var qk = qHash(it.q.q); coinAnswer(oks[i]); dailyRec(oks[i], it.u ? qN(it.u, qk) : undefined); if(oks[i] && it.u) qBump(it.u, qk); mkRec(it.mk, oks[i], {u:it.u, k:it.src === 'x' ? 'X' : 'q', s:String(it.q.q).slice(0, 120), a:String(QKx().answerText(it.q)).slice(0, 120)}); });
   coinRound('quiz', S.right, S.total);
   exMarkSeen(P.items.map(function(it){ return it.key; }));
   var all = exAll(), k = SUBJ + ':' + P.id, r = all[k] || {}; r.best = Math.max(r.best || 0, S.score); r.last = S.score; r.n = (r.n || 0) + 1; r.at = stampAt(r.at, Date.now()); all[k] = r; lsSet(XKEY, all);   // at 同步時決定「最近一次」跟誰（比上一次晚）

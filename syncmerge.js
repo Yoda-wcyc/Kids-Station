@@ -464,7 +464,7 @@
   function normPg(x) { const d = obj(x), o = {}; [['f', normF], ['v', normV], ['e', normE], ['m', normMock]].forEach(([k, fn]) => { const s = fn(d[k]); if (s) o[k] = s; }); return o; }
   function mergePg(a, b) { a = obj(a); b = obj(b); return normPg({ f: mergeF(a.f, b.f), v: mergeV(a.v, b.v), e: mergeE(a.e, b.e), m: mergeMock(a.m, b.m) }); }
 
-  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er, lab} 各 key 的原始物件；er＝kids_en_reading、lab＝kids_lab）----
+  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er, lab} 各 key 的原始物件；er＝kids_en_reading、lab＝kids_lab、labOk＝kids_lab_ok）----
   const COMIC_EPS = 7 * 6;   // 世界史漫畫 7 冊 × 6 話（comics/catalog.js；test 會對）。沒載入目錄的頁面照這個順序找「下一話」
   const comicSlot = id => { const m = /^v([1-9])e([1-9])$/.exec(id); return m ? (m[1] - 1) * 9 + (m[2] - 1) : -1; };
   const comicId = i => 'v' + (Math.floor(i / 9) + 1) + 'e' + (i % 9 + 1);
@@ -480,6 +480,28 @@
   const MG_K = ['mid', 'pair', 'ang', 'angmc', 'half', 'kite', 'peri', 'kite2'];
   const mgSlot = id => { const m = /^g5a7-([a-z]+2?)([0-7])$/.exec(id || ''), k = m ? MG_K.indexOf(m[1]) : -1; return k >= 0 ? k * 8 + +m[2] : -1; };
   const mgId = i => (MG_K[i >> 3] ? 'g5a7-' + MG_K[i >> 3] + (i & 7) : null);
+  // ⭐ 學會了（2026-12-03 第 5 階段：同一題答對 2 次）國語每題答對過幾次（kids_zh_reading／kids_zh_idioms 的 <篇>.ok＝{題 id: 1|2}）→ f 旗標兩層 '<組>1'／'<組>2'（≥1／≥2 次；合併＝聯集）：
+  //   閱讀 zhL-NN:qK → 'Nz<L>' 第 (NN−1)×8＋K−1 格；成語故事 cyNNN:rK／pK／xK → 'Nc<g>'（g＝(NNN−1)÷16），一個成語 20 格（r1～8＝0～7、p1～8＝8～15、x1～4＝16～19）；
+  //   成語素養閱讀 cyrNN:qK → 'Nr' 第 (NN−1)×16＋K−1 格。格子外的題只留本機。全部 1,824 題兩層全滿約 1KB（smoke 最壞情況有算）
+  const ZOK_T = { r: 0, p: 8, x: 16 };
+  function zokSlot(aid, qid) {
+    let m = /^zh([1-4])-(\d\d)$/.exec(aid), k = /^q(\d{1,2})$/.exec(qid);
+    if (m && k) return +m[2] >= 1 && +m[2] <= 40 && +k[1] >= 1 && +k[1] <= 8 ? ['Nz' + m[1], (m[2] - 1) * 8 + (k[1] - 1)] : null;
+    if ((m = /^cyr(\d\d)$/.exec(aid)) && k) return +m[1] >= 1 && +m[1] <= 20 && +k[1] >= 1 && +k[1] <= 16 ? ['Nr', (m[1] - 1) * 16 + (k[1] - 1)] : null;
+    if ((m = /^cy(\d{3})$/.exec(aid)) && (k = /^([rpx])(\d)$/.exec(qid)) && +m[1] >= 1 && +m[1] <= 160 && +k[2] >= 1 && +k[2] <= (k[1] === 'x' ? 4 : 8)) { const n = m[1] - 1; return ['Nc' + Math.floor(n / 16), n % 16 * 20 + ZOK_T[k[1]] + (k[2] - 1)]; }
+    return null;
+  }
+  function zokId(g, i) {   // zokSlot 反過來 → [pg 本機名, 篇 id, 題 id]
+    let m;
+    if ((m = /^Nz([1-4])$/.exec(g))) return ['zhRead', 'zh' + m[1] + '-' + ld2(Math.floor(i / 8) + 1), 'q' + (i % 8 + 1)];
+    if (g === 'Nr') return ['zhIdiom', 'cyr' + ld2(Math.floor(i / 16) + 1), 'q' + (i % 16 + 1)];
+    if ((m = /^Nc(\d)$/.exec(g))) { const n = +m[1] * 16 + Math.floor(i / 20) + 1, o = i % 20, t = o < 8 ? 'r' : o < 16 ? 'p' : 'x'; return n <= 160 ? ['zhIdiom', 'cy' + String(n).padStart(3, '0'), t + (o - ZOK_T[t] + 1)] : null; }
+    return null;
+  }
+  // AI 小課堂每題答對過幾次（kids_lab_ok 的 '<課>|<題>'：教學關 0～3、練習題 p01～p60；機器人實驗室的關卡次數〔數字 key〕只留本機）→ f 旗標兩層 'Ya1'／'Ya2'，第 課×64＋格 格（p01＝4）
+  const AI_LES = ['hallucinate', 'ask-well', 'secrets'];
+  const aiSlot = id => { const m = /^([a-z-]+)\|(?:([0-3])|p(\d\d))$/.exec(id || ''), L = m ? AI_LES.indexOf(m[1]) : -1; return L < 0 || (m[3] && !(+m[3] >= 1 && +m[3] <= 60)) ? -1 : L * 64 + (m[2] ? +m[2] : 3 + +m[3]); };
+  const aiId = i => { const L = AI_LES[Math.floor(i / 64)], s = i % 64; return L ? L + '|' + (s < 4 ? s : 'p' + ld2(s - 3)) : null; };
   // 'social:u1-L1' 這種 key：科目要跟單元字頭對得上
   const mmKey = (k, re) => { const m = /^(social|science):([un])(\d{1,2})-(.+)$/.exec(k); if (!m || SUBJ_OF[m[2]] !== m[1]) return null; const r = re.exec(m[4]); return r ? { u: m[2] + m[3], n: +r[1] } : null; };
   function pgFromLocal(L) {
@@ -508,6 +530,9 @@
     // 🤖 機器人實驗室（2026-12-02，AI_LAB_SPEC §10）：kids_lab.s 每關星星 → f 旗標三層 'Bs1'／'Bs2'／'Bs3'（第 i 格＝關號−1；≥1／≥2／≥3 顆星；合併＝聯集＝每關取大）。
     //   100 關全 3 星約 75 B（smoke 最壞情況有算）；best、t 只留本機
     { const s = obj(obj(L.lab).s); Object.keys(s).forEach(k => { const n = /^\d{1,3}$/.test(k) ? +k : 0, v = Math.min(3, Math.floor(num(s[k], 0))); if (n >= 1 && n <= 100) for (let j = 1; j <= v; j++) setF('Bs' + j, n - 1); }); }
+    // ⭐ 國語、AI 小課堂每題答對過幾次（2026-12-03，zokSlot／aiSlot）
+    [L.zhRead, L.zhIdiom].forEach(o => Object.keys(obj(o)).forEach(aid => { const ok = obj(obj(o[aid]).ok); Object.keys(ok).forEach(qid => { const s = zokSlot(aid, qid), n = Math.min(2, Math.floor(num(ok[qid], 0))); for (let j = 1; s && j <= n; j++) setF(s[0] + j, s[1]); }); }));
+    Object.keys(obj(L.labOk)).forEach(id => { const s = aiSlot(id), n = Math.min(2, Math.floor(num(L.labOk[id], 0))); for (let j = 1; s >= 0 && j <= n; j++) setF('Ya' + j, s); });
     const f = {}, v = {}; Object.keys(F).forEach(g => { f[g] = bitStr(F[g]); }); Object.keys(V).forEach(g => { v[g] = cellStr(Array.from(V[g])); });
     return normPg({ f: pgJoin(f), v: pgJoin(v), e: exClose(E), m: mockClose(mocks) });
   }
@@ -553,6 +578,11 @@
     { const x = cl(L.mg); x.c = obj(x.c); (F.Ms2 || []).forEach(i => { const id = mgId(i); if (id && !(num(x.c[id], 0) >= 2)) x.c[id] = 2; }); put('mg', obj(L.mg), x); }
     { const p = (V.R || [])[0]; if (p > 0) { const x = cl(L.er); if (!(num(x.p, 0) >= p)) x.p = p; put('er', obj(L.er), x); } }   // 只補 p；閱讀頁打開時 EnReading.syncIn 再把前 p 篇補成完成
     { const x = cl(L.lab); x.s = obj(x.s); [1, 2, 3].forEach(j => (F['Bs' + j] || []).forEach(i => { if (i < 100 && !(num(x.s[i + 1], 0) >= j)) x.s[i + 1] = j; })); put('lab', obj(L.lab), x); }   // 機器人實驗室星星只往上補；best、t 不動
+    // ⭐ 國語每題答對次數 → <篇>.ok.<題>、AI 小課堂 → kids_lab_ok['<課>|<題>']：只往上補（接在 zApply 的結果後面）
+    { const x = { zhRead: cl(out.zhRead || L.zhRead), zhIdiom: cl(out.zhIdiom || L.zhIdiom) };
+      Object.keys(F).forEach(g => { const m = /^(Nz[1-4]|Nr|Nc\d)([12])$/.exec(g); if (m) F[g].forEach(i => { const t = zokId(m[1], i); if (!t) return; const r = obj(x[t[0]][t[1]]), ok = obj(r.ok); if (!(num(ok[t[2]], 0) >= +m[2])) { ok[t[2]] = +m[2]; r.ok = ok; x[t[0]][t[1]] = r; } }); });
+      ['zhRead', 'zhIdiom'].forEach(k => put(k, obj(L[k]), x[k])); }
+    { const x = cl(L.labOk); [1, 2].forEach(j => (F['Ya' + j] || []).forEach(i => { const id = aiId(i); if (id && !(num(x[id], 0) >= j)) x[id] = j; })); put('labOk', obj(L.labOk), x); }
     return out;
   }
 

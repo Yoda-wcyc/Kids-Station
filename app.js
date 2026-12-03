@@ -3,7 +3,7 @@
   'use strict';
   const D = { words: window.DATA_WORDS || [], phrases: window.DATA_PHRASES || [], roots: window.DATA_ROOTS || [], grammar: window.DATA_GRAMMAR || [], patterns: window.DATA_PATTERNS || [], textbook: window.DATA_TEXTBOOK || [] };
   const E = new KE.Engine(D);
-  E.isLearned = id => isL(id);   // 單字自動路徑：按過「學會了」的字排到後面（engine buildQuiz）
+  E.isLearned = id => isL(id);   // 單字自動路徑：⭐ 學會了的字排到後面（engine buildQuiz）
   const app = document.getElementById('app');
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -130,7 +130,7 @@
       S.log = d.log; S.agg = { cut: d.cut, agg: d.agg }; save('ke_agg', S.agg);
     }
     save('ke_log', S.log);
-    if (ok) { const c = (S.okN.get(q.id) || 0) + 1; S.okN.set(q.id, c); if (c === 2) { E.old.add(q.id); saveLeft(); } }
+    if (ok) { const c = (S.okN.get(q.id) || 0) + 1; S.okN.set(q.id, c); if (c === 2) { E.old.add(q.id); autoLearn(E.itemOfQ(q.id)); saveLeft(); } }
     if (ok && !S.correct.has(q.id)) { S.correct.add(q.id); save('ke_correct', [...S.correct]); }
     // u（同步比新舊用）比這題上一次的 u 晚（SM.stamp：別台時鐘快也不會蓋掉這台後來的作答／畢業）；t（最近一次答錯）照舊用真的時間
     const m = S.mistakes, t0 = Date.now(), now = SM.stamp(m[q.id] && (m[q.id].u || m[q.id].t), t0), prev = m[q.id] && !m[q.id].d ? m[q.id] : null;
@@ -163,11 +163,9 @@
     if (g) { e.preventDefault(); go(g.dataset.go); return; }
     const dr = e.target.closest('[data-drill]');
     if (dr) { e.preventDefault(); startDrill(dr.dataset.drill, rendered); return; }
-    const lb = e.target.closest('[data-learn],[data-unlearn]');
+    const lb = e.target.closest('[data-unlearn]');
     if (lb) {
       e.preventDefault();
-      // 題組全部答對過才解鎖；按下去還要通過小測驗才標記
-      if (lb.dataset.learn) { startGate(lb.dataset.learn, rendered); return; }
       if (!authOK('unlearn')) return; // 改學習紀錄一律要登入
       if (!confirm('確定要取消「已學會」嗎？')) return;
       S.learned = KE.unsetLearned(S.learned, lb.dataset.unlearn, learnIso(lb.dataset.unlearn));
@@ -209,21 +207,24 @@
     $$('input[name="accent"]').forEach(el => el.onchange = () => { S.settings.accent = val('accent') || 'en-US'; saveSettings(); });
     const t = $('#tryv'); if (t) t.onclick = () => speak('Hello! How are you?');
   }
-  // ---------- 學會了 ----------
+  // ---------- ⭐ 學會了（2026-12-03 第 5 階段全站統一：同一題答對 2 次就學會，不用自己按）----------
+  // 一個項目（字、片語、字根、文法、句型）＝「練習這組」的每一題都學會了 → ⭐ 學會了；答題時自動寫進 ke_learned（不帶分數），家長頁學會紀錄、週報、課本單元完成照舊讀它。
+  // 以前按「👍 學會了」（過小測驗）標記的 ke_learned 照樣算學會、紀錄不動；家長按「取消」過的（removedAt）不再自動補回
   const LS = { words: '', phrases: '', roots: '', grammar: '', patterns: '' };
-  const isL = id => !!(S.learned[id] && S.learned[id].at);
-  const isReady = id => !isL(id) && E.progress(id, S.correct).complete;
-  const lfPass = (page, id) => !LS[page] || (LS[page] === 'ready' ? isReady(id) : (LS[page] === 'yes') === isL(id));
-  // 卡片：已學會 → ✅＋時間＋分數＋取消；還沒 → 練習進度、練習這組、學會了（全部答對過才解鎖）
+  const isL = id => { const r = S.learned[id]; return !!(r && r.at) || (!(r && r.removedAt) && E.progress(id, E.old).complete); };
+  function autoLearn(id) { const r = S.learned[id]; if (!id || (r && (r.at || r.removedAt)) || !E.progress(id, E.old).complete) return; S.learned = KE.setLearned(S.learned, id, learnIso(id)); save('ke_learned', S.learned); }
+  const lfPass = (page, id) => !LS[page] || (LS[page] === 'yes') === isL(id);
+  // 卡片：學會了 → ⭐＋時間（有 ke_learned 紀錄的才有時間、分數、取消）；還沒 → 學會幾題、練習這組（只出還沒學會的題）
   function learnUI(id) {
-    if (isL(id)) return `<div class="learned"><span class="done">✅ 已學會 ${esc(KE.fmtTaipei(S.learned[id].at))}${S.learned[id].score ? `（${esc(S.learned[id].score)}）` : ''}</span><button class="btn sm" data-unlearn="${esc(id)}">取消</button></div>`;
-    const p = E.progress(id, S.correct), left = p.total - p.done;
-    return `<div class="iprog"><div class="iprog-t">練習 ${p.done}/${p.total} ✓</div><div class="iprog-bar"><i style="width:${p.total ? p.done / p.total * 100 : 0}%"></i></div></div>
-      <div class="learned">${left ? `<button class="btn sm primary" data-drill="${esc(id)}">🎯 練習這組</button>` : ''}${p.complete ? `<button class="btn learn ready" data-learn="${esc(id)}">👍 學會了</button>` : `<button class="btn learn locked" disabled>🔒 學會了 · 還差 ${left} 題</button>`}</div>`;
+    const r = S.learned[id];
+    if (isL(id)) return `<div class="learned"><span class="done">⭐ 學會了${r && r.at ? ' ' + esc(KE.fmtTaipei(r.at)) : ''}${r && r.at && r.score ? `（${esc(r.score)}）` : ''}</span>${r && r.at ? `<button class="btn sm" data-unlearn="${esc(id)}">取消</button>` : ''}</div>`;
+    const p = E.progress(id, E.old);
+    return `<div class="iprog"><div class="iprog-t">⭐ 學會 ${p.done}/${p.total} 題</div><div class="iprog-bar"><i style="width:${p.total ? p.done / p.total * 100 : 0}%"></i></div></div>
+      <div class="learned"><button class="btn sm primary" data-drill="${esc(id)}">🎯 練習這組</button></div>`;
   }
-  const lfBar = page => `<div class="lfbar">${radios('lf-' + page, [['', '全部'], ['yes', '已學會'], ['no', '未學會'], ['ready', '可以按學會了']], LS[page])}<p class="prog" id="prog"></p></div>`;
+  const lfBar = page => `<div class="lfbar">${radios('lf-' + page, [['', '全部'], ['yes', '⭐ 學會了'], ['no', '還沒學會']], LS[page])}<p class="prog" id="prog"></p></div>`;
   function bindLf(page, label, ids, draw) {
-    const full = () => { $('#prog').textContent = `${label} ${ids.filter(isL).length}/${ids.length} 已學會`; draw(); };
+    const full = () => { $('#prog').textContent = `${label} ⭐ 學會了 ${ids.filter(isL).length}/${ids.length}`; draw(); };
     $$(`input[name="lf-${page}"]`).forEach(el => el.onchange = () => { LS[page] = el.value; full(); });
     redraw = full; full();
   }
@@ -251,19 +252,11 @@
     try { Promise.resolve(navigator.share({ title: SHARE.title, text: SHARE.text, url: SHARE.url })).catch(err => { if (!err || err.name !== 'AbortError') copy(); }); } catch (e) { copy(); }
   }
 
-  // 「學會了」要先通過小測驗：back＝測完要回去的學習頁（從 981d094 移植；題組沒完成時 E.gate 回 null，開不了）
-  function startGate(itemId, back) {
-    if (!authOK('learn')) return;
-    const g = E.gate(itemId, S.correct);
-    if (!g || !g.qs.length) return;
-    if (!quotaOK('test', () => startGate(itemId, back))) return;
-    Q = { list: g.qs, i: 0, answers: [], answered: false, cfg: null, graduated: 0, result: null, gate: { itemId, need: g.need, total: g.total, back: back || '#learn' } };
-    go('#quiz');
-  }
-  // 練習這組：只出還沒答對過的題（打字題最後）；答錯會排回後面直到答對；中途離開進度照樣保留
+  // 2026-12-03 拿掉「👍 學會了」按鈕和它的小測驗（E.gate 留在 engine.js，smoke 還在測題型與門檻）：學會改成自動（上面 autoLearn）
+  // 練習這組：只出還沒學會（答對不到 2 次）的題（打字題最後）；答錯會排回後面直到答對；中途離開進度照樣保留
   function startDrill(itemId, back) {
     if (!authOK('practice')) return;
-    const list = E.drill(itemId, S.correct);
+    const list = E.drill(itemId, E.old);
     if (!list.length) return;
     if (!quotaOK('english', () => startDrill(itemId, back))) return;
     Q = { list, i: 0, answers: [], answered: false, cfg: null, graduated: 0, result: null, drill: { itemId, back: back || '#learn' } };
@@ -370,7 +363,7 @@
     app.innerHTML = top('文法', '#s/english/learn') + `${lfBar('grammar')}<div id="gl"></div>`;
     const draw = () => {
       const open = new Set($$('#gl details[open]').map(d => d.dataset.id));
-      $('#gl').innerHTML = D.grammar.filter(g => lfPass('grammar', KE.grammarItemId(g))).map(g => `<details class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}" data-id="${esc(g.id)}" ${open.has(g.id) ? 'open' : ''}><summary><b>${isL(KE.grammarItemId(g)) ? '✅ ' : ''}${esc(g.title)}</b></summary><ul class="rules">${g.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="exs">${g.ex.map(e => `<div><span class="en say">${esc(e.en)}</span><small>${esc(e.zh)}</small></div>`).join('')}</div><div class="row wrap"><button class="btn primary" data-g="${esc(g.id)}">🎯 練這個文法</button>${learnUI(KE.grammarItemId(g))}</div></details>`).join('');
+      $('#gl').innerHTML = D.grammar.filter(g => lfPass('grammar', KE.grammarItemId(g))).map(g => `<details class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}" data-id="${esc(g.id)}" ${open.has(g.id) ? 'open' : ''}><summary><b>${isL(KE.grammarItemId(g)) ? '⭐ ' : ''}${esc(g.title)}</b></summary><ul class="rules">${g.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="exs">${g.ex.map(e => `<div><span class="en say">${esc(e.en)}</span><small>${esc(e.zh)}</small></div>`).join('')}</div><div class="row wrap"><button class="btn primary" data-g="${esc(g.id)}">🎯 練這個文法</button>${learnUI(KE.grammarItemId(g))}</div></details>`).join('');
       $$('[data-g]').forEach(b => b.onclick = () => startQuiz({ modules: ['grammar'], topics: ['grammar:' + b.dataset.g], count: 10, allowSpeak: canSpeak, mode: 'grammar' }));
     };
     bindLf('grammar', '文法', D.grammar.map(KE.grammarItemId), draw);
@@ -620,8 +613,7 @@
       ? `<input class="gap-in" data-p="${i}" type="text" maxlength="1" inputmode="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" aria-label="第 ${q.gaps.indexOf(i) + 1} 個空格">`
       : c === ' ' ? '<span class="gap-sp"></span>' : `<span class="gap-ch">${esc(c)}</span>`)).join('')}</div><div class="row"><button class="btn primary big" id="ok">送出</button></div>`;
     else body = `<div class="opts ${q.options.some(o => o.length > 14) ? 'one' : ''}">${q.options.map(o => `<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-    app.innerHTML = (Q.gate ? top('通過小測驗才能標記學會 ✨', Q.gate.back) + `<p class="gate-note">「${esc(E.itemInfo(Q.gate.itemId).item)}」小測驗：${Q.gate.total} 題要答對 ${Q.gate.need} 題</p>`
-      : Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」${drillLine()}</p>`
+    app.innerHTML = (Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」${drillLine()}</p>`
       : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : (E.tbUnit(Q.cfg.tb) || {}).title || '')}${Q.exam ? `・${esc(q.sec || '')}（每題 5 分，答完才看結果）` : ''}</p>` : top('練習中', '#practice')) + `<div class="bar"><i style="width:${Q.i / n * 100}%"></i></div><p class="count">第 ${Q.i + 1} / ${n} 題</p>
       <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
       ${body}<div id="fb"></div>`;
@@ -702,7 +694,7 @@
       ${q.input === 'mic' && !skipped && !res.ok ? `<div class="muted">${Q.spk && Q.spk.id === q.id && Q.spk.tries.length >= SPEAK_TRIES ? `試了 ${SPEAK_TRIES} 次，下次再挑戰！` : '跳過算答錯，下次再挑戰！'}</div>` : ''}
       ${res.score != null ? `<div class="muted">唸對了 ${Math.round(res.score * 100)}% 的字（70% 就過關）</div>` : ''}
       ${q.why ? `<div class="why">💡 ${esc(q.why)}</div>` : ''}
-      ${counted === false ? KidsDaily.oldNote({ word: '#learn/words', sentence: '#learn/patterns', phrase: '#learn/phrases' }[KE.dailyKind(q)] || '#practice', lq ? '這題你已經會了（已學會），不算今天的題數，去學新的吧' : '') : ''}
+      ${counted === false ? KidsDaily.oldNote({ word: '#learn/words', sentence: '#learn/patterns', phrase: '#learn/phrases' }[KE.dailyKind(q)] || '#practice', '') : ''}
       <button class="btn primary big wide" id="next">${last ? '看結果 🎉' : '下一題 ➜'}</button></div>`;
     if (q.speakText && q.type !== 'speak') speak(q.speakText);
     const sb = $('[data-say-btn]'); if (sb) sb.onclick = () => speak(q.speakText);
@@ -718,36 +710,21 @@
     if (Q.cfg && Q.cfg.lk && tot && ok / tot >= 0.8 && window.KidsDone) KidsDone.record('n', Q.cfg.lk, 1); // 做過幾次：句型／片語隨機 10 題某一等級答對 ≥80%（kids-lock.js）
     if (window.KESync) KESync.now(); // 一回合結束 → 馬上同步
     // 學習幣：一回練習結束就回報（給幾枚、門檻、少於 5 題不給，都由後端決定）
-    if (window.KidsCoins && !Q.gate) KidsCoins.report({ type: 'practice_round', item: 'english:' + (Q.drill ? 'drill' : (Q.cfg && Q.cfg.mode) || 'practice'), correct: ok, total: tot });
-    if (Q.gate) {
-      Q.result.pass = KE.gatePassed(Q.gate, ok);
-      if (Q.result.pass) {
-        S.learned = KE.setLearned(S.learned, Q.gate.itemId, learnIso(Q.gate.itemId), `${ok}/${tot}`); save('ke_learned', S.learned); markOld();
-        if (window.KidsCoins) KidsCoins.report({ type: 'test_' + Q.gate.itemId.split(':')[0], item: Q.gate.itemId, correct: ok, total: tot });
-      }
-    }
+    if (window.KidsCoins) KidsCoins.report({ type: 'practice_round', item: 'english:' + (Q.drill ? 'drill' : (Q.cfg && Q.cfg.mode) || 'practice'), correct: ok, total: tot });
     go('#result');
   }
-  const drillLine = () => { const p = E.progress(Q.drill.itemId, S.correct); return `練習 ${p.done}/${p.total} ✓${p.complete ? '（全部答對過了！）' : `，還差 ${p.total - p.done} 題`}`; };
+  const drillLine = () => { const p = E.progress(Q.drill.itemId, E.old); return `⭐ 學會 ${p.done}/${p.total} 題${p.complete ? '（全部學會了！）' : `，還差 ${p.total - p.done} 題（同一題答對 2 次就學會）`}`; };
   const wrongList = r => r.wrong.length ? `<section class="card"><h2>答錯過的題目（點一下聽聽看）</h2><ul class="list">${[...new Map(r.wrong.map(q => [q.id, q])).values()].map(q => `<li><span class="badge">${KE.TYPES[q.type]}</span> <span class="say" data-say="${esc(q.speakText || q.answer)}">${esc(q.title)} 🔊</span></li>`).join('')}</ul></section>` : '';
-  function pGateResult() {
-    const r = Q.result, gt = Q.gate, info = E.itemInfo(gt.itemId), L = S.learned[gt.itemId];
-    app.innerHTML = top(r.pass ? '學會了！🎉' : '小測驗結果', gt.back) + (r.pass
-      ? `<div class="card center result gate-pass"><div class="party">🎉🏅🎉</div><div class="score">${r.ok} / ${r.tot}</div><p>太棒了！「<b>${esc(info.item)}</b>」標記為已學會</p><p class="muted">✅ ${esc(KE.fmtTaipei(L && L.at))}</p></div><div class="row wrap"><button class="btn primary big" data-go="${esc(gt.back)}">回去繼續學</button></div>`
-      : `<div class="card center result"><div class="party">💪</div><div class="score">${r.ok} / ${r.tot}</div><p>差一點！再練練看（要答對 ${gt.need} 題）</p></div>${wrongList(r)}<div class="row wrap"><button class="btn primary big" id="gagain">再試一次</button><button class="btn big" data-go="${esc(gt.back)}">回去複習</button></div>`);
-    const a = $('#gagain'); if (a) a.onclick = () => startGate(gt.itemId, gt.back);
-  }
   function pDrillResult() {
-    const d = Q.drill, p = E.progress(d.itemId, S.correct), info = E.itemInfo(d.itemId);
-    app.innerHTML = top('這組練完了', d.back) + `<div class="card center result ${p.complete ? 'gate-pass' : ''}"><div class="party">${p.complete ? '🎉🏅🎉' : '💪'}</div><div class="score">${p.done} / ${p.total}</div>
-      <p>「<b>${esc(info.item)}</b>」${p.complete ? '每一題都答對過了！回去按「👍 學會了」吧' : `還差 ${p.total - p.done} 題`}</p></div>${wrongList(Q.result)}
-      <div class="row wrap"><button class="btn primary big" data-go="${esc(d.back)}">${p.complete ? '回去按學會了' : '回去學習頁'}</button>${p.complete ? '' : `<button class="btn big" data-drill="${esc(d.itemId)}">繼續練習這組</button>`}</div>`;
+    const d = Q.drill, p = E.progress(d.itemId, E.old), info = E.itemInfo(d.itemId);
+    app.innerHTML = top('這組練完了', d.back) + `<div class="card center result ${p.complete ? 'gate-pass' : ''}"><div class="party">${p.complete ? '⭐🎉⭐' : '💪'}</div><div class="score">⭐ ${p.done} / ${p.total}</div>
+      <p>「<b>${esc(info.item)}</b>」${p.complete ? '每一題都學會了！⭐ 學會了' : `還差 ${p.total - p.done} 題（同一題答對 2 次就學會，再練一次看看）`}</p></div>${wrongList(Q.result)}
+      <div class="row wrap"><button class="btn primary big" data-go="${esc(d.back)}">回去學習頁</button>${p.complete ? '' : `<button class="btn big" data-drill="${esc(d.itemId)}">繼續練習這組</button>`}</div>`;
   }
-  // 這一回有幾題是學過 2 次的舊題（不算今天的題數）：結果頁一行小字＋去學新的
-  const oldLine = () => (Q && Q.oldN && window.KidsDaily ? KidsDaily.oldNote('#practice', '這一回有 ' + Q.oldN + ' 題你已經會了（學過 2 次或按過學會了），不算今天的題數，去學新的吧') : '');
+  // 這一回有幾題是 ⭐ 學會了的題（不算今天的題數）：結果頁一行小字＋去學新的
+  const oldLine = () => (Q && Q.oldN && window.KidsDaily ? KidsDaily.oldNote('#practice', '這一回有 ' + Q.oldN + ' 題是 ⭐ 學會了的題（同一題答對 2 次），不算今天的題數，去學新的吧') : '');
   function pResult() {
     if (!Q || !Q.result) return go('#home');
-    if (Q.gate) return pGateResult();
     if (Q.exam) return pExamResult();
     if (Q.drill) return pDrillResult();
     const r = Q.result, msg = r.stars === 3 ? '超級厲害！🏆' : r.stars === 2 ? '做得很好！👍' : '多練幾次會更棒！💪';
@@ -824,7 +801,7 @@
     reload() { loadAll(); if (/^#quiz/.test(location.hash)) return; const y = window.scrollY; render(); window.scrollTo(0, y); },
     reloadData() { loadAll(); },
     mistakeN: () => mistakeIds().length,   // 英文科頁「📕 這科錯題」的題數（subjects.js）
-    enTwo: () => { let n = 0; S.okN.forEach(c => { if (c >= 2) n++; }); return n; },   // ⭐ 學會了：英文答對 2 次的題數（subjects.js 頂列「我」）
+    enTwo: () => E.old.size,   // ⭐ 學會了：英文答對 2 次的題＋以前按過「學會了」的項目的每一題（E.old；subjects.js 頂列「我」、英文科目頁）
     render() { const y = window.scrollY; render(); window.scrollTo(0, y); }
   };
   // 別台的紀錄合進來（英文清單、學會徽章、錯題數、家長頁）：重畫目前這頁、停在原位；作答中不動；正在打字（輸入框有焦點）就等打完離開輸入框再畫

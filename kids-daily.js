@@ -206,7 +206,7 @@
     return `<div class="dl-day" data-day="${r.day}"><div class="dl-h"><b>${fmtW(r.day)}</b>${r.n ? `<span>共 ${r.n} 題</span>` : ''}${r.pct == null ? '' : `<span>答對 ${r.pct}%</span>`}</div>`
       + (items ? `<div class="dl-s">${items}</div>` : '')
       + (r.noted.length ? `<div class="dl-s dl-note">${r.noted.join('、')} 有練習（題數未記錄）</div>` : '')
-      + (r.old ? `<div class="dl-s dl-note dl-old">另外重做了 ${r.old} 題已經學過 2 次的舊題（不算題數、不算清單）</div>` : '')
+      + (r.old ? `<div class="dl-s dl-note dl-old">另外重做了 ${r.old} 題 ⭐ 學會了的題（同一題答對 2 次；不算題數、不算清單）</div>` : '')
       + (r.check ? `<div class="dl-check${r.check.charAt(0) === '✓' ? ' ok' : ''}">今日清單：${r.check}</div>` : '') + '</div>';
   }
   // openMore＝使用者展開過（重畫時留著）
@@ -331,7 +331,7 @@
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   function oldNote(href, text, label) {
     // span＋display:block：放進 <p>（數學頁的 #msg）裡也合法
-    return `<span class="kd-old" style="display:block;margin:.5em 0 0;font-size:.92rem;font-weight:400;line-height:1.5;color:#5b6472">${escH(text || '這題你已經會了（學過 2 次），不算今天的題數，去學新的吧')}${href ? ` <a href="${escH(href)}" target="_top" style="font-weight:700">${escH(label || '去學新的 →')}</a>` : ''}</span>`;
+    return `<span class="kd-old" style="display:block;margin:.5em 0 0;font-size:.92rem;font-weight:400;line-height:1.5;color:#5b6472">${escH(text || '⭐ 這題學會了（同一題答對 2 次），不算今天的題數，去學新的吧')}${href ? ` <a href="${escH(href)}" target="_top" style="font-weight:700">${escH(label || '去學新的 →')}</a>` : ''}</span>`;
   }
   // 地理每一題答對過幾次（kids_geo_q，跟著同步）：讀、答對 +1（封頂 2）
   const geoQ = () => obj(ld('kids_geo_q', {}));

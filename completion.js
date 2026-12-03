@@ -6,7 +6,7 @@
    - pct＝每一項的完成度平均（可以分段的項目算比例：學會 3/7 個字＝3/7；分數門檻的項目沒到就是 0）。
 
    完成規則（Yoda 2026-10-20）：
-   - 英文課本單元（tb:<單元>）：本課 tb 標記的單字、片語、句型都「學會了」（ke_learned，按學會了要過小測驗）＋本單元考試最高分 ≥ 80。
+   - 英文課本單元（tb:<單元>）：本課 tb 標記的單字、片語、句型都「學會了」（ke_learned；2026-12-03 起每一題答對 2 次就自動記，以前按「學會了」過小測驗的照算）＋本單元考試最高分 ≥ 80。
    - 社會／自然單元（mm:<科>:<單元>）：背架構第 1～4 關都過（kids_mm_progress.passedAt）＋考考自己一輪「第一次作答就答對」≥ 80% 一次＋練習題一輪 ≥ 80% 一次。
      考考自己只看 czFirst（第一次就答對的格數／總格數；按「再答一次」或答錯後才答對的格子不算）。結果畫面給小孩看的答對率照舊（含再答一次）。
      舊紀錄只有 cz（含再答一次、分不出來）→ 不採用、當未達成，要再做一輪（Yoda 2026-10-20）。練習題每題只答一次，qz 本來就是第一次答對率。
@@ -138,7 +138,7 @@
       const xs = items.filter(x => x.kind === k); if (!xs.length) return;
       const ok = xs.filter(x => isLearned(learned, x.id)), miss = xs.filter(x => !isLearned(learned, x.id)).map(x => x.label), [name, u] = KIND[k];
       checks.push({ label: `本課${name}都學會了（${ok.length}/${xs.length}）`, ok: !miss.length, p: ok.length / xs.length,
-        detail: miss.length ? `還沒按「學會了」：${listText(miss, 6)}` : `${xs.length} ${u}都學會了` });
+        detail: miss.length ? `還沒 ⭐ 學會：${listText(miss, 6)}` : `${xs.length} ${u}都學會了` });
     });
     checks.push(exam
       ? (exam.best >= PASS ? { label: `考試 ${PASS} 分以上`, ok: true, p: 1, detail: `最高 ${exam.best} 分（最近一次 ${exam.last} 分）` }

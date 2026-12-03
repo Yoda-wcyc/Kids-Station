@@ -38,9 +38,9 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   ok(K.finish('geo', false) === false && !sumToday(st).w && K.finish('geo', true) === true && sumToday(st).w[0] === 1 && K.finish('comic') === true, 'finish: isNew false → not recorded; true / omitted → recorded');
   const v = KD.view({ dd: JSON.parse(st.kids_daily), ev: {}, today: SM.ddDay(Date.now()), start: '261103', dg: {}, done: {} });
   const h = KD.cardHtml(v, SM.ddDay(Date.now()));
-  ok(v.rows[0].old === 3 && h.includes('另外重做了 3 題已經學過 2 次的舊題') && v.rows[0].n === 3, 'parent card: old questions listed separately, not in the total');
+  ok(v.rows[0].old === 3 && h.includes('另外重做了 3 題 ⭐ 學會了的題（同一題答對 2 次') && v.rows[0].n === 3, 'parent card: old questions listed separately, not in the total');
   const note = K.oldNote('#practice');
-  ok(/這題你已經會了（學過 2 次），不算今天的題數，去學新的吧/.test(note) && /href="#practice"/.test(note) && /^<span /.test(note) && !/<p/.test(note), 'hint: one gentle line + link, inline (fits inside <p>)');
+  ok(/⭐ 這題學會了（同一題答對 2 次），不算今天的題數，去學新的吧/.test(note) && /href="#practice"/.test(note) && /^<span /.test(note) && !/<p/.test(note), 'hint: one gentle line + link, inline (fits inside <p>)');
 }
 
 // ---------- 2. 答錯不算學過（英文：ke_log＋agg）----------

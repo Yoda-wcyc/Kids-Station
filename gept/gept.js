@@ -371,7 +371,7 @@
       }).join('');
       root.innerHTML = head('📝 ' + L.n + '模擬考結果', 'index.html?lv=' + lv) + '<section class="card center"><p class="gp-big" id="gp-pass">' + (pass ? '🎉 達到通過標準' : '💪 還沒達到通過標準') + '</p>' +
         '<div class="gp-score"><div>聽力<b id="gp-L">' + Ls + '</b>' + lc + ' / ' + lq.length + ' 題</div><div>閱讀<b id="gp-R">' + Rs + '</b>' + rc + ' / ' + rq.length + ' 題</div><div>合計<b>' + (Ls + Rs) + '</b>通過要 ' + L.pass.sum + '、各 ' + L.pass.min + '</div></div>' +
-        '<p class="gp-note">模擬換算，非官方成績：分數＝答對題數 ÷ 總題數 × 120。官方是量尺分數（換算方式不公開），實際分數可能不同。答錯的題收進 📕 錯題了。</p>' + (nOld ? oldNote('這份考卷有 ' + nOld + ' 題你已經會了（學過 2 次），不算今天的題數，去做新的一份吧') : '') + '</section><section class="card"><h2>逐題檢討</h2>' + rev +
+        '<p class="gp-note">模擬換算，非官方成績：分數＝答對題數 ÷ 總題數 × 120。官方是量尺分數（換算方式不公開），實際分數可能不同。答錯的題收進 📕 錯題了。</p>' + (nOld ? oldNote('這份考卷有 ' + nOld + ' 題你 ⭐ 學會了（同一題答對 2 次），不算今天的題數，去做新的一份吧') : '') + '</section><section class="card"><h2>逐題檢討</h2>' + rev +
         '<div class="gp-row"><a class="btn primary" href="index.html?lv=' + lv + '">回準備區</a><a class="btn" href="practice.html?mistakes=1&lv=' + lv + '">📕 練錯題</a></div></section>';
       R.result = { lc: lc, rc: rc, L: Ls, R: Rs, pass: pass };
     }

@@ -64,7 +64,7 @@ async function run() {
       const before = await ev(DAYC + `return [(D.e || [0])[0], (D.r || [0])[0]]`);
       const id = await ev(ANSWER(false)); if (!id) break; await sleep(150);
       const after = await ev(DAYC + `const fb = document.getElementById('fb'); return [(D.e || [0])[0], (D.r || [0])[0], fb ? fb.innerHTML : '', !!(fb && fb.querySelector('.kd-old a'))]`);
-      if (id === qid) seenE.push({ round, de: after[0] - before[0], dr: after[1] - before[1], note: /這題你已經會了（學過 2 次）/.test(after[2]), link: after[3], ok: /答對了/.test(after[2]) });
+      if (id === qid) seenE.push({ round, de: after[0] - before[0], dr: after[1] - before[1], note: /⭐ 這題學會了（同一題答對 2 次）/.test(after[2]), link: after[3], ok: /答對了/.test(after[2]) });
       if (id === qid && round === 3) { await ev(`document.getElementById('fb').scrollIntoView({ block: 'center' }); return 1`); await sleep(200); await shot('1-english-3rd-time-not-counted'); }
       if (!(await ev(NEXT))) break; await sleep(200);
       if (await ev(`return location.hash === '#result'`)) break;
@@ -75,7 +75,7 @@ async function run() {
   assert(seenE[0].de === 1 && seenE[1].de === 1 && !seenE[0].note && !seenE[1].note, '1st and 2nd right answer: 每日英文 +1, no hint');
   assert(seenE[2].de === 0 && seenE[2].dr === 1 && seenE[2].note && seenE[2].link, '3rd right answer: 每日英文 not increased (old question r +1), gentle hint with a link next to the answer');
   const res = await ev(`return { old: (document.querySelector('.result .kd-old') || {}).textContent || '', mk: JSON.parse(localStorage.getItem('ke_mistakes'))[${JSON.stringify(qid)}] }`);
-  assert(/題你已經會了（學過 2 次或按過學會了）/.test(res.old) && res.mk && res.mk.d === 1, 'result page: one small line; the mistake still graduates (3 in a row) ' + JSON.stringify(res));
+  assert(/題是 ⭐ 學會了的題（同一題答對 2 次）/.test(res.old) && res.mk && res.mk.d === 1, 'result page: one small line; the mistake still graduates (3 in a row) ' + JSON.stringify(res));
 
   // ---- 2. 英文：已按「學會了」的字（ke_learned），作答前就是已學會 → 答對也不算今天的題數、有提示（2026-11-26 Yoda：已學會的都不計入）----
   await go('/index.html');
@@ -90,7 +90,7 @@ async function run() {
     const before = await ev(DAYC + `return [(D.e || [0])[0], (D.r || [0])[0], (D.d || [0])[0]]`);
     const id = await ev(ANSWER(false)); if (!id) break; await sleep(150);
     const after = await ev(DAYC + `const fb = document.getElementById('fb'); return [(D.e || [0])[0], (D.r || [0])[0], (D.d || [0])[0], fb ? fb.innerHTML : '']`);
-    if (id === q2) { seen2 = { de: after[0] - before[0], dr: after[1] - before[1], dd: after[2] - before[2], note: /這題你已經會了（已學會），不算今天的題數/.test(after[3]), ok: /答對了/.test(after[3]) }; await shot('3-english-learned-word-not-counted'); }
+    if (id === q2) { seen2 = { de: after[0] - before[0], dr: after[1] - before[1], dd: after[2] - before[2], note: /⭐ 這題學會了（同一題答對 2 次），不算今天的題數/.test(after[3]), ok: /答對了/.test(after[3]) }; await shot('3-english-learned-word-not-counted'); }
     if (!(await ev(NEXT))) break; await sleep(200);
     if (await ev(`return location.hash === '#result'`)) break;
   }
@@ -112,7 +112,7 @@ async function run() {
   }
   await shot('5-geo-3rd-round-not-counted');
   assert(geoRuns[0].w === 1 && geoRuns[1].w === 2 && geoRuns[0].score === '10 / 10' && !geoRuns[0].note && !geoRuns[1].note, '地理第 1 組全對：第 1、2 次各算 1 組 ' + JSON.stringify(geoRuns.slice(0, 2)));
-  assert(geoRuns[2].w === 2 && /這一組的題你都已經學過 2 次了/.test(geoRuns[2].note) && /unit\.html\?u=m1&tab=prac$/.test(geoRuns[2].href) && /學過 2 次/.test(geoRuns.q1), '第 3 次：不算 1 組（還是 2）、每題有小提示、結果頁提示＋連結到還有新題的組 ' + JSON.stringify(geoRuns[2]));
+  assert(geoRuns[2].w === 2 && /這一組的題你都 ⭐ 學會了/.test(geoRuns[2].note) && /unit\.html\?u=m1&tab=prac$/.test(geoRuns[2].href) && /答對 2 次/.test(geoRuns.q1), '第 3 次：不算 1 組（還是 2）、每題有小提示、結果頁提示＋連結到還有新題的組 ' + JSON.stringify(geoRuns[2]));
   const gq = await ev(`return [Object.keys(KidsDaily.geoQ()).length, KidsDaily.geoQ()['m1-p01']]`);
   assert(gq[0] === 10 && gq[1] === 2, 'kids_geo_q: the 10 questions of set 1 learned twice (capped) ' + JSON.stringify(gq));
 

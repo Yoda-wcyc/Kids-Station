@@ -936,6 +936,16 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     require(path.join(root, 'chinese', 'data', 'catalog.js')).forEach(c => { L.zhRead[c.id] = { best: 100, n: 99 }; });
     const CY = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js'));
     CY.idioms.map(c => c.id).concat((CY.readings || []).map(r => r.id), Array.from({ length: 10 }, (_, i) => 'cyu' + String(i + 1).padStart(2, '0')), ['cyall']).forEach(id => { L.zhIdiom[id] = { best: 100, n: 99 }; });
+    // 2026-12-03 ⭐ 學會了（第 5 階段）：國語每一題都答對 2 次（<篇>.ok → f 旗標 Nz／Nc／Nr 兩層）＋AI 小課堂 3 課每一題都答對 2 次（kids_lab_ok '<課>|<題>' → Ya1／Ya2）；實驗室關卡次數（數字 key）只留本機
+    let zokN = 0, aiN = 0;
+    { const Wz = { window: {} }; vm.createContext(Wz);
+      [['chinese', 'data'], ['chinese', 'idioms', 'data']].forEach(d => fs.readdirSync(path.join(root, ...d)).filter(f => /^set\d+\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, ...d, f), 'utf8'), Wz)));
+      const okAll = (o, id, qs) => { const r = o[id] = o[id] || {}; r.ok = {}; qs.forEach(q => { r.ok[q.id] = 2; zokN++; }); };
+      Wz.window.DATA_ZH.forEach(a => okAll(L.zhRead, a.id, a.qs));
+      Wz.window.DATA_CY.forEach(c => okAll(L.zhIdiom, c.id, [].concat(c.rq || [], c.pq || [], c.xq || [])));
+      Wz.window.DATA_CY_READ.forEach(r => okAll(L.zhIdiom, r.id, r.qs));
+      L.labOk = {}; for (let i = 1; i <= 100; i++) L.labOk[i] = 9;
+      ['hallucinate', 'ask-well', 'secrets'].forEach(p => { const G = JSON.parse(/const GAME = (\{.*\});/.exec(fs.readFileSync(path.join(root, 'ai', p + '.html'), 'utf8'))[1]); G.rounds.forEach((r, i) => { L.labOk[p + '|' + (r.id || i)] = 2; aiN++; }); G.practice.forEach(r => { L.labOk[p + '|' + r.id] = 2; aiN++; }); }); }
     // 2026-11-21 地理每題答對次數 geoQ（學過 2 次就不算）：18 單元 × 40 題全部答對 2 次（720 題，f 旗標兩層）
     require(path.join(root, 'completion.js')).GEO_UNITS.forEach(([u]) => { for (let i = 1; i <= 30; i++) L.geoQ[u + '-p' + String(i).padStart(2, '0')] = 2; for (let i = 1; i <= 10; i++) L.geoQ[u + '-t' + String(i).padStart(2, '0')] = 2; });
     // 2026-11-24 線對稱 g5a7 每題答對次數（kids_mg.c，學過 2 次就不算）：46 題全部答對 2 次（f 旗標 Ms2；11-26 拿掉 Ms1）；別的單元的 kids_mg 不同步
@@ -951,6 +961,14 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     ok(cnt.comic === 42 && cnt.writing === 172 && cnt.best === Object.keys(L.gept.best).length && cnt.best >= 120 && cnt.task === Object.keys(L.gept.task).length && cnt.task >= 75 && cnt.mock === SM.PG_MOCK && cnt.exam === Object.keys(L.exam).length && mockN >= 10 && cnt.exam === allUnits.length + mockN && cnt.lit === Object.keys(L.lit).length && cnt.lit >= 160 && cnt.cards === Object.keys(L.cards).length && cnt.cards >= 1000 && cnt.zh === 100 && cnt.cy === 121 && cnt.geoQ === 720 && cnt.mg === 46 && cnt.er === 200,
       'pg worst case keeps every item (only the newest ' + SM.PG_MOCK + ' mock exams): ' + JSON.stringify(cnt));
     ok(same(SM.pgFromLocal(back), pg), 'pg worst case: local → doc → local → doc is stable');
+    { const okc = o => Object.values(o || {}).reduce((n, r) => n + Object.values((r && r.ok) || {}).filter(v => v === 2).length, 0), zG = (pg.f.match(/(^|,)N[zcr]\d*=/g) || []).length;
+      const aiBack = Object.keys(back.labOk || {}).filter(k => back.labOk[k] === 2);
+      ok(zokN > 1700 && okc(back.zhRead) + okc(back.zhIdiom) === zokN && aiN >= 108 && aiBack.length === aiN && aiBack.every(k => /\|/.test(k)) && zG <= 26 && (pg.f.match(/(^|,)Ya[12]=/g) || []).length === 2,
+        'pg ⭐ 國語每題 ' + zokN + ' 題、AI 小課堂 ' + aiN + ' 題全部答對 2 次 → 一題不少回來（國語 ' + zG + ' 組、AI 2 組；實驗室關卡次數不進 pg）');
+      // 舊版裝置（11-26 凍結版）不認得 Nz／Nc／Nr／Ya：合併照樣留著（旗標聯集），新版再收到時一題不少；格子外的題（第 41 篇、x5）不進 pg
+      const OLD = require(path.join(root, 'test', 'fixtures', 'syncmerge-old-1126.js')), viaOld = OLD.mergePg({ f: 'C=1' }, pg), b2 = SM.pgApply(viaOld, {});
+      ok(okc(b2.zhRead) + okc(b2.zhIdiom) === zokN && Object.keys(b2.labOk || {}).length === aiN && !SM.pgFromLocal({ zhRead: { 'zh1-41': { ok: { q1: 2 } } }, zhIdiom: { cy001: { ok: { x5: 2 } } } }).f,
+        'pg ⭐ 舊版裝置合併過一輪：國語、AI 每題次數都還在；格子外的題只留本機'); }
     projDoc.pg = pg; }
   // 2026-12-02 財商錯題（mk.finance，FINANCE_SPEC §5-1）：題目固定 300 題（20 單元 × 15）→ 最壞＝未畢業 60 題（MAX_FIN，挑題目最長的、w 999）＋其餘 240 題墓碑，算進這份最壞情況
   { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
@@ -1250,7 +1268,8 @@ const mmJs = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8');
 // 練習題一輪抽 15 題（SB.pickQuiz，2026-10-29）：沒答對過 → 錯題庫 → 其他；不重複；不到 15 題全出
 {
   const SBq = require(path.join(root, 'mindmap', 'blanks.js')), hq = s => s, qs = Array.from({ length: 40 }, (_, i) => ({ q: 'q' + i }));
-  ok(mmJs.includes('QN = 15') && mmJs.includes('SB.pickQuiz(u.quiz || [], QN, qHash, bstore(u.id).q || {}, mk, R)') && mmJs.includes('if(right) qzOk(it.q)'), 'mindmap.js startQuiz draws 15 via pickQuiz, records answered-right');
+  // 2026-12-03 ⭐ 學會了：q 記每題答對幾次（封頂 2），抽題時只有答對 2 次的當「答對過」（排最後）
+  ok(mmJs.includes('QN = 15') && mmJs.includes('SB.pickQuiz(u.quiz || [], QN, qHash, learned, mk, R)') && mmJs.includes('if(+q0[h] >= 2) learned[h] = 1') && mmJs.includes('if(right && qk) qBump(uid, qk)'), 'mindmap.js startQuiz draws 15 via pickQuiz (⭐ learned last), counts answered-right per question');
   for (let seed = 1; seed <= 30; seed++) {
     const R = SBq.rng(seed), okS = {}, mkS = {};
     qs.forEach((q, i) => { if (i >= 8) okS[q.q] = 1; if (i >= 8 && i < 20) mkS[q.q] = 1; });   // q0–q7 沒答對過、q8–q19 答對過但在錯題庫、q20–q39 其他
