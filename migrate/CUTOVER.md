@@ -57,6 +57,7 @@ https://kids.yodaresearch.com/account.html
 
 → Redeploy（或在 `_deploy\kids-member\web` 跑 `vercel deploy --prod`）→ `https://kids-member.vercel.app/api/health?deep=1` 要 `ok:true`。
 加購點數單的回程（`grading/?paid=1`）由同一個 env 推出來，不用另外改。舊站送出的年費單付完也會回新站帳號頁（同一個帳號，登入一次就好）。
+補充：自 2026-12-04（kids-member c5067d8）起，從新站（`ALLOWED_ORIGINS` 白名單內、非舊站）送出的點數加購單，付完會依 Origin 回到該站的 `/grading/?paid=1`；只有舊站或來源不明的單，才照這個 env 推。年費單不受影響。
 
 ### 4. 改 GAS Script Properties（寄信裡的連結）
 
