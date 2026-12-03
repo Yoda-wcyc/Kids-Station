@@ -79,7 +79,7 @@
   // 🎬 動畫教學 7 段（標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字列 7 段、看完的打 ✓
   const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小']];
   function animDesc() { let s = {}; try { s = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { } return ANIM_SEGS.map(([c, t]) => `${s[c] ? '✓' : '・'}${c} ${t}`).join('　'); }
-  const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節
   const mmLab = (x, i) => x[2] || '單元' + NUMS[i], mmBook = x => x[2] ? x[2].split(' ')[0] : '五上';
   // 卡片小字：背架構過了幾關＋複習提醒（kids_mm_progress，key＝'<科>:<單元id>'；最後過關後第 1、3、7 天）
   const mmDesc = (k, id) => {
@@ -120,6 +120,10 @@
     ts.forEach((t, i) => ACTS.math.push({ id: b + (i + 1), title: `${g} 單元${NUMS[i]}　${t}`, grp: g, icon: '📐', desc: '看重點（例題＋為什麼）→ 練習一輪 15 題 → 單元測驗 20 題', src: `math/grade.html?u=${b}${i + 1}`, dk: `mg:${b}${i + 1}` }));
     ACTS.math.push({ id: b + 'r', title: `${g}總複習`, grp: g, icon: '🏁', desc: `從${g}每個單元抽 30 題，80 分過關`, src: `math/grade.html?r=${b}`, dk: `mg:${b}R` });
   });
+  // 國一起每個年級一份段考模擬（📝 考；math/grade.html?mock=g7a,g7b，登記檔 ready 才列）
+  const MG_MOCK = KG ? KG.entries('math').filter(e => e.ready).map(e => ({ tr: e.track, id: e.track.toLowerCase() + '-mock', bs: e.books || [] })) : [];
+  MG_MOCK.forEach(x => ACTS.math.push({ id: x.id, title: `${KG.NAMES[x.tr]}段考模擬`, icon: '📝', src: `math/grade.html?mock=${x.bs.map(b => b.id).join(',')}`, hidden: true }));
+  const PREP_UPTO = { g7a: 3 };   // 先修路線只推到七上第 3 章（12-03）：先修檢視時這一冊拆成「推薦」和「之後」兩區，不擋
   // 數學錯題庫按「冊 → 單元」分組（kids-mistakes.js，2026-11-06）：五上照康軒 115 學年度課程計畫（屏東縣公開版），五下起照 MG_BOOKS；單元碼 g5a1～、g5b1～…
   const G5A = ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球'];
   const MATH_UNITS = [['g5a', '五上', G5A]].concat(MG_ALL).flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
@@ -239,8 +243,13 @@
       [{ learn: [m('g5a7', '🦋', '看重點', 'learn')], practice: [m('g5a7', '🦋', '練習 15 題', 'practice')], test: [m('g5a7', '🦋', '單元測驗 20 題', 'test')] }, 'mg:g5a7']];
     const secs = [{ t: '🧮 每日快算', tr: 'G5', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
       { t: '📗 五上', tr: 'G5', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]
-      .concat(MG_ALL.map(([b, g, ts]) => ({ t: '📗 ' + g, tr: KG ? KG.bookTrack(b) : 'G5', fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
+      .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, tr: KG ? KG.bookTrack(b) : 'G5', fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
         units: ts.map((t, i) => { const id = b + (i + 1); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')], practice: [m(id, '📐', '練習 15 題', 'practice')], test: [m(id, '📐', '單元測驗 20 題', 'test')] }, 'mg:' + id); }) })));
+    MG_MOCK.forEach(x => secs.push({ t: `📝 ${KG.NAMES[x.tr]}段考模擬`, tr: x.tr, acts: { test: [m(x.id, '📝', `段考模擬（${x.bs.map(b => b.name).join('＋')}）`, 'test')] } }));
+    if (KG && KG.isPrep(KG.view())) Object.keys(PREP_UPTO).forEach(b => {
+      const i = secs.findIndex(s => s.b === b), s = secs[i], n = PREP_UPTO[b]; if (!s || s.units.length <= n) return;
+      secs.splice(i, 1, Object.assign({}, s, { t: `${s.t} 單元一～${NUMS[n - 1]}（🚀 先修推薦）`, units: s.units.slice(0, n), acts: {} }), Object.assign({}, s, { t: `${s.t} 單元${NUMS[n]}之後`, units: s.units.slice(n) }));
+    });
     if (paper) secs.push({ t: '📋 期中考類題（紙本）', tr: 'G5', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
     return byGrade(secs, 'math', '數學');
   }

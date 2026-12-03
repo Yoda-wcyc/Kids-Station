@@ -39,8 +39,15 @@ const noScroll = () => ev(`return document.documentElement.scrollWidth <= innerW
 
 // 後端 setTracks 假回應（其他外連照樣擋掉）：記下每次送的 tracks
 const GAS_CALLS = [];
+let READY_MATH = false;   // 國一數學登記檔假裝 ready:true（測 mathCat 的冊別、段考模擬、先修拆區）
 function fetchHook(p) {
-  const u = p.request.url; if (u.startsWith(ORIGIN) || /^(data|blob):/.test(u)) return false;
+  const u = p.request.url;
+  if (READY_MATH && u.startsWith(ORIGIN + '/grades/j1-math.js')) {
+    const js = fs.readFileSync(path.join(SITE, 'grades', 'j1-math.js'), 'utf8').replace(/ready:\s*false/g, 'ready: true');
+    cdp('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }], body: Buffer.from(js).toString('base64') }).catch(() => { });
+    return true;
+  }
+  if (u.startsWith(ORIGIN) || /^(data|blob):/.test(u)) return false;
   let b = null; try { b = JSON.parse(p.request.postData || 'null'); } catch (e) { }
   if (!b || b.action !== 'setTracks') return false;
   GAS_CALLS.push(b.tracks);
@@ -133,8 +140,25 @@ async function run() {
   await go('/index.html#s/english/practice'); await sleep(300);
   assert(await ev(`const a = KidsActs.english.find(x => x.id === 'reading'); return /國一 60 篇/.test(a.desc())`), '國一檢視：英文閱讀卡小字「國一 60 篇」');
   await go('/map.html'); assert(await ev(`return !!window.KidsGrades && document.querySelectorAll('.mu').length > 0`), '課程地圖：載入 grades.js、格子正常');
+  // ---- 6. 國一數學上線後（登記檔 ready:true）：七上七下冊別、每節 ?u=、總複習 ?r=、📝 段考模擬 ?mock=；先修只推到七上第 3 章 ----
+  if (/\['g7a3'/.test(fs.readFileSync(path.join(SITE, 'grades', 'j1-math.js'), 'utf8'))) {
+    READY_MATH = true; await cdp('Network.enable'); await cdp('Network.setCacheDisabled', { cacheDisabled: true });   // 不吃快取，攔得到登記檔
+    await go('/index.html'); await ev(`localStorage.clear(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
+    await go('/index.html?ready=1#s/math/practice'); await sleep(400);
+    let r = await ev(`return { wip: !!document.getElementById('grade-wip'), books: [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), open: [...document.querySelectorAll('#tab-body details.book[open] summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), u1: !!document.querySelector('#tab-body a[href="#s/math/g7a1/practice"]') }`);
+    assert(!r.wip && r.books[0] === '📗 七上' && r.books[1] === '📗 七下' && r.open[0] === '📗 七上' && r.u1, '國一 ready：七上、七下排最前、七上展開、單元連結 #s/math/g7a1 ' + JSON.stringify(r));
+    await hash('#s/math/test'); r = await ev(`return [...document.querySelectorAll('#tab-body a.act')].map(a => a.getAttribute('href')).filter(h => /g7|j1/.test(h))`);
+    assert(r.includes('#s/math/g7ar/test') && r.includes('#s/math/j1-mock/test'), '📝 考：七上總複習、國一段考模擬 ' + JSON.stringify(r));
+    await ev(`document.querySelector('#tab-body a[href="#s/math/j1-mock/test"]').click(); return 1`); await sleep(400);
+    assert(/^math\/grade\.html\?mock=g7a,g7b/.test(await ev(`return document.querySelector('#subject iframe').getAttribute('src')`)), '段考模擬 iframe 開 math/grade.html?mock=g7a,g7b');
+    await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'J1' })); return 1`);
+    await go('/index.html?prep=1#s/math/practice'); await sleep(400);
+    r = await ev(`return { books: [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), open: [...document.querySelectorAll('#tab-body details.book[open] summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), n: document.querySelectorAll('#tab-body details.book[open] .unit').length }`);
+    assert(/七上 單元一～三（🚀 先修推薦）/.test(r.books[0]) && /七上 單元四之後/.test(r.books[1]) && /先修推薦/.test(r.open[0]) && r.n === 3, '先修（主年級五年級看國一）：七上拆成「單元一～三 先修推薦（展開）」和「單元四之後」 ' + JSON.stringify(r));
+    await shot('11-math-prep-ready-ipad-portrait');
+    READY_MATH = false;
+  }
 }
-
 (async () => {
   await new Promise(r => srv.listen(PS, '127.0.0.1', r));
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gs-chrome-'));
