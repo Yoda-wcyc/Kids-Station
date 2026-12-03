@@ -10,7 +10,7 @@
     3. 例外：舊網址的搬家頁 migrate/out.html 不換成殼（家長要在舊網址把這台的資料打包上傳）。下面的程式也多擋一次，殼萬一蓋到它也不轉。
   轉址規則寫在純函式 mapUrl(oldHref)（test/migrate.test.js、test/cutover.test.js 會抽出來測）。不自動轉的情況：
     網址帶 ?stay=1（測試、給家長看畫面用）；不在舊網址（殼萬一被部署到新網址，自動轉會無限迴圈）；
-    這台還有沒搬的資料（migrate.js 收得到要搬的 key）且沒按過打包（out.html 寫 kids_moved）→ 顯示「先一鍵搬家」，家長也可以直接去新網址。
+    這台還有沒搬的資料（migrate.js 收得到要搬的 localStorage key，或 IndexedDB 有遊戲世界）且沒按過打包（out.html 寫 kids_moved）→ 顯示「先一鍵搬家」，家長也可以直接去新網址。
   樣式全部 inline，不依賴 style.css（殼要能獨立存在）。
 -->
 <html lang="zh-Hant-TW">
@@ -60,11 +60,17 @@ function mapUrl(oldHref) {
   var to = mapUrl(location.href), a = document.getElementById('go');
   a.href = to; a.hidden = false;
   var stay = /[?&]stay=1(&|$)/.test(location.search) || /\/migrate\/out\.html$/i.test(location.pathname) || location.hostname !== 'yoda-wcyc.github.io';
-  // shortcut: 只看 localStorage（遊戲世界在 IndexedDB 沒看；玩過的通常也有 hw_* 設定），之後要更準再加 idbCollect
-  var left = false;
-  try { left = !localStorage.getItem('kids_moved') && Object.keys(KidsMigrate.collect(KidsMigrate.snapshot(localStorage))).length > 0; } catch (e) { }
-  if (left) { document.getElementById('left').hidden = false; a.className = 'big alt'; a.textContent = '不搬，直接去新網址'; return; }
-  if (!stay) location.replace(to);
+  var moved = true, left = false;
+  try { moved = !!localStorage.getItem('kids_moved'); left = !moved && Object.keys(KidsMigrate.collect(KidsMigrate.snapshot(localStorage))).length > 0; } catch (e) { }
+  function showLeft() { document.getElementById('left').hidden = false; a.className = 'big alt'; a.textContent = '不搬，直接去新網址'; }
+  if (left) return showLeft();
+  if (moved) { if (!stay) location.replace(to); return; }
+  // localStorage 沒有要搬的：再看 IndexedDB 的遊戲世界（hw_world、hw_creative、kids_town，讀法＝migrate.js idbCollect）。打不開／3 秒沒回應＝當作沒有世界
+  var w; try { w = KidsMigrate.idbCollect(indexedDB); } catch (e) { w = Promise.resolve({}); }
+  Promise.race([w, new Promise(function (r) { setTimeout(function () { r({}); }, 3000); })]).catch(function () { return {}; }).then(function (o) {
+    if (o && Object.keys(o).length) return showLeft();
+    if (!stay) location.replace(to);
+  });
 })();
 </script>
 </body>

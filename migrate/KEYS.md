@@ -90,6 +90,8 @@
 
 ## B：只在本機，要搬（41 個 key）
 
+> 12-03 更正：`kids_fin_step`、`kids_lab_ok` 其實是**部分同步**（哪個欄位有同步寫在表裡）。搬家程式照樣整份搬（新網址已有同名 key 時新網址為準），有同步的那塊換台後也會從同步拉回來，所以兩個 key 留在 B 白名單、清單不動。
+
 | key | 來源檔 | 用途 | 大小 典型／最壞 | 個資 |
 |---|---|---|---|---|
 | `ke_settings` | app.js、subjects.js | 英文語速、口音、上次位置、目前科目、單字範圍 | 150 字／約 200 字 | 否 |
@@ -100,7 +102,7 @@
 | `kids_mx_ok` | math/multiply.html | 乘法快算每組數字答對次數（≥2＝舊題） | 3 KB／無上限（隨機出題，理論 3 位×2 位 81,000 組），估 2,000 組 × 12 字 ≈ 24,000 字 | 否 |
 | `kids_mx_ui` | math/multiply.html | 乘法頁等級、九九表格開關 | 30 字／50 字 | 否 |
 | `kids_fa_word` | math/fracadd.html | 異分母應用題每個模板答對次數（31 個模板） | 200 字／約 500 字 | 否 |
-| `kids_fin_step` | finance/finance.js | 財商單元「看完漫畫 c／測驗及格 p」半完成狀態 | 50 字／約 200 字 | 否 |
+| `kids_fin_step` | finance/finance.js | **部分同步（12-03 更正）**：`ok`＝財商每題答對次數 `{'f<級>u<單元>-p01～p10／t1～t5': 1\|2}` **有同步**（pg 旗標 `Yf<級>1／2`，syncmerge.js finSlot）；`c`（看完漫畫）／`p`（測驗及格）半完成狀態只在本機 | 50 字／約 200 字（`ok` 360 題全滿再加約 4,700 字） | 否 |
 | `stocktown_cur` | finance/stocktown.js | 股票小鎮進行中的一局（練習局整局；真學習幣局的 moves 也只在本機） | 1 KB／估 3,000 字 | 否 |
 | `fin_boss_v1:*` | finance/boss.js | 🍋 小小老闆 7 天進行中的一局。**組法：`'fin_boss_v1:' + (member.pub_id \|\| member.email \|\| '')`**，一個帳號一筆 | 2 KB／估 5,000 字（× 這台登入過的帳號數） | **key 名可能含帳號 email**（pub_id 沒有時退回 email） |
 | `kids_island_ui` | island.js | 學習島：導覽看過、慶祝日、晝夜模式 | 50 字／100 字 | 否 |
@@ -108,7 +110,7 @@
 | `kids_comic_cat` | comics/index.html | 漫畫目錄各冊展開／收合 | 50 字／100 字 | 否 |
 | `kids_gept_ui` | gept/gept.js | 英檢頁目前級別 e／i／a／u | 1 字／1 字 | 否 |
 | `kids_lab_ws` | ailab/lab-page.js（AILab.WS_KEY） | 實驗室每關的積木草稿（最多 30 關，舊的先丟） | 20 KB／**每關沒有大小上限**，估 30 × 10 KB ≈ 300,000 字 | 否（小孩自己拼的程式，無文字個資） |
-| `kids_lab_ok` | ailab/lab-page.js | 每關過關次數（家長週報判舊題） | 200 字／約 1,000 字 | 否 |
+| `kids_lab_ok` | ailab/lab-page.js、ai/hallucinate.html、ask-well.html、secrets.html | **部分同步（12-03 更正）**：`'<課>\|<題>'` 鍵＝AI 小課堂每題答對次數（教學關 0～3、練習題 p01～p60，封頂 2）**有同步**（pg 旗標 `Ya1／2`，syncmerge.js aiSlot）；數字鍵＝機器人實驗室每關過關次數（家長週報判舊題）只在本機 | 200 字／約 1,000 字（AI 小課堂 192 題全滿再加約 3,800 字） | 否 |
 | `kids_lab_speed` | ailab/lab-page.js | 機器人執行速度 | 1 字／1 字 | 否 |
 | `kids_bot_lib` | ailab/panel.js、lab-page.js（實驗室與方塊世界共用） | 程式庫：存下來的程式 `{id,name,ws,…}` | 10 KB／上限 30 個 × 16,384 B ＝ 491,520 B | **含個資（小孩寫的文字：程式名，每個最多 12 字）** |
 | `kids_bot_lang` | ailab/panel.js | 積木語言 zh／en | 2 字／2 字 | 否 |

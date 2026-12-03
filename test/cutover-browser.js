@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), os = require('os'), { spawn } 
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PD = +process.env.CB_PD || 9433;
 const OLD = 'https://yoda-wcyc.github.io/Kids-Station/', NEW = 'https://kids-station-eight.vercel.app/';
-const PAGES = ['index.html', 'account.html', 'mistakes.html', 'ailab/index.html', 'comics/index.html', 'english-reading/index.html', 'finance/index.html', 'gept/index.html', 'grading/index.html'];
+const PAGES = ['index.html', 'account.html', 'mistakes.html', 'ailab/index.html', 'comics/index.html', 'english-reading/index.html', 'finance/index.html', 'gept/index.html', 'grading/index.html', 'chinese/reading.html', 'chinese/idioms/idioms.html', 'chinese/writing/writing.html'];
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm' };
 let ws, seq = 0, bannerOn = true; const pend = new Map(), log = [], errors = [];
@@ -63,6 +63,14 @@ async function run() {
   assert(!later[0] && later[1] > 2.9 * 864e5 && later[1] <= 3 * 864e5, '之後再說：收起、記 3 天');
   await go(OLD + 'index.html'); assert(!(await ev(PROBE)).has, '之後再說：重新整理也不出現');
   await ev(`localStorage.setItem('kids_move_later', String(Date.now() - 1)); return 1`); await go(OLD + 'index.html'); assert((await ev(PROBE)).has, '3 天到了：又出現');
+  // 轉址殼＋真的 IndexedDB：舊網址這台的 hw_world 有世界、localStorage 沒要搬的 → 停下來顯示一鍵搬家；刪掉世界 → 不顯示（?stay=1 才不會真的轉走）
+  const SH = OLD + 'migrate/redirect-shell.html?stay=1', LEFT = `for (let i = 0; i < 50; i++) { if (!document.getElementById('left').hidden) break; await new Promise(r => setTimeout(r, 50)); } return !document.getElementById('left').hidden`;
+  await go(OLD + 'index.html'); await ev(`localStorage.clear(); await new Promise((res, rej) => { const r = indexedDB.open('hw_world', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = rej; r.onsuccess = () => { const db = r.result, t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put({ b: [1, 2] }, 'c:0,0'); t.oncomplete = () => { db.close(); res(); }; }; }); return 1`);
+  await go(SH); assert(await ev(LEFT), '殼：IndexedDB hw_world 有世界 → 顯示一鍵搬家');
+  await ev(`localStorage.setItem('kids_moved', '1'); return 1`); await go(SH); assert(!(await ev(`await new Promise(r => setTimeout(r, 800)); return !document.getElementById('left').hidden`)), '殼：有世界但按過打包 → 不顯示');
+  await ev(`localStorage.clear(); await new Promise(r => { const q = indexedDB.deleteDatabase('hw_world'); q.onsuccess = q.onerror = r; }); return 1`); await go(SH);
+  assert(!(await ev(`await new Promise(r => setTimeout(r, 800)); return !document.getElementById('left').hidden`)), '殼：沒有世界 → 不顯示');
+  assert(await ev(`return (await indexedDB.databases()).every(d => !['hw_world', 'hw_creative', 'kids_town'].includes(d.name))`), '殼：檢查時沒有建出空的遊戲資料庫');
   // 原檔（ON＝false）
   bannerOn = false; await go(OLD + 'index.html'); assert(!(await ev(PROBE)).has, '原檔 ON＝false：舊網址也不出現');
   const be = errors.filter(e => /banner/.test(e));
