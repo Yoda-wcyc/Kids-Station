@@ -24,8 +24,8 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或私密模式 */ }
     if (SYNCED.includes(k) && window.KESync) KESync.touch(); // 有變動 → 3 秒後同步
   }
-  // 科目列（subjects.js）也會寫 ke_settings.subject：存檔時以磁碟上最新的 subject 為準，不要蓋掉
-  function saveSettings() { const cur = load('ke_settings', {}) || {}; S.settings.subject = cur.subject; if (S.settings.subject === undefined) delete S.settings.subject; save('ke_settings', S.settings); }
+  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）：存檔時以磁碟上最新的為準，不要蓋掉
+  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack'].forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
   const KEYS = ['ke_progress', 'ke_mistakes', 'ke_settings', 'ke_log', 'ke_learned', 'ke_correct', 'ke_agg', 'kids_daily'];
   let S;
   function loadAll() {
@@ -297,8 +297,9 @@
     const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
     side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', '📸', '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
       + big('ht-mistakes', 'c3', 'mistakes.html', '📕', '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
-      + big('ht-all', 'c4', '#all', '📚', '全部科目', '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
+      + big('ht-all', 'c4', '#all', '📚', '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', !PHOTO_ON);
+    if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
     corner.innerHTML = `<details class="park" id="hc-park"><summary class="btn">🎮 遊樂園</summary><div class="park-in">${games}</div></details><a class="btn" id="hs-parent" href="#parent">👪 家長區 🔒</a>`;
   }
@@ -814,6 +815,7 @@
     syncRedraw = false; const y = window.scrollY; render(); window.scrollTo(0, y);
   }
   window.addEventListener('kids-sync-updated', syncRender);
+  window.addEventListener('kids-grade-changed', () => pHome());   // 🎓 切換年級：首頁「全部科目」小字跟著換（grades.js）
   document.addEventListener('focusout', () => { if (syncRedraw) setTimeout(() => { if (syncRedraw) syncRender(); }, 0); });
   // 🎤 說說看：說明（不需要同意；要關麥克風請用 iPad 設定）
   function speakCard() {
@@ -895,7 +897,7 @@
       <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
       + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
       + (window.KidsGameTime ? pg('gametime', '🎮 遊戲時間', '', KidsGameTime.parentHtml()) : '')
-      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
+      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${window.KidsGrades ? KidsGrades.parentHtml() : ''}${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
       + pg('photo', '📸 批改紀錄與點數', '即將推出', '<p id="pgSoon">拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p>')
       + pg('account', '⚙️ 帳號', '', `<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div>${shareRow()}</section>
       ${syncCard()}
@@ -906,7 +908,7 @@
     $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
     $('#pgLock').onclick = () => { parentOk = false; render(); };
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
-    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app);
+    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render);
     sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
     sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
     $('#exp').onclick = () => {

@@ -357,7 +357,7 @@ ok(E.check(E.get('w:shop:type'), 'store').ok && E.check(E.get('w:store:type'), '
   ok(E.list({ modules: ['textbook'] }).length === 0 && E.buildQuiz({ count: 300, allowSpeak: true }).every(q => q.module !== 'textbook') && E.list({ ids: ['tb:hanlin-5-u2:zh:you:math:monday'] }).length === 1, 'textbook questions only in textbook pages (but redo by id works)');
   { const CK = require(path.join(root, 'kids-coins.js'))._core, ev = it => ({ event_id: 'e-1', type: 'practice_round', item: it, correct: 4, total: 5 });
     ok(CK.validEvent(ev('english:textbook')) && CK.validEvent(ev('english:test')) && !CK.validEvent(ev('english:textbooks')) && !CK.validEvent(ev('math:test')), 'kids-coins: english:textbook / english:test valid'); }
-  ok(['learn', 'practice', 'test'].every(k => fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'app tabs + index loads textbook.js then oral.js');
+  ok(['learn', 'practice', 'test'].every(k => fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>(\s*<script src="data\/textbook-g7[a-z0-9-]*\.js(\?v=[0-9a-f]+)?"><\/script>)*\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'app tabs + index loads textbook.js (＋國一英文 textbook-g7*.js) then oral.js');
 }
 
 // ---- 學會紀錄 ----
@@ -1619,3 +1619,5 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 console.log(`bank build: engine ${msEngine.toFixed(0)} ms, all ${allQs.length} questions ${msBank.toFixed(0)} ms`);
 console.log(`OK  ${checks} checks | words ${W.length} (lv ${lvCount.join('/')}/${W800.length}) | phrases ${PH.length} (${[1, 2, 3].map(l => PH.filter(p => p.lv === l).length).join('/')}) | roots ${R.length} | grammar ${G.length} (${G.reduce((s, g) => s + g.q.length, 0)} q) | patterns ${P.length} | questions ${E.meta.length}`);
 console.log('pool per type:', JSON.stringify(counts));
+// 🎓 年級切換（GRADE_SWITCH_SPEC：WP0 grade-switch、之後 j1-math／j1-english 有檔才跑）
+['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });

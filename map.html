@@ -75,10 +75,23 @@
 <script src="data/patterns.js?v=041ed5722a"></script>
 <script src="data/patterns-2.js?v=0591511aeb"></script>
 <script src="data/textbook.js?v=3f927f9ce5"></script>
+<script src="data/textbook-g7.js?v=18cb052722"></script>
+<script src="data/textbook-g7-words-a.js?v=19dc197fef"></script>
+<script src="data/textbook-g7-words-b.js?v=b967008866"></script>
+<script src="data/textbook-g7-a1.js?v=43059813a0"></script>
+<script src="data/textbook-g7-a2.js?v=3686b8e786"></script>
+<script src="data/textbook-g7-a3.js?v=d50ae30f8b"></script>
+<script src="data/textbook-g7-b1.js?v=d7f4009ab3"></script>
+<script src="data/textbook-g7-b2.js?v=5e7d868c91"></script>
+<script src="data/textbook-g7-b3.js?v=b1d92703ad"></script>
+<script src="data/textbook-g7-listen.js?v=651942ad50"></script>
 <script src="chinese/data/catalog.js?v=49aa384c1d"></script>
 <script src="chinese/idioms/data/catalog.js?v=88a6c48104"></script>
 <script src="engine.js?v=0e502a2bbe"></script>
 <script src="kids-auth.js?v=ab09da02e0"></script>
+<script src="grades.js?v=7dbae9420a"></script>
+<script src="grades/j1-math.js?v=cca966633b"></script>
+<script src="grades/j1-english.js?v=0713f7ba0f"></script>
 <script src="syncmerge.js?v=0b3c79104d"></script>
 <script src="completion.js?v=7aa893b634"></script>
 <script src="kids-done.js?v=6c3dfa8aeb"></script>
@@ -116,7 +129,10 @@
       '<p class="who" id="who">' + who() + '</p>';
     $('#subjects-map').innerHTML = M.subjects.map(function (s) {
       var groups = s.units.some(function (u) { return u.group != null; }) ? s.units.reduce(function (o, u) { (o[u.group] = o[u.group] || []).push(u); return o; }, {}) : null;
-      var body = groups ? Object.keys(groups).map(function (g) { return '<h3 class="book">' + esc(g || '課本') + '</h3><div class="grid">' + groups[g].map(cell).join('') + '</div>'; }).join('')
+      // 🎓 年級（12-03 拍板：不隱藏）：目前檢視年級的冊排前面（冊別名 → 年級，grades.js）
+      var KG = window.KidsGrades, gk = groups ? Object.keys(groups) : [];
+      if (KG) gk = KG.order(gk, function (g) { return /^[一二三四五六七八九][上下]/.test(g) ? KG.bookTrack(g) : ''; });
+      var body = groups ? gk.map(function (g) { return '<h3 class="book">' + esc(g || '課本') + '</h3><div class="grid">' + groups[g].map(cell).join('') + '</div>'; }).join('')
         : '<div class="grid">' + s.units.map(cell).join('') + '</div>';
       return '<section class="card subj" id="subj-' + s.k + '" data-done="' + s.done + '" data-total="' + s.total + '"><h2>' + s.icon + ' ' + esc(s.name) +
         '<span class="cnt' + (s.done === s.total ? ' all' : '') + '">' + s.done + '/' + s.total + ' 完成</span></h2>' + body + '</section>';

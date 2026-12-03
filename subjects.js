@@ -112,14 +112,17 @@
   ANIM_SEGS.forEach(([c, t]) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
   // 數學五下起（2026-11-06，康軒）：每個單元一張卡 → iframe 開 math/grade.html?u=<單元>，每冊最後一張「總複習」（?r=<冊>）。
   // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。五上是上面寫死的卡片（grp '五上'）。
+  const KG = window.KidsGrades;   // 🎓 年級（grades.js；沒載入＝當五年級，畫面跟以前一樣）
   const MG_BOOKS = [['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
-  MG_BOOKS.forEach(([b, g, ts]) => {
+  // 國一起的冊別從登記檔讀（grades/<年級>-math.js，ready:true 才列；GRADE_SWITCH_SPEC §1-3）
+  const MG_ALL = MG_BOOKS.concat(KG ? KG.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []);
+  MG_ALL.forEach(([b, g, ts]) => {
     ts.forEach((t, i) => ACTS.math.push({ id: b + (i + 1), title: `${g} 單元${NUMS[i]}　${t}`, grp: g, icon: '📐', desc: '看重點（例題＋為什麼）→ 練習一輪 15 題 → 單元測驗 20 題', src: `math/grade.html?u=${b}${i + 1}`, dk: `mg:${b}${i + 1}` }));
     ACTS.math.push({ id: b + 'r', title: `${g}總複習`, grp: g, icon: '🏁', desc: `從${g}每個單元抽 30 題，80 分過關`, src: `math/grade.html?r=${b}`, dk: `mg:${b}R` });
   });
   // 數學錯題庫按「冊 → 單元」分組（kids-mistakes.js，2026-11-06）：五上照康軒 115 學年度課程計畫（屏東縣公開版），五下起照 MG_BOOKS；單元碼 g5a1～、g5b1～…
   const G5A = ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球'];
-  const MATH_UNITS = [['g5a', '五上', G5A]].concat(MG_BOOKS).flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
+  const MATH_UNITS = [['g5a', '五上', G5A]].concat(MG_ALL).flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
   const reviewBar = k => {
     if (!MM_UNITS[k] || !KM() || !KM().due) return '';
     let n = 0; try { n = KM().due(k).length; } catch (e) { }
@@ -136,7 +139,8 @@
   // 國語卡片小字：完成幾篇（kids_done.zh 跟著同步＋本機 kids_zh_reading）
   const zhDesc = () => { let n = 0; try { const d = (JSON.parse(localStorage.getItem('kids_done')) || {}).zh || {}, l = JSON.parse(localStorage.getItem('kids_zh_reading')) || {}; n = new Set(Object.keys(d).concat(Object.keys(l).filter(k => l[k] && l[k].done))).size; } catch (e) { } return '記敘、說明、童詩、新聞、圖表、多篇比較…從讀懂字面到深度思考，分 L1～L4 一級一級往上' + (n ? `｜已完成 ${n} 篇` : ''); };
   // 英文閱讀卡片小字：完成幾篇（本機 kids_en_reading.a[id].done；p＝別台同步來的「照順序完成到第幾篇」，閱讀頁打開時才補進 a）
-  const erDesc = () => { let n = 0; try { const r = JSON.parse(localStorage.getItem('kids_en_reading')) || {}, a = r.a || {}; n = Math.max(+r.p || 0, Object.keys(a).filter(k => a[k] && a[k].done).length); } catch (e) { } return '一次一篇短文＋3～4 題，從簡單的開始自動變難' + (n ? `｜已完成 ${n} 篇` : ''); };
+  const erDesc = () => { if (window.KidsGrades && KidsGrades.view() === 'J1') return '國一 60 篇：一次一篇短文＋題目，從簡單的開始';   // 🎓 國一書架（english-reading/ EN-R）
+    let n = 0; try { const r = JSON.parse(localStorage.getItem('kids_en_reading')) || {}, a = r.a || {}; n = Math.max(+r.p || 0, Object.keys(a).filter(k => a[k] && a[k].done).length); } catch (e) { } return '一次一篇短文＋3～4 題，從簡單的開始自動變難' + (n ? `｜已完成 ${n} 篇` : ''); };
   // 成語卡片小字：完成幾個成語（kids_done.cy 跟著同步＋本機 kids_zh_idioms；只數 cy001～cy100）
   const cyDesc = () => { let n = 0; try { const d = (JSON.parse(localStorage.getItem('kids_done')) || {}).cy || {}, l = JSON.parse(localStorage.getItem('kids_zh_idioms')) || {}; n = new Set(Object.keys(d).concat(Object.keys(l).filter(k => l[k] && l[k].done)).filter(k => /^cy\d{3}$/.test(k))).size; } catch (e) { } return '守株待兔、塞翁失馬…讀成語故事、分辨用法、用在生活情境，還有單元測驗和總測驗' + (n ? `｜已完成 ${n} 個成語` : ''); };
   // 作文卡片小字：①～⑤ 做完幾題（本機 kids_writing；完成了哪幾題 2026-11-19 起跟著同步）
@@ -184,8 +188,9 @@
   window.KidsIslandsExtra = [{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance/index.html' }];   // 只在學習島出現的島（home＝說明卡「打開…」的整頁連結）
   document.body.classList.add('has-subjects');
   // 頂列：🏠（首頁）或 ←（全部科目／科目頁）＋標題＋「我」（⭐ 這支畫；🪙 kids-coins.js、👋／🔑 kids-auth.js 自己插進 .subj-in）
-  bar.innerHTML = `<div class="subj-in"><a class="brand" id="nb-brand" href="#home" aria-label="回首頁">🏠 <b>小朋友學習站</b></a><a class="btn nb-back" id="nb-back" href="#home" hidden></a><h1 class="nb-t" id="nb-t"></h1><span class="me-star" id="me-star" role="img"></span></div>`;
+  bar.innerHTML = `<div class="subj-in"><a class="brand" id="nb-brand" href="#home" aria-label="回首頁">🏠 <b>小朋友學習站</b></a><a class="btn nb-back" id="nb-back" href="#home" hidden></a><h1 class="nb-t" id="nb-t"></h1><span class="nb-grade" id="nb-grade"></span><span class="me-star" id="me-star" role="img"></span></div>`;
   const $id = id => document.getElementById(id);
+  if (KG) KG.mountBar($id('nb-grade'));   // 🎓 頂列年級切換（孩子直接切，不用家長密碼；12-03 拍板）
   const setH = () => document.documentElement.style.setProperty('--subj-h', bar.offsetHeight + 'px');
   window.addEventListener('resize', setH); setH();
 
@@ -232,12 +237,19 @@
       [{ learn: [an('D'), an('E')] }],
       [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
       [{ learn: [m('g5a7', '🦋', '看重點', 'learn')], practice: [m('g5a7', '🦋', '練習 15 題', 'practice')], test: [m('g5a7', '🦋', '單元測驗 20 題', 'test')] }, 'mg:g5a7']];
-    const secs = [{ t: '🧮 每日快算', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
-      { t: '📗 五上', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]
-      .concat(MG_BOOKS.map(([b, g, ts]) => ({ t: '📗 ' + g, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
+    const secs = [{ t: '🧮 每日快算', tr: 'G5', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
+      { t: '📗 五上', tr: 'G5', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]
+      .concat(MG_ALL.map(([b, g, ts]) => ({ t: '📗 ' + g, tr: KG ? KG.bookTrack(b) : 'G5', fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
         units: ts.map((t, i) => { const id = b + (i + 1); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')], practice: [m(id, '📐', '練習 15 題', 'practice')], test: [m(id, '📐', '單元測驗 20 題', 'test')] }, 'mg:' + id); }) })));
-    if (paper) secs.push({ t: '📋 期中考類題（紙本）', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
-    return secs;
+    if (paper) secs.push({ t: '📋 期中考類題（紙本）', tr: 'G5', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
+    return byGrade(secs, 'math', '數學');
+  }
+  // 🎓 年級（12-03 拍板：不隱藏）：目前檢視年級的區塊＋不分年級的排前面，其他年級的排後面；目前年級還沒上線 → 最前面放「製作中」占位
+  function byGrade(secs, k, nm) {
+    if (!KG) return secs;
+    const v = KG.view();
+    if (v !== 'G5' && !KG.ready(k, v)) secs.unshift({ t: `🚧 ${KG.NAMES[v]}${nm}`, tr: v, note: KG.wipText(nm) });
+    return KG.order(secs, s => s.tr, v);
   }
   function mmCat(k) {
     const IA = k === 'science' ? ['🧪', '實驗模擬'] : ['🗺️', '互動圖題'], L = MM_UNITS[k].map((x, i) => [x, i]);
@@ -247,11 +259,12 @@
     }) })).concat([{ t: '📝 段考模擬', acts: { test: [A('📝', '段考模擬（兩三個單元一份、30 題）', go(k, 'mock', 'test'))] } }]);
   }
   function enCat() {
-    const tb = window.DATA_TEXTBOOK || [], bk = x => x.book || '課本';
-    return [{ t: '🔤 單字・片語・文法・句型', acts: { learn: [A('🔤', '單字卡', '#learn/words'), A('🔗', '片語', '#learn/phrases'), A('🧩', '字根字首', '#learn/roots'), A('📐', '文法', '#learn/grammar'), A('💬', '句型', '#learn/patterns')], practice: [A('🎯', '自選練習（選單元、題型、題數）', '#practice')] } }]
-      .concat([...new Set(tb.map(bk))].map(b => ({ t: '📘 課本 ' + b, fold: 1, units: tb.filter(x => bk(x) === b).map(x => U('', String(x.title).replace(/^[五六][上下] /, ''), { learn: [A('📖', '教學', `#tb/${x.id}/learn`)], practice: [A('✏️', '練習', `#tb/${x.id}/practice`)], test: [A('📝', x.oral ? '考試・🎤 口語考試' : '考試', `#tb/${x.id}/test`)] }, 'tb:' + x.id)) })))
+    const bk = x => x.book || '課本', btr = b => (KG ? KG.bookTrack(b) : 'G5');
+    const tb = (window.DATA_TEXTBOOK || []).filter(x => btr(bk(x)) === 'G5' || KG.ready('english', btr(bk(x))));   // 國一課本登記檔 ready 才列
+    return byGrade([{ t: '🔤 單字・片語・文法・句型', acts: { learn: [A('🔤', '單字卡', '#learn/words'), A('🔗', '片語', '#learn/phrases'), A('🧩', '字根字首', '#learn/roots'), A('📐', '文法', '#learn/grammar'), A('💬', '句型', '#learn/patterns')], practice: [A('🎯', '自選練習（選單元、題型、題數）', '#practice')] } }]
+      .concat([...new Set(tb.map(bk))].map(b => ({ t: '📘 課本 ' + b, tr: btr(b), fold: 1, units: tb.filter(x => bk(x) === b).map(x => U('', String(x.title).replace(/^[五六][上下] /, ''), { learn: [A('📖', '教學', `#tb/${x.id}/learn`)], practice: [A('✏️', '練習', `#tb/${x.id}/practice`)], test: [A('📝', x.oral ? '考試・🎤 口語考試' : '考試', `#tb/${x.id}/test`)] }, 'tb:' + x.id)) })))
       .concat([{ t: '📰 英文閱讀', acts: { practice: [A('📰', '英文閱讀測驗 200 篇（從簡單的開始）', 'english-reading/index.html')] } },
-        { t: '🏅 全民英檢', acts: { learn: [A('🔤', '中級單字', 'gept/words.html?lv=i'), A('🔤', '中高級單字', 'gept/words.html?lv=u')], practice: [A('🏅', '題型練習（初級～高級）', 'gept/index.html')], test: [A('🏅', '初試模擬考、複試寫作口說', 'gept/index.html')] } }]);
+        { t: '🏅 全民英檢', acts: { learn: [A('🔤', '中級單字', 'gept/words.html?lv=i'), A('🔤', '中高級單字', 'gept/words.html?lv=u')], practice: [A('🏅', '題型練習（初級～高級）', 'gept/index.html')], test: [A('🏅', '初試模擬考、複試寫作口說', 'gept/index.html')] } }]), 'english', '英文');
   }
   const zhCat = () => [{ t: '📚 閱讀素養', acts: { practice: [A('📚', '閱讀素養 100 篇（L1～L4）', go('chinese', 'reading', 'practice'))] } },
     { t: '📜 成語故事 100', acts: { learn: [A('📜', '讀成語故事', go('chinese', 'idioms', 'learn'))], practice: [A('📜', '成語素養閱讀', go('chinese', 'idioms', 'practice'))], test: [A('📝', '成語單元測驗、總測驗', go('chinese', 'idioms', 'test'))] } },
@@ -264,13 +277,13 @@
   const actH = a => `<a class="act${lockOff(a.dk)}" href="${esc(a.href)}">${a.i} ${esc(a.t)}${lockTag(a.dk)}</a>`;
   const unitH = (u, tab) => `<div class="unit${lockOff(u.dk)}"><h3>${u.un ? `<span class="un">${esc(u.un)}</span>` : ''}${esc(u.name)}${lockTag(u.dk)}${doneTag(u.dk)}</h3><div class="acts">${u.T[tab].map(actH).join('')}</div></div>`;
   function tabHtml(k, tab) {
-    const parts = CAT[k]().map(sec => ({ sec, units: (sec.units || []).filter(u => (u.T[tab] || []).length), acts: (sec.acts || {})[tab] || [] })).filter(p => p.units.length || p.acts.length);
-    // 冊別收合：預設打開第一冊還沒學完的（使用者開關過就照他的；沒有 dk 的單元不算「還沒學完」）
+    const parts = CAT[k]().map(sec => ({ sec, units: (sec.units || []).filter(u => (u.T[tab] || []).length), acts: (sec.acts || {})[tab] || [] })).filter(p => p.units.length || p.acts.length || p.sec.note);
+    // 冊別收合：預設打開第一冊還沒學完的（使用者開關過就照他的；沒有 dk 的單元不算「還沒學完」）；🎓 只挑目前檢視年級的冊，其他年級的冊預設收合
     const unfinished = p => p.units.some(u => { if (!u.dk) return false; try { const r = window.KidsDone && KidsDone.result(u.dk); return !r || r.status !== 'done'; } catch (e) { return true; } });
-    const folds = parts.filter(p => p.sec.fold), fo = (folds.find(unfinished) || folds[0] || {}).sec;
+    const vw = KG ? KG.view() : '', folds = parts.filter(p => p.sec.fold && (!vw || !p.sec.tr || p.sec.tr === vw)), fo = (folds.find(unfinished) || folds[0] || {}).sec;
     const isOpen = sec => { const v = bookOpen[k + ':' + sec.t]; return v != null ? v : sec === fo; };
     const body = p => (p.units.length ? `<div class="units">${p.units.map(u => unitH(u, tab)).join('')}</div>` : '') + (p.acts.length ? `<div class="acts">${p.acts.map(actH).join('')}</div>` : '');
-    return `<p class="tabhint">${HINT[tab]}</p>` + (parts.length ? parts.map(p => p.sec.fold
+    return `<p class="tabhint">${HINT[tab]}</p>` + (parts.length ? parts.map(p => p.sec.note ? `<h2 class="gradeh">${esc(p.sec.t)}</h2><p class="card center muted grade-wip" id="grade-wip">${esc(p.sec.note)}</p>` : p.sec.fold
       ? `<details class="book" data-g="${esc(p.sec.t)}" data-def="${isOpen(p.sec) ? 1 : 0}"${isOpen(p.sec) ? ' open' : ''}><summary class="tiles-h">${esc(p.sec.t)}${p.units.length ? `<span class="bk-n">${p.units.length} 個單元</span>` : ''}</summary>${body(p)}</details>`
       : `<h2 class="gradeh">${esc(p.sec.t)}</h2>${body(p)}`).join('') : `<p class="card center muted" id="tab-empty">${(EMPTY[k] || {})[tab] || `這一科還沒有「${NAME[tab]}」的內容。`}</p>`);
   }
@@ -361,6 +374,7 @@
   window.addEventListener('kids-sync-updated', redrawTiles);
   // 單元完成狀態：kids-done.js 比這支晚載入，載完再畫一次；本機紀錄變了（子框寫進來的 storage 事件）也重畫卡片
   window.addEventListener('kids-done-changed', redrawTiles);
+  window.addEventListener('kids-grade-changed', redrawTiles);   // 🎓 切換年級：科目頁照新年級重排
   window.addEventListener('storage', star);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', redrawTiles);
   window.addEventListener('load', star);

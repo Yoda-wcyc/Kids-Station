@@ -1,0 +1,165 @@
+/* grades.js — 🎓 年級切換平台核心（GRADE_SWITCH_SPEC WP0，kids-member/docs/GRADE_SWITCH_SPEC.md；後端 API docs/GRADE_API.md）
+   年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）；J2／J3 先留代碼。
+   Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）；年級不隱藏任何內容，只決定「預設展開哪一冊、哪一冊排前面、首頁先推什麼」。
+   存哪：登入＝後端 member.tracks（第一個＝主年級，setTracks 改）；沒登入／離線＝ke_settings.gtrack（主年級）。
+         目前檢視（頂列切換）＝ke_settings.gview（只在這台）。不新增 localStorage key。
+   給其他工作包的介面（window.KidsGrades）：
+     trackOf(科, 題目id|完成碼) → 'G5'|'J1'|''（''＝不分年級）　bookTrack('g7a'|'七上') → 'J1'
+     tracks() main() view() setView(t) setMain(t) can(t) chosen() isPrep(t)
+     add(登記檔) entries(科, 年級) ready(科, 年級) order(陣列, 取年級函式) wipText(科名) madeNote() tileText()
+     mountBar(el) pick() parentHtml() bindParent(root, rerender)
+     事件 'kids-grade-changed'（年級或檢視改了；首頁、科目頁聽這個重畫） */
+(function (root) {
+  'use strict';
+  var NAMES = { G5: '五年級', J1: '國一', J2: '國二', J3: '國三' };
+  var TRACKS = ['G5', 'J1'];   // 有內容線、能切換的年級（同後端 TRACK_CODES）
+  var SHARED = ['geo', 'history', 'finance', 'ai', 'game'];   // 不分年級的科（§3-2）；英文的單字、片語、文法等也不分（trackOf 裡判斷）
+  var CN = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
+  var ok = function (t) { return TRACKS.indexOf(t) >= 0; };
+  var byNum = function (n) { return n >= 9 ? 'J3' : n === 8 ? 'J2' : n === 7 ? 'J1' : 'G5'; };
+
+  // 冊別碼（g7a）或冊別名（七上）→ 年級；認不得（習作、課本…）＝G5
+  function bookTrack(b) {
+    var s = String(b == null ? '' : b), m = /^g(\d)[ab]$/.exec(s);
+    if (m) return byNum(+m[1]);
+    m = /^([一二三四五六七八九])[上下]/.exec(s);
+    return m ? byNum(CN[m[1]]) : 'G5';
+  }
+  // 題目 id／完成碼 → 年級（合約 §1-1：id 以單元 id 開頭；數學 g7a3-…、mg:g7a3；英文 tb:en-g7a-u2:…）
+  function trackOf(subj, id) {
+    if (SHARED.indexOf(subj) >= 0) return '';
+    var s = String(id == null ? '' : id), m = /(?:^|[:\-])g(\d)[ab]/.exec(s);
+    if (m) return byNum(+m[1]);
+    if (subj === 'english') return /(^|:)tb:|hanlin-/.test(s) ? 'G5' : '';   // 五年級課本題＝G5；題庫共用的單字、片語、文法＝不分
+    return 'G5';
+  }
+
+  // ---------- 登記檔（grades/<年級>-<科>.js 呼叫 add） ----------
+  var REG = [];
+  function add(e) { if (e && e.track && e.subj && !REG.some(function (x) { return x.track === e.track && x.subj === e.subj; })) REG.push(e); return e; }
+  function entries(subj, track) { return REG.filter(function (e) { return (!subj || e.subj === subj) && (!track || e.track === track); }); }
+  function ready(subj, track) { return entries(subj, track).some(function (e) { return e.ready; }); }
+
+  // ---------- 設定 ----------
+  var LS = function () { try { return root.localStorage || null; } catch (e) { return null; } };
+  function ld(k) { try { var v = JSON.parse(LS().getItem(k)); return v && typeof v === 'object' ? v : {}; } catch (e) { return {}; } }
+  function sv(k, o) { try { LS().setItem(k, JSON.stringify(o)); } catch (e) { /* 私密模式 */ } }
+  function auth() { var A = root.KidsAuth; try { return A && A.configured && A.configured() && A.isLoggedIn() ? A : null; } catch (e) { return null; } }
+  function member() { var A = auth(); try { return A ? A.member() || null : null; } catch (e) { return null; } }
+  function parse(v) { return (Array.isArray(v) ? v : String(v == null ? '' : v).split(',')).map(function (x) { return String(x).trim(); }).filter(function (x, i, a) { return ok(x) && a.indexOf(x) === i; }); }
+  // 主年級在前：登入且後端有 tracks → 它；否則本機 gtrack；否則照註冊年級推（國一～國三 → J1）；都沒有＝G5
+  function tracks() {
+    var m = member(), t = parse(m && m.tracks);
+    if (t.length) return t;
+    var g = ld('ke_settings').gtrack;
+    if (ok(g)) return [g];
+    return m && /^J[123]$/.test(String(m.grade || '')) ? ['J1'] : ['G5'];
+  }
+  function main() { return tracks()[0]; }
+  function view() { var v = ld('ke_settings').gview; return ok(v) ? v : main(); }
+  function chosen() { return !!member() || ok(ld('ke_settings').gtrack) || ok(ld('ke_settings').gview); }
+  function isPrep(t) { return ok(t) && TRACKS.indexOf(t) > TRACKS.indexOf(main()); }   // 比主年級高＝先修（WP4：rec 第 5 參數、清單加分列）
+  function can(t) { var m = member(), g = m && m.grades_ok; return Array.isArray(g) ? g.indexOf(t) >= 0 : true; }   // 舊後端、沒登入 → fail-open
+  function fire() { try { root.dispatchEvent(new Event('kids-grade-changed')); } catch (e) { } }
+  // 登入：先改本機會員快取（離線也立刻生效），再送後端 setTracks；後端回來以它為準
+  function push(arr) {
+    var A = auth(); if (!A) return;
+    try { var m = ld('kids_member'); if (m && Object.keys(m).length) { m.tracks = arr.slice(); sv('kids_member', m); } } catch (e) { }
+    try {
+      A.api('setTracks', { token: A.token(), tracks: arr.join(',') }).then(function (r) {
+        if (!r || !r.tracks) return;
+        var m = ld('kids_member'); if (!Object.keys(m).length) return;
+        m.tracks = r.tracks; if (r.grades_ok) m.grades_ok = r.grades_ok; sv('kids_member', m); fire();
+      }, function () { /* 離線、舊後端：本機快取先用著，下次登入／刷新時後端值為準 */ });
+    } catch (e) { }
+  }
+  // 頂列切換（孩子，不用密碼）：只換目前檢視；登入且這個年級還不在 tracks → 加在後面（主年級不變，先修不算每日清單）
+  function setView(t) {
+    if (!ok(t)) return false;
+    var s = ld('ke_settings'); s.gview = t; sv('ke_settings', s);
+    var tr = tracks(); if (tr.indexOf(t) < 0) push(tr.concat(t));
+    fire(); return true;
+  }
+  // 改主年級（家長卡、首次選年級）：主年級＝每日清單用哪一套；檢視跟著換過去
+  function setMain(t) {
+    if (!ok(t)) return false;
+    var s = ld('ke_settings'); s.gtrack = t; s.gview = t; sv('ke_settings', s);
+    push([t].concat(tracks().filter(function (x) { return x !== t; })));
+    fire(); return true;
+  }
+
+  // ---------- 給畫面用的小工具 ----------
+  // 穩定排序：目前檢視的＋不分年級的照原順序在前，其他年級的照原順序排後面（不隱藏）
+  function order(list, trOf, v) {
+    v = v || view();
+    var a = [], b = [];
+    (list || []).forEach(function (x) { var t = trOf(x); (!t || t === v ? a : b).push(x); });
+    return a.concat(b);
+  }
+  function madeNote() { var m = member(), g = String((m && m.grade) || ''); return g === 'J2' || g === 'J3' ? NAMES[g] + '內容製作中，先給你國一的內容。' : ''; }
+  function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。下面的國小內容照樣可以複習。'; }
+  function tileText() { return view() === 'J1' ? '數學・英文・探索' : '國語・數學・英文<br>社會・自然・探索'; }
+  var label = function (t) { return t === 'J1' && main() === 'G5' ? '🚀 國一先修' : NAMES[t]; };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+
+  // ---------- 畫面（瀏覽器才有） ----------
+  var CSS = '.g-sw{display:inline-flex;border:2px solid var(--line,#e8dcc4);border-radius:999px;overflow:hidden;flex:none;background:#fff}'
+    + '.g-sw button{font:inherit;font-size:.9rem;font-weight:700;border:0;background:transparent;color:var(--ink,#263445);padding:6px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;white-space:nowrap}'
+    + '.g-sw button[aria-pressed="true"]{background:var(--pri,#ff8c42);color:var(--pri-ink,#fff)}'
+    + '#nb-brand{min-width:44px}@media (max-width:600px){.g-sw button{padding:6px 7px;font-size:.8rem}}'   // 手機寬：🏠 不被擠到 44px 以下
+    + '.g-pick{position:fixed;inset:0;z-index:300;background:rgba(38,52,69,.45);display:flex;align-items:center;justify-content:center;padding:20px}'
+    + '.g-pick .card{max-width:520px;width:100%;text-align:center}.g-pick .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0 8px}'
+    + '.g-pick .btn{flex:1 1 180px;min-height:72px;font-size:1.3rem}';
+  function css() { if (typeof document === 'undefined' || document.getElementById('g-css')) return; var s = document.createElement('style'); s.id = 'g-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function barHtml() {
+    var v = view();
+    return '<span class="g-sw" role="group" aria-label="切換年級">' + TRACKS.map(function (t) {
+      var lk = !can(t);
+      return '<button type="button" data-grade="' + t + '" aria-pressed="' + (t === v) + '"' + (lk ? ' data-lock="1"' : '') + '>' + esc(label(t)) + (lk ? ' 🔒' : '') + '</button>';
+    }).join('') + '</span>';
+  }
+  var BARS = [];
+  function mountBar(el) {
+    if (!el) return; css(); el.innerHTML = barHtml();
+    if (BARS.indexOf(el) < 0) BARS.push(el);
+    el.onclick = function (e) {
+      var b = e.target.closest && e.target.closest('[data-grade]'); if (!b) return;
+      if (b.getAttribute('data-lock')) { location.href = 'subscribe.html'; return; }   // §7 沒權限的年級 → 訂閱頁
+      setView(b.getAttribute('data-grade'));
+    };
+  }
+  // 首次進站（沒登入、沒選過）：首頁蓋一張「你讀幾年級？」
+  function pick() {
+    if (typeof document === 'undefined' || chosen() || document.getElementById('g-pick')) return;
+    css();
+    var d = document.createElement('div'); d.className = 'g-pick'; d.id = 'g-pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '你讀幾年級？');
+    d.innerHTML = '<div class="card"><h2>🎓 你讀幾年級？</h2><p class="muted">選了之後，首頁和科目會先放你這個年級的內容；其他年級照樣看得到，頂端隨時可以切換。</p>'
+      + '<div class="row"><button type="button" class="btn primary big" data-pick="G5">五年級</button><button type="button" class="btn primary big" data-pick="J1">國一</button></div>'
+      + '<p class="muted"><small>其他年級先選五年級，登入後家長可以改。</small></p></div>';
+    d.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; d.remove(); setMain(b.getAttribute('data-pick')); };
+    document.body.appendChild(d);
+  }
+  // 家長區「🎓 年級」卡（家長區本身已過家長密碼；孩子在頂列也能切）
+  function parentHtml() {
+    var m = main(), v = view(), A = auth();
+    return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">主年級決定每日清單和首頁先推什麼；其他年級的內容照樣看得到、不會藏起來。孩子也可以在頂列直接切換（不用家長密碼）。</p>'
+      + '<div class="row wrap">' + TRACKS.map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + NAMES[t] + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
+      + '<p id="pg-grade-now">主年級：<b>' + NAMES[m] + '</b>｜孩子現在看：<b>' + esc(label(v)) + '</b>' + (A ? '（跟著帳號走，換 iPad 一樣）' : '（還沒登入：只記在這台）') + '</p>'
+      + (madeNote() ? '<p class="muted" id="pg-grade-note">' + esc(madeNote()) + '</p>' : '')
+      + (m === 'G5' ? '<p class="muted"><small>五年級的孩子切到「🚀 國一先修」做的題目是加分，不算進每日清單。</small></p>' : '') + '</section>';
+  }
+  function bindParent(rootEl, rerender) {
+    if (!rootEl || !rootEl.querySelectorAll) return;
+    Array.prototype.forEach.call(rootEl.querySelectorAll('[data-gmain]'), function (b) { b.onclick = function () { setMain(b.getAttribute('data-gmain')); if (rerender) rerender(); }; });
+  }
+  if (typeof root.addEventListener === 'function') {
+    root.addEventListener('kids-grade-changed', function () { BARS.forEach(function (el) { if (el.isConnected) el.innerHTML = barHtml(); }); });
+    root.addEventListener('storage', function (e) { if (!e.key || e.key === 'ke_settings' || e.key === 'kids_member') fire(); });   // 別的分頁改了
+  }
+
+  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready,
+    tracks: tracks, main: main, view: view, chosen: chosen, isPrep: isPrep, can: can, setView: setView, setMain: setMain,
+    order: order, madeNote: madeNote, wipText: wipText, tileText: tileText, barHtml: barHtml, mountBar: mountBar, pick: pick, parentHtml: parentHtml, bindParent: bindParent };
+  root.KidsGrades = G;
+  if (typeof module === 'object' && module.exports) module.exports = G;
+})(typeof window !== 'undefined' ? window : globalThis);

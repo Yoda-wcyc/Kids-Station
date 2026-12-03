@@ -94,7 +94,7 @@
 
 | key | 來源檔 | 用途 | 大小 典型／最壞 | 個資 |
 |---|---|---|---|---|
-| `ke_settings` | app.js、subjects.js | 英文語速、口音、上次位置、目前科目、單字範圍 | 150 字／約 200 字 | 否 |
+| `ke_settings` | app.js、subjects.js、grades.js | 英文語速、口音、上次位置、目前科目、單字範圍、🎓 年級（`gview` 目前檢視、`gtrack` 沒登入時的主年級，2026-12-03） | 150 字／約 200 字 | 否 |
 | `kids_mm_ui` | mindmap/mindmap.js | 心智圖每科的單元、版面、模式 | 100 字／約 150 字 | 否 |
 | `kids_mm_ia` | mindmap/mindmap.js | 互動圖題／實驗模擬每題 n、ok、at（不同步） | 2 KB／無上限，估 300 題 × 55 字 ≈ 16,500 字 | 否 |
 | `kids_coin_seen` | kids-coins.js | 學習小助理用的「各科最後練習時間＋最近 21 天」（不同步） | 1 KB／約 2,200 字 | 否 |
