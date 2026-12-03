@@ -112,8 +112,8 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   let n = {}; for (let v = 1; v <= 7; v++) for (let e = 1; e <= 6; e++) n = KL.setV(n, 'v' + v + 'e' + e, 2);
   ok(KD.histFull(n, {}) && !KD.histFull(KL.setV(n, 'v7e6', 1), {}) && KD.histFull(KL.setV(n, 'v7e6', 4), {}), 'history all learned: every episode done twice (parent-unlocked = done twice too)');
   const zh = {}, cy = {}; for (let l = 1; l <= 4; l++) for (let i = 1; i <= 75; i++) zh['zh' + l + '-' + String(i).padStart(2, '0')] = NOW;
-  for (let i = 1; i <= 100; i++) cy['cy' + String(i).padStart(3, '0')] = NOW; for (let i = 1; i <= 10; i++) cy['cyr' + String(i).padStart(2, '0')] = NOW;
-  ok(KD.readFull({ zh, cy }) && !KD.readFull({ zh, cy: (c => { delete c.cy100; return c; })(Object.assign({}, cy)) }) && !KD.readFull({}), 'reading all read: 300 articles + 100 idiom stories + 10 idiom readings');
+  for (let i = 1; i <= 300; i++) cy['cy' + String(i).padStart(3, '0')] = NOW; for (let i = 1; i <= 30; i++) cy['cyr' + String(i).padStart(2, '0')] = NOW;   // 2026-12-03 成語第二批上線：300 則＋30 篇
+  ok(KD.readFull({ zh, cy }) && !KD.readFull({ zh, cy: (c => { delete c.cy300; return c; })(Object.assign({}, cy)) }) && !KD.readFull({}), 'reading all read: 300 articles + 300 idiom stories + 30 idiom readings');
   const f = KD.fullOf({ left: { e: 0, j: 0, p: 5 }, done: Object.assign({}, n, { zh, cy }), geoQ: allQ, units: GU });
   ok(f.e && f.j && !f.p && f.r && f.h && f.g && !KD.fullOf({}).e && !KD.fullOf({ left: {} }).j, 'fullOf: english from the cached new-question counts, the rest from synced data ' + JSON.stringify(f));
 }

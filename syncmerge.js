@@ -338,7 +338,11 @@
   // 成語故事第二批（2026-12-03，cy101～cy300、素養閱讀 cyr11～cyr30、單元測驗 cyu11～cyu30）同上：done.cy 只帶第一批＋總測驗 cyall，第二批時間只留本機；
   //   別台靠 pg I／Ib／Ir／Iu 的最佳 % ≥ 70 補回（idioms.js 一輪全部作答完〔想一想也寫了〕、自動判分 ≥ 70% 才算完成，兩者等價）
   const CY_DOC = /^(cy(0\d\d|100)|cy[ru](0[1-9]|10)|cyall)$/, CY_ID = /^(cy\d{3}|cy[ru]\d\d|cyall)$/;
-  function docDone(x) { const d = normDone(x), z = {}, c = {}; Object.keys(d.zh).forEach(k => { if (ZH_DOC.test(k)) z[k] = d.zh[k]; }); Object.keys(d.cy).forEach(k => { if (CY_DOC.test(k)) c[k] = d.cy[k]; }); d.zh = z; d.cy = c; return d; }
+  // done.n（做過幾次）的成語格子照同一條線：第二批（'cy' 第 101 格以後＝cy101～127、'cy1'／'cy2'＝cy128～300、'cr'／'cu' 第 10 格以後＝cyr／cyu 11～30）只留本機，
+  //   文件裡的 n 最壞 1,694 → 1,500 B 以內（上限不放寬）；別台這些成語的次數從 0 算（kids-lock 上鎖只看本機，同第二批每題答對次數只留本機）；writeLocal 由 zhDoneBack 把本機的格子併回
+  const N_DOC = { cy: 101, cy1: 0, cy2: 0, cr: 10, cu: 10 };
+  function docN(n) { const o = {}; Object.keys(n).forEach(g => { o[g] = g in N_DOC ? n[g].slice(0, N_DOC[g]) : n[g]; }); return normN(o); }
+  function docDone(x) { const d = normDone(x), z = {}, c = {}; Object.keys(d.zh).forEach(k => { if (ZH_DOC.test(k)) z[k] = d.zh[k]; }); Object.keys(d.cy).forEach(k => { if (CY_DOC.test(k)) c[k] = d.cy[k]; }); d.zh = z; d.cy = c; if (d.n) { d.n = docN(d.n); if (!Object.keys(d.n).length) delete d.n; } return d; }
   // sync.js writeLocal 用：合併結果（文件裡沒有第二批的完成時間）＋本機原本的第二批完成時間＋別台 pg 最佳 % ≥ 70 的篇 → 寫回本機的 kids_done
   function zhDoneBack(done, local, zhRead, zhIdiom) {
     const d = normDone(done), L = normDone(local), back = (sec, DOC, ID, pg) => { const z = Object.assign({}, d[sec]);
@@ -346,6 +350,7 @@
       Object.keys(obj(pg)).forEach(k => { if (ID.test(k) && !DOC.test(k) && !z[k] && num(obj(pg[k]).best, 0) >= 70) z[k] = 1; });
       d[sec] = z; };
     back('zh', ZH_DOC, /^zh[1-4]-\d\d$/, zhRead); back('cy', CY_DOC, CY_ID, zhIdiom);
+    if (L.n) d.n = mergeN(d.n, L.n);   // done.n 第二批成語的格子不在文件裡（docN）：本機的併回（每格取大，同一般合併）
     return d;
   }
   const maxOf = (a, b) => Math.max(a == null ? -Infinity : a, b == null ? -Infinity : b);

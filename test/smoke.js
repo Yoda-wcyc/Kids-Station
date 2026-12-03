@@ -898,7 +898,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const KDf = require(path.join(root, 'kids-daily.js'))._core; KDf.FIN_UNITS.forEach(id => { nd = KDf.finAdd(KDf.finAdd(nd, id), id); });
     ok(KDf.finFull(nd) && Object.keys(SM.normDone(nd).n).length < 100, 'done.n worst case keeps 財商 f1～f4 and every other group (< N_MAXG 100, nothing cut): ' + Object.keys(SM.normDone(nd).n).length + ' groups');
     projDoc.done = Object.assign({}, projDoc.done, { n: SM.normDone(nd).n });
-    ok(nk.length > 550 && SM.bytes(SM.normDone(nd).n) < 1500, 'done.n worst case: ' + nk.length + ' 個單元每格最大值 = ' + SM.bytes(SM.normDone(nd).n) + ' B'); }
+    // 2026-12-03 成語第二批上線：文件裡的 n（docDone：第二批成語的格子只留本機）照樣 < 1,500 B，上限不放寬；本機的完整 n 另外列出來
+    ok(nk.length > 550 && SM.bytes(SM.docDone(nd).n) < 1500, 'done.n worst case: ' + nk.length + ' 個單元每格最大值 = 文件 ' + SM.bytes(SM.docDone(nd).n) + ' B（本機 ' + SM.bytes(SM.normDone(nd).n) + ' B）');
+    ok(SM.normalize({ done: nd }).done.n.cy.length === 101 && !SM.normalize({ done: nd }).done.n.cy1 && !SM.normalize({ done: nd }).done.n.cy2 && SM.normalize({ done: nd }).done.n.cr.length === 10 && JSON.stringify(SM.zhDoneBack(SM.normalize({ done: nd }).done, nd, {}, {}).n) === JSON.stringify(SM.normDone(nd).n), 'done.n：成語第二批的格子不進文件（cy 第 101 格起、cy1、cy2、cr／cu 第 10 格起），writeLocal（zhDoneBack）把本機的併回'); }
   // 2026-11-26 done 其他 11 節也照真目錄塞滿（以前最壞情況是空的）：課本 tb、心智圖 mm、天平 bal、短除法 sd、應用題 gw、AI ai、倍數 mp、乘法快算 mx、分數 fr、國語閱讀 zh、成語 cy
   { const KC = require(path.join(root, 'completion.js')), Wt = { window: {} }, t = 1.8e12, all = (ks, v) => Object.fromEntries(ks.map(k => [k, v]));
     vm.createContext(Wt); vm.runInContext(fs.readFileSync(path.join(root, 'data', 'textbook.js'), 'utf8'), Wt);
@@ -1465,7 +1467,7 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   const all = { cy: Object.fromEntries(ccat.idioms.map(c => c.id).concat(ccat.readings.map(r => r.id), ccat.readings.map(r => 'cyu' + String(r.unit).padStart(2, '0')), ['cyall']).map(id => [id, 1.8e12])) };
   ok(SM.bytes(SM.normDone(all)) < 12 * 1024 && Object.keys(SM.normDone(all).cy).length === 361 && Object.keys(SM.docDone(all).cy).length === 121, 'done.cy at maximum (361 ids local, 121 first-batch ids in the doc): ' + SM.bytes(SM.normDone(all)) + ' B local, ' + SM.bytes(SM.docDone(all)) + ' B in the doc');
   const e1 = KC2.evaluate('cy:L1', D3, { done: {} }), e2 = KC2.evaluate('cy:L1', D3, { done: { cy: { cy001: 1 } } }), e3 = KC2.evaluate('cy:L1', D3, { done: { cy: Object.fromEntries(L1.map(id => [id, 1])) } });
-  ok(L1.length === 25 && e1.status === 'todo' && e2.status === 'doing' && e2.pct === 4 && e3.status === 'done', 'completion cy:L1 todo → doing 1/25 → done 25/25');
+  ok(L1.length === 75 && e1.status === 'todo' && e2.status === 'doing' && e2.pct === Math.round(100 / 75) && e3.status === 'done', 'completion cy:L1 todo → doing 1/75 → done 75/75（第二批上線：L1 25＋50）');
   ok(KC2.evaluate('cy:U1', D3, { done: {} }).status === 'todo' && KC2.evaluate('cy:U1', D3, { done: { cy: { cyu01: 1 } } }).status === 'done' && KC2.evaluate('cy:U10', D3, { done: { cy: { cyu10: 1 } } }).status === 'done' && KC2.evaluate('cy:U30', D3, { done: { cy: { cyu30: 1 } } }).status === 'done' && !KC2.evaluate('cy:U31', D3, { done: { cy: { cyu31: 1 } } }), 'completion cy:U1～U30 = 單元測驗通過（done.cy.cyu01…；2026-12-03 第二批到 30 單元）');
   const cys = KC2.catalog(D3).find(s => s.k === 'idioms');
   ok(cys && cys.name === '成語故事' && cys.icon === '📜' && cys.units.map(u => u.key).join() === 'cy:L1,cy:L2,cy:L3,cy:L4,' + [...new Set(ccat.idioms.filter(c => c.ready).map(c => c.unit))].map(k => 'cy:U' + k).join() && cys.units.length === 4 + ccat.idioms.filter(c => c.ready).length / 10 && !KC2.catalog({}).some(s => s.k === 'idioms'), 'map: 📜 成語故事 L1–L4 + 已上線單元的單元測驗 (only when the catalog is loaded)');
