@@ -10,7 +10,7 @@ JC.text({
     '已核 12-03 隸、楷、行、草的關係：故宮書法展 https://theme.npm.edu.tw/exh109/calligraphy10909/index.html （隸書由篆書簡化、漢代通行；草行楷由隸書分化；隋唐後楷書成為通行書體；行書介於楷草之間）。故宮說法是草、行、楷都從隸書分化、時間有重疊，題目只考到甲骨→金文→小篆→隸書的先後',
     '已核 12-03 王羲之：《晉書．王羲之傳》https://zh.wikisource.org/wiki/晉書/卷080 （字逸少、右軍將軍、永和九年會稽山陰蘭亭、飄若浮雲矯若驚龍、性愛鵝、子獻之字子敬）；「天下第一行書」見故宮雅集圖特展 https://theme.npm.edu.tw/exh108/ElegantGatherings/ch/page-3.html ；故宮只藏蘭亭序拓本、臨本，沒有原跡',
     '已核 12-03 顏真卿（709–785）：故宮〈祭姪文稿〉https://theme.npm.edu.tw/selection/Article.aspx?sNo=04001003 、典藏 https://digitalarchive.npm.gov.tw/Collection/Detail?id=3&dep=P （行書，故書000060；為安史之亂殉難的堂兄顏杲卿與姪季明而寫，時年五十）；封魯郡公、世稱魯公見《新唐書．顏真卿傳》https://zh.wikisource.org/wiki/新唐書/卷153',
-    '已核 12-03 柳公權（778–865）：「心正則筆正」見《舊唐書．柳公權傳》https://zh.wikisource.org/wiki/舊唐書/卷165 ；玄祕塔碑（楷書，會昌元年）見故宮 https://digitalarchive.npm.gov.tw/Collection/Detail/29090?dep=P ；「顏筋柳骨」見故宮南院展覽說明。柳公權的字，維基文庫《舊唐書》作「誠懇」、故宮作「誠懸」，不一致，不出題',
+    '已核 12-03 柳公權（778–865）：「心正則筆正」見《舊唐書．柳公權傳》https://zh.wikisource.org/wiki/舊唐書/卷165 ；玄秘塔碑（楷書，會昌元年）見故宮 https://digitalarchive.npm.gov.tw/Collection/Detail/29090?dep=P ；12-04 碑名用字：教育部《重編國語辭典修訂本》「柳公權」條 https://dict.revised.moe.edu.tw/search.jsp?md=1&word=柳公權 與故宮典藏標題都作「玄秘塔碑」，專有名詞照用秘（check.js 已列例外）；「顏筋柳骨」見故宮南院展覽說明。柳公權的字，維基文庫《舊唐書》作「誠懇」、故宮作「誠懸」，不一致，不出題',
     '已核 12-03 歐陽詢〈九成宮醴泉銘〉（632 年，魏徵撰文，楷法極則）：故宮 https://digitalarchive.npm.gov.tw/Collection/Detail/20595?dep=P',
     '已核 12-03 懷素〈自敘帖〉（草書，大曆十二年 777，故書000062N；自述幼而事佛）：故宮 https://digitalarchive.npm.gov.tw/Collection/Detail?id=14901&dep=P',
     '已核 12-03 蘇軾（1037–1101）〈黃州寒食詩〉卷，天下第三行書、藏故宮：《故宮文物月刊》433 期 https://www.npm.gov.tw/NewChineseArtDownload.ashx?bid=3990',
@@ -33,7 +33,7 @@ JC.text({
     '草書：《說文》說漢朝興起時就有草書；筆畫連綿、省略多，寫得最快。',
     '王羲之（東晉）：字逸少，當過右軍將軍；〈蘭亭集序〉號稱天下第一行書。',
     '顏真卿（唐，709–785）：〈祭姪文稿〉天下第二行書，藏臺北故宮；封魯郡公，世稱顏魯公。',
-    '柳公權（唐，778–865）：楷書〈玄祕塔碑〉；說過「心正則筆正」；與顏真卿並稱顏筋柳骨。',
+    '柳公權（唐，778–865）：楷書〈玄秘塔碑〉；說過「心正則筆正」；與顏真卿並稱顏筋柳骨。',
     '歐陽詢（唐）：楷書〈九成宮醴泉銘〉，被推為楷法極則。',
     '懷素（唐，僧人）：草書〈自敘帖〉，藏臺北故宮。',
     '蘇軾（北宋，1037–1101）：〈黃州寒食詩帖〉天下第三行書，藏臺北故宮。'

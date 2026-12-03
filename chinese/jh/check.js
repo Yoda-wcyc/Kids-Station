@@ -19,6 +19,8 @@ const SIMP = '这个们说为时会来对国学发经过动还没书长东车门
 // 異體字 → 正字（教育部《重編國語辭典修訂本》用正字）。歎／嘆、沈／沉、蹟／跡 兩個都是正字，不收
 // shortcut: 只收常見、確定的幾十個，不是完整的異體字表；漏網的靠人工校對
 const VARIANT = { 爲: '為', 僞: '偽', 着: '著', 裏: '裡', 峯: '峰', 綫: '線', 衆: '眾', 羣: '群', 廪: '廩', 秘: '祕', 濕: '溼', 艷: '豔', 瓮: '甕', 烟: '煙', 污: '汙', 迹: '跡', 鈎: '鉤', 粧: '妝', 鬪: '鬥', 啓: '啟', 册: '冊', 敍: '敘', 叙: '敘', 擧: '舉', 衞: '衛', 牀: '床', 眞: '真', 卽: '即', 旣: '既', 槪: '概', 鷄: '雞', 淸: '清', 靑: '青', 吿: '告', 敎: '教', 户: '戶', 黄: '黃', 内: '內', 説: '說', 税: '稅', 脱: '脫', 悦: '悅', 兑: '兌', 録: '錄', 温: '溫', 産: '產', 顔: '顏', 彦: '彥', 尙: '尚', 冲: '沖', 凉: '涼', 况: '況', 决: '決', 减: '減', 净: '淨', 麽: '麼' };
+// 專有名詞例外：教育部《重編國語辭典修訂本》「柳公權」條、故宮典藏標題都寫〈玄秘塔碑〉（12-04 查證），不改成祕
+const VARIANT_OK = ['玄秘塔'];
 const RE_CJK =/[㐀-鿿豈-﫿]/g, ZY = /^[ㄅ-ㄩˊˇˋ˙ ]+$/;
 const COMMON = ['id', 'title', 'author', 'era', 'life', 'wy', 'pd', 'pdWhy', 'src', 'about', 'points', 'vocab', 'guide', 'q', 'psg', 'retired', 'chk'];
 const PD_ONLY = ['body', 'notes', 'bh'];
@@ -172,7 +174,7 @@ function checkText(t, opts) {
   // 異體字（公版原文 body 也驗；字形題 x 的選項與解析、vocab.bad 是故意放的形近干擾字，不驗。資料檔的註解本來就不會被讀進來）
   authored(t).concat((body || []).map((s, i) => ['body[' + i + ']', s])).forEach(([k, s]) => {
     if (/^q\.x\d+\.(o\[\d+\]|ex)$/.test(k) || /^vocab\[\d+\]\.bad$/.test(k)) return;
-    const b = [...new Set([...s].filter(ch => VARIANT[ch]))];
+    const b = [...new Set([...VARIANT_OK.reduce((x, w) => x.split(w).join(''), s)].filter(ch => VARIANT[ch]))];
     if (b.length) add(k + ' 有異體字：' + b.map(ch => ch + '→' + VARIANT[ch]).join('、'));
   });
   copyright(t, us, opts.year).forEach(x => E.push(x));

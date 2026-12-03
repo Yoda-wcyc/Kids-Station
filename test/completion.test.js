@@ -361,15 +361,17 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
   try {
     const z1 =require(path.join(root, 'grades', 'j1-chinese.js')), z2 = require(path.join(root, 'grades', 'j2-chinese.js'));
     KG.add(z1); KG.add(z2);
-    const r0 = z1.books[0].ready;   // 12-04 登記檔七上已 ready:true；先假裝全關測「不列」，再照檔案測只列七上
-    z1.books[0].ready = false;
+    const all = z1.books.concat(z2.books), r0 = all.map(b => b.ready);   // 12-04 四冊全開；先假裝全關測「不列」，再模擬只開七上，最後照檔案測四冊
+    all.forEach(b => { b.ready = false; });
     ok(!KC.catalog(DATA).some(s => s.k === 'jc') && KC.jcBooks().length === 0, 'jc: 國文全 ready:false → 課程地圖不列國文');
     z1.books[0].ready = true;
     const s = KC.catalog(DATA).find(x => x.k === 'jc');
     ok(s && s.name === '國文' && s.units.length === z1.books[0].units.length && s.units[0].key === 'jc:hl-g7a-u1' && s.units[0].group === '七上（翰林）' && s.units[0].title === '第 1 課　夏夜' && s.units[0].href === 'index.html#s/chinese/jc-hl-g7a-u1/learn', 'jc: 七上 ready → 只列七上 15 單元（group 七上（翰林）、href 開單元頁）' + JSON.stringify(s && s.units[0]));
     ok(s.units.some(x => x.key === 'jc:hl-g7a-y1' && /語文常識一/.test(x.title)) && s.units.some(x => x.key === 'jc:hl-g7a-z3' && /自學三/.test(x.title)), 'jc: 語文常識、自學的標題');
     ok(KC.jcBooks().length === 1, 'jcBooks 只回 ready 的冊');
-    if (r0 == null) delete z1.books[0].ready; else z1.books[0].ready = r0;   // 還原成登記檔原樣
+    all.forEach((b, i) => { if (r0[i] == null) delete b.ready; else b.ready = r0[i]; });   // 還原成登記檔原樣
+    const s4 = KC.catalog(DATA).find(x => x.k === 'jc');
+    ok(KC.jcBooks().length === 4 && s4.units.length === 60 && [...new Set(s4.units.map(x => x.group))].join() === '七上（翰林）,七下（翰林）,八上（康軒）,八下（康軒）', 'jc: 照登記檔（12-04 四冊全開）→ 課程地圖列四冊 60 單元');
   } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
 }
 

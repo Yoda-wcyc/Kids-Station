@@ -19,6 +19,7 @@ const FAKE_T = 'JC.text(' + JSON.stringify({ id: 'wuxin', title: '無心的錯�
   vocab: VOC.map(v => Object.assign({ w: v[0], d: v[1] }, v[2] ? { bad: v[2] } : {})), guide: { tips: ['測試提示'], structure: ['測試結構'], prompts: ['測試題目'], check: ['測試檢查'] },
   q: [{ id: 'k1', q: '測試題：下列何者正確？', o: ['正確選項', '錯誤選項一', '錯誤選項二', '錯誤選項三'], a: 0, ex: '測試解析' }] }) + ');';
 const SEED = Date.now() % 100000 + 7;
+let CLOSE = false;   // 12-04 四冊全開，沒有真的「還沒開放」冊 → CLOSE 時 catalog.js 回傳把七下、八下改 ready:false（不改檔案）
 const FAKE_P = [0, 1, 2, 3, 4, 5].map(i => rnd(10, SEED + i) + (i < 4 ? VOC[i][0] : '') + rnd(18, SEED * 3 + i) + '。').join('\n');
 const srv = http.createServer((req, res) => {
   const u = new URL(req.url, ORIGIN); let p = decodeURIComponent(u.pathname); if (p.endsWith('/')) p += 'index.html';
@@ -27,6 +28,7 @@ const srv = http.createServer((req, res) => {
   fs.readFile(f, (e, b) => {
     if (p === '/chinese/jh/data/t/wuxin.js') { res.writeHead(200, { 'Content-Type': TYPES['.js'] }); return res.end(FAKE_T); }
     if (e || p === '/chinese/jh/data/t/xiaye.js') { res.writeHead(404); return res.end('404'); }   // xiaye（hl-g7a-u1）假裝沒資料檔：60 課都有檔了，「製作中」那步只能靠這樣測
+    if (CLOSE && p === '/chinese/jh/data/catalog.js') b = Buffer.from(String(b).replace(/(name: '(?:七下|八下)', ready: )true/g, '$1false'));
     res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b);
   });
 });
@@ -60,11 +62,14 @@ async function run() {
   const L = await ev(`return { books: [...document.querySelectorAll('.jc-book summary b')].map(b => b.textContent), open: [...document.querySelectorAll('.jc-book[open]')].map(d => d.dataset.key), cards: document.querySelectorAll('.zr-card').length }`);
   assert(L.books[0] === '📙 國文 七上（翰林）' && L.books.length === 4 && L.cards === 60, '冊列表（preview）：4 冊、60 單元、冊名標版本名 ' + JSON.stringify(L));
   await layout('820 冊列表'); await shot('820x1180-list.png');
-  await go('/chinese/jh/jh.html'); assert(await ev(`return [...document.querySelectorAll('.jc-book')].map(d => d.dataset.key).join() === 'hl7a' && !document.getElementById('jh-wip')`), '冊列表（正式，沒 preview）：只列 ready 的七上');
-  // 還沒開放的冊：直接開單元、段考模擬 → 「這冊還沒開放」；帶 ?preview=1（本機）照開
+  await go('/chinese/jh/jh.html'); assert(await ev(`return [...document.querySelectorAll('.jc-book')].map(d => d.dataset.key).join() === 'hl7a,hl7b,kh8a,kh8b' && !document.getElementById('jh-wip')`), '冊列表（正式，沒 preview）：列 ready 的冊（12-04 四冊全開）');
+  await go('/chinese/jh/jh.html?u=kh-g8b-u2'); assert(await ev(`return !document.getElementById('jh-notopen') && document.querySelectorAll('#art .jc-par').length > 0`), '八下〈木蘭詩〉（12-04 已開）直接開 ?u= → 有課文');
+  // 還沒開放的冊（CLOSE 模擬七下、八下沒開）：直接開單元、段考模擬 → 「這冊還沒開放」；帶 ?preview=1（本機）照開
+  CLOSE = true;
   await go('/chinese/jh/jh.html?u=kh-g8b-u2'); assert(await ev(`return !!document.getElementById('jh-notopen') && !document.getElementById('art') && !JCPage.unit()`), '沒開的冊（八下〈木蘭詩〉）直接開 ?u= → 還沒開放頁');
   await go('/chinese/jh/jh.html?mock=hl-g7b-m1'); assert(await ev(`return !!document.getElementById('jh-notopen') && !document.querySelector('[data-j="mock"]')`), '沒開的冊（七下）段考模擬 → 還沒開放頁');
   await go('/chinese/jh/jh.html?u=kh-g8b-u2&preview=1'); assert(await ev(`return !document.getElementById('jh-notopen') && document.querySelectorAll('#art .jc-par').length > 0`), '本機 ?preview=1：沒開的冊照樣開得了');
+  CLOSE = false;
   // 〈論語選〉📖 學
   await go('/chinese/jh/jh.html?u=hl-g7a-u4');
   const A = await ev(`return { pars: document.querySelectorAll('#art .jc-par').length, pd: (document.getElementById('jc-pd') || {}).textContent, copy: !!document.getElementById('jc-copyline'), guide: !!document.getElementById('jc-guide') }`);

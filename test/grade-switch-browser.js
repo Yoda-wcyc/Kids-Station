@@ -213,13 +213,14 @@ async function run() {
   const mh = await ev(`const a = [...document.querySelectorAll('a[href*="jh.html?mistakes=1"]')].map(a => a.getAttribute('href')); return { a, txt: document.body.textContent.includes('國文・國一') }`);
   assert(mh.txt && mh.a.some(h => /jh\.html\?mistakes=1&t=J1/.test(h)), '錯題本：國語分頁有「國文・國一」組、重練連 jh.html?mistakes=1&t=J1 ' + JSON.stringify(mh));
   READY_ZH = false; ZH_FILE = true;
-  // 國文檔案現況（12-04 只開七上）：國一只有七上一冊、沒有國二鈕；選康軒也看不到八上八下；本機 ?preview=1 照舊開得了四冊
+  // 國文檔案現況（12-04 四冊全開）：國一檢視四冊（翰林七上七下在前）、國二線開了（多國二鈕）；選康軒＋國一 → 照舊翰林在前＋字樣；本機 ?preview=1 照舊開得了四冊
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/index.html?zh=0#s/chinese/practice'); z = await ev(BK); await hash('#home'); s = await ev(ST);
-  assert(z.books.filter(b => /📙/.test(b)).length === 1 && /^📙 國文 七上（翰林）/.test(z.books[0]) && !z.wip && s.sw === 2 && s.tile === '國文・數學・英文・探索', '國文只開七上：只有七上一冊、沒有國二鈕、首頁小字加國文 ' + JSON.stringify({ z, s }));
+  const ZB = ['七上（翰林）', '七下（翰林）', '八上（康軒）', '八下（康軒）'], zb = z => z.books.filter(b => /📙/.test(b));
+  assert(zb(z).length === 4 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && !z.wip && s.sw === 3 && s.tile === '國文・數學・英文・探索', '國文四冊全開：國一檢視四冊（國一兩冊在前）、多國二鈕、首頁小字加國文 ' + JSON.stringify({ z, s }));
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1', tbv: 'k0000' })); return 1`);
   await go('/index.html?zh=k#s/chinese/practice'); z = await ev(BK);
-  assert(z.books.filter(b => /📙/.test(b)).length === 1 && /^📙 國文 七上（翰林）/.test(z.books.find(b => /📙/.test(b))) && !z.books.some(b => /八上|八下|七下/.test(b)), '選康軒：國文還是只有七上，看不到七下、八上、八下 ' + JSON.stringify(z));
+  assert(zb(z).length === 4 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)), '選康軒＋國一：國一沒有康軒冊 → 翰林七上七下在前、康軒八上八下在後 ' + JSON.stringify(z));
   await go('/chinese/jh/jh.html?preview=1'); await sleep(400);
   assert(await ev(`return /七上/.test(document.body.textContent) && /八下/.test(document.body.textContent)`), '本機 chinese/jh/jh.html?preview=1 照舊列出四冊');
 }

@@ -38,8 +38,8 @@ const KG = (() => { const p = require.resolve(path.join(root, 'grades.js')); del
   ok(E.books.every(b => KG.bookTrack(b.id) === tk), f + '：冊別碼算出來是 ' + tk);
   ok(E.books.every((b, i) => KG.bookReady(E, b) === !!bs[i].ready), f + '：每冊 ready 跟 catalog 一致');
 });
-// 2026-12-04 Yoda 核可：只開翰林七上；七下、康軒八上八下還沒開
-ok(CAT.books.filter(b => b.ready).map(b => b.key).join() === 'hl7a', '目前只有 hl7a（七上）ready');
+// 2026-12-04 Yoda 核可：先開翰林七上，同日再開七下、康軒八上八下（四冊全開）
+ok(CAT.books.filter(b => b.ready).map(b => b.key).join() === 'hl7a,hl7b,kh8a,kh8b', '四冊都 ready（hl7a、hl7b、kh8a、kh8b）');
 ok(KG.trackOf('chinese', 'jc:hl-g7a-u1:c1') === 'J1' && KG.trackOf('chinese', 'jc:kh-g8a-u4:m1') === 'J2' && KG.trackOf('chinese', 'zh1-05:q1') === 'G5', 'grades.js trackOf：jc:hl-g7a → J1、jc:kh-g8a → J2、國語 zh → G5（不用改 grades.js）');
 ok(JC.track('hl-g7a-u1') === 'J1' && JC.track('kh-g8b-z3') === 'J2' && JC.track('x-g7b-') === 'J1', 'JC.track 跟 grades.js 同一套');
 

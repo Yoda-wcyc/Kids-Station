@@ -106,12 +106,13 @@ const G8 = G7.map(f => f.replace('-g7', '-g8'));
 });
 
 // 國文登記檔（JC-W）＋J2 線：要放最後——上面的斷言假設沒有 J2
-const zh1 = require(path.join(root, 'grades', 'j1-chinese.js')), zh2 = require(path.join(root, 'grades', 'j2-chinese.js'));
-ok(zh1.track === 'J1' && zh1.subj === 'chinese' && zh2.track === 'J2' && zh2.subj === 'chinese' && zh1.ready === false && zh2.ready === false && zh1.books.concat(zh2.books).filter(b => G.bookReady(b.id === 'g7a' ? zh1 : zh2, b)).map(b => b.id).join() === 'g7a', '國文登記檔：J1／J2 各一支、12-04 只開七上');
+const zh1 = require(path.join(root, 'grades', 'j1-chinese.js')), zh2 = (() => { const K = global.KidsGrades; delete global.KidsGrades; try { return require(path.join(root, 'grades', 'j2-chinese.js')); } finally { global.KidsGrades = K; } })();   // 國二國文已 ready：require 時別讓它自己 add（會直接開 J2 線），下面先模擬沒開再 add
+ok(zh1.track === 'J1' && zh1.subj === 'chinese' && zh2.track === 'J2' && zh2.subj === 'chinese' && zh1.ready === false && zh2.ready === false && zh1.books.concat(zh2.books).filter(b => G.bookReady(/^g7/.test(b.id) ? zh1 : zh2, b)).map(b => b.id).join() === 'g7a,g7b,g8a,g8b', '國文登記檔：J1／J2 各一支、12-04 四冊全開');
 const zr0 = zh1.books.concat(zh2.books).map(b => b.ready);   // 測完照這份還原
+zh2.books.forEach(b => { b.ready = false; });   // 先模擬國二國文還沒開，測「沒 ready 冊不開 J2 線」；真實狀態在還原後另驗
 G.add(zh1); G.add(zh2);
 reset(); G.setView('J1');
-ok(G.TRACKS.join() === 'G5,J1' && G.ready('chinese', 'J1') && !G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '國文只開七上：國一有國文（首頁小字加國文）、國二沒有、不開 J2 線');
+ok(G.TRACKS.join() === 'G5,J1' && G.ready('chinese', 'J1') && !G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '模擬國二國文沒開：國一有國文（首頁小字加國文）、國二沒有、不開 J2 線');
 ok(G.bookReady({ ready: false }, { ready: true }) && !G.bookReady({ ready: true }, { ready: false }) && G.bookReady({ ready: true }, {}) && !G.bookReady({}, {}), 'bookReady：冊有寫照冊、沒寫跟登記檔');
 // 模擬國文上線（測完還原）：J1 只開七上、J2 只開八上。線是 add 時決定的 → 改完 ready 再 add 一支探針登記
 ok(G.entries('chinese').length === 2, '國文兩支登記');
@@ -133,7 +134,12 @@ ok(G.setView('J2') && /data-grade="J2" aria-pressed="true">國二</.test(G.barHt
 reset(); G.setMain('J1');
 ok(G.isPrep('J2') && /🚀 國二先修/.test(G.barHtml()), '主年級 J1 看 J2＝先修');
 zh1.books.concat(zh2.books).forEach((b, i) => { if (zr0[i] == null) delete b.ready; else b.ready = zr0[i]; });   // 還原成登記檔原樣
-ok(G.ready('chinese', 'J1') && !G.ready('chinese', 'J2'), '測完還原：只有七上 ready');
+ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2'), '測完還原：國一、國二國文都 ready');
+{ // 真實登記檔（四冊全開）：新的 grades.js 只 add 國文兩支 → 開 J2 線
+  const p = require.resolve(path.join(root, 'grades.js')); delete require.cache[p]; const G2 = require(p); delete require.cache[p];
+  G2.add(zh1); G2.add(zh2);
+  ok(G2.TRACKS.join() === 'G5,J1,J2' && G2.viewFor('chinese', 'J2') === 'J2', '真實登記檔：國二國文 ready → 開 J2 線、J2 國文用國二');
+}
 // 國二英文登記檔（E8-P）：ready 跟著登記檔；ready 後 J2 檢視英文用國二、數學照樣退回國一
 const en2 = require(path.join(root, 'grades', 'j2-english.js'));
 G.add(en2);

@@ -1,16 +1,18 @@
-// test/jh-release-browser.js — 國文一冊一冊開（12-04 Yoda 核可只開翰林七上）：不帶任何覆寫（沒有 ?preview=1、不改登記檔），headless Chrome 820 與 375 寬各跑一次
-// ① 首頁國文、jh.html 冊列表都只看得到七上 ② 直接開七下單元網址 → 「這冊還沒開放」 ③ 七上〈論語選〉打開、練習一輪做完有分數。全程 JS 例外 0。
+// test/jh-release-browser.js — 國文一冊一冊開（12-04 Yoda 核可：先開翰林七上，同日四冊全開）：照原始檔、不帶 ?preview=1，headless Chrome 820 與 375 寬各跑一次
+// ① 首頁國文（國一）有七上七下、jh.html 冊列表四冊都在 ② 七下、八上單元直接打網址打得開 ③ 七上〈論語選〉打開、練習一輪做完有分數
+// ④「這冊還沒開放」：四冊都開了沒有真的例子 → 測試伺服器回傳時把七下改成 ready:false（只在這段、不改檔案）。全程 JS 例外 0。
 // 用法：node test/jh-release-browser.js；CHROME＝chrome.exe 路徑
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn, spawnSync } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const PD = 19700 + Math.floor(Math.random() * 100), sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
-let ORIGIN = 'http://127.0.0.1';
+let ORIGIN = 'http://127.0.0.1', CLOSE7B = false;   // CLOSE7B：模擬七下還沒開（catalog 與 j1 登記檔回傳時改 ready:false）
+const FAKE = { '/chinese/jh/data/catalog.js': ["name: '七下', ready: true,", "name: '七下', ready: false,"], '/grades/j1-chinese.js': ["key: 'hl7b', ready: true,", "key: 'hl7b', ready: false,"] };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
   const f = path.join(SITE, p); if (!f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
-  fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
+  fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } if (CLOSE7B && FAKE[p]) { const s = b.toString('utf8'); if (!s.includes(FAKE[p][0])) { res.writeHead(500); return res.end('fake miss'); } b = Buffer.from(s.replace(FAKE[p][0], FAKE[p][1])); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
 });
 let ws, seq = 0; const pend = new Map(), errors = [], log = [];
 const cdp = (method, params = {}) => { const id = ++seq; ws.send(JSON.stringify({ id, method, params })); return new Promise((ok, no) => pend.set(id, { ok, no, method })); };
@@ -30,16 +32,28 @@ async function run(w, h) {
   await go('/index.html'); await ev(`localStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/index.html?r=' + w + '#s/chinese/practice'); await sleep(300);
   const home = await ev(`return [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent).filter(t => /📙/.test(t))`);
-  assert(home.length === 1 && /^📙 國文 七上（翰林）/.test(home[0]), w + ' 首頁國文（不指定版本）：只有七上 ' + JSON.stringify(home));
+  assert(home.length === 4 && ['七上（翰林）', '七下（翰林）', '八上（康軒）', '八下（康軒）'].every((x, i) => home[i].startsWith('📙 國文 ' + x)), w + ' 首頁國文（不指定版本＋國一）：四冊、國一兩冊在前 ' + JSON.stringify(home));
   await go('/chinese/jh/jh.html');
   const L = await ev(`return { keys: [...document.querySelectorAll('.jc-book')].map(d => d.dataset.key), txt: document.body.textContent }`);
-  assert(L.keys.join() === 'hl7a' && !/七下|八上|八下/.test(L.txt), w + ' jh.html 冊列表：只有七上、沒有七下八上八下字樣 ' + JSON.stringify(L.keys));
+  assert(L.keys.join() === 'hl7a,hl7b,kh8a,kh8b' && /七下/.test(L.txt) && /八上/.test(L.txt) && /八下/.test(L.txt), w + ' jh.html 冊列表：四冊都在 ' + JSON.stringify(L.keys));
   assert(await ev(NOSCROLL), w + ' 冊列表不左右捲');
-  // 七下單元直接打網址
-  await go('/chinese/jh/jh.html?u=hl-g7b-u7');
-  const N = await ev(`const e = document.getElementById('jh-notopen'); return { msg: e && e.textContent, h1: (document.querySelector('h1') || {}).textContent, art: !!document.getElementById('art'), tabs: !!document.querySelector('.jc-tabs') }`);
-  assert(N.msg && /還沒開放/.test(N.h1) && !N.art && !N.tabs, w + ' 七下〈五柳先生傳〉直接開 → 這冊還沒開放、沒有課文和分頁 ' + JSON.stringify(N));
-  assert(await ev(NOSCROLL), w + ' 還沒開放頁不左右捲');
+  // 七下、八上單元直接打網址 → 打得開
+  const OPEN = `const e = document.getElementById('jh-notopen'); return { notopen: !!e, h1: (document.querySelector('h1') || {}).textContent, art: !!document.getElementById('art'), tabs: !!document.querySelector('.jc-tabs') }`;
+  for (const u of ['hl-g7b-u7', 'kh-g8a-u7']) {
+    await go('/chinese/jh/jh.html?u=' + u);
+    const O = await ev(OPEN);
+    assert(!O.notopen && !/還沒開放/.test(O.h1) && (O.art || O.tabs), w + ' ' + u + ' 直接開 → 有課文／分頁 ' + JSON.stringify(O));
+  }
+  // 模擬七下還沒開（伺服器改回傳，不改檔案）→ 冊列表沒有七下、直接開七下單元 → 這冊還沒開放
+  CLOSE7B = true;
+  try {
+    await go('/chinese/jh/jh.html');
+    assert((await ev(`return [...document.querySelectorAll('.jc-book')].map(d => d.dataset.key).join()`)) === 'hl7a,kh8a,kh8b', w + ' 模擬七下沒開：冊列表沒有七下');
+    await go('/chinese/jh/jh.html?u=hl-g7b-u7');
+    const N = await ev(`const e = document.getElementById('jh-notopen'); return { msg: e && e.textContent, h1: (document.querySelector('h1') || {}).textContent, art: !!document.getElementById('art'), tabs: !!document.querySelector('.jc-tabs') }`);
+    assert(N.msg && /還沒開放/.test(N.h1) && !N.art && !N.tabs, w + ' 模擬七下沒開：〈五柳先生傳〉直接開 → 這冊還沒開放、沒有課文和分頁 ' + JSON.stringify(N));
+    assert(await ev(NOSCROLL), w + ' 還沒開放頁不左右捲');
+  } finally { CLOSE7B = false; }
   // 七上〈論語選〉：打開、練習一輪做完
   await go('/chinese/jh/jh.html?u=hl-g7a-u4&tab=prac');
   assert(await ev(`return document.querySelectorAll('#art, [data-j="start"]').length > 0 && !document.getElementById('jh-notopen')`), w + ' 七上〈論語選〉打開');
