@@ -58,7 +58,7 @@ Scratch 塔防重做：在 `game\scratch-td\_build\` 依序跑 `python build_sb3
 
 遊戲庫（game repo）已不放單獨的天平或英文頁，只有一張「小朋友學習站」卡片連到本站。
 
-線上版：https://yoda-wcyc.github.io/Kids-Station/
+線上版：https://yoda-wcyc.github.io/Kids-Station/ （搬家並行期新站：https://kids-station-eight.vercel.app ，切換日後 https://kids.yodaresearch.com ）
 
 ## 結構
 
@@ -313,3 +313,13 @@ ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世�
 1. 在正本跑 `python deploy_copy.py`：複製到部署副本（覆蓋），`game\scratch-td\` 只帶 `web\`（不帶 `_build\`、.md、中文檔名正本）。部署夾多出來的舊檔它只會列出來，要刪就在部署夾 `git rm`。部署版 `index.html` 的 .js/.css 會自動加 `?v=時間戳`，避免 iPad 用到快取的舊檔。
 2. 在部署副本跑 `node test/smoke.js`，再 `git add -A`、`git commit`、`git push`。
 3. GitHub Pages（main 分支根目錄）約 1 分鐘後更新。
+4. **新站 Vercel（搬家並行期，2026-12-03 起）**：專案 `kids-station`（Yoda Research Pro 團隊），網址 https://kids-station-eight.vercel.app （切換日後綁 `kids.yodaresearch.com`，見 `migrate\CUTOVER.md`）。
+   GitHub 連動要另外授權（`vercel git connect` 失敗），所以 **push 不會自動部署，要手動**：push 完在部署夾匯出「已 commit 的版本」再部署，不要直接從部署夾 `vercel deploy`（會把別人沒 commit 的改動、`考卷\` 一起傳上去）：
+   ```powershell
+   $ex = "$env:TEMP\ks-export"; if (Test-Path $ex) { Remove-Item -Recurse -Force $ex }; New-Item -ItemType Directory $ex | Out-Null
+   cd "G:\Yoda x Claude\_deploy\Kids-Station"; git archive --format=tar -o "$env:TEMP\ks.tar" HEAD; tar -xf "$env:TEMP\ks.tar" -C $ex
+   cd $ex; vercel link --yes --project kids-station --scope yoda-research; Remove-Item -Force .env.local -ErrorAction SilentlyContinue
+   vercel deploy --prod --yes --scope yoda-research
+   ```
+   `vercel.json`：html 等一律 `no-cache`，帶 `?v=` 的 .js/.css 一年 `immutable`；`trailingSlash: true`（`/grading` 308 轉 `/grading/`，相對路徑才對）。`.vercelignore` 只在 CLI 部署時用。
+   站內網址一律相對路徑或依 `location` 算（分享、同步連結 `#sync=`），同一份檔在舊站 `/Kids-Station/` 與新站根目錄都能跑；不要再寫死 `yoda-wcyc.github.io`（smoke 會擋）。
