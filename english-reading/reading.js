@@ -11,7 +11,8 @@
    - 錯題庫：KidsMistakes.record('gept', 'er:<篇id>:<題id>', ok, {u:'r', s:題目})（英檢那一本、u＝'r'，英檢頁看不到）。
    - 進度：本機 kids_en_reading；只有 p（照順序完成到第幾篇）跟著同步（syncmerge.js pg 'R'），✓1／✓2、🔒 只在這台。
    國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）：目前檢視是 J1（KidsGrades.view()；沒有 grades.js 時讀 ke_settings.gview）→ 首頁只列 j 級、照七上／七下分組、不鎖順序；
-     其他年級看不到 j 級。j 級不進 p（只在本機）；每日清單、錯題、學習幣跟 e／m／h 一樣。j1～j3 還沒交＝顯示即將推出。 */
+     其他年級看不到 j 級。j 級不進 p（只在本機）；每日清單、錯題、學習幣跟 e／m／h 一樣。j1～j3 還沒交＝顯示即將推出。
+   國二 j 級（G8_ENGLISH_SPEC §8）：J2 → 八上／八下（j061～j120）排前面、「下一篇」只找八上八下；另一個年級的 j 級照樣列在後面、收合（年級不隱藏內容）。J1 反過來。 */
 (function () {
   'use strict';
   var ER = window.EnReading, QK = window.QuizKit, TTS = window.GeptTTS || null;
@@ -47,12 +48,13 @@
   function mkList() { try { return window.KidsMistakes ? KidsMistakes.list(ER.MK_SUBJ, ER.MK_U) : []; } catch (e) { return []; } }
   // 每日清單「英文閱讀 1 篇」：第一次完成一篇 → dd 代碼 b（kids-daily.js FIN.er）
   function finishDaily(fresh) { try { if (window.KidsDaily && KidsDaily.finish) KidsDaily.finish('er', fresh); } catch (e) { } }
-  // 年級：J1 才看 j 級書架（KidsGrades 是 WP0 的 ../grades.js；還沒載到就讀 ke_settings.gview）
+  // 年級：J1／J2 才看 j 級書架（回傳 'J1'／'J2'，其他＝null；KidsGrades 是 WP0 的 ../grades.js；還沒載到就讀 ke_settings.gview）
   function jView() {
-    try { if (window.KidsGrades && KidsGrades.view) return KidsGrades.view() === 'J1'; } catch (e) { }
-    try { return (JSON.parse(localStorage.getItem('ke_settings')) || {}).gview === 'J1'; } catch (e) { return false; }
+    var v = null;
+    try { if (window.KidsGrades && KidsGrades.view) v = KidsGrades.view(); else v = (JSON.parse(localStorage.getItem('ke_settings')) || {}).gview; } catch (e) { }
+    return v === 'J1' || v === 'J2' ? v : null;
   }
-  function nextOf(a, s) { return a && ER.isJ(a) ? ER.jNext(ARTS, s) : ER.next(ARTS, s); }
+  function nextOf(a, s) { return a && ER.isJ(a) ? ER.jNext(ARTS, s, ER.jTerm(a.id).g) : ER.next(ARTS, s); }
 
   // ---------- 小元件 ----------
   function lvTag(a) { return '<span class="er-lv l' + a.lv + '">' + ER.LV[a.lv].name + '</span>'; }
@@ -156,19 +158,22 @@
     if (rd.length) h += '<details class="er-done"><summary>📚 讀過的文章（' + rd.length + ' 篇）</summary><ul>' + rd.map(function (a) { return '<li><a href="index.html?a=' + a.id + '"' + (ER.locked(s, a.id) ? ' class="er-off"' : '') + '>' + esc(a.title) + '</a>' + badge(s, a.id) + '</li>'; }).join('') + '</ul></details>';
     wrap(h);
   }
-  // 國一書架：七上／七下兩組全部列出、可以直接點（不鎖順序）；下一篇＝第一篇還沒完成的；做滿 2 次一樣鎖（本機）
+  // 國中書架：目前年級的學期（J1 七上／七下、J2 八上／八下）排前面、打開；另一個年級的排後面、收合。全部可以直接點（不鎖順序）；
+  // 下一篇＝目前年級第一篇還沒完成的；做滿 2 次一樣鎖（本機）
   function jHome() {
-    document.title = '國一英文閱讀｜小朋友學習站';
-    var h = top('📰 英文閱讀・國一') + '<p class="er-intro">會考題組風格：一篇 100～220 字，答 4～5 題。想讀哪篇就點哪篇；「下一篇」是你還沒完成的第一篇。</p>';
-    if (!JA.length) { wrap(h + '<div class="card center er-soon" id="er-soon"><p>📚 國一閱讀即將推出，敬請期待！</p></div>'); return; }
+    var g = jView(), gn = g === 'J2' ? '國二' : '國一', mine = JA.filter(function (a) { return ER.jTerm(a.id).g === g; });
+    var rng = ER.JT.filter(function (t) { return t.g === g; }), qn = g === 'J2' ? '5' : '4～5';
+    document.title = gn + '英文閱讀｜小朋友學習站';
+    var h = top('📰 英文閱讀・' + gn) + '<p class="er-intro">會考題組風格：一篇 ' + rng[0].min + '～' + rng[rng.length - 1].max + ' 字，答 ' + qn + ' 題。想讀哪篇就點哪篇；「下一篇」是你還沒完成的第一篇。</p>';
+    if (!JA.length) { wrap(h + '<div class="card center er-soon" id="er-soon"><p>📚 ' + gn + '閱讀即將推出，敬請期待！</p></div>'); return; }
     var s = ld(), today = ER.todayCount(s, Date.now()), mk = mkList().length;
     if (today) h += '<p class="er-today" id="er-today">✅ 今天已經讀完 ' + today + ' 篇了！</p>';
-    h += nextCard(ER.jNext(ARTS, s), JA) + sumBar(s, JA);
-    if (JA.length < ER.LV[4].n) h += '<p class="er-soon" id="er-soon">🚧 國一閱讀陸續上架中：目前 ' + JA.length + ' 篇，其餘即將推出。</p>';
+    h += (mine.length ? nextCard(ER.jNext(ARTS, s, g), mine) + sumBar(s, mine) : '');
+    if (mine.length < ER.LV[4].n / 2) h += '<p class="er-soon" id="er-soon">🚧 ' + gn + '閱讀陸續上架中：目前 ' + mine.length + ' 篇，其餘即將推出。</p>';
     if (mk) h += '<p><a class="btn" id="er-mk" href="index.html?mistakes=1">🩹 錯題重練（' + mk + ' 題）</a></p>';
-    ER.JT.forEach(function (t) {
+    ER.JT.filter(function (t) { return t.g === g; }).concat(ER.JT.filter(function (t) { return t.g !== g; })).forEach(function (t) {
       var list = JA.filter(function (a) { return ER.jTerm(a.id) === t; }); if (!list.length) return;
-      h += '<details class="er-jlist" open><summary>📗 ' + t.name + '（' + list.length + ' 篇）</summary><ul>' + list.map(function (a) { return '<li><a href="index.html?a=' + a.id + '"' + (ER.locked(s, a.id) ? ' class="er-off"' : '') + '>' + esc(a.title) + '</a> <small>' + esc(a.zh) + '</small>' + badge(s, a.id) + '</li>'; }).join('') + '</ul></details>';
+      h += '<details class="er-jlist"' + (t.g === g ? ' open' : '') + '><summary>📗 ' + t.name + '（' + list.length + ' 篇）</summary><ul>' + list.map(function (a) { return '<li><a href="index.html?a=' + a.id + '"' + (ER.locked(s, a.id) ? ' class="er-off"' : '') + '>' + esc(a.title) + '</a> <small>' + esc(a.zh) + '</small>' + badge(s, a.id) + '</li>'; }).join('') + '</ul></details>';
     });
     wrap(h);
   }

@@ -275,3 +275,43 @@ G7.words('en-g7a-u1', {
 ```
 
 這個範例算出來的題數（`G7.count`）在 §10-2 的 599 ±15% 內（另加 listen、read 約 32 題後更接近 599）；實際數字看 `node test/j1-english-gen.test.js` 最後一行。
+
+## 5. 國二（八上 g8a／八下 g8b）模板（E8-1，`data/textbook-g8.js`）
+
+國二單元包的格式、守則、共同參數（`unit`／`n`／`pre`／`ask:false`）都跟上面國一一樣；國二核心只做三件事：`G7.extend`（單元、模擬考、`GATE`、`GC`、新詞庫 key）、把下面 27 個模板掛到 `G7.gen.*`／`G7.rep.*`、補 `G7.morph` 新表（`cmp` 比較級最高級、`adv` 副詞、`possP` 所有格代名詞、`refl` 反身代名詞）。載入順序：`textbook-g7.js` → `textbook-g8.js` → 國二單元包。
+
+- **所有格代名詞／whose**：直接用國一 `G7.gen.whose`／`G7.rep.whose`（GATE 11，國二全部可用），國二沒有另做。
+- **GATE**：單元序號 g8a-u1＝15 … g8a-u6＝20、g8b-u1＝21 … g8b-u6＝26；比 GATE 早的單元呼叫會丟錯。國一模板在國二單元照樣能用。
+- **key**：規則同國一（代號＋去重後、洗牌前候選清單的 base36 索引）；`test/j2-english-gen.test.js` 有國二 key 快照，候選清單只准接在尾端加。
+
+| 模板 | 代號 | GATE | rep | 內容 |
+|---|---|---|---|---|
+| `rainSnow` | sn | 15 g8a-u1 | ✅ | rain／snow 當動詞、名詞、形容詞；Did it rain…?；How was the weather…? |
+| `dative` | dt | 15 g8a-u1 | ✅ | 授與動詞：V＋人＋物 ⇄ V＋物＋to／for＋人；物是 it／them 只用後者 |
+| `timeClause` | tc | 16 g8a-u2 | — | when／before／after 子句（兩邊過去式、子句在前加逗號） |
+| `pastProg` | pp | 17 g8a-u3 | ✅ | was／were＋V-ing 肯否疑；What were you doing…? |
+| `whenWhile` | wl | 17 g8a-u3 | — | 長動作進行式＋when 短動作過去式；while＋進行式 |
+| `toVing` | tv | 18 g8a-u4 | — | 只接 to V／只接 V-ing／兩種都可 |
+| `gerundSubj` | gs | 18 g8a-u4 | — | V-ing 當主詞配 is；介系詞（good at、How about、Thank you for）＋V-ing |
+| `itToV` | it | 18 g8a-u4 | — | It is＋形容詞＋(for 人)＋to V |
+| `direction` | dr | 19 g8a-u5 | — | 指路、地點介系詞、How can I get to…?、take a bus＝by bus |
+| `future` | fu | 20 g8a-u6 | ✅ | will／be going to 肯否疑；What are you going to do…? |
+| `spend` | sd | 20 g8a-u6 | ✅ | spend 錢 on／spend 時間 V-ing／cost／pay for／It takes…to V；How much／How long |
+| `compare` | cm | 21 g8b-u1 | — | 比較級＋than（身高年齡價錢動物、more＋名詞）；Who is taller, A or B? |
+| `asAs` | aa | 21 g8b-u1 | — | as＋原級＋as／not as…as |
+| `linking` | lk | 21 g8b-u1 | — | look／feel／smell／taste／sound＋形容詞；look like＋名詞 |
+| `superlative` | su | 22 g8b-u2 | — | the＋最高級＋of the three／in our class／in my family |
+| `reflexive` | fx | 22 g8b-u2 | — | -self／-selves（hurt、enjoyed…at the party、by oneself、Help yourself.） |
+| `units` | un | 22 g8b-u2 | ✅ | 數字＋公分／公尺／公里／公克／公斤（1 單數、2 以上加 s）＋long／tall；How long／tall／heavy…? |
+| `adverb` | av | 23 g8b-u3 | — | 動詞＋副詞（不規則 fast／hard／early／late／well）；a＋形容詞＋名詞 |
+| `advCompare` | ac | 23 g8b-u3 | — | 副詞比較級、最高級（faster、better、more carefully、the fastest of the three） |
+| `causative` | cs | 23 g8b-u3 | — | let（讓）／make（要）／have（叫）＋人＋原形 |
+| `perception` | pe | 24 g8b-u4 | — | see／hear／watch／notice＋受詞＋原形／V-ing |
+| `modal` | md | 24 g8b-u4 | ✅ | must／mustn't／should／shouldn't＋原形；Should…? |
+| `ifClause` | if | 24 g8b-u4 | — | if 子句用現在式、主要子句 will／can／祈使 |
+| `indefPron` | ip | 25 g8b-u5 | — | each／every＋單數、each of／one of＋單數動詞、all／both／some／many／most of＋複數動詞；everyone／someone／nobody |
+| `though` | tg | 25 g8b-u5 | — | although 不配 but（although 版、but 版互為 alts） |
+| `tagQ` | tq | 26 g8b-u6 | ✅ | 附加問句（be／do／did／can／will／there）；回答照事實 |
+| `thatClause` | tt | 26 g8b-u6 | — | think／believe／know／hope (that)＋子句；don't think |
+
+國二全冊不出：完成式、被動（born 除外）、who／which／that 關係子句、間接問句；進度限制（未來式從 g8a-u6、過去進行式從 g8a-u3、比較級從 g8b-u1、最高級從 g8b-u2、should／must／if 從 g8b-u4、附加問句和 I think (that) 從 g8b-u6、to V／V-ing 句型從 g8a-u4）由 `test/j2-english-gen.test.js` 檢查。

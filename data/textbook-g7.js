@@ -3,7 +3,8 @@
    載入順序（index.html）：data/textbook.js → 本檔 → textbook-g7-words-a/b.js → textbook-g7-a1～a3、b1～b3.js → textbook-g7-listen.js → data/oral.js。
    G7.unit 把單元接在 window.DATA_TEXTBOOK 後面（不改 data/textbook.js）；G7.words／G7.listen 可以比 G7.unit 早呼叫（先存，G7.unit 時合併）。
    模板產生的句子保證：主詞動詞一致、時態配時間副詞、動詞配受詞類別、a／an 照發音、頻率副詞位置、干擾選項放進去一定錯
-   （test/j1-english-gen.test.js 用另一套獨立寫的檢查器逐句驗）。題號 key ＝ 前綴＋句子內容的雜湊：同一句永遠同一個 key、上線後不會變意思。 */
+   （test/j1-english-gen.test.js 用另一套獨立寫的檢查器逐句驗）。題號 key ＝ 前綴＋句子內容的雜湊：同一句永遠同一個 key、上線後不會變意思。
+   2026-12-03 加 G7.extend（G8_ENGLISH_SPEC §5-1）：國二（data/textbook-g8.js）往後接單元／段考模擬／模板／詞庫，國一題 id、key 不變（test/j2-english.test.js 比對快照）。 */
 (function (root) {
   'use strict';
 
@@ -1073,9 +1074,55 @@
     c.total = c.sents * 3 + c.sp + c.ask + c.blanks * 2 + c.replies * 2 + c.dl * 3 + c.dc + c.pic + c.talk + c.rd + c.ed;
     return c;
   }
-  function total() { const by = {}; let t = 0; units().forEach(u => { by[u.id] = count(u); t += by[u.id].total; }); return { by, total: t, limit: LIMIT, ok: t <= LIMIT }; }
+  // 分冊別（G8_ENGLISH_SPEC §5-1）：不帶參數＝國一七上＋七下（上限 13,000，跟以前一樣）；total(['八上','八下'])＝國二，limit null（國二上限由 test/j2-english.test.js 用預算公式現算）
+  const BASE = UNITS.length, BASE_BOOKS = uniq(UNITS.map(u => u.book));   // 國一 15 單元、七上／七下（extend 之前就定好）
+  function total(books) {
+    const bs = books || BASE_BOOKS, by = {}, limit = bs.every(b => BASE_BOOKS.includes(b)) ? LIMIT : null; let t = 0;
+    units().filter(u => bs.includes(u.book)).forEach(u => { by[u.id] = count(u); t += by[u.id].total; });
+    return { by, total: t, limit, ok: limit == null || t <= limit };
+  }
 
-  const G7 = { UNITS, IDX, MOCKS, GATE, LIMIT, lex, morph, num, ord, gen, rep, unit, words, listen, ed, count, total, units, errors, pending: pend, _hash: H6, _gc: GC, _cand: CAND, _candL: CANDL, isTpl };
+  // ================= G7.extend（國二起，G8_ENGLISH_SPEC §5-1、§3-3 #1）：別的冊別接上同一套 unit／words／listen／gen／rep／count =================
+  // 只「往後接」：UNITS／IDX 接在國一 15 單元之後（en-g8a-u1 的 i＝15…）、MOCKS 接尾；GATE／GC（模板代號）／lex 只收新 key，撞到既有的就丟錯。
+  // 國一的候選清單（SUBJ、V、OBJ、ADV…）一個都不准改：新詞放新的 lex key（例 V8），不 push 進既有陣列 → 國一題 id／key 不會位移。
+  // 先全部檢查、再一次寫進去：丟錯時什麼都沒改（不留半套）。
+  function extend(x) {
+    x = x || {};
+    const fail = m => { throw new Error('G7.extend: ' + m); };
+    const us = (x.units || []).map(([id, book, no, title, themeZh, versions]) => ({ id, book, no, title, themeZh, versions }));
+    const ms = (x.mocks || []).map(([id, book, units]) => ({ id, book, units }));
+    const gate = x.gate || {}, gc = x.gc || {}, lx = x.lex || {}, all = new Set(Object.keys(IDX).concat(us.map(u => u.id)));
+    us.forEach((u, j) => {
+      if (!/^en-g\d[ab]-u\d+$/.test(u.id)) fail(`單元 id 格式不對：${u.id}`);
+      if (u.id in IDX || us.findIndex(v => v.id === u.id) !== j) fail(`單元 ${u.id} 重複`);
+      if (BASE_BOOKS.includes(u.book) || !u.book) fail(`${u.id} 的 book「${u.book}」不能是國一的冊別、不能空`);
+      if (!u.title || !u.versions) fail(`${u.id} 要有 title、versions`);
+    });
+    ms.forEach((m, j) => {
+      if (MOCKS.some(y => y.id === m.id) || ms.findIndex(y => y.id === m.id) !== j) fail(`段考模擬 ${m.id} 重複`);
+      if (!Array.isArray(m.units) || !m.units.length || !m.units.every(id => id === '*' || all.has(id))) fail(`段考模擬 ${m.id} 範圍有不認得的單元`);
+    });
+    const N = UNITS.length + us.length, codes = Object.values(GC);
+    Object.keys(gate).forEach(t => {
+      if (t in GATE || t in gen || t in rep) fail(`模板 ${t} 跟國一撞名（換名字，例 whose → whosePron）`);
+      if (!Number.isInteger(gate[t]) || gate[t] < BASE || gate[t] >= N) fail(`模板 ${t} 的 GATE ${gate[t]} 要是國二以後的單元序號（${BASE}～${N - 1}）`);
+      if (!(t in gc)) fail(`模板 ${t} 沒給代號（gc）`);
+    });
+    Object.keys(gc).forEach(t => {
+      const c = gc[t];
+      if (!(t in gate)) fail(`代號 ${t} 沒有對應的 gate`);
+      if (!/^[a-z][a-z]$/.test(c) || /^[rqk]/.test(c)) fail(`模板 ${t} 的代號 ${c} 要 2 個小寫字母、不能 r／q／k 開頭`);
+      if (codes.includes(c) || Object.keys(gc).some(s => s !== t && gc[s] === c)) fail(`模板 ${t} 的代號 ${c} 已經有人用`);
+    });
+    Object.keys(lx).forEach(k => { if (k in lex) fail(`lex.${k} 已經有了（國一詞庫不准改，新詞放新 key）`); });
+    us.forEach(u => { u.i = UNITS.length; IDX[u.id] = u.i; UNITS.push(u); });
+    MOCKS.push(...ms); Object.assign(GATE, gate); Object.assign(GC, gc); Object.assign(lex, lx);
+    return G7;
+  }
+  // 給國二核心（data/textbook-g8.js）寫新模板用的內部工具：照國一同一套 key、候選清單紀錄、空格、簡答。單元包不准用（只准呼叫 G7.gen.*／G7.rep.*）
+  const _kit = { need, fin, repFin, repDone, B, BE4, WAS4, rng, shuf, hash, cap, uniq, zhSp, okU, subjU, qOf, beOf, wasOf, three, yn, AUXF, clause, clauseGen, clauseSents, clauseReps, verbBlank, combos, pickAdv, candLog };
+
+  const G7 = { UNITS, IDX, MOCKS, GATE, LIMIT, lex, morph, num, ord, gen, rep, unit, words, listen, ed, count, total, units, errors, pending: pend, extend, _kit, _hash: H6, _gc: GC, _cand: CAND, _candL: CANDL, isTpl };
   root.G7 = G7;
   if (typeof module !== 'undefined' && module.exports) module.exports = G7;
 })(typeof window !== 'undefined' ? window : globalThis);

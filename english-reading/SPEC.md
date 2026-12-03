@@ -122,13 +122,14 @@ english-reading/
 ├─ reading-core.js   純函式（Node 也能 require）
 ├─ reading.js        畫面
 ├─ reading.css
-├─ check.js          檢查工具（node english-reading/check.js；國一 node english-reading/check.js j1 j2 j3）
+├─ check.js          檢查工具（node english-reading/check.js；國一 j1 j2 j3、國二 j4 j5 j6）
 ├─ SPEC.md  CONTRACT.md
 └─ data/
    ├─ s0.js          樣本 10 篇（易 4、中 3、難 3）
    ├─ a1.js～a5.js   五位作者各 38 篇
    ├─ j0.js          國一樣本 1 篇（j000）
-   └─ j1.js～j3.js   國一三位作者各 20 篇（還沒交＝頁面顯示即將推出，check 不算錯）
+   ├─ j1.js～j3.js   國一三位作者各 20 篇（還沒交＝頁面顯示即將推出，check 不算錯）
+   └─ j4.js～j6.js   國二三位作者各 20 篇（同上；§8-3）
 test/english-reading.test.js         node：檢查工具、判分、順序、紀錄、錯題、同步相容
 test/english-reading-browser.js      headless Chrome：ER_SHOTS=<截圖資料夾>
 ```
@@ -196,3 +197,31 @@ test/english-reading-browser.js      headless Chrome：ER_SHOTS=<截圖資料夾
 
 - [ ] `node english-reading/check.js j<號碼>` 全部通過（`--words` 可以看每篇的表外字）
 - [ ] 隨便挑 3 篇用 `english-reading/index.html?a=<篇id>&preview=1` 看：表格不會太寬、綠色依據標對、解說看得懂
+
+### 8-3 國二 j 級（2026-12-03，`G8_ENGLISH_SPEC.md` §8；E8-R）
+
+**頁面**：`LV[4]` 改成「國中」、`n` 60 → 120；`JT` 加 `八上`（j061～j090）、`八下`（j091～j120），每一筆帶 `g`（`J1`／`J2`）。目前檢視是 J2 → 書架八上／八下排前面、打開，「下一篇」只找八上八下（`jNext(arts, st, 'J2')`）；國一的 j 照樣列在後面、收合（J1 反過來）。年級不隱藏內容。G5 照舊只看 e／m／h。進度、錯題、學習幣、每日清單跟國一一樣（不同步、0 B）。題目 id `er:j061:q1` 格式不變。
+
+**分工**
+
+| 作者 | 檔案 | 篇號 | 學期 |
+|---|---|---|---|
+| 國二作者 1 | `data/j4.js` | j061～j080 | 八上 |
+| 國二作者 2 | `data/j5.js` | j081～j100 | 八上 j081～j090、八下 j091～j100 |
+| 國二作者 3 | `data/j6.js` | j101～j120 | 八下 |
+
+**每篇的規則（check.js 會擋）**
+
+| 項目 | 八上 j061～j090 | 八下 j091～j120 |
+|---|---|---|
+| 字數（只算 body） | 160～240 | 180～280 |
+| 每句最多 | 25 字 | 25 字 |
+| 表外字（都要 gloss） | ≤ 5 | ≤ 5 |
+| 題數 | 5 題 | 5 題 |
+| 文法：check 擋 | **完成式**（have／has＋不規則過去分詞，如 have eaten、has been）、**被動**（be＋不規則過去分詞，如 was made；`born` 可以）；**附加問句**（`…, isn't it?`）、**比較級**（than、as…as）、**最高級**（the most／least／best／worst、the -est） | 完成式、被動（同左） |
+| 文法：只提醒（⚠） | have／be＋規則 -ed（可能是完成式／被動，是形容詞就不用改）；名詞後接 who／which（可能是關係子句或間接問句，國二都還沒教） | 同左 |
+
+- 字表、題目不能用表外字、每篇題型規則同國一。文法只用到該學期教過的（`G8_ENGLISH_SPEC.md` §2；brief §2 單元進度）；check 抓不到的（that 子句、間接問句…）自己注意。
+- 主題另外可以用 `career`（職涯體驗）、`safety`（防災安全）、`gender`（性別平等）。
+- 每個檔 20 篇合起來：題型配比 主旨 15～20%、細節 30～35%、推論 25～30%、字義 10～15%、指代 5～15%（100 題 → 主旨 17、細節 32、推論 27、字義 12、指代 12 左右）；**圖表類（notice、schedule、table、ad，不算 letter）≥ 1/3**（至少 7 篇）。`--final` 一樣要 20 篇到齊、9 種文體每種 ≥ 1。
+- 國一 j001～j060 的規則不變（國二的文法檢查不套用）。

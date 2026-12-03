@@ -12,21 +12,22 @@
 </head>
 <body>
 <!-- 英文閱讀測驗 200 篇：首頁＝下一篇（易 → 中 → 難自動排，沒有等級選單）／?a=<篇id> 閱讀＋作答／?mistakes=1 錯題重練（?preview=1＝作者預覽，不管順序和鎖）。
-     規格 SPEC.md、寫題契約 CONTRACT.md、檢查 node english-reading/check.js；規則 reading-core.js、畫面 reading.js；文章 data/s0.js（樣本）＋ data/a1～a5.js（五位作者）；國一 j 級 data/j0.js（樣本）＋ data/j1～j3.js（三位作者，還沒交的檔 404 不影響頁面，顯示即將推出）。
+     規格 SPEC.md、寫題契約 CONTRACT.md、檢查 node english-reading/check.js；規則 reading-core.js、畫面 reading.js；文章 data/s0.js（樣本）＋ data/a1～a5.js（五位作者）；國中 j 級 data/j0.js（樣本）＋ data/j1～j3.js（國一三位作者）＋ data/j4～j6.js（國二三位作者，還沒交的檔 404 不影響頁面，顯示即將推出）。
      ../grades.js（年級切換 WP0）：KidsGrades.view()＝'J1' 時首頁只列國一 j 級；還沒有 grades.js 時讀 ke_settings.gview。 -->
 <span class="er-auth" data-kids-auth-slot></span>
 <main id="er"><p class="center" style="margin-top:40px">載入中…</p></main>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
-<script src="../grades.js?v=7dbae9420a"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
+<script src="../grades.js?v=bc85ebeb01"></script>
+<script src="../grades/j2-english.js?v=9917eddabf"></script>
 <script src="../quizkit.js?v=a6ae14fac8"></script>
 <script src="../gept/gept-tts.js?v=b72f98ee8d"></script>
-<script src="reading-core.js?v=435122227b"></script>
+<script src="reading-core.js?v=a1ba6a6d8e"></script>
 <script src="data/s0.js?v=413f5f08be"></script>
 <script src="data/a1.js?v=470819438a"></script>
 <script src="data/a2.js?v=3af18c1788"></script>
@@ -37,7 +38,10 @@
 <script src="data/j1.js?v=1020607130"></script>
 <script src="data/j2.js?v=46b16ba63c"></script>
 <script src="data/j3.js?v=7508aa1043"></script>
-<script src="reading.js?v=5cdf5c89b7"></script>
+<script src="data/j4.js?v=8bd90f767e"></script>
+<script src="data/j5.js?v=dfa89cef70"></script>
+<script src="data/j6.js?v=11dd566d6b"></script>
+<script src="reading.js?v=9699925268"></script>
 <script src="../migrate/banner.js?v=d28990a5af"></script>
 </body>
 </html>

@@ -2,14 +2,14 @@
 // 用法：node test/english-reading-browser.js；環境變數 ER_SHOTS＝截圖資料夾、ER_PS／ER_PD 換 port
 // 820 寬（iPad 直放）＋觸控：首頁下一篇＝順序第一篇 → 開始作答、第 1 題故意答錯（解說＋答案依據那句變綠）→ 完成 → 下一篇是順序第二篇
 //   → 學習幣 3 題英文、每日統計英文 +3、錯題庫 'gept' 本子收進 er:<篇>:q1（u＝r）→ 錯題重練 3 輪畢業（墓碑）
-//   → 做滿 2 次上鎖、跳到後面的篇擋住、preview 不擋 → 國一 j 級（G5 看不到；J1 書架只列 j、不鎖順序、完成後 p 不變）
-//   → 全文朗讀／點一句念一句／收起文章 → 375 寬不左右捲、1180 寬兩欄；全程 JS 例外、console.error 要 0（還沒交的 grades.js、data/j1～j3.js 404 不算）。
+//   → 做滿 2 次上鎖、跳到後面的篇擋住、preview 不擋 → 國一 j 級（G5 看不到；J1 書架只列 j、不鎖順序、完成後 p 不變；J2 八上八下排前面）
+//   → 全文朗讀／點一句念一句／收起文章 → 375 寬不左右捲、1180 寬兩欄；全程 JS 例外、console.error 要 0（還沒交的 grades.js、data/j1～j6.js 404 不算）。
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), OUT = process.env.ER_SHOTS || '';
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.ER_PS || 8897, PD = +process.env.ER_PD || 9437;
 const ORIGIN = `http://127.0.0.1:${PS}`;
-const OPTIONAL = /\/(grades\.js|english-reading\/data\/j[1-3]\.js)$/;   // WP0、國一作者還沒交的檔：404 不算錯
+const OPTIONAL = /\/(grades\.js|english-reading\/data\/j[1-6]\.js)$/;   // WP0、國一／國二作者還沒交的檔：404 不算錯
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const srv = http.createServer((req, res) => {
@@ -130,6 +130,9 @@ async function run() {
   assert(js.a[jl].done && js.p === pBefore, 'J1: j done, p unchanged (' + js.p + ')');
   await go('/english-reading/index.html'); await ev(J1);
   assert(await ev(`const a = document.querySelector('.er-jlist a[href="index.html?a=${jl}"]'); return !!a && /✓1/.test(a.closest('li').textContent)`), 'J1: shelf shows ✓1 on ' + jl + ' (any 七上／七下 shelf)');
+  // 國二 J2（G8_ENGLISH_SPEC §8）：八上／八下排前面、打開；國一的照樣列在後面、收合；沒有國二的篇＝即將推出、沒有下一篇卡
+  await ev(`if (window.KidsGrades) KidsGrades.view = () => 'J2'; localStorage.setItem('ke_settings', JSON.stringify({ gview: 'J2' })); ERPage.home(); return 1`);
+  assert(await ev(`const L = [...document.querySelectorAll('.er-jlist')], j8 = ERPage.jorder.filter(a => +a.id.slice(1) > 60).length; return ERPage.jView() === 'J2' && document.querySelectorAll('.er-jlist li').length === ${jo.length} && L.every(d => d.open === /八/.test(d.querySelector('summary').textContent)) && /國二/.test(document.title) && (j8 >= 60 || !!document.getElementById('er-soon')) && (j8 > 0 || !document.getElementById('er-go'))`), 'J2: 八上／八下 first and open, 國一 j listed after (collapsed)');
   await ev(`localStorage.removeItem('ke_settings'); return 1`);
 
   // 朗讀：全文、點一句、收起文章

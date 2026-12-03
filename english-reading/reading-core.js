@@ -1,6 +1,6 @@
 /* english-reading/reading-core.js — 英文閱讀測驗的規則（純函式：不碰 DOM／localStorage；瀏覽器 window.EnReading 與 Node 共用）。
    規格 english-reading/SPEC.md、寫題契約 english-reading/CONTRACT.md、檢查工具 english-reading/check.js。
-   - LV：三級（易 e／中 m／難 h）＋國一 j 級（2026-12-03）的字數、題數、句長；JT：j 級七上／七下；KINDS：題型；GENRES：文體。
+   - LV：三級（易 e／中 m／難 h）＋國中 j 級（2026-12-03）的字數、題數、句長；JT：j 級七上／七下／八上／八下；KINDS：題型；GENRES：文體。
    - units(art)：把 body 攤平成「句子／標題／表格列」（朗讀、答案依據 ev 都用這個編號）。
    - order(arts)：出題順序＝級別 → 字數 → id（易到難自動排，畫面上沒有等級選單）。next(arts, st)：第一篇還沒完成的。
    - grade(items)：答對 ≥ 60%＝完成這篇。finish(st, art, g, now)：記一輪（純函式，回傳新的 st 與 fresh＝第一次完成）。
@@ -13,11 +13,14 @@
     1: { key: 'e', name: '易', cefr: 'A1', min: 40, max: 70, q: [3, 3], sl: 12, n: 80 },
     2: { key: 'm', name: '中', cefr: 'A1+', min: 60, max: 100, q: [3, 4], sl: 15, n: 70 },
     3: { key: 'h', name: '難', cefr: 'A2', min: 90, max: 140, q: [4, 4], sl: 20, n: 50 },
-    // 國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）：會考題組風格；字數依學期分（JT），min／max 是兩學期合起來的範圍
-    4: { key: 'j', name: '國一', cefr: 'A2', min: 100, max: 220, q: [4, 5], sl: 22, n: 60, gl: 4 }
+    // 國中 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2、G8_ENGLISH_SPEC §8）：會考題組風格；字數依學期分（JT），min／max 是四學期合起來的範圍；
+    // q／sl／gl 是國一的，國二在 JT 那一筆另外寫（check.js 先看 JT 再看這裡）
+    4: { key: 'j', name: '國中', cefr: 'A2', min: 100, max: 280, q: [4, 5], sl: 22, n: 120, gl: 4 }
   };
-  // j 級學期：七上 j000～j030（無過去式）、七下 j031～j060（j046 起才可以用過去式，見 check.js）
-  var JT = [{ to: 30, name: '七上', min: 100, max: 160 }, { to: 60, name: '七下', min: 140, max: 220 }];
+  // j 級學期：七上 j000～j030（無過去式）、七下 j031～j060（j046 起才可以用過去式，見 check.js）；
+  // 八上 j061～j090（不准附加問句、比較級最高級）、八下 j091～j120；g＝哪個年級的書架（reading.js 照目前檢視的年級排前面）
+  var JT = [{ to: 30, name: '七上', g: 'J1', min: 100, max: 160 }, { to: 60, name: '七下', g: 'J1', min: 140, max: 220 },
+    { to: 90, name: '八上', g: 'J2', min: 160, max: 240, q: [5, 5], sl: 25, gl: 5 }, { to: 120, name: '八下', g: 'J2', min: 180, max: 280, q: [5, 5], sl: 25, gl: 5 }];
   var KINDS = { main: '主旨', detail: '細節', infer: '推論', vocab: '字義', ref: '指代' };
   var GENRES = { story: '故事', diary: '日記', letter: '信件', notice: '告示', dialogue: '對話', schedule: '時刻表', info: '說明', howto: '步驟', table: '表格', ad: '廣告' };   // table、ad 只有 j 級用
   var PASS = 60, LOCK = 2, LEARN_MAX = 2, KEY = 'kids_en_reading', MK_SUBJ = 'gept', MK_U = 'r', DAY = 864e5, TPE = 8 * 3600e3;
@@ -54,7 +57,8 @@
   // 照順序、不准跳、p 同步的只有 e／m／h；j 級不鎖順序、不進 p（進度只在本機，G7_ENGLISH_SPEC §8-2）
   function seq(arts) { return (arts || []).filter(function (a) { return !isJ(a); }); }
   function jArts(arts) { return order((arts || []).filter(isJ)); }
-  function jNext(arts, st) { var o = jArts(arts); for (var i = 0; i < o.length; i++) if (!isDone(st, o[i].id)) return o[i]; return null; }
+  // g（'J1'／'J2'，可省）：只看那個年級的學期
+  function jNext(arts, st, g) { var o = jArts(arts).filter(function (a) { return !g || jTerm(a.id).g === g; }); for (var i = 0; i < o.length; i++) if (!isDone(st, o[i].id)) return o[i]; return null; }
   function rec(st, id) { return obj(obj(obj(st).a)[id]); }
   function isDone(st, id) { return !!rec(st, id).done; }
   function passes(st, id) { return +rec(st, id).n || 0; }
