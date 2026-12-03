@@ -1,0 +1,28 @@
+/* 國中國文頁面（chinese/jh/jh.html）。版面、卡片、題目沿用 ../reading.css 的 zr-* 與 ../../style.css 的 .btn/.opt/.fb；這裡只補國文專用的。 */
+.jc-sub{margin:-6px 0 12px;color:var(--muted);font-weight:700}
+.jc-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.jc-book{background:#fff;border:2px solid var(--line);border-radius:18px;padding:6px 14px 10px;margin:0 0 14px}
+.jc-book>summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;min-height:48px;padding:8px 0;cursor:pointer;font-size:1.15rem}
+.jc-book>summary small{color:var(--muted);font-size:.85rem}
+.jc-art .jc-par{position:relative;padding-left:2.2em;margin:0 0 .6em}
+.jc-art .jc-par p{text-indent:0;margin:0 0 .3em}
+.jc-no{position:absolute;left:0;top:.35em;width:1.6em;height:1.6em;border-radius:50%;background:#fff2dd;color:#b45309;font-size:.7em;font-weight:800;display:flex;align-items:center;justify-content:center}
+.jc-bh{font-size:.85em;line-height:1.75;color:#1d5d99;background:#eef6ff;border-radius:10px;padding:4px 10px}
+.jc-notes{font-size:.8em;line-height:1.7;margin:2px 0 6px;padding-left:1.2em;color:#344150}
+.jc-notes small{color:var(--muted);margin-left:4px}
+.jc-pd{font-size:.72em;line-height:1.6;color:var(--muted);margin:14px 0 0;border-top:2px dashed var(--line);padding-top:8px}
+.jc-copyline{font-weight:800;color:#8a3c00;background:#fff4e5;border:2px solid #f1c27d;border-radius:12px;padding:8px 12px;margin:0 0 10px}
+.jc-voc{border-collapse:collapse;width:100%;font-size:1rem;line-height:1.55}
+.jc-voc th,.jc-voc td{border:2px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+.jc-voc th{background:#fff2dd}
+.jc-check{list-style:none;padding:0}.jc-check label{display:flex;gap:10px;align-items:flex-start;min-height:44px}
+.jc-check input{width:24px;height:24px;flex:none;margin-top:4px}
+.jc-ctx{background:#fffaf0;border:2px solid #f1c27d;border-radius:12px;padding:8px 12px;margin:0 0 10px;line-height:1.75}
+.jc-ctx summary{font-weight:800;min-height:44px;display:flex;align-items:center;cursor:pointer}
+.jc-ctx p{margin:0 0 .5em}
+.opt.picked{border-color:var(--pri);background:#fff4e5}
+.jc-modal{position:fixed;inset:0;z-index:300;background:rgba(38,52,69,.45);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.jc-modal .card{max-width:720px;width:100%;max-height:calc(100vh - 32px);overflow:auto}
+.jc-ta{width:100%;min-height:260px;box-sizing:border-box;font:inherit;font-size:18px;line-height:1.7;padding:10px 12px;border:3px solid var(--line);border-radius:14px;background:#fffdf7}
+.jc-modal .code-in{min-height:48px;font-size:1.2rem;width:9em}
+.jc-pt summary{min-height:48px;display:flex;align-items:center;font-weight:800;cursor:pointer}
