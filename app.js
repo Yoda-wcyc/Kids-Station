@@ -228,8 +228,8 @@
     redraw = full; full();
   }
 
-  // ---------- 分享（網址固定用小朋友學習站正式網址）----------
-  const SHARE = { title: '小朋友學習站', text: '單字、字根、文法、句型：聽、選、拼、排句子一起練英文', url: 'https://yoda-wcyc.github.io/Kids-Station/' };
+  // ---------- 分享（網址＝目前所在網站的根目錄：舊站 /Kids-Station/、新站 kids.yodaresearch.com/ 都對）----------
+  const SHARE = { title: '小朋友學習站', text: '單字、字根、文法、句型：聽、選、拼、排句子一起練英文', url: new URL('./', location.href).href };
   const shareRow = () => `<div class="share-row"><button class="btn share" data-share>🔗 分享這個網站</button><span class="share-msg muted" role="status" aria-live="polite"></span></div>`;
   function share(b) {
     const msg = b.parentNode.querySelector('.share-msg'), say = t => { if (msg) msg.textContent = t; };

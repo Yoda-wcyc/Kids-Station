@@ -1186,8 +1186,11 @@ ok(fs.existsSync(balancePath) && fs.statSync(balancePath).size > 0, 'math/balanc
 const bal = fs.readFileSync(balancePath, 'utf8');
 ok(/<title>[^<]*天平解方程式<\/title>/.test(bal), 'balance.html is the 天平 page');
 ok(!fs.existsSync(path.join(root, 'sync_math.py')) && !fs.existsSync(path.join(root, 'build_single.py')), 'sync_math.py / build_single.py removed');
-ok(bal.includes("url:'https://yoda-wcyc.github.io/Kids-Station/#s/math'"), 'balance share url -> Kids-Station #s/math');
-ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes("url: 'https://yoda-wcyc.github.io/Kids-Station/'"), 'english share url -> Kids-Station root');
+ok(bal.includes("url:new URL('../#s/math', location.href).href"), 'balance share url -> site root #s/math (follows location: old /Kids-Station/ and new kids.yodaresearch.com)');
+ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes("url: new URL('./', location.href).href"), 'english share url -> site root (follows location)');
+// 搬家（GitHub Pages → kids.yodaresearch.com）：站內不寫死舊網址，同一份檔兩個網址都能跑（migrate/redirect-shell.html 是舊站轉址殼，本來就要寫兩個網址）
+['app.js', 'sync.js', 'kids-auth.js', 'math/balance.html', ...fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).map(f => 'game/scratch-td/web/' + f)]
+  .forEach(f => ok(!/yoda-wcyc\.github\.io/.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' has no hard-coded yoda-wcyc.github.io URL'));
 ['app.js', 'subjects.js', 'math/balance.html', 'README.md'].forEach(f => ok(!fs.readFileSync(path.join(root, f), 'utf8').includes('github.io/game'), f + ' has no game-repo link'));
 ok(!/['"]ke_/.test(bal), 'balance.html does not use ke_* storage keys');
 const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');

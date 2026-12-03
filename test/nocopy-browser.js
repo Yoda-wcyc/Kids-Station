@@ -44,7 +44,7 @@ function pages() {
     const f = path.join(d, e.name), rel = path.relative(SITE, f).split(path.sep);
     if (rel[0] === 'game' && rel[1] === 'scratch-td' && rel.length >= 3 && rel[2] !== 'web') return;
     if (e.isDirectory()) { if (!/^(\.git|node_modules|__pycache__|考卷|scratchpad|test|_demo)$/.test(e.name) && rel.join('/') !== 'game/hero-world/src') walk(f); }
-    else if (/\.html$/i.test(e.name)) out.push('/' + rel.join('/'));
+    else if (/\.html$/i.test(e.name) && rel.join('/') !== 'migrate/redirect-shell.html') out.push('/' + rel.join('/'));   // 轉址殼是給舊站換頁用的範本，只跳轉、沒題目，不載 nocopy.js
   }); walk(SITE); return out.sort();
 }
 

@@ -350,7 +350,9 @@
   function uploadNow() { return acctId() ? bindAccount() : syncNow('full'); }
 
   // ---------- 配對（手動同步碼；沒登入時用）----------
-  const link = code => 'https://yoda-wcyc.github.io/Kids-Station/#sync=' + code;
+  // 同步連結＝目前網站根目錄（sync.js 放在根目錄；子頁用 ../sync.js 載入也對）：舊站 /Kids-Station/、新站 /
+  const SITE = (() => { try { return new URL('.', document.currentScript.src).href; } catch (e) { try { return new URL('.', location.href).href; } catch (e2) { return ''; } } })();
+  const link = code => SITE + '#sync=' + code;
   async function generate() { const code = await backend.create(); st = { code }; saveSt(); await syncNow('full'); return code; }
   async function check1(code) {
     const c = SM.normCode(code); if (!c) throw new Error('同步碼格式不對：要 8 個英文字母或數字（像 ABCD-EFGH）');

@@ -1,0 +1,7 @@
+# 用 vercel CLI 從部署夾手動部署時不上傳的東西（git 連動部署只會上 commit 過的檔，不受影響）
+.claude
+.vercel
+graphify-out
+node_modules
+scratchpad
+考卷

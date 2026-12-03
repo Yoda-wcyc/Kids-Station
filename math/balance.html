@@ -1679,7 +1679,7 @@ $('btn-import').addEventListener('click', function(){
 var SHARE = {
   title:'數學-天平解方程式',
   text:'用天平學加減方程式，可以自己出題，也有括號題',
-  url:'https://yoda-wcyc.github.io/Kids-Station/#s/math'
+  url:new URL('../#s/math', location.href).href   // 網站根目錄＋#s/math（舊站 /Kids-Station/、新站 / 都對）
 };
 var SHARE_WHY = { 'no-share':'（這個瀏覽器沒有分享選單，改成複製連結）', 'share-fail':'（分享選單打不開，改成複製連結）' };
 function shareSay(pos, text, reason){ var m = $('share-msg-' + pos); m.textContent = text; m.setAttribute('data-reason', reason || ''); }
