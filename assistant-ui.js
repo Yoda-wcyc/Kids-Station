@@ -20,11 +20,19 @@
   // ---------- 快照 ----------
   function daily() { try { return window.KidsDaily ? KidsDaily.today() : null; } catch (e) { return null; } }
   function nick() { try { const m = window.KidsAuth && KidsAuth.member(); return m && m.child_nickname ? String(m.child_nickname).slice(0, 12) : ''; } catch (e) { return ''; } }
+  // 年級：目前檢視＋不推薦的「科:年級」（還沒上線 ready:false 或沒權限）；沒載 grades.js＝null（五年級、全部可推）
+  function grade() {
+    try {
+      const G = window.KidsGrades; if (!G) return null;
+      const off = []; G.TRACKS.forEach(t => KA.SUBJ.forEach(s => { if (!G.can(t) || (t !== 'G5' && !G.ready(s.k, t))) off.push(s.k + ':' + t); }));
+      return { view: G.view(), off };
+    } catch (e) { return null; }
+  }
   let lastCheer = null;   // 這一頁已經挑過的鼓勵語（同一情境就沿用，畫面重畫不會一直換句子）
   function snapshot() {
     const KD = window.KidsDone, ui = ld(UIK, {}) || {};
     return { now: Date.now(), data: KD ? KD.data() : {}, ctx: KD ? KD.ctx() : {}, mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), seen: ld('kids_coin_seen', {}),
-      zhLocal: ld('kids_zh_reading', {}), exam: ld('kids_mm_exam', {}), wordLv: ld('kids_word_lv', {}), daily: daily(), nick: nick(), prevCheer: ui.cheer || '' };
+      zhLocal: ld('kids_zh_reading', {}), exam: ld('kids_mm_exam', {}), wordLv: ld('kids_word_lv', {}), daily: daily(), grade: grade(), nick: nick(), prevCheer: ui.cheer || '' };
   }
   function analyze() {
     const s = snapshot(), r = KA.analyze(s);
@@ -45,7 +53,7 @@
     + '@keyframes td-pop{0%{transform:scale(.8);opacity:0}45%{transform:scale(1.07);opacity:1}70%{transform:scale(.98)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.td-party.pop{animation:none}}'
     + '.td-made{margin:0 0 2px;font-size:.95rem;color:#56616f;line-height:1.5}.td-cheer{margin:2px 0 0;font-size:1rem;line-height:1.5;display:flex;align-items:center;gap:10px}.td-cheer>span:first-child{flex:1;min-width:0}.td-cheer .kas-hi{display:inline;font-size:1rem}.td-cheer .kas-cheer{margin:0}.td-all{min-height:44px;padding:4px 14px;font-size:.95rem;box-shadow:none;white-space:nowrap;flex:none}'
     + '.td-more{margin-top:10px;border-top:2px dashed var(--line);padding-top:4px}.td-more>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;color:#56616f}.td-more>summary::after{content:"▾";margin-left:8px}.td-more[open]>summary::after{content:"▴"}.td-more>summary::-webkit-details-marker{display:none}'
-    + '.td-strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:48px;padding:6px 14px;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:.95rem}.td-strip .ok{color:var(--muted)}.td-home{margin-left:auto;color:var(--muted);white-space:nowrap}';
+    + '.td-strip{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-height:48px;padding:6px 14px;background:#fff;border:2px solid var(--line);border-radius:14px;color:var(--ink);text-decoration:none;font-size:.95rem}.td-strip .ok{color:var(--muted)}.td-home{margin-left:auto;color:var(--muted);white-space:nowrap}.td-prep{margin:8px 0 2px;border-style:dashed}';
   let cssDone = false;
   function css() {
     if (cssDone) return; cssDone = true;
@@ -104,9 +112,12 @@
     if (!r.subs || !r.subs.length) return '';
     return `<div class="td-subs" data-key="${r.key}">${r.subs.map(s => s.done ? `<span class="td-s ok" data-sub="${s.key}">${esc(s.name)} ${s.full ? '🎉 全部學會了' : s.n + '/' + s.goal + ' ✓'}</span>` : go(s.href, `${SUBI[s.key] || ''} ${esc(s.name)} ${s.n}/${s.goal} 去練 ▶`, s.key)).join('')}</div>`;
   }
+  // 🚀 先修加分列（GRADE_SWITCH_SPEC §2-3）：不在清單裡、不算完成數；點了切到先修檢視再去數學
+  const prepHtml = P => P ? `<a class="td-strip td-prep" id="td-prep" data-track="${esc(P.track)}" href="${esc(link(P.href))}"><span>🚀 <b>${esc(P.name)}先修</b>：今天 <b>${P.n}</b> 題</span><small class="td-home">加分，不算清單 ▶</small></a>` : '';
   function listHtml(T) {
-    return `<section class="td" id="td" aria-label="今天的清單"><div class="td-h"><b>今天（${esc(T.label)}）</b><span id="td-count">${T.doneN} / ${T.total} 完成</span></div>${T.rows.map(r => rowHtml(r, T.next && r.key === T.next.key)).join('')}</section>`;
+    return `<section class="td" id="td" aria-label="今天的清單"><div class="td-h"><b>今天（${esc(T.label)}）</b><span id="td-count">${T.doneN} / ${T.total} 完成</span></div>${T.rows.map(r => rowHtml(r, T.next && r.key === T.next.key)).join('')}${prepHtml(T.prep)}</section>`;
   }
+  function bindPrep(el) { const p = el && el.querySelector('#td-prep'); if (p) p.onclick = () => { try { if (window.KidsGrades) KidsGrades.setView(p.dataset.track); } catch (e) { } }; }
   // 主按鈕：英文、數學優先用小助理挑的那一項（錯題、複習也算題數）；閱讀一定要讀一篇，到閱讀列表
   // 子目標還沒到：直接去那一頁（那裡做的題也算總數）；數學有子目標時只有那兩頁算，不用小助理挑的錯題；閱讀、歷史、地理用清單給的入口
   const nextHref = (T, r) => { const n = T.next, c = n.key === 'r' || n.key === 'b' || n.subLeft || (n.key === 'm' && (n.subs || []).length) ? null : r.tasks.find(t => t.k === n.k); return c ? c.href : n.href; };
@@ -141,15 +152,15 @@
     css();
     let r, T; try { r = analyze(); T = r.daily || KidsDaily.today(); } catch (e) { box.hidden = true; return; }
     const h = cardHtml(r, T);
-    if (box.__h !== h) { box.innerHTML = h; box.__h = h; const d = box.querySelector('#td-more'); if (d) d.ontoggle = () => { moreOpen = d.open; }; }
+    if (box.__h !== h) { box.innerHTML = h; box.__h = h; const d = box.querySelector('#td-more'); if (d) d.ontoggle = () => { moreOpen = d.open; }; bindPrep(box); }
     box.hidden = false; box.dataset.tasks = r.tasks.length;
   }
   // 閒下來才算：首頁先畫完，不因為算紀錄卡住
   function later(ms) { clearTimeout(timer); timer = setTimeout(() => { if (window.requestIdleCallback) requestIdleCallback(renderHome, { timeout: 800 }); else renderHome(); }, ms); }
   if (document.getElementById('assist')) {
     window.addEventListener('hashchange', () => { const b = document.getElementById('assist'); if (b && !homeRoute()) b.hidden = true; later(30); });
-    ['kids-sync-updated', 'kids-done-changed'].forEach(ev => window.addEventListener(ev, () => later(300)));
-    window.addEventListener('storage', e => { if (!e.key || /^(kids_jwt|kids_member|kids_mistakes|ke_mistakes|kids_coin_seen|kids_daily|kids_daily_goal|kids_done)$/.test(e.key)) later(300); });
+    ['kids-sync-updated', 'kids-done-changed', 'kids-grade-changed'].forEach(ev => window.addEventListener(ev, () => later(300)));
+    window.addEventListener('storage', e => { if (!e.key || /^(kids_jwt|kids_member|kids_mistakes|ke_mistakes|kids_coin_seen|kids_daily|kids_daily_goal|kids_done|ke_settings)$/.test(e.key)) later(300); });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') later(100); });
     window.addEventListener('pageshow', e => { if (e.persisted) later(50); });
     if (document.readyState === 'complete') later(60); else window.addEventListener('load', () => later(60));
@@ -201,6 +212,7 @@
       + `<section class="kas-sec card" id="kas-weak-sec"><h2>💡 比較弱的地方</h2>${r.weak.length ? `<ol class="kas-weak" id="kas-weak">${r.weak.map(weakLi).join('')}</ol>` : '<p class="muted">目前沒有特別弱的地方 👍 錯題多起來時，這裡會告訴你怎麼練。</p>'}</section>`
       + `<section class="kas-sec card" id="kas-next-sec"><h2>🧭 還沒開始的（下一步）</h2>${r.next.length ? `<ul class="kas-next" id="kas-next">${r.next.map(n => `<li data-k="${n.k}"><span>${n.icon} <b>${esc(n.subj)}</b>：${esc(n.title)}</span><a class="btn" href="${esc(link(n.href))}">${n.first ? '從這裡開始' : '下一個'} ▶</a></li>`).join('')}</ul>` : '<p class="muted">每一科都開始了，很棒！</p>'}</section>`
       + `<section class="kas-sec card" id="kas-prog-sec"><h2>📈 我的進步（這 7 天和前 7 天比）</h2>${progHtml(r.progress)}</section>` + townHtml(r.town);
+    bindPrep(el);
     document.body.setAttribute('data-rendered', String(Date.now()));
   }
 

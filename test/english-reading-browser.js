@@ -2,12 +2,14 @@
 // 用法：node test/english-reading-browser.js；環境變數 ER_SHOTS＝截圖資料夾、ER_PS／ER_PD 換 port
 // 820 寬（iPad 直放）＋觸控：首頁下一篇＝順序第一篇 → 開始作答、第 1 題故意答錯（解說＋答案依據那句變綠）→ 完成 → 下一篇是順序第二篇
 //   → 學習幣 3 題英文、每日統計英文 +3、錯題庫 'gept' 本子收進 er:<篇>:q1（u＝r）→ 錯題重練 3 輪畢業（墓碑）
-//   → 做滿 2 次上鎖、跳到後面的篇擋住、preview 不擋 → 全文朗讀／點一句念一句／收起文章 → 375 寬不左右捲、1180 寬兩欄；全程 JS 例外、console.error 要 0。
+//   → 做滿 2 次上鎖、跳到後面的篇擋住、preview 不擋 → 國一 j 級（G5 看不到；J1 書架只列 j、不鎖順序、完成後 p 不變）
+//   → 全文朗讀／點一句念一句／收起文章 → 375 寬不左右捲、1180 寬兩欄；全程 JS 例外、console.error 要 0（還沒交的 grades.js、data/j1～j3.js 404 不算）。
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), OUT = process.env.ER_SHOTS || '';
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.ER_PS || 8897, PD = +process.env.ER_PD || 9437;
 const ORIGIN = `http://127.0.0.1:${PS}`;
+const OPTIONAL = /\/(grades\.js|english-reading\/data\/j[1-3]\.js)$/;   // WP0、國一作者還沒交的檔：404 不算錯
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const srv = http.createServer((req, res) => {
@@ -108,6 +110,28 @@ async function run() {
   await go('/english-reading/index.html?a=' + last + '&preview=1'); assert(await ev(`return !!document.getElementById('er-art')`), 'preview=1 opens any article (authors)');
   await go('/english-reading/index.html'); assert(await ev(`return /✓2 🔒/.test(document.querySelector('.er-done').textContent) && !!document.querySelector('.er-done a.er-off')`), 'home: ✓2 🔒 greyed');
 
+  // 國一 j 級
+  const jo = await ev(`return ERPage.jorder.map(a => a.id)`);
+  assert(jo[0] === 'j000' && !order.some(id => id[0] === 'j') && await ev(`return !ERPage.jView() && !document.querySelector('.er-jlist')`), 'G5: j articles not in order / home (' + jo.length + ' j)');
+  const pBefore = (await ev(STORE)).p;
+  await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gview: 'J1' })); return 1`);
+  const J1 = `if (window.KidsGrades) KidsGrades.view = () => 'J1'; ERPage.home(); return 1`;   // 有 grades.js 時它自己判 tracks，測試直接指定 J1
+  await go('/english-reading/index.html'); await ev(J1);
+  assert(await ev(`return ERPage.jView() && document.querySelectorAll('.er-jlist li').length === ${jo.length} && document.getElementById('er-go').getAttribute('href') === 'index.html?a=j000' && !document.querySelector('.er-done') && (${jo.length} >= 60 || !!document.getElementById('er-soon'))`), 'J1: shelf lists only j (七上／七下), next = j000, 即將推出 while < 60');
+  await shot('08-j1-shelf-820.png');
+  const jl = jo[jo.length - 1];
+  await go('/english-reading/index.html?a=' + jl);
+  assert(await ev(`return !document.getElementById('er-ahead') && !!document.getElementById('er-art')`), 'J1: any j article opens directly (not locked to order): ' + jl);
+  await press('#er-start');
+  const jn = await ev(`return ERPage.state().items.length`);
+  for (let i = 0; i < jn; i++) { await answerCur(true); await press('#er-nx'); }
+  assert(await ev(`return document.getElementById('er-result').getAttribute('data-pass') === '1'`), 'J1: j article passed (' + jn + ' 題)');
+  const js = await ev(STORE);
+  assert(js.a[jl].done && js.p === pBefore, 'J1: j done, p unchanged (' + js.p + ')');
+  await go('/english-reading/index.html'); await ev(J1);
+  assert(await ev(`const a = document.querySelector('.er-jlist a[href="index.html?a=${jl}"]'); return !!a && /✓1/.test(a.closest('li').textContent)`), 'J1: shelf shows ✓1 on ' + jl + ' (any 七上／七下 shelf)');
+  await ev(`localStorage.removeItem('ke_settings'); return 1`);
+
   // 朗讀：全文、點一句、收起文章
   await go('/english-reading/index.html?a=h003&preview=1');
   await press('[data-er="tts"]'); assert(await ev(`return document.querySelector('[data-er="tts"]').textContent.indexOf('停止') >= 0`), 'tts: full text playing');
@@ -120,7 +144,7 @@ async function run() {
 
   // 手機寬、iPad 橫放
   await width(375);
-  for (const u of ['/english-reading/index.html', '/english-reading/index.html?a=h003&preview=1', '/english-reading/index.html?a=m002&preview=1']) { await go(u); assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), '375: no horizontal scroll ' + u); }
+  for (const u of ['/english-reading/index.html', '/english-reading/index.html?a=h003&preview=1', '/english-reading/index.html?a=m002&preview=1', '/english-reading/index.html?a=j000&preview=1']) { await go(u); assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), '375: no horizontal scroll ' + u); }
   await shot('06-phone-375.png');
   await width(1180, 820); await go('/english-reading/index.html?a=m002&preview=1'); await press('#er-start');
   assert(await ev(`return getComputedStyle(document.querySelector('.er-read')).display === 'grid'`), '1180: two columns');
@@ -141,7 +165,7 @@ async function run() {
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 400));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));
-      else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/BLOCKED_BY_CLIENT/.test(d.params.entry.text)) errors.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
+      else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/BLOCKED_BY_CLIENT/.test(d.params.entry.text) && !(/404/.test(d.params.entry.text) && OPTIONAL.test(d.params.entry.url || ''))) errors.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true }).catch(() => { });
       else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN) || u.startsWith('data:')) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }).catch(() => { }); }
     });
@@ -153,7 +177,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', errors.join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

@@ -12,7 +12,10 @@
 .er-next .btn { align-self: flex-start; margin-top: 6px; }
 .er-meta { display: flex; align-items: center; gap: 8px; color: #5b6472; }
 .er-lv { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: .85rem; font-weight: 700; color: #fff; }
-.er-lv.l1 { background: #2fb36d; } .er-lv.l2 { background: #2b8fd6; } .er-lv.l3 { background: #8350d6; }
+.er-lv.l1 { background: #2fb36d; } .er-lv.l2 { background: #2b8fd6; } .er-lv.l3 { background: #8350d6; } .er-lv.l4 { background: #d9822b; }
+.er-jlist summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.er-jlist li { margin: 4px 0; }
+.er-soon { background: #fff4d6; color: #5b4a1e; border-radius: 12px; padding: 8px 12px; }
 .er-sum { display: flex; align-items: center; gap: 10px; margin: 10px 0; }
 .er-sum progress { flex: 1; height: 14px; }
 .er-done summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
@@ -34,7 +37,7 @@
 .er-art article { font-size: 1.2rem; line-height: 1.75; }
 .er-art article p { margin: .5em 0; }
 .er-art article h3 { font-size: 1.15rem; margin: .5em 0 .2em; }
-.g-notice article, .g-letter article, .g-schedule article { background: #fff; border: 1px dashed #d9c48f; border-radius: 10px; padding: 2px 12px; }
+.g-notice article, .g-letter article, .g-schedule article, .g-table article, .g-ad article { background: #fff; border: 1px dashed #d9c48f; border-radius: 10px; padding: 2px 12px; }
 .er-who b { color: #2b6cb0; }
 .er-s { cursor: pointer; border-radius: 6px; padding: 0 1px; transition: background .2s; }
 .er-s.er-saying, tr.er-s.er-saying td { background: #ffe9a8; }

@@ -25,6 +25,9 @@
   const FIN_FROM = '261203', FIN_GOAL = 1, FIN_UNITS = [[1, 4], [2, 5], [3, 6], [4, 5]].reduce((a, [l, n]) => a.concat(Array.from({ length: n }, (_, i) => 'f' + l + 'u' + (i + 1))), []);
   const LEARN_MAX = 2, NEW_RULE = '261121', OLDC = 'r';   // 學過 2 次＝舊題；r＝重複的舊題（不算清單，只給家長看）
   const READ_N = { zh: 300, cy: 300, cyr: 30 }, COMIC_N = 42, GEO_PER = 40;   // 閱讀篇數、漫畫話數（7 冊×6 話）、地理每單元題數（練習 30＋測驗 10）；test/norepeat.test.js 會對目錄
+  // 年級（GRADE_SWITCH_SPEC §1-7、§6，Yoda 12-03）：rec 第 5 參數 track 是先修年級（KidsGrades.isPrep）→ 同一題另記代碼 y（只記題數；不算清單，首頁清單下面一列加分、家長報表一列）
+  //   主年級 J1（J1_FROM 起，以前的判定不變）：同一份 dg 13 欄，英文、數學兩欄解讀成國一；預設 GOAL_J1＝國一英文 20、國一數學 20、英文閱讀 1，其他 0（不列）；數學直接數 m（沒有乘法、異分母子目標）
+  const PREP = 'y', J1_FROM = '261203', GOAL_J1 = [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0];
 
   // ---------- 純函式 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -49,7 +52,15 @@
   // ---------- 每日進度清單 ----------
   // 這一天的目標（GOAL_DEF 的順序）：生效日 ≤ 這一天的最新一筆；都沒有＝預設（GOAL_V2 以前是舊預設，過去的判定不變）
   const subDef = (tot, a, b) => [Math.min(a, tot), Math.min(b, Math.max(0, tot - a))];   // 子目標預設，加起來不超過該科目標
-  function goalOn(dg, day) {
+  // main＝主年級（KidsGrades.main()）；換主年級時，存的目標還是另一個年級的預設＝沒改過 → 換成這個年級的預設（改過的照存的）
+  const dflt = (g, D) => D.every((v, i) => (g[i] == null ? (i === 10 ? ER_GOAL : i === 11 ? FIN_GOAL : 0) : g[i]) === v);
+  function goalOn(dg, day, main) {
+    const g = goalBase(dg, day);
+    if (!(day >= J1_FROM)) return g;
+    if (main === 'J1') return dflt(g, GOAL_DEF.concat(FIN_GOAL)) ? GOAL_J1.slice() : g;
+    return dflt(g, GOAL_J1) ? GOAL_DEF.slice() : g;
+  }
+  function goalBase(dg, day) {
     const d = obj(dg), k = Object.keys(d).filter(x => x <= day).sort().pop(), V = GOAL_V2D;
     if (!k) return (day < GOAL_V2 ? GOAL_OLD : day < GOAL_V3 ? V : day < GOAL_V4 ? GOAL_V3D : GOAL_DEF).slice();
     const a = String(d[k]).split(',').map(Number);
@@ -139,8 +150,9 @@
   // 一天的清單：D＝那天各科 {代碼:[n,ok]}（各裝置已加總），reads＝那天完成幾篇，goal＝那天的目標，
   //   full＝今天哪些項目全部學會了（{e,j,p,u,f,r,h,g}，fullOf；只有今天才給）→ 那一項（子目標）算達成、left 0、標 full
   //   day＝那一天（YYMMDD）：≥ ER_FROM 才多一列「英文閱讀 1 篇」（代碼 b，k 仍是 english＝學習島英文港口；不算英文題數）；不給 day＝不列（舊呼叫照舊）
-  function checkDay(D, reads, goal, full, day) {
-    D = obj(D); const F = obj(full);
+  //   main＝主年級：'J1'（day ≥ J1_FROM）→ 英文、數學列叫「國一英文／國一數學」，數學直接數 m（不看乘法、異分母子目標）
+  function checkDay(D, reads, goal, full, day, main) {
+    D = obj(D); const F = obj(full), j1 = main === 'J1' && day >= J1_FROM;
     const c = k => (D[k] || [0])[0], e = c('e'), m = c('m'), x = c(MX);
     const row = (key, k, name, n, g, unit, extra) => Object.assign({ key, k, name, n, goal: g, unit, left: F[key] ? 0 : Math.max(0, g - n), done: n >= g || !!F[key], over: n > g, href: HREF[key === 'r' ? 'reading' : k] }, F[key] ? { full: true } : {}, extra);
     // 子目標（目標 0＝不設）：每個都到、總數也到才算這一列完成；沒到的那項當這一列的入口
@@ -150,14 +162,19 @@
       const subLeft = subs.reduce((t, s) => t + s.left, 0), miss = subs.find(s => !s.done);
       return Object.assign(r, { subs }, miss ? { done: false, left: Math.max(r.left, subLeft), subLeft, href: miss.href } : {});
     };
-    const en = withSubs(row('e', 'english', '英文', e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
-    const msub = goal[5] > 0 || goal[6] > 0;   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
-    const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
+    const en = withSubs(row('e', 'english', j1 ? '國一英文' : '英文', e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
+    const msub = !j1 && (goal[5] > 0 || goal[6] > 0);   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
+    const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? '國一數學' : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
     const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: HREF.er }),
       row('k', 'finance', '財商', c(FIN.fin), day >= FIN_FROM ? (goal[11] == null ? FIN_GOAL : goal[11]) : 0, '單元')].filter(r => r.goal > 0);
     const doneN = rows.filter(r => r.done).length;
     return { rows, doneN, total: rows.length, allDone: doneN === rows.length };
+  }
+  // 首頁清單下面的「🚀 國一先修：今天 N 題」加分列（不在 rows 裡＝不算完成數、不送清單獎勵）：帳號有先修年級（preps＝tracks 裡 isPrep 的）或今天有 y 才出現
+  function prepOf(D, preps, names) {
+    const n = (obj(D)[PREP] || [0])[0], t = (preps || [])[0] || (n ? 'J1' : '');
+    return t ? { n, track: t, name: obj(names)[t] || '國一', href: HREF.math } : null;
   }
   // 家長頁一行：✓ 全部完成 5/5，或「完成 2/5 項：英文 22/30（單字 12/20、句型 5/5 ✓、片語 10/10 ✓）、數學 ✓、閱讀 未完成、歷史 0/1、地理 —」（— ＝那天的清單沒有這一項）
   const ALL = [['e', '英文'], ['m', '數學'], ['r', '閱讀'], ['h', '歷史'], ['g', '地理']];
@@ -190,8 +207,8 @@
         if (t > 0) { subj.push({ k: s[0], name: s[2], n: t, pct: c[0] ? Math.round(c[1] / c[0] * 100) : null, bad: c[0] - c[1] }); n += t; ok += c[1]; den += c[0]; }
         else if (E[s[0]]) noted.push(s[2]);
       });
-      const old = (D[OLDC] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）
-      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d), d === today ? o.full : null, d)) : '' }, old ? { old } : {})); continue; }
+      const old = (D[OLDC] || [0])[0], prep = (D[PREP] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）；prep＝其中先修題（已算在各科裡）
+      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main)) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
       const pre = d < start ? 1 : 0, last = rows[rows.length - 1];
       if (last && last.gap && last.pre === pre) last.from = d; else rows.push({ gap: 1, from: d, to: d, pre });
     }
@@ -206,18 +223,19 @@
     return `<div class="dl-day" data-day="${r.day}"><div class="dl-h"><b>${fmtW(r.day)}</b>${r.n ? `<span>共 ${r.n} 題</span>` : ''}${r.pct == null ? '' : `<span>答對 ${r.pct}%</span>`}</div>`
       + (items ? `<div class="dl-s">${items}</div>` : '')
       + (r.noted.length ? `<div class="dl-s dl-note">${r.noted.join('、')} 有練習（題數未記錄）</div>` : '')
+      + (r.prep ? `<div class="dl-s dl-note dl-prep">其中 🚀 先修 ${r.prep} 題（加分，不算清單）</div>` : '')
       + (r.old ? `<div class="dl-s dl-note dl-old">另外重做了 ${r.old} 題 ⭐ 學會了的題（同一題答對 2 次；不算題數、不算清單）</div>` : '')
       + (r.check ? `<div class="dl-check${r.check.charAt(0) === '✓' ? ' ok' : ''}">今日清單：${r.check}</div>` : '') + '</div>';
   }
   // openMore＝使用者展開過（重畫時留著）
-  function cardHtml(v, today, openMore, goal) {
+  function cardHtml(v, today, openMore, goal, main) {
     const cut = shift(today, 1 - SHOW), newest = r => r.gap ? r.to : r.day, recent = v.rows.filter(r => newest(r) >= cut), older = v.rows.filter(r => newest(r) < cut);
     const list = rs => rs.map(r => rowHtml(r, today)).join('');
     return `<section class="card" id="dailyCard"><h2>📅 每日學習紀錄</h2>`
       + (v.rows.length ? list(recent) : '<p class="muted">還沒有紀錄。登入後開始作答，這裡就會出現每天各科的題數。</p>')
       + (older.length ? `<details id="dlMore"${openMore ? ' open' : ''}><summary>展開全部（最多保留 90 天）</summary>${list(older)}</details>` : '')
       + `<p class="muted dl-foot">英文可以回算到舊紀錄；其他科從 ${fmtD(START)} 開始統計，更早只看得出有沒有練習。遊戲裡的英文題算英文；閃卡不算題目；國語「想一想」算題數、不算答對率。${fmtD(NEW_RULE)} 起，已經答對（做完）過 2 次的題、篇、話、組（英文按過「學會了」的項目也是）再做不算題數和清單（另外列「舊題」）；某一項全部學過 2 次＝那一項算達成。日期是台北時間。</p>`
-      + (goal ? goalForm(goal) : '') + '</section>';
+      + (goal ? goalForm(goal, false, main) : '') + '</section>';
   }
 
   // ---------- 家長區「📊 這週報告」（2026-12-02）：由 view() 的 rows 現算最近 7 天和前 7 天，不新增存檔、不新增同步欄位 ----------
@@ -226,9 +244,9 @@
     const by = {}; v.rows.forEach(r => { if (!r.gap) by[r.day] = r; });
     const did = d => !!by[d] && (by[d].n > 0 || by[d].old > 0 || by[d].noted.length > 0);
     const sum = end => {
-      const o = { days: 0, n: 0, bad: 0, subj: {} };
+      const o = { days: 0, n: 0, bad: 0, prep: 0, subj: {} };
       for (let i = 0; i < 7; i++) {
-        const d = shift(end, -i), r = by[d]; if (did(d)) o.days++; if (!r) continue; o.n += r.n;
+        const d = shift(end, -i), r = by[d]; if (did(d)) o.days++; if (!r) continue; o.n += r.n; o.prep += r.prep || 0;
         r.subj.forEach(s => { const x = o.subj[s.k] || (o.subj[s.k] = { n: 0, bad: 0 }); x.n += s.n; x.bad += s.bad || 0; o.bad += s.bad || 0; });
       }
       return o;
@@ -237,7 +255,7 @@
     for (let i = 6; i >= 0; i--) { const d = shift(today, -i); bars.push({ day: d, n: by[d] ? by[d].n : 0 }); }
     let streak = 0; for (let d = did(today) ? today : shift(today, -1); did(d); d = shift(d, -1)) streak++;
     const subj = SUBJ.filter(s => cur.subj[s[0]] || prev.subj[s[0]]).map(s => ({ k: s[0], name: s[2], n: (cur.subj[s[0]] || {}).n || 0, bad: (cur.subj[s[0]] || {}).bad || 0, prevN: (prev.subj[s[0]] || {}).n || 0 }));
-    return { from: shift(today, -6), to: today, bars, days: cur.days, prevDays: prev.days, streak, n: cur.n, prevN: prev.n, bad: cur.bad, prevBad: prev.bad, subj };
+    return { from: shift(today, -6), to: today, bars, days: cur.days, prevDays: prev.days, streak, n: cur.n, prevN: prev.n, bad: cur.bad, prevBad: prev.bad, subj, prep: cur.prep, prevPrep: prev.prep };
   }
   // 英文「學會了」（ke_learned 的 at）：最近 7 天、前 7 天各幾個
   function learnedWeek(L, today, dayOf) {
@@ -246,32 +264,35 @@
     return o;
   }
   const more = (a, b, u) => a > b ? `多 ${a - b} ${u}` : a < b ? `少 ${b - a} ${u}` : '一樣多';
-  function weekHtml(w, lw) {
+  // prepName＝先修年級名（預設國一）：這兩週有先修題才多一列（已算在上面各科，只記題數不記對錯）
+  function weekHtml(w, lw, prepName) {
     const mx = Math.max(1, ...w.bars.map(x => x.n)), wd = d => '日一二三四五六'[new Date(toMs(d)).getUTCDay()];
     if (!w.days && !w.prevDays) return `<p class="muted" id="wkEmpty">最近兩週還沒有紀錄。登入後開始作答，這裡就會出現每天做了幾題。</p>`;
     return `<div id="wkReport"><p class="wk-line">${fmtD(w.from)}～${fmtD(w.to)} 這 7 天，練習了 <b>${w.days}</b> 天（再前 7 天是 ${w.prevDays} 天）。${w.streak ? `已經連續練習 <b>${w.streak}</b> 天。` : '這兩天還沒有練習。'}</p>`
       + `<p class="wk-line">一共做了 <b>${w.n}</b> 題，比再前 7 天${more(w.n, w.prevN, '題')}；答錯 <b>${w.bad}</b> 題（再前 7 天 ${w.prevBad} 題）。${lw ? `英文學會了 <b>${lw.n}</b> 個（再前 7 天 ${lw.prev} 個）。` : ''}</p>`
       + `<h3>每天做幾題</h3><div class="week" id="wkBars">${w.bars.map(x => `<div class="day"><div class="col"><i style="height:${x.n / mx * 100}%"></i></div><b>${x.n}</b><small>${fmtD(x.day)} ${wd(x.day)}</small></div>`).join('')}</div>`
-      + `<h3>各科</h3>${w.subj.length ? `<div class="tblwrap"><table class="tbl" id="wkSubj"><thead><tr><th>科目</th><th>這 7 天做了幾題</th><th>答錯幾題</th><th>再前 7 天做了幾題</th></tr></thead><tbody>${w.subj.map(s => `<tr><td>${s.name}</td><td>${s.n}</td><td>${s.bad}</td><td>${s.prevN}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">這兩週沒有各科題數。</p>'}`
+      + `<h3>各科</h3>${w.subj.length ? `<div class="tblwrap"><table class="tbl" id="wkSubj"><thead><tr><th>科目</th><th>這 7 天做了幾題</th><th>答錯幾題</th><th>再前 7 天做了幾題</th></tr></thead><tbody>${w.subj.map(s => `<tr><td>${s.name}</td><td>${s.n}</td><td>${s.bad}</td><td>${s.prevN}</td></tr>`).join('')}${w.prep || w.prevPrep ? `<tr id="wkPrep"><td>🚀 ${prepName || '國一'}先修<br><small>（已算在上面各科，加分、不算清單）</small></td><td>${w.prep}</td><td>—</td><td>${w.prevPrep}</td></tr>` : ''}</tbody></table></div>` : '<p class="muted">這兩週沒有各科題數。</p>'}`
       + `<p class="muted">題數跟下面「每日學習紀錄」同一套算法：已經做對過 2 次的舊題再做不算；國語「想一想」算題數、不算答錯；閃卡不算題目。</p></div>`;
   }
 
-  function goalForm(g, open) {
-    const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11];
-    return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（現在：英文 ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）、數學 ${g[1]} 題（乘法 ${g[5]}、異分母加減 ${g[6]}）、閱讀 ${g[2]} 篇、歷史 ${g[7]} 話、地理 ${g[8]} 組、英文閱讀 ${g[10]} 篇、財商 ${fg} 單元）</summary>`
-      + `<div class="dg-row">${f('dgE', '英文', g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
-      + `<div class="dg-row">${f('dgM', '數學', g[1], '題', 1, 999)}${f('dgU', '其中乘法', g[5], '題', 0, 99)}${f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
-      + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', 1, 20)}${f('dgH', '歷史漫畫', g[7], '話', 0, 9)}${f('dgG', '地理', g[8], '組', 0, 9)}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}${f('dgK', '財商', fg, '單元', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
+  // main＝'J1'：國一主年級的表單（英文、數學叫國一；數學沒有子目標，乘法、異分母存 0；閱讀可以填 0＝不列）
+  function goalForm(g, open, main) {
+    const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11], j1 = main === 'J1', E = j1 ? '國一英文' : '英文', M = j1 ? '國一數學' : '數學';
+    return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（${j1 ? '國一，' : ''}現在：${E} ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）、${M} ${g[1]} 題${j1 ? '' : `（乘法 ${g[5]}、異分母加減 ${g[6]}）`}、閱讀 ${g[2]} 篇、歷史 ${g[7]} 話、地理 ${g[8]} 組、英文閱讀 ${g[10]} 篇、財商 ${fg} 單元）</summary>`
+      + `<div class="dg-row">${f('dgE', E, g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
+      + `<div class="dg-row">${f('dgM', M, g[1], '題', 1, 999)}${j1 ? '<input id="dgU" type="hidden" value="0"><input id="dgF" type="hidden" value="0">' : f('dgU', '其中乘法', g[5], '題', 0, 99) + f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
+      + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', j1 ? 0 : 1, 20)}${f('dgH', '歷史漫畫', g[7], '話', 0, 9)}${f('dgG', '地理', g[8], '組', 0, 9)}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}${f('dgK', '財商', fg, '單元', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
+      + (j1 ? `<p class="muted dl-foot" id="dgJ1">主年級是國一：預設國一英文 20 題、國一數學 20 題、英文閱讀 1 篇，其他填 0＝不列（閱讀也可以填 0）。國一數學每一題數學都算（沒有乘法、異分母的「其中」）。切到「🚀 先修」做的題是加分，不算清單。</p>` : '')
       + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。預設：英文 30 題（單字 20、句型 5、片語 5）、數學 20 題（乘法 10、異分母加減 10；12/01 起，以前是 30＝乘法 20＋異分母 10，沒改過的帳號自動換）、閱讀 2 篇、歷史 1 話、地理 1 組、英文閱讀 1 篇。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。數學有設「其中」時，清單只算乘法快算（三位數×二位數，1 題算 1 題；12/01 起，以前是兩位數×兩位數以上）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。閱讀文章、成語故事讀完一篇都算 1 篇；歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）；財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格（5 題對 4 題；${fmtD(FIN_FROM)} 起列，預設 1 單元），已上架的單元都做滿 2 次會顯示「🎉 全部學會了」，之後上架新單元會再出現。歷史、地理、英文閱讀、財商填 0＝清單不列。</p></details>`;
   }
   // GOAL_DEF 的順序；「其中」加起來不能超過那一科
   const GOAL_IDS = ['dgE', 'dgM', 'dgR', 'dgJ', 'dgP', 'dgU', 'dgF', 'dgH', 'dgG', 'dgW', 'dgB', 'dgK'];
-  function validGoal(a) {   // 12 欄（第 12 欄財商 0～9）；舊的 11 欄照收
+  function validGoal(a, main) {   // 12 欄（第 12 欄財商 0～9）；舊的 11 欄照收；國一主年級閱讀可以 0
     const g = a.map(x => Math.floor(+x)), inR = (v, lo, hi) => v >= lo && v <= hi;
-    return (a.length === 11 || (a.length === 12 && inR(g[11], 0, 9))) && inR(g[10], 0, 9) && inR(g[0], 1, 999) && inR(g[1], 1, 999) && inR(g[2], 1, 20) && [3, 4, 5, 6, 9].every(i => inR(g[i], 0, 99)) && inR(g[7], 0, 9) && inR(g[8], 0, 9) && g[9] + g[3] + g[4] <= g[0] && g[5] + g[6] <= g[1] ? g : null;
+    return (a.length === 11 || (a.length === 12 && inR(g[11], 0, 9))) && inR(g[10], 0, 9) && inR(g[0], 1, 999) && inR(g[1], 1, 999) && inR(g[2], main === 'J1' ? 0 : 1, 20) && [3, 4, 5, 6, 9].every(i => inR(g[i], 0, 99)) && inR(g[7], 0, 9) && inR(g[8], 0, 9) && g[9] + g[3] + g[4] <= g[0] && g[5] + g[6] <= g[1] ? g : null;
   }
 
-  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin, PREP, J1_FROM, GOAL_J1, goalForm, prepOf,
     LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -297,12 +318,19 @@
   }
   // kind：英文 'word'（單字）／'sentence'（句型）／'phrase'（片語）、數學 'mul'（乘法快算三位×二位，12/01 起）／'fracadd'（異分母加減），其他不傳
   // prev：這一題這次之前答對過幾次（≥ 2＝舊題，記代碼 r、不算那一科和清單）；作答前已是「已學會」（英文按過學會了）也傳 2（2026-11-26）；不傳＝照舊算。回 true 計入／false 舊題／null 沒記（沒登入、壞掉）
-  function rec(subj, ok, kind, prev) {
+  // track（第 5 個，GRADE_SWITCH_SPEC §1-7）：這一題的年級（'J1'…）；比主年級高（KidsGrades.isPrep）＝先修 → 另記 y。不傳＝G5，行為不變
+  const KG = () => G.KidsGrades || null;
+  const isPrepT = t => { try { return !!(t && KG() && KG().isPrep(t)); } catch (e) { return false; } };
+  const mainT = () => { try { return KG() ? KG().main() : 'G5'; } catch (e) { return 'G5'; } };
+  function rec(subj, ok, kind, prev, track) {
     try {
       const SM = window.KESyncMerge, fresh = isNew(prev), code = !fresh ? OLDC : ok == null ? OPEN : CODE[subj], sub = fresh && (SUBOF[subj] || []).indexOf(kind) >= 0 && SUBK[kind];
       if (!SM || !code || !loggedIn()) return null;
-      const dev = devId(), t = Date.now(), d = SM.ddAdd(ld(K, {}), dev, t, code, ok !== false);
-      localStorage.setItem(K, JSON.stringify(sub ? SM.ddAdd(d, dev, t, sub, true) : d));
+      const dev = devId(), t = Date.now();
+      let d = SM.ddAdd(ld(K, {}), dev, t, code, ok !== false);
+      if (sub) d = SM.ddAdd(d, dev, t, sub, true);
+      if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, true);
+      localStorage.setItem(K, JSON.stringify(d));
       if (window.KESync && KESync.touch) KESync.touch();
       return fresh;
     } catch (e) { return null; /* 統計壞掉也不能讓練習頁壞掉 */ }
@@ -347,16 +375,16 @@
     try {
       const SM = window.KESyncMerge, now = Date.now(), today = SM.ddDay(now);
       const ev = evidence({ seen: ld('kids_coin_seen', {}), mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), mm: ld('kids_mm_progress', {}), done: ld('kids_done', {}), exam: ld('kids_mm_exam', {}), zhRead: ld('kids_zh_reading', {}), zhIdiom: ld('kids_zh_idioms', {}) }, SM.ddDay);
-      const dg = ld(K_GOAL, {});
-      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), ev, today, dg, done: ld('kids_done', {}), full: fullNow() }), today, openMore, noGoal ? null : goalOn(dg, today));
+      const dg = ld(K_GOAL, {}), main = mainT();
+      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), ev, today, dg, done: ld('kids_done', {}), full: fullNow(), main }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
     } catch (e) { return ''; }
   }
-  function goalHtml() { try { return goalForm(goalOn(ld(K_GOAL, {}), window.KESyncMerge.ddDay(Date.now())), true); } catch (e) { return ''; } }
+  function goalHtml() { try { const main = mainT(); return goalForm(goalOn(ld(K_GOAL, {}), window.KESyncMerge.ddDay(Date.now()), main), true, main); } catch (e) { return ''; } }
   function reportHtml() {
     try {
-      const SM = window.KESyncMerge, today = SM.ddDay(Date.now());
-      const v = view({ dd: ld(K, {}), log: ld('ke_log', []), ev: {}, today, dg: ld(K_GOAL, {}), done: ld('kids_done', {}) });
-      return weekHtml(week(v, today), learnedWeek(ld('ke_learned', {}), today, SM.ddDay));
+      const SM = window.KESyncMerge, today = SM.ddDay(Date.now()), g = KG(), pt = g ? g.tracks().filter(t => g.isPrep(t))[0] : '';
+      const v = view({ dd: ld(K, {}), log: ld('ke_log', []), ev: {}, today, dg: ld(K_GOAL, {}), done: ld('kids_done', {}), main: mainT() });
+      return weekHtml(week(v, today), learnedWeek(ld('ke_learned', {}), today, SM.ddDay), pt && g.NAMES[pt]);
     } catch (e) { return ''; }
   }
   function bind(root, redraw) {
@@ -364,8 +392,8 @@
     const d = root.querySelector('#dlMore'); if (d) d.ontoggle = () => { openMore = d.open; };
     const b = root.querySelector('#dgSave');
     if (b) b.onclick = () => {
-      const g = validGoal(GOAL_IDS.map(id => root.querySelector('#' + id).value)), m = root.querySelector('#dgMsg');
-      if (!g) { m.textContent = '英文、數學要 1～999，閱讀要 1～20；「其中」要 0～99，加起來不能超過那一科；歷史、地理、英文閱讀、財商要 0～9。'; return; }
+      const j1 = mainT() === 'J1', g = validGoal(GOAL_IDS.map(id => root.querySelector('#' + id).value), j1 ? 'J1' : ''), m = root.querySelector('#dgMsg');
+      if (!g) { m.textContent = '英文、數學要 1～999，閱讀要 ' + (j1 ? 0 : 1) + '～20；「其中」要 0～99，加起來不能超過那一科；歷史、地理、英文閱讀、財商要 0～9。'; return; }
       saveGoal(g); if (redraw) redraw();
     };
   }
@@ -375,12 +403,13 @@
   }
   // 今天的清單（首頁、小助理用）：rows、幾項完成、今天做了哪些、各科題數
   function today() {
-    const SM = window.KESyncMerge, now = Date.now(), day = SM.ddDay(now), done = ld('kids_done', {}), dg = ld(K_GOAL, {});
+    const SM = window.KESyncMerge, now = Date.now(), day = SM.ddDay(now), done = ld('kids_done', {}), dg = ld(K_GOAL, {}), main = mainT();
     const log = day <= START ? ld('ke_log', []) : [];   // 上線當天英文取 ke_log 和計數較大的；之後只看計數
-    const row = view({ dd: ld(K, {}), log, ev: {}, today: day, done, dg }).rows.find(r => r.day === day) || { n: 0, subj: [], pct: null };
+    const row = view({ dd: ld(K, {}), log, ev: {}, today: day, done, dg, main }).rows.find(r => r.day === day) || { n: 0, subj: [], pct: null };
     const D = obj(SM.ddSum(ld(K, {}))[day]);
     if (log.length) { let n = 0, ok = 0; log.forEach(e => { if (e && SM.ddDay(+e.t) === day) { n++; if (e.ok) ok++; } }); if (n > (D.e || [0])[0]) D.e = [n, ok]; }
-    const c = checkDay(D, readDays(done, SM.ddDay)[day], goalOn(dg, day), fullNow(), day);
+    const c = checkDay(D, readDays(done, SM.ddDay)[day], goalOn(dg, day, main), fullNow(), day, main);
+    let prep = null; try { const g = KG(); prep = prepOf(D, g ? g.tracks().filter(t => g.isPrep(t)) : [], g && g.NAMES); } catch (e) { }
     // 歷史、地理的入口：下一話沒看過（或做不到 2 次）的漫畫、地理第一個還有新題的組
     c.rows.forEach(r => {
       if (r.key === 'h') r.href = nextComic(ld('kids_comic', {}), done);
@@ -389,7 +418,7 @@
     });
     // 每日清單真的做完才送遊戲時間（後端只守每天一次，不驗清單；gametime.js 自己記今天送過沒）
     if (c.allDone && c.total > 0) try { if (G.KidsGameTime) G.KidsGameTime.dailyDone(day); } catch (e) { }
-    return Object.assign(c, { day, label: fmtD(day) + ' 週' + '日一二三四五六'[new Date(toMs(day)).getUTCDay()], next: c.rows.find(r => !r.done) || null, made: row.subj, n: row.n, pct: row.pct });
+    return Object.assign(c, { day, main, prep, label: fmtD(day) + ' 週' + '日一二三四五六'[new Date(toMs(day)).getUTCDay()], next: c.rows.find(r => !r.done) || null, made: row.subj, n: row.n, pct: row.pct });
   }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }

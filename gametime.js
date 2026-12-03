@@ -2,6 +2,7 @@
    - 三個遊戲（勇者島 hero-island、方塊世界 hero-world、小朋友鎮 kids-town）的 index.html 用 <script src="../../gametime.js" data-game="…"> 載＝覆蓋層：
      進遊戲先問 gameTimeStatus → 沒時間全螢幕擋住（買時間／回學習島）、有時間右上角計時膠囊；只在畫面看得到時計時，每 30 秒回報 gameTimeUse。
      時間到：先叫遊戲存檔（HW.save／KT.save；勇者島每一步都同步寫 localStorage，等 2 秒）再擋。不重建遊戲 bundle。
+     家長關掉收費（enabled=false）＝mode 'free'：不擋、不顯示膠囊，但照樣每 30 秒回報 gameTimeUse（後端只記今天玩了幾秒，家長區看得到）。
    - 首頁 index.html 不帶 data-game＝只給：家長區「🎮 遊戲時間」卡（parentHtml／bindParent）、學習島入口字（entryText）、每日清單完成送時間（dailyDone，kids-daily.js 呼叫）。
    - 後端 kids GAS：gameTimeStatus／gameTimeBuy／gameTimeUse／gameTimeDailyBonus／gameTimeParentSet。匯率、上限一律從 status 讀，不寫死。
    - 失敗：後端還沒部署（bad_request＝GAS 不認得的 action、not_configured、回應缺欄位）→ fail-open：不擋、不顯示膠囊。
@@ -46,7 +47,10 @@
   }
   // 每日清單送時間：這個帳號今天問過了沒（kids_gt_bonus＝'帳號|台北日期'；快取說今天領過也算）
   function bonusDue(stored, mid, day, cachedS) { return !!mid && stored !== mid + '|' + day && !(cachedS && cachedS.bonusGrantedToday); }
-  function grantText(r) { var g = r && r.granted; var m = num(g) && g >= 60 ? Math.round(g / 60) : 10; return '🎮 送你 ' + m + ' 分鐘遊戲時間'; }   // granted 是秒數就照算；只有 true 就照拍板的 10 分
+  // 每日清單送幾秒：後端 status 的 dailyBonusSec（＝GT_DAILY_BONUS_SEC）；舊後端沒給才用預設（只寫這一處）
+  var BONUS_SEC_DEFAULT = 600;
+  function bonusSec(s) { return s && num(s.dailyBonusSec) && s.dailyBonusSec > 0 ? s.dailyBonusSec : BONUS_SEC_DEFAULT; }
+  function grantText(r) { return '🎮 送你 ' + Math.round(bonusSec(r) / 60) + ' 分鐘遊戲時間'; }
   function jwtSub(t) {
     try {
       var p = String(t || '').split('.')[1]; if (!p) return '';
@@ -83,20 +87,21 @@
     function emit() { try { if (o.onChange) o.onChange(state()); } catch (e) { } }
     function setMode(m) {
       var was = mode; mode = m;
-      if (m === 'play' && was !== 'play') { try { if (o.resume) o.resume(); } catch (e) { } }
+      if ((m === 'play' || m === 'free') && was !== 'play' && was !== 'free') { try { if (o.resume) o.resume(); } catch (e) { } }
       emit();
     }
     function cache(s) { o.store.set(K_ST, JSON.stringify({ mid: mid(), at: now(), day: tpeDay(now()), s: s })); }
-    function cached() { var c = getJ(K_ST, null); return c && c.mid === mid() && valid(c.s) && c.s.enabled ? rollDay(c, now()) : null; }
+    function cached() { var c = getJ(K_ST, null); return c && c.mid === mid() && valid(c.s) ? rollDay(c, now()) : null; }
     function open() { st = null; o.store.del(K_ST); setMode('open'); }   // fail-open：不擋、不顯示膠囊
     function call(action, body) { body = body || {}; body.token = o.token(); return o.api(action, body); }
     // 收到一份 status（後端或快取）
     function adopt(s, fromCache) {
-      if (!valid(s) || !s.enabled) return open();
+      if (!valid(s)) return open();
       st = s; if (!fromCache) { cache(s); offline = false; }
+      if (!s.enabled) return setMode('free');   // 家長關掉收費：不擋、不顯示膠囊，但照樣回報秒數（後端只記今天玩了多久）
       var l = lockOf(st, unsent());
       if (l === 'none') { entry = false; setMode('play'); }
-      else if (mode === 'play' && !fromCache) lockNow(l);
+      else if ((mode === 'play' || mode === 'free') && !fromCache) lockNow(l);
       else setMode(l);
     }
     function fail(e, fallback) {
@@ -130,7 +135,8 @@
         writeQ(readQ().filter(function (x) { return !(x.ts === e.ts && x.playId === e.playId && x.sec === e.sec && x.mid === e.mid); }));
         if (valid(r)) { st = r; cache(r); }
         if (r && (r.lock === 'empty' || r.lock === 'cap')) { lockNow(r.lock); return true; }
-        if (st && !st.enabled) { open(); return true; }
+        if (st && !st.enabled && mode === 'play') setMode('free');   // 玩到一半家長關掉收費
+        else if (st && st.enabled && mode === 'free') { adopt(st); if (mode !== 'play') return true; }   // 玩到一半家長打開收費：照一般規則（沒時間就先存檔再擋）
         return flush();
       }, function (x) {
         flushing = false;
@@ -151,8 +157,9 @@
     }
     // 每秒叫一次（dt 秒）；畫面看不到不算
     function tick(dt) {
-      if (mode !== 'play' || locking || !st || !o.visible()) return;
+      if ((mode !== 'play' && mode !== 'free') || locking || !st || !o.visible()) return;
       pending += Math.max(0, Math.min(dt, 5));
+      if (mode === 'free') { if (pending >= REPORT_SEC) { queuePending(); flush(); } return; }   // 不收費：只回報，不倒數、不擋
       var l = left(st, unsent());
       if (!warned && l <= WARN_SEC && l > 0) { warned = true; if (o.onWarn) try { o.onWarn(); } catch (e) { } }
       if (pending >= REPORT_SEC) { queuePending(); flush(); }
@@ -178,7 +185,8 @@
         if (c !== 'network' && c !== 'server_error' && c !== 'timeout') { reqId = ''; reqN = 0; confirm = 0; }
         if (e && e.body && valid(e.body)) { st = e.body; cache(st); }
         if (DEAD[c] === 1) { setMode('login'); return false; }
-        if (NOT_DEPLOYED[c] === 1 || c === 'gt_disabled') { open(); return false; }   // gt_disabled＝收費關了：直接放行
+        if (c === 'gt_disabled' && e.body && valid(e.body)) { adopt(e.body); return false; }   // 收費關了：放行，照樣記秒數
+        if (NOT_DEPLOYED[c] === 1 || c === 'gt_disabled') { open(); return false; }
         msg = MSG[c] || '沒有買成功，等一下再試。'; emit(); return false;
       });
     }
@@ -189,7 +197,7 @@
     return { start: start, refresh: refresh, tick: tick, hide: hide, online: online, flush: flush, ask: ask, no: no, yes: yes, state: state, adopt: adopt, cached: cached, cache: cache };
   }
 
-  var core = { valid: valid, left: left, lockOf: lockOf, packs: packs, fmt: fmt, clock: clock, tpeDay: tpeDay, rollDay: rollDay, entryText: entryText, bonusDue: bonusDue, grantText: grantText, jwtSub: jwtSub, NOT_DEPLOYED: NOT_DEPLOYED, REPORT_SEC: REPORT_SEC, USE_MAX: USE_MAX, make: make };
+  var core = { valid: valid, left: left, lockOf: lockOf, packs: packs, fmt: fmt, clock: clock, tpeDay: tpeDay, rollDay: rollDay, entryText: entryText, bonusDue: bonusDue, bonusSec: bonusSec, grantText: grantText, jwtSub: jwtSub, NOT_DEPLOYED: NOT_DEPLOYED, REPORT_SEC: REPORT_SEC, USE_MAX: USE_MAX, make: make };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -372,8 +380,9 @@
     var say = function (t, ok) { var m = box.querySelector('#gtMsg'); if (m) { m.textContent = t; m.style.color = ok ? '#1f7a45' : ''; } };
     var paint = function (s) {
       var u = Math.round(s.todayUsedSec / 60), l = Math.floor(left(s, 0) / 60);
-      box.innerHTML = '<p>今天已玩 <b>' + u + '</b> 分，今天還能玩 <b>' + l + '</b> 分（存著的遊戲時間 ' + fmt(s.balanceSec) + '；每天最多 ' + Math.round(s.dailyCapSec / 60) + ' 分）。</p>'
-        + '<p class="muted">小朋友用花用罐的學習幣買：' + s.blockCoins + ' 幣＝' + fmt(s.blockSec) + '（一次 1～4 包）；完成每日清單送遊戲時間；用剩的留到隔天。</p>'
+      box.innerHTML = (s.enabled ? '<p>今天已玩 <b>' + u + '</b> 分，今天還能玩 <b>' + l + '</b> 分（存著的遊戲時間 ' + fmt(s.balanceSec) + '；每天最多 ' + Math.round(s.dailyCapSec / 60) + ' 分）。</p>'
+          : '<p>今天已玩 <b>' + u + '</b> 分（現在不收費：只記錄玩了多久，不扣學習幣、不扣存著的時間）。</p>')
+        + '<p class="muted">小朋友用花用罐的學習幣買：' + s.blockCoins + ' 幣＝' + fmt(s.blockSec) + '（一次 1～4 包）；完成每日清單送 ' + fmt(bonusSec(s)) + '；用剩的留到隔天。</p>'
         + '<div class="row wrap"><label class="ck"><input type="checkbox" id="gtOn"' + (s.enabled ? ' checked' : '') + '> 要用學習幣買遊戲時間（關掉＝三個遊戲都不限時間）</label></div>'
         + '<div class="row wrap"><label>每天上限 <input type="number" class="code-in" id="gtCap" min="0" max="240" step="5" inputmode="numeric" value="' + Math.round(s.dailyCapSec / 60) + '" aria-label="每天上限（分鐘）"> 分鐘</label>'
         + '<label>加送 <input type="number" class="code-in" id="gtGrant" min="0" max="120" step="5" inputmode="numeric" value="0" aria-label="加送時間（分鐘）"> 分鐘</label></div>'

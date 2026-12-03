@@ -80,12 +80,13 @@ async function run() {
     }
   }
   await hash('#s/math/practice');
-  const m = await ev(`const h2 = [...document.querySelectorAll('#tab-body > .gradeh, #tab-body > details > summary')].map(x => x.textContent); return { first: h2[0], acts: [...document.querySelectorAll('#tab-body > .acts')][0].textContent, books: h2.filter(x => /📗/.test(x)), g5a: [...document.querySelectorAll('details.book')][0].querySelectorAll('.unit').length }`);
-  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.length === 4 && m.g5a === 5, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上只列有「練」的 5 個單元 ' + JSON.stringify(m));
+  const m = await ev(`const h2 = [...document.querySelectorAll('#tab-body > .gradeh, #tab-body > details > summary')].map(x => x.textContent); return { first: h2[0], acts: [...document.querySelectorAll('#tab-body > .acts')][0].textContent, books: h2.filter(x => /📗/.test(x)), g5a: [...document.querySelectorAll('details.book')][0].querySelectorAll('.unit').length, g7open: [...document.querySelectorAll('details.book[open] summary')].some(x => /七/.test(x.textContent)) }`);
+  // 12-03 國一數學上線（登記檔 ready:true）：五年級檢視也列七上、七下（排在六下後面、收合）
+  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.filter(b => !/七/.test(b)).length === 4 && m.books.slice(0, 4).every(b => !/七/.test(b)) && !m.g7open && m.g5a === 5, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上只列有「練」的 5 個單元；國一冊排最後、收合 ' + JSON.stringify(m));
   await shot('subject-math-landscape');
   await hash('#s/math/test');
   const mt = await ev(`return [...document.querySelectorAll('details.book')].map(d => [d.querySelector('summary').textContent, [...d.querySelectorAll(':scope > .acts .act')].map(a => a.textContent).join('|')])`);
-  assert(mt.length === 4 && mt.slice(1).every(([, a]) => /總複習/.test(a)) && !/總複習/.test(mt[0][1]), '數學・考：總複習在冊的那一層（五下、六上、六下） ' + JSON.stringify(mt));
+  assert(mt.length === 6 && mt.slice(1).every(([, a]) => /總複習/.test(a)) && !/總複習/.test(mt[0][1]) && /七上/.test(mt[4][0]) && /七下/.test(mt[5][0]), '數學・考：總複習在冊的那一層（五下、六上、六下；12-03 起加七上、七下） ' + JSON.stringify(mt));
   await hash('#s/social/practice');
   const so = await ev(`const u = document.querySelector('#tab-body details[open] .unit'); return [...u.querySelectorAll('.act')].map(a => a.textContent.trim())`);
   assert(so.length === 6 && /背架構/.test(so[0]) && /考考自己/.test(so[1]), '社會・練：背架構、考考自己、練習題、素養題組、互動圖題、閃卡 ' + JSON.stringify(so));
@@ -116,8 +117,8 @@ async function run() {
   // 成語單元卡：「練」只有素養閱讀鈕、「考」只有單元測驗鈕
   for (const [tab, want, no] of [['practice', /📖/, /單元測驗/], ['test', /單元測驗/, /📖/]]) {
     await hash(`#s/chinese/${tab}`); await ev(`document.querySelector('a[href="#s/chinese/idioms/${tab}"]').click(); return 1`); await sleep(1500);
-    const cy = await ev(`const d = document.querySelector('#subject iframe').contentDocument; return [...d.querySelectorAll('.cy-unit')].map(u => [...u.querySelectorAll('.btn')].map(b => b.textContent).join('|'))`);
-    assert(cy.length === 10 && cy.every(t => want.test(t) && !no.test(t)), `國語・${tab === 'practice' ? '練' : '考'}：成語單元卡只顯示${tab === 'practice' ? '素養閱讀' : '單元測驗'}鈕 ` + JSON.stringify(cy.slice(0, 2)));
+    const { cy, nu } = await ev(`const f = document.querySelector('#subject iframe'), d = f.contentDocument, w = f.contentWindow; return { nu: Math.ceil(w.DATA_CY_CATALOG.idioms.length / w.ZhIdiom.UNIT), cy: [...d.querySelectorAll('.cy-unit')].map(u => [...u.querySelectorAll('.btn')].map(b => b.textContent).join('|')) }`);   // 單元數跟成語目錄走（每 UNIT 個一單元）
+    assert(cy.length === nu && cy.every(t => want.test(t) && !no.test(t)), `國語・${tab === 'practice' ? '練' : '考'}：成語單元卡只顯示${tab === 'practice' ? '素養閱讀' : '單元測驗'}鈕（${cy.length}／${nu} 單元） ` + JSON.stringify(cy.slice(0, 2)));
   }
   await hash('#home'); await hash('#mistakes/go'); await sleep(300);
   const mg = await ev(`return { h: location.hash, q: !!document.querySelector('#app .choices, #app .opts, #app [data-ans], #app input, #app .q') }`);
@@ -163,7 +164,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', errors.join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

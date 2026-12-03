@@ -31,11 +31,17 @@
      沒送到就留「待上傳」，回到前景完整同步時補送。
    - 雲朵多一種 ⚠️ 沒同步（附原因：伺服器錯誤、紀錄太大、找不到同步碼、一直跟別台衝突、帳號綁定失敗）；帳號頁列上次上傳／下載成功時間、待送、同步碼後兩碼、主畫面 App／Safari、只在這台的資料。
    - 帳號綁定失敗：輪詢也會重試（40 秒起倍增、最多 10 分鐘，不一直打 GAS）；綁定時保留「待上傳」。
-   - 沒載 kids-auth.js 的頁面（漫畫）：照 kids-daily.js 的規則讀本機的票確認還是同一個帳號，只跟已綁定的碼同步、不綁定也不解除綁定。 */
+   - 沒載 kids-auth.js 的頁面（漫畫）：照 kids-daily.js 的規則讀本機的票確認還是同一個帳號，只跟已綁定的碼同步、不綁定也不解除綁定。
+   2026-12-03 國中分區（kids-member/docs/JH_CHINESE_SPEC.md §4-7；合併規則 syncmerge.js JH_PARTS／syncPart，後端 kids-sync ?part=）：
+   - 主文件同步成功後，照 SM.jhOn()（目前只有 jen＝國一、國二英文 done.tb）一份一份同步 kids-sync/v1/<碼>.<part>.json；一份失敗不影響其他份、也不影響主文件的狀態。
+   - 要跑哪幾份：之前寫過（有 etag）、該科國中年級登記檔有 ready、或本機有它的項目。後端是舊版（GET ?part= 回主文件）→ 這次不寫、1 小時後再試。
+   - 主文件 PUT：某份分區在這個同步碼成功寫過一次（ke_sync_jh[P].ok）才拿掉它的項目；之前照舊帶著（不冒險）。本機永遠全部留著。
+   - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, off } }（C 類，不同步；換了同步碼就當沒寫過）。
+   - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／get('en','tb')／adopt(舊本機 key)／status()（見檔尾）。 */
 (function () {
   'use strict';
   // 子框（首頁裡的心智圖、天平）：首頁已經有 KESync 就借用它，不再自己跑一份
-  try { const t = window.top; if (t !== window && t.location.origin === location.origin && t.KESync) { window.KESync = t.KESync; return; } } catch (e) { }
+  try { const t = window.top; if (t !== window && t.location.origin === location.origin && t.KESync) { window.KESync = t.KESync; window.KidsJH = t.KidsJH; return; } } catch (e) { }
   const SM = window.KESyncMerge, SA = window.KESyncAuto;
   // 測試專用：只有在本機（localhost／127.0.0.1）開網頁時，才接受測試程式注入的 window.__KIDS_TEST_SYNC_URL；正式站一律忽略
   const API = (function () {
@@ -54,20 +60,21 @@
   const backend = {
     async create() { const r = await fetch(API, { method: 'POST' }); if (!r.ok) throw httpErr(r); return (await r.json()).code; },
     // since＝手上那份的 ETag：伺服器沒變回 204（舊版回 304 也認）→ {notModified}；不是自訂標頭，瀏覽器不用先送預檢
-    async get(code, since) {
-      const r = await fetch(API + '?code=' + encodeURIComponent(code) + (since ? '&since=' + encodeURIComponent(since) : ''), { cache: 'no-store' });
+    // part（國中分區，例 'jen'）：同一個同步碼的另一份文件；沒帶＝主文件（跟以前一樣）
+    async get(code, since, part) {
+      const r = await fetch(API + '?code=' + encodeURIComponent(code) + (part ? '&part=' + part : '') + (since ? '&since=' + encodeURIComponent(since) : ''), { cache: 'no-store' });
       if (r.status === 404) return null;
       if (since && (r.status === 204 || r.status === 304)) return { notModified: true, etag: tagOf(r) || since };
       if (!r.ok) throw httpErr(r);
       // 瀏覽器拿到的 ETag 會被邊緣壓縮改成弱 ETag（W/…），優先用原樣的 X-Sync-Etag
       return { doc: await r.json(), etag: tagOf(r) };
     },
-    async put(code, doc, etag, keepalive) {
+    async put(code, doc, etag, keepalive, part) {
       const h = { 'Content-Type': 'application/json' }; if (etag) h['If-Match'] = etag;
       const body = JSON.stringify(doc), o = { method: 'PUT', headers: h, body };
       if (keepalive && byteLen(body) < KEEPALIVE_MAX) o.keepalive = true;
-      const r = await fetch(API + '?code=' + encodeURIComponent(code), o);
-      if (r.status === 412) return { conflict: true }; if (!r.ok) throw httpErr(r);
+      const r = await fetch(API + '?code=' + encodeURIComponent(code) + (part ? '&part=' + part : ''), o);
+      if (r.status === 412 || (part && r.status === 409)) return { conflict: true }; if (!r.ok) throw httpErr(r);   // 分區 409＝主文件還沒有：當衝突重試（最多 3 次）
       return { etag: tagOf(r) };
     }
   };
@@ -82,7 +89,9 @@
   // 同步範圍裡的 localStorage：別的分頁／子框（Scratch 講義、心智圖、天平）寫進來 → 也算變動，排一次上傳
   // pg（2026-11-19）：各頁自己存的進度 key → syncmerge.js pgFromLocal／pgApply 的名字
   const PG_KEYS = { comic: 'kids_comic', anim: 'kids_anim', writing: 'kids_writing', gept: 'kids_gept', exam: 'kids_mm_exam', lit: 'kids_mm_lit', cards: 'kids_mm_cards', wordLv: 'kids_word_lv', zhRead: 'kids_zh_reading', zhIdiom: 'kids_zh_idioms', geoQ: 'kids_geo_q', mg: 'kids_mg', er: 'kids_en_reading', lab: 'kids_lab', labOk: 'kids_lab_ok', fin: 'kids_fin_step' };   // fin：⭐ 財商每題答對幾次（2026-12-03，只同步 ok；c／p 半完成狀態只留本機）   // labOk：⭐ AI 小課堂每題答對幾次（2026-12-03，只同步 '<課>|<題>'；實驗室關卡次數只留本機）   // lab：🤖 機器人實驗室每關星星（2026-12-02，只同步 s）   // er：英文閱讀只同步 p（照順序完成到第幾篇，2026-11-24）；geoQ：地理每題答對幾次（2026-11-21）；mg：數學年級單元每題答對幾次（2026-11-24 只同步線對稱 g5a7）
-  const WATCH = ['ke_log', 'ke_agg', 'ke_learned', 'ke_mistakes', K_PROG, K_MM, K_MMB, K_EQ, K_SCR, K_MK, K_DD, K_DG, K_DONE].concat(Object.values(PG_KEYS));
+  // 國中分區各科自己的 key（kids_jh_<科碼>）只加 on 的、而且只加 JH_PARTS 寫明的名字；kids_jh_zh_text 這類只在本機的 C 類 key 永遠不加（不用前綴掃）
+  const JH_ON = SM.jhOn ? SM.jhOn() : [];   // 國中分區：這版同步的分區（配到沒有分區的舊 syncmerge.js 時＝沒有，照舊只同步主文件）
+  const WATCH = ['ke_log', 'ke_agg', 'ke_learned', 'ke_mistakes', K_PROG, K_MM, K_MMB, K_EQ, K_SCR, K_MK, K_DD, K_DG, K_DONE].concat(Object.values(PG_KEYS), JH_ON.map(P => SM.JH_PARTS[P].key).filter(Boolean));
   const readPg = () => { const o = {}; Object.keys(PG_KEYS).forEach(n => { o[n] = ld(PG_KEYS[n], {}); }); return o; };
   // 同步範圍的原始字串：跟上次同步後不同＝這台有還沒送出的變動（別頁趁這頁凍結時寫的也抓得到）
   const rawSnap = () => { try { return WATCH.map(k => localStorage.getItem(k) || '').join('\u0001'); } catch (e) { return ''; } };
@@ -230,7 +239,9 @@
     };
     const k = cache && cache.code === code && cache.etag ? cache : null;
     const opts = mode === 'push' && k ? { cached: { doc: k.doc, etag: k.etag } } : mode === 'poll' ? { lazy: true } : {};
+    const okParts = jhOkParts(code); if (okParts.length) opts.strip = d => SM.stripJH(d, okParts);   // 國中分區：成功寫過的才從主文件拿掉
     const r = await SM.syncOnce(io, code, opts);
+    if (r.ok) { try { if (await syncParts(code)) r.changedLocal = true; } catch (e) { /* 分區失敗：主文件照舊帶著它的項目，下次再試 */ } }
     if (r.changedLocal) dataChanged();
     if (code === st.code) {
       if (r.notFound) { cache = null; lastErr = '找不到這台的同步碼，要重新登入或配對'; setStatus('找不到這個同步碼，請重新配對'); }
@@ -246,6 +257,52 @@
     }
     return r;
   }
+  // ---------- 國中分區（JH_CHINESE_SPEC §4-7）----------
+  const K_JH = 'ke_sync_jh', jhCache = {};
+  const readJH = () => ({ mk: ld(K_MK, {}), done: ld(K_DONE, {}) });   // 分區只切錯題、課本考試（各科 kids_jh_<科碼> 等 codec 交件才加）
+  function jhEntry(code, P) { const s = ld(K_JH, {}), e = isObj(s) && s[P]; return isObj(e) && e.c === code ? e : {}; }   // 換了同步碼＝當沒寫過
+  function jhSave(code, P, e) { const s = ld(K_JH, {}); const o = isObj(s) ? s : {}; o[P] = Object.assign({ c: code }, e); sv(K_JH, o); }
+  const jhOkParts = code => JH_ON.filter(P => jhEntry(code, P).ok);
+  function jhWant(code, P) {
+    const e = jhEntry(code, P);
+    if (e.off && Date.now() - e.off < 36e5) return false;   // 後端是舊版：1 小時後再試
+    if (e.etag) return true;
+    const G = window.KidsGrades, sub = SM.JH_PARTS[P].subj;
+    try { if (G && sub && G.TRACKS.some(t => t !== 'G5' && G.ready(sub, t))) return true; } catch (x) { }
+    const p = SM.normPart(readJH(), P); return !!(p.mk || p.done);
+  }
+  // 分區合併結果聯集補回本機的 kids_mistakes／kids_done（本機有的不會少）；有變回 true
+  function writeJH(p) {
+    let ch = false;
+    if (p.mk) { const cur = ld(K_MK, {}), m = SM.mergeMk(cur, p.mk); if (SM.canon(m) !== SM.canon(SM.normMk(cur))) { sv(K_MK, m); ch = true; } }
+    if (p.done) { const cur = ld(K_DONE, {}), m = SM.mergeDone(cur, p.done); if (SM.canon(m) !== SM.canon(SM.normDone(cur))) { sv(K_DONE, m); ch = true; } }
+    return ch;
+  }
+  async function syncParts(code) {
+    let changed = false;
+    for (const P of JH_ON) {
+      if (!jhWant(code, P)) continue;
+      const e = jhEntry(code, P), ck = code + '.' + P;
+      const io = {
+        get: async (c, p) => {
+          const k = jhCache[ck]; let r = await backend.get(c, k && k.etag, p);
+          if (r && r.notModified) { if (k) return { doc: k.doc, etag: k.etag }; r = await backend.get(c, null, p); }
+          jhCache[ck] = r && r.etag ? { etag: r.etag, doc: r.doc } : null; return r;
+        },
+        put: async (c, p, d, et) => { const r = await backend.put(c, d, et, keepNext || !visible(), p); if (r && !r.conflict) jhCache[ck] = r.etag ? { etag: r.etag, doc: d } : null; return r; },
+        readLocal: readJH,
+        writeLocal: d => { if (writeJH(d)) changed = true; }
+      };
+      try {
+        const r = await SM.syncPart(io, code, P), et = (jhCache[ck] && jhCache[ck].etag) || e.etag;
+        if (r.off) jhSave(code, P, Object.assign({}, e, { off: Date.now() }));
+        else if (r.ok && (r.puts || r.same)) jhSave(code, P, { etag: et, ok: Date.now() });   // 分區裡已經有這台的項目 → 之後主文件才拿掉
+        else if (r.ok) jhSave(code, P, Object.assign({}, e, { etag: et, off: 0 }));
+      } catch (x) { /* 這份失敗：不影響其他份；主文件照舊帶著它的項目 */ }
+    }
+    return changed;
+  }
+
   const isNet = e => navigator.onLine === false || !e || !e.status;
   const failText = e => (isNet(e) ? '離線，稍後再同步' : '同步失敗，稍後再試');
   // 雲朵 ⚠️ 的原因（網路斷了不算：那是 📴）
@@ -445,6 +502,32 @@
   window.KESync = { code: () => st.code || null, link, statusText, generate, check: check1, pair, unpair, touch, now, syncNow, backend,
     bindAccount, uploadNow, accountBound: bound, info, counts,
     hold: tag => gate.hold(tag), release: tag => gate.release(tag), held: () => gate.held(), _check: check };
+
+  // 國中分區的介面（給各頁；EN0 的 app.js j1DoneRecord 改呼叫這裡）：
+  //   KidsJH.put('en', 'tb', 'en-g7a-u1', 85) → 寫進 kids_done.tb（有 KidsDone 就走 KidsDone.record：做過幾次、橫幅重畫、排同步都照舊）；id 不屬於該分區（例 hanlin-5-u1）回 false 不寫
+  //   KidsJH.get('en', 'tb') → { 'en-g7a-u1': {best,last,at}, … }（只回該分區的 id）
+  //   KidsJH.adopt('kids_done_j1') → 把國一英文舊的「只在本機」key（格式＝kids_done 的節）併進 kids_done（只收 jen 的 id；舊 key 不刪），回併進幾筆
+  //   KidsJH.status() → ke_sync_jh（各分區 etag／ok／off）
+  const jhPart = sub => { const P = 'j' + sub; return (SM.JH_PARTS || {})[P] ? P : null; };
+  const jhSec = (sub, sec) => { const P = jhPart(sub), s = P && SM.JH_PARTS[P].done; return s && s[sec] ? s[sec] : null; };
+  window.KidsJH = {
+    put(sub, sec, id, val) {
+      const f = jhSec(sub, sec); if (!f || !f(String(id || ''))) return false;
+      if (window.KidsDone) { window.KidsDone.record(sec, id, val); return true; }
+      const KC = window.KidsCompletion; if (!KC) return false;
+      sv(K_DONE, KC.record(ld(K_DONE, {}), sec, id, val, Date.now())); touch(); return true;
+    },
+    get(sub, sec) { const f = jhSec(sub, sec), d = SM.normDone(ld(K_DONE, {}))[sec] || {}, o = {}; if (f) Object.keys(d).forEach(k => { if (f(k)) o[k] = d[k]; }); return o; },
+    adopt(key) {
+      const old = ld(key, null); if (!isObj(old)) return 0;
+      const cur = ld(K_DONE, {}), add = {}; let n = 0;
+      Object.keys(old).forEach(sec => { const f = jhSec('en', sec); if (!f || !isObj(old[sec])) return; add[sec] = {}; Object.keys(old[sec]).forEach(k => { if (f(k)) { add[sec][k] = old[sec][k]; n++; } }); });
+      if (!n) return 0;
+      const m = SM.mergeDone(cur, add); if (SM.canon(m) !== SM.canon(SM.normDone(cur))) { sv(K_DONE, m); touch(); }
+      return n;
+    },
+    status: () => ld(K_JH, {})
+  };
 
   // 回到這個分頁 → 完整同步；藏起來 → 停輪詢、沒送出的立刻送
   document.addEventListener('visibilitychange', () => { if (visible()) onShow('visible'); else { clearTimeout(pollT); pollT = null; flush(); } });

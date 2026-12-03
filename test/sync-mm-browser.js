@@ -1,6 +1,7 @@
 // test/sync-mm-browser.js — 心智圖（mm、mmBlanks）、天平（eq）同步壓縮（2026-11-26：q／lastShown 不同步、pk）的新舊版兩台：headless Chrome（CDP），一個 browser context＝一台 iPad
 // 用法：node test/sync-mm-browser.js [網站資料夾，預設＝正本]
-// 舊版＝/old/ 底下（整站照正本，只有 syncmerge.js 換成凍結的線上版 test/fixtures/syncmerge-old-1126.js、syncmerge-old-1121.js，兩版各跑一次）；新版＝根目錄。
+// 舊版＝/old/ 底下（整站照正本，只有 syncmerge.js、sync.js 換成凍結的線上版 test/fixtures/syncmerge-old-1126.js＋sync-old-1126.js、syncmerge-old-1121.js＋sync-old-1121.js，兩版各跑一次）；新版＝根目錄。
+//   2026-12-03：以前只換 syncmerge.js → 今天的 sync.js 叫舊 syncmerge 沒有的 zhDoneBack 丟錯、舊版那台沒上傳（測試過期）。線上同一份頁面的 sync.js、syncmerge.js 一定同一版（?v=雜湊），所以兩支一起凍結。
 //   1. 新版 A 先（伺服器上是升版前舊寫法的文件）：A 過背架構兩關、挖空有紀錄（含本機 q、lastShown）、天平自己出一題 → 舊版 B 開頁同步看得到；
 //      B 再過一關、同一個詞答得比較多、天平出一題 → A 收到，A 本機的 q、lastShown 沒被清掉；收斂（0 PUT）
 //   4. 接著 14 天視窗（A 的時鐘往前撥）：舊版最後出現後 13 天 A 照寫兩種、B 看得到；14 天後只寫 pk；B 再寫一次 → A 又寫兩種、B 看得到 A 在 pk-only 那段的進度
@@ -11,6 +12,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), vm = require('vm'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const OLDS = { 'old-1126': path.join(__dirname, 'fixtures', 'syncmerge-old-1126.js'), 'old-1121': path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js') };
+const OLD_SYS = { 'old-1126': path.join(__dirname, 'fixtures', 'sync-old-1126.js'), 'old-1121': path.join(__dirname, 'fixtures', 'sync-old-1121.js') };   // 同一天的 sync.js（git d060907^、ba83ce5^）
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SM_PS || 8987, PD = +process.env.SM_PD || 9519;
 const ORIGIN = `http://127.0.0.1:${PS}`, DAY = 864e5;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -21,7 +23,7 @@ const W = { window: {} }; vm.createContext(W);
 ['social', 'science'].forEach(k => [...fs.readFileSync(path.join(SITE, 'mindmap', k + '.html'), 'utf8').matchAll(/src="data\/(\w+\/unit[\w-]*\.js)/g)].forEach(m => vm.runInContext(fs.readFileSync(path.join(SITE, 'mindmap', 'data', m[1]), 'utf8'), W)));
 const kids = d => d.lessons || d.topics || d.children || [];
 const U0 = W.window.DATA_SOCIAL.units[0], SOC = 'social:' + U0.id, SCI = 'science:' + W.window.DATA_SCIENCE.units[0].id, NODE = kids(U0)[0].id;
-let OLD_SM = OLDS['old-1126'];
+let OLD_SM = OLDS['old-1126'], OLD_SY = OLD_SYS['old-1126'];
 const SYNC = { doc: null, ver: 0, puts: 0, by: [] };
 const reset = doc => { SYNC.doc = { text: JSON.stringify(doc), etag: '"v0"' }; SYNC.ver = 0; SYNC.puts = 0; SYNC.by = []; };
 function syncApi(req, res, body) {
@@ -49,7 +51,7 @@ const srv = http.createServer((req, res) => {
     if (p0 === '/gas') return gasApi(res, body);
     let p = decodeURIComponent(p0), old = false; if (p.indexOf('/old/') === 0) { old = true; p = p.slice(4); } if (p.endsWith('/')) p += 'index.html';
     if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
-    const f = old && p === '/syncmerge.js' ? OLD_SM : path.join(SITE, p); if (f !== OLD_SM && !f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
+    const f = old && p === '/syncmerge.js' ? OLD_SM : old && p === '/sync.js' ? OLD_SY : path.join(SITE, p); if (f !== OLD_SM && f !== OLD_SY && !f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
     fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
   });
 });
@@ -235,7 +237,7 @@ async function newNew() {
 }
 
 async function run() {
-  for (const oname of Object.keys(OLDS)) { OLD_SM = OLDS[oname]; await newFirst(oname); await oldFirst(oname); }
+  for (const oname of Object.keys(OLDS)) { OLD_SM = OLDS[oname]; OLD_SY = OLD_SYS[oname]; await newFirst(oname); await oldFirst(oname); }
   await newNew();
 }
 
@@ -263,7 +265,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', Object.values(dev).flatMap(D => D.errors.map(x => D.name + ' ' + x)).join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

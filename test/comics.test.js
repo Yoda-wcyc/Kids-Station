@@ -256,14 +256,16 @@ const LAYOUT_CHECK = `const out = [], A = ComicArt, ep = window.__ep, st = __com
       for (const u of c.links) bok((await fetch(ORIGIN + '/comics/' + u)).status === 200, '目錄頁連結壞了：' + u);
       bok(await ev(noH), `目錄頁 ${w} 寬左右捲動`); await shot(`catalog-${w}.png`);
     }
+    // 2026-12-02 新地圖：#s/history 轉到「📖 學」分頁，入口是 subjects.js histCat 的 a.act（不是舊的 a.tile 卡）
     await go('/index.html#s/history'); await sleep(500);
-    bok(await ev(`return [...document.querySelectorAll('a.tile')].some(a => a.getAttribute('href') === 'comics/index.html')`), '首頁歷史分頁有漫畫目錄卡');
+    const hc = await ev(`return { h: location.hash, a: [...document.querySelectorAll('#subject #tab-body a.act')].map(a => a.getAttribute('href')) }`);
+    bok(hc.h === '#s/history/learn' && hc.a.includes('comics/index.html'), '首頁歷史分頁有漫畫目錄入口 ' + JSON.stringify(hc));
     bok(errors.length === 0, 'JS 錯誤：' + errors.join(' | '));
   } catch (e) { code = 1; console.log('FAIL', e.stack || e.message); }
   finally {
     bad.forEach(m => console.log('✗ ' + m));
     console.log(`comics.test --browser：${bpass} passed, ${bad.length} failed${OUT ? '｜截圖：' + OUT : ''}`);
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close(); await sleep(400); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close(); await sleep(400); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code || bad.length ? 1 : 0);
   }
 })();

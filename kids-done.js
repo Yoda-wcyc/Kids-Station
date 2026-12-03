@@ -97,6 +97,7 @@
   function refreshSoon() { clearTimeout(soon); soon = setTimeout(refreshAll, 30); }
   window.addEventListener('kids-sync-updated', refreshSoon);
   window.addEventListener('kesync-data', refreshSoon);
+  window.addEventListener('kids-grade-changed', refreshSoon);   // 🎓 切年級：課程地圖（聽 kids-done-changed）照新的檢視重排
   window.addEventListener('storage', e => { if (e.key === null || WATCH.indexOf(e.key) >= 0) refreshSoon(); });
 
   window.KidsDone = { record, mount, refresh: refreshAll, result, ctx, data, titleOf, html, KEY: K };

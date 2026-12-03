@@ -45,6 +45,27 @@ body{background:var(--bg)}
 .ri .yours{color:var(--muted)}
 .ri .right{font-weight:800;color:#145c38}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:10px 0 0}
+/* 國一（2026-12-03）：± 鈕、點格子、素養題組情境、版本對照、理解關卡、段考模擬選章 */
+.pm{min-width:52px;min-height:52px;font-size:1.3rem;padding:0 10px}
+.g7grid{touch-action:manipulation;max-width:min(100%,460px);cursor:pointer}
+.g7grid[data-lock]{cursor:default}
+.gsel{margin:2px 0 0}
+.lit-ctx{background:#f3f0ff;border-radius:12px;padding:10px 14px;margin:0 0 10px;line-height:1.9}
+.lit-ctx .tw{overflow-x:auto}
+.lit-t{border-collapse:collapse;margin:6px 0}
+.lit-t th,.lit-t td{border:2px solid var(--line);padding:4px 10px;text-align:center}
+.ver{font-size:.9rem;margin:0 0 8px}
+.gate .gst{font-size:1rem;margin-left:6px}
+.pre-l a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}   /* 關 0 前置連結：點擊範圍至少 44px（iPad） */
+.gq{border-top:2px dashed var(--line);padding:10px 0}
+.mk-bk{border:2px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 12px}
+.mk-chl{font-weight:800;display:flex;align-items:center;gap:8px;min-height:48px}
+.mk-u{display:inline-flex;align-items:center;gap:8px;min-height:48px;margin:0 16px 0 22px}
+.mk-u.off{color:var(--muted)}
+.mk-bk input[type=checkbox]{width:24px;height:24px}
+.fix{font-weight:800;white-space:nowrap}
+.opts:has(svg){grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}   /* 圖當選項（數線 444px、坐標圖）：一列最多兩張，字才不會縮到看不清 */
+.opts .btn .mg-svg{margin:4px auto}
 </style>
 <script src="../nocopy.js?v=3339ad6e06"></script><script src="../kids-home.js?v=d1908e5092"></script>
 </head>
@@ -65,12 +86,15 @@ body{background:var(--bg)}
   <section id="exam" hidden></section>
 </main>
 
-<script src="../kids-mistakes.js?v=efe4b5210c"></script>
-<script src="grade.js?v=013588bd10"></script>
+<script src="../kids-mistakes.js?v=a92df77ac9"></script>
+<script src="../data/textbook-versions.js?v=35cefd836e"></script>
+<script src="grade.js?v=845a7fef79"></script>
+<script src="grade/g7-err.js?v=b3cec41975"></script>
+<script src="grade/g7-ui.js?v=f083ef7769"></script>
 <script src="grade/g5a7.js?v=1cf0151aa9"></script>
 <script src="grade/g5b1.js?v=e8e8371405"></script>
-<script src="grade/g5b2.js?v=5dcb9ecea0"></script>
-<script src="grade/g5b3.js?v=4a04931d63"></script>
+<script src="grade/g5b2.js?v=060382d150"></script>
+<script src="grade/g5b3.js?v=603dfadc48"></script>
 <script src="grade/g5b4.js?v=f98992c7ee"></script>
 <script src="grade/g5b5.js?v=c88ea94acc"></script>
 <script src="grade/g5b6.js?v=45d3178732"></script>
@@ -93,6 +117,37 @@ body{background:var(--bg)}
 <script src="grade/g6b4.js?v=e558f67348"></script>
 <script src="grade/g6b5.js?v=977303705b"></script>
 <script src="grade/g6b6.js?v=3b48b23f26"></script>
+<script src="grade/g7a1.js?v=26a06237bb"></script>
+<script src="grade/g7a2.js?v=b2ba62b4d6"></script>
+<script src="grade/g7a3.js?v=1f199442bc"></script>
+<script src="grade/g7a4.js?v=9e193cc7f4"></script>
+<script src="grade/g7a5.js?v=566c5ad242"></script>
+<script src="short-division.js?v=17afc65cb7"></script>
+<script src="gcd-word.js?v=1adbfc61d9"></script>
+<script src="grade/g7a6.js?v=6d237b7628"></script>
+<script src="grade/g7a7.js?v=739f8bb420"></script>
+<script src="grade/g7a8.js?v=e2ffff8f1c"></script>
+<script src="grade/g7a9.js?v=fa8a6fe244"></script>
+<script src="grade/g7a10.js?v=eadb1bff5f"></script>
+<script src="grade/g7a11.js?v=b452854321"></script>
+<script src="grade/g7b1.js?v=505a4dba9a"></script>
+<script src="grade/g7b2.js?v=fa6c800feb"></script>
+<script src="grade/g7b3.js?v=180d751321"></script>
+<script src="grade/g7b4.js?v=ec31348d09"></script>
+<script src="grade/g7b5.js?v=9bcd835474"></script>
+<script src="grade/g7b6.js?v=8c3256ee62"></script>
+<script src="grade/g7b7.js?v=d8b7a93108"></script>
+<script src="grade/g7b8.js?v=950d3fc1d0"></script>
+<script src="grade/g7b9.js?v=d655b84a2b"></script>
+<script src="grade/g7b10.js?v=43f9451346"></script>
+<script src="grade/g7b11.js?v=33bdb31325"></script>
+<script src="grade/g7b12.js?v=fd960b22bf"></script>
+<script src="grade/g7b13.js?v=dd0fde9155"></script>
+<script src="grade/g7b14.js?v=07a15b9b4e"></script>
+<script src="grade/g7w-a1.js?v=ca05e66ad3"></script>
+<script src="grade/g7w-a2.js?v=a3f8a7d31f"></script>
+<script src="grade/g7w-b1.js?v=5e5f8e599a"></script>
+<script src="grade/g7w-b2.js?v=46ecfacc68"></script>
 <script>
 (function () {
 'use strict';
@@ -102,14 +157,23 @@ body{background:var(--bg)}
    每題作答：KidsCoins.answer(ok,'math')＋KidsDaily.rec('math', ok, null, prev)（同 mkRec，錯題庫同一點）；每題答對過幾次記在本機 kids_mg（抽題順序＋學過 2 次不算；只有線對稱 g5a7 的「答對 2 次」跟著同步，其他單元不同步）。
    五上單元七〈線對稱圖形〉（g5a7，2026-11-24）也走這頁；錯題庫裡的紙本原題（g5a7-pp1、pp2）用 MG.byId 找回。
    完成：KidsDone.record('mg', '<單元>q'＝練習一輪最佳 %、'<單元>t'＝測驗最高分、'<冊>R'＝總複習最高分)；判定在 completion.js（mg:<單元>、mg:<冊>R）。
-   學習幣「一輪」事件（practice_round）要後端白名單，還沒加，先不送（每題的 answer 照算）。 */
+   學習幣「一輪」事件（practice_round）要後端白名單，還沒加，先不送（每題的 answer 照算）。
+   國一（g7a／g7b，2026-12-03，docs/G7_MATH_SPEC.md E1～E13）：每題紀錄走 MG.answer（rec 第 5 參數 'J1'、錯題 p 帶錯誤類型 e）；
+     答錯顯示錯誤類型回饋＋補救連結（grade/g7-err.js）；± 鈕、點格子、素養題組情境、應用題先選列式、學頁理解關卡與 g7-ui.js 元件；
+     ?mock=g7a[,g7b]＝段考模擬（自己勾節，25 題，不存分數）；?mistakes=1 目前檢視年級排前（KidsGrades），&t=J1 只出該年級。
+     學習幣一輪（國一才送，Yoda 12-03 定）：練習一輪 practice_round 'math:grade'、單元測驗／總複習／段考模擬 'math:grade-test'（後端一輪 ≥80% 給 +5；前端 kids-coins.js MM_RE、後端 GAS 白名單要加）。 */
 var $ = function (id) { return document.getElementById(id); };
 var M = window.MG, H = M.H, html = M.html, esc = M.esc;
 var Q_ = new URLSearchParams(location.search), UID = Q_.get('u') || '', BID = Q_.get('r') || '', MK = Q_.get('mistakes') === '1';
 var U = M.UNITS[UID], BK = M.BOOKS.filter(function (b) { return b.id === BID; })[0];
+var MOCK = (Q_.get('mock') || '').split(',').filter(function (b) { return M.chapters(b).length > 0; });
+var G7 = M.track(U ? UID : BK ? BK.id : MOCK[0]) !== 'G5';   // 這頁是國一（以上）的單元／總複習／段考模擬
 var P = null, E = null;
 window.MGPage = { P: function () { return P; }, E: function () { return E; } };   // 測試用
 
+// 年級核心（WP0 grades.js；這頁在 iframe 裡，讀首頁的那份；沒有＝舊宿主，照舊）
+function KG() { try { return window.KidsGrades || (window.top !== window && window.top.KidsGrades) || null; } catch (e) { return null; } }
+function coinReport(item, c, n) { try { if (window.KidsCoins && n) KidsCoins.report({ type: 'practice_round', item: item, correct: c, total: n }); } catch (e) { } }
 function coinAnswer(ok) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'math'); } catch (e) { } }
 function authOK() { try { return !window.KidsAuth || KidsAuth.requireLogin('math'); } catch (e) { return true; } }
 function startAct(retry) { try { return !(window.KidsAuth && KidsAuth.startActivity) || KidsAuth.startActivity('math', retry); } catch (e) { return true; } }
@@ -125,14 +189,78 @@ function ldOk() { try { return (JSON.parse(localStorage.getItem('kids_mg')) || {
 function okN(id) { return Math.min(2, +ldOk()[id] || 0); }
 function markOk(id) { try { var s = JSON.parse(localStorage.getItem('kids_mg')) || {}; s.c = s.c || {}; s.c[id] = Math.min(2, (+s.c[id] || 0) + 1); localStorage.setItem('kids_mg', JSON.stringify(s)); if (window.KESync && KESync.touch) KESync.touch(); } catch (e) { } }
 function mkSet() { var o = {}; try { KidsMistakes.list('math').forEach(function (e) { if (e.p && e.p.type === 'grade') o[e.p.qid] = 1; }); } catch (e) { } return o; }
+// 一題有結果：五六年級照舊（學習幣 tick → mkRec → 答對記 kids_mg）；國一走 MG.answer（同三個呼叫＋rec 帶年級、錯題 p.e）
+function record(Q, ok, e) {
+  if (M.track(Q.u) === 'G5') { coinAnswer(ok); var g = mkRec(Q, ok); if (ok) markOk(Q.id); return g; }
+  var a = M.answer(Q, ok, e, window); Q.old = a.old; return a.g;
+}
+// 國一答錯：錯誤類型一句＋補救連結（同一單元＝切到學頁捲過去；別的單元＝開新分頁，不打斷這一輪）
+function errHTML(Q, e) {
+  var t = M.track(Q.u) !== 'G5' && e && window.G7ERR && G7ERR[e]; if (!t || !t[1]) return '';
+  return '<br>🔎 <b>' + esc(t[0]) + '</b>：' + esc(t[1]) + fixLink(t[2]);
+}
+function fixLink(f) {
+  if (!f) return '';
+  var m = /^(g\d[ab]\d+)#(.+)$/.exec(f);
+  if (!m) return ' <a class="fix" href="' + esc(f) + '" target="_blank" rel="noopener">🔗 去練習</a>';
+  var lab = /^steps-/.test(m[2]) ? '🎞️ 看步驟動畫' : /^w-/.test(m[2]) ? '🧩 開互動' : '📖 回看重點';
+  if (m[1] === UID) return ' <a class="fix" href="#' + esc(m[2]) + '" data-fix="' + esc(m[2]) + '">' + lab + '</a>';
+  return ' <a class="fix" href="grade.html?u=' + m[1] + '#' + esc(m[2]) + '" target="_blank" rel="noopener">' + lab + '</a>';
+}
+// 素養題組情境：{cap?, text?, table?:[[表頭…],[…]], svg?, src?:出處或「數字虛構」}
+function ctxHTML(c) {
+  if (!c) return '';
+  var t = c.table ? '<div class="tw"><table class="lit-t">' + c.table.map(function (r, i) { var tg = i ? 'td' : 'th'; return '<tr>' + r.map(function (x) { return '<' + tg + '>' + html(String(x)) + '</' + tg + '>'; }).join('') + '</tr>'; }).join('') + '</table></div>' : '';
+  return '<div class="lit-ctx">📋 <b>' + html(c.cap || '素養題組') + '</b><br>' + (c.text ? html(c.text) : '') + t + (c.svg || '') + (c.src ? '<p class="muted" style="margin:0">' + esc(c.src) + '</p>' : '') + '</div>';
+}
+// 點格子題（E5）：坐標 −n～n，點最近的格子點放點／再點取消；選了哪些點記在 svg 的 data-sel
+var GS = 26, GP = 18;
+function gridHTML(Q) {
+  var n = Q.rg || 8, w = GP * 2 + 2 * n * GS, X = function (x) { return GP + (x + n) * GS; }, Y = function (y) { return GP + (n - y) * GS; }, b = '', i, sh = Q.show || {};
+  for (i = -n; i <= n; i++) {
+    b += '<line x1="' + X(i) + '" y1="' + Y(n) + '" x2="' + X(i) + '" y2="' + Y(-n) + '" stroke="' + (i ? '#cfd8e3' : H.INK) + '" stroke-width="' + (i ? 1 : 2) + '"/><line x1="' + X(-n) + '" y1="' + Y(i) + '" x2="' + X(n) + '" y2="' + Y(i) + '" stroke="' + (i ? '#cfd8e3' : H.INK) + '" stroke-width="' + (i ? 1 : 2) + '"/>';
+    if (i && i % 2 === 0) b += H.txt(X(i), Y(0) + 15, String(i).replace('-', '−'), { fs: 11 }) + H.txt(X(0) - 5, Y(i) + 4, String(i).replace('-', '−'), { fs: 11, a: 'end' });
+  }
+  b += H.txt(X(n) - 4, Y(0) - 6, 'x', { fs: 14, a: 'end' }) + H.txt(X(0) + 8, Y(n) + 10, 'y', { fs: 14, a: 'start' }) + H.txt(X(0) - 5, Y(0) + 15, '0', { fs: 11, a: 'end' });
+  (sh.segs || []).forEach(function (s) { b += '<line x1="' + X(s[0]) + '" y1="' + Y(s[1]) + '" x2="' + X(s[2]) + '" y2="' + Y(s[3]) + '" stroke="#1971c2" stroke-width="3"/>'; });
+  (sh.pts || []).forEach(function (p) { b += '<circle cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="6" fill="#1971c2"/>' + (p[2] ? H.txt(X(p[0]) + 9, Y(p[1]) - 7, esc(p[2]), { fs: 14, a: 'start', c: '#1971c2' }) : ''); });
+  return '<div class="gridq"><svg class="mg-svg g7grid" viewBox="0 0 ' + w + ' ' + w + '" width="' + w + '" height="' + w + '" data-n="' + n + '" data-one="' + (Q.a.length === 1 ? 1 : '') + '" data-sel="" role="img" aria-label="坐標方格，橫軸 x、縱軸 y，從 −' + n + ' 到 ' + n + '">' + b + '<g class="sel"></g></svg>' +
+    '<p class="muted gsel" aria-live="polite">點格子點放點（要點 ' + Q.a.length + ' 個），再點一次取消。</p></div>';
+}
+function gridPts(sv) { var s = sv.getAttribute('data-sel'); return s ? s.split(';').map(function (p) { return p.split(',').map(Number); }) : []; }
+function gridTap(sv, ev) {
+  if (sv.hasAttribute('data-lock')) return;
+  var n = +sv.getAttribute('data-n'), r = sv.getBoundingClientRect(), vb = GP * 2 + 2 * n * GS;
+  var x = Math.round(((ev.clientX - r.left) * vb / r.width - GP) / GS) - n, y = n - Math.round(((ev.clientY - r.top) * vb / r.height - GP) / GS);
+  if (Math.abs(x) > n || Math.abs(y) > n) return;
+  var ps = gridPts(sv), k = ps.map(String).indexOf(x + ',' + y);
+  if (k >= 0) ps.splice(k, 1); else if (sv.getAttribute('data-one')) ps = [[x, y]]; else ps.push([x, y]);
+  sv.setAttribute('data-sel', ps.map(String).join(';'));
+  sv.querySelector('.sel').innerHTML = ps.map(function (p) { return '<circle cx="' + (GP + (p[0] + n) * GS) + '" cy="' + (GP + (n - p[1]) * GS) + '" r="8" fill="#d9480f"/>'; }).join('');
+  var t = sv.parentNode.querySelector('.gsel'); if (t) t.textContent = ps.length ? '已點：' + ps.map(function (p) { return '(' + String(p[0]).replace('-', '−') + ', ' + String(p[1]).replace('-', '−') + ')'; }).join('、') : '還沒點。';
+  try { sv.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) { }
+}
+// ± 鈕、點格子、同單元補救連結（全頁共用；作答後鎖住的不動）
+document.addEventListener('click', function (e) {
+  var t = e.target; if (!t || !t.closest) return;
+  var b = t.closest('[data-pm]');
+  if (b) { if (b.disabled) return; var f = b.parentNode.querySelector('[data-f="' + b.getAttribute('data-pm') + '"]'); if (!f || f.disabled) return; var v = f.value.trim(); f.value = /^[-−－]/.test(v) ? v.replace(/^[-−－]\s*/, '') : '−' + v; try { f.dispatchEvent(new Event('input', { bubbles: true })); } catch (x) { } return; }
+  var sv = t.closest('.g7grid'); if (sv) return gridTap(sv, e);
+  var fx = t.closest('[data-fix]'); if (fx) { e.preventDefault(); setTab('learn'); var el = $(fx.getAttribute('data-fix')) || $('cards'); if (el) try { el.scrollIntoView({ block: 'start' }); } catch (x) { } }
+});
 
 /* ---------- 一題的畫面 ---------- */
+function pm(f) { return '<button type="button" class="btn pm" data-pm="' + f + '" aria-label="正負號">±</button>'; }   // 國一 E1：iPad 數字鍵盤沒有負號
 function inp(f, lab, cls, mode) { return '<input class="num-in' + (cls ? ' ' + cls : '') + '" data-f="' + f + '" type="text" inputmode="' + (mode || 'decimal') + '" autocomplete="off" aria-label="' + esc(lab) + '">'; }
 function inputHTML(Q) {
   if (Q.t === 'num' && Q.form === 'f') return '<div class="ans">' + inp('w', '整數（可以空著）', 's', 'numeric') + '<span class="fin">' + inp('n', '分子', 's', 'numeric') + '<span class="bar"></span>' + inp('d', '分母', 's', 'numeric') + '</span>' + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>' +
     '<p class="muted" style="margin:0">整數可以空著；答案是整數就只填整數格。' + (Q.simp ? '<b>要約成最簡分數。</b>' : '') + (Q.mixed ? '<b>要寫成帶分數。</b>' : '') + '</p>';
-  if (Q.t === 'num') return '<div class="ans">' + inp('v', '答案') + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>';
-  if (Q.t === 'nums') return '<div class="ans">' + Q.a.map(function (x, i) { return inp('v' + i, '第 ' + (i + 1) + ' 格', 's') + '<span>' + esc((Q.labels || [])[i] || '') + '</span>'; }).join('') + '</div>';
+  if (Q.t === 'num') return '<div class="ans">' + inp('v', '答案') + (Q.neg ? pm('v') : '') + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>';
+  if (Q.t === 'nums' && Q.form === 'lin') return '<div class="ans">' + Q.a.map(function (x, i) { var v = (Q.labels || [])[i]; return (i ? '<span>＋</span>' : '') + inp('v' + i, v ? v + ' 的係數' : '常數', 's') + pm('v' + i) + (v ? '<span>' + esc(v) + '</span>' : ''); }).join('') + '</div>' +
+    '<p class="muted" style="margin:0">減號就填負數（按 ±）；係數是 1 填 1、沒有那一項填 0。</p>';
+  if (Q.t === 'nums' && Q.form === 'pt') return '<div class="ans"><span>(</span>' + Q.a.map(function (x, i) { return (i ? '<span>,</span>' : '') + inp('v' + i, (Q.labels || [])[i] || '第 ' + (i + 1) + ' 個數', 's') + pm('v' + i); }).join('') + '<span>)</span></div>';
+  if (Q.t === 'nums') return '<div class="ans">' + Q.a.map(function (x, i) { return inp('v' + i, '第 ' + (i + 1) + ' 格', 's') + (Q.neg ? pm('v' + i) : '') + '<span>' + esc((Q.labels || [])[i] || '') + '</span>'; }).join('') + '</div>';
+  if (Q.t === 'grid') return gridHTML(Q);
   var many = Q.t === 'set';
   return (many ? '<p class="muted" style="margin:0">可以選好幾個，全部選對才算對。</p>' : '') + '<div class="opts" data-many="' + many + '">' + M.optOrder(Q).map(function (i) { return '<button type="button" class="btn" data-o="' + i + '" aria-pressed="false">' + html(Q.opts[i]) + '</button>'; }).join('') + '</div>';
 }
@@ -142,7 +270,8 @@ function readIn(el, Q) {
   if (Q.t === 'num' && Q.form === 'f') return { w: g('w'), n: g('n'), d: g('d') };
   if (Q.t === 'num') return g('v');
   if (Q.t === 'nums') return Q.a.map(function (x, i) { return g('v' + i); });
-  var on = Array.prototype.map.call(el.querySelectorAll('[data-o][aria-pressed="true"]'), function (b) { return +b.getAttribute('data-o'); });
+  if (Q.t === 'grid') { var sv = el.querySelector('.g7grid'); return sv ? gridPts(sv) : []; }
+  var on =Array.prototype.map.call(el.querySelectorAll('[data-o][aria-pressed="true"]'), function (b) { return +b.getAttribute('data-o'); });
   return Q.t === 'mc' ? (on.length ? on[0] : '') : on;
 }
 function yours(Q, v) {
@@ -150,6 +279,7 @@ function yours(Q, v) {
   if (Q.t === 'num') return String(v || '').trim() ? esc(v) : '（沒寫）';
   if (Q.t === 'nums') return v.map(function (x, i) { return esc(x || '—') + ' ' + esc((Q.labels || [])[i] || ''); }).join(' ');
   if (Q.t === 'mc') return v === '' || v == null ? '（沒選）' : Q.opts[v];
+  if (Q.t === 'grid') return v.length ? v.map(function (p) { return '(' + H.fmt(p[0]) + ', ' + H.fmt(p[1]) + ')'; }).join('、') : '（沒點）';
   return v.length ? v.map(function (i) { return Q.opts[i]; }).join('、') : '（沒選）';
 }
 function onOpt(e) {
@@ -162,9 +292,46 @@ function onOpt(e) {
 
 /* ---------- 📖 看重點 ---------- */
 function learnHTML() {
-  return U.cards.map(function (c, i) {
-    return '<div class="card lc"><h2>' + (i + 1) + '. ' + html(c.t) + '</h2>' + (c.svg || '') + '<div class="ex"><b>例題</b><br>' + html(c.ex) + '</div><div class="why">💡 <b>為什麼？</b>' + html(c.why) + '</div></div>';
-  }).join('') + '<p class="center"><button type="button" class="btn primary big" id="go-prac">✏️ 去練習 ▶</button></p>';
+  var v = G7 && M.bookOf(UID).ver;
+  return (v ? '<p class="ver muted" id="cards">' + (window.KidsVersions && KidsVersions.chosen('math') ? esc(KidsVersions.label('math', UID)) : '康軒 ' + esc(v.k) + '｜翰林 ' + esc(v.h) + '｜南一 ' + esc(v.n)) + '（版本對照，待課本目錄核對）</p>' : '') + U.cards.map(function (c, i) {
+    return '<div class="card lc"' + (G7 ? ' id="card' + (i + 1) + '"' : '') + '><h2>' + (i + 1) + '. ' + html(c.t) + '</h2>' + (c.svg || '') + '<div class="ex"><b>例題</b><br>' + html(c.ex) + '</div><div class="why">💡 <b>為什麼？</b>' + html(c.why) + '</div></div>';
+  }).join('') + (G7 ? learnUI() + gatesHTML() : '') + '<p class="center"><button type="button" class="btn primary big" id="go-prac">✏️ 去練習 ▶</button></p>';
+}
+/* 國一學頁元件（learn 欄位，畫的程式在 grade/g7-ui.js 的 G7UI.mount(el, spec, api)；還沒載入就顯示「製作中」）
+   錨點：{steps:'H'} → #steps-H、{widget:'numline'} → #w-numline（g7-err.js 的補救連結用） */
+function learnUI() {
+  return (U.learn || []).map(function (s, i) {
+    var id = s.steps ? 'steps-' + s.steps : s.widget ? 'w-' + s.widget : 'learn' + i;
+    return '<div class="card g7l" id="' + esc(id) + '" data-li="' + i + '"><p class="muted">' + (s.steps ? '🎞️ 步驟動畫' : '🧩 互動') + '製作中</p></div>';
+  }).join('');
+}
+function uiApi() { return { MG: M, unit: U, uid: UID, html: html, qHTML: qHTML, readIn: readIn, record: function (Q, ok, e) { return record(Q, ok, e); } }; }
+function mountLearn() { if (!window.G7UI || !G7UI.mount) return; Array.prototype.forEach.call($('learn').querySelectorAll('[data-li]'), function (el) { try { el.innerHTML = ''; G7UI.mount(el, U.learn[+el.getAttribute('data-li')], uiApi()); } catch (e) { try { console.warn('G7UI.mount 失敗', UID, el.id, e); } catch (x) { } el.innerHTML = '<p class="muted">這個互動暫時打不開，先看上面的重點卡。</p>'; } }); }
+// 理解關卡（E12，只有 g7a9～a11）：一關的題都答對過（kids_mg.c）＝過關；不擋路，可以「我會了，跳過」
+// 關 0＝先備小測（g7a9-x1～x8，8 題對 6 題就過；沒過給前置頁連結，規格 §6-2、§6-3）；gate 0 不能用 || 1 補預設
+function gateNo(q) { return q.gate == null ? 1 : q.gate; }
+function gateDone(qs) { return M.gatePass(qs, ldOk()); }
+var PRE_LINKS = '<p class="muted pre-l">還沒過？先複習：<a href="balance.html" target="_blank" rel="noopener">⚖️ 天平（□ 是多少）</a>、<a href="fracadd.html" target="_blank" rel="noopener">分數加減</a>、<a href="grade.html?u=g6b1" target="_blank" rel="noopener">六下 小數與分數的計算</a>、<a href="grade.html?u=g6a3" target="_blank" rel="noopener">六上 數量關係</a></p>';
+function gateQ(Q) { return '<div class="gq" data-q="' + Q.id + '">' + ctxHTML(Q.ctx) + qHTML(Q) + '<p class="msg" role="status" aria-live="polite"></p><div class="row"><button type="button" class="btn primary" data-gok="' + Q.id + '">確定</button></div></div>'; }
+function gatesHTML() {
+  var by = {}, gs = []; M.checks(UID).forEach(function (q) { var g = gateNo(q); if (!by[g]) { by[g] = []; gs.push(g); } by[g].push(q); });
+  return gs.map(function (g) {
+    var done = gateDone(by[g]), pre = g === 0;
+    return '<div class="card gate" id="gate' + g + '" data-gate="' + g + '"><h2>🔑 第 ' + g + ' 關　' + (pre ? '先備小測' : '理解檢查') + ' <span class="gst">' + (done ? '✅ 過關' : '還沒過') + '</span></h2>' +
+      '<p class="muted">' + (pre ? by[g].length + ' 題答對 ' + Math.ceil(by[g].length * 0.75) + ' 題就過關' : '每一題都答對過就過關') + '；不擋路，覺得會了可以跳過。</p>' + (pre && !done ? PRE_LINKS : '') + by[g].map(gateQ).join('') + '<div class="row"><button type="button" class="btn" data-gskip="' + g + '">我會了，跳過</button></div></div>';
+  }).join('');
+}
+function gateCheck(qid) {
+  var el = $('learn').querySelector('.gq[data-q="' + qid + '"]'), Q = M.byId(qid), r = M.check(Q, readIn(el, Q)), msg = el.querySelector('.msg');
+  if (r.soft) { msg.className = 'msg bad'; msg.textContent = r.msg; return; }
+  record(Q, r.ok, r.e);
+  Array.prototype.forEach.call(el.querySelectorAll('input,[data-o],.pm'), function (x) { x.disabled = true; });
+  Array.prototype.forEach.call(el.querySelectorAll('.g7grid'), function (x) { x.setAttribute('data-lock', '1'); });
+  msg.textContent = '';
+  el.querySelector('.row').outerHTML = '<div class="fb ' + (r.ok ? 'ok' : 'no') + '">' + (r.ok ? '🎉 答對了！' : '✘ ' + esc(r.msg) + errHTML(Q, r.e) + '<br>正確答案：<b>' + html(M.ansText(Q)) + '</b>') + '<br>💡 ' + html(Q.why) + '</div>' +
+    (r.ok ? '' : '<div class="row"><button type="button" class="btn" data-gre="' + Q.id + '">再做一次</button></div>');
+  var gate = el.closest('.gate'), qs = M.checks(UID).filter(function (q) { return String(gateNo(q)) === gate.getAttribute('data-gate'); });
+  if (gateDone(qs)) { gate.querySelector('.gst').textContent = '✅ 過關'; var pl = gate.querySelector('.pre-l'); if (pl) pl.hidden = true; }
 }
 
 /* ---------- ✏️ 練習（一題一題） ---------- */
@@ -174,31 +341,51 @@ function pHome() {
 }
 function pStart() {
   if (!authOK() || !startAct(pStart)) return;
-  P = { items: M.pickRound(M.bank(UID), M.ROUND, ldOk(), mkSet(), Math.random), idx: 0, ok: 0, grad: 0, mk: false };
+  P = { items: G7 ? M.round(UID, ldOk(), mkSet(), Math.random) : M.pickRound(M.bank(UID), M.ROUND, ldOk(), mkSet(), Math.random), idx: 0, ok: 0, grad: 0, mk: false };
   pQ();
 }
+// 應用題先選列式（國一 §4-5 setupOpts：[正確式, [錯式, e], …]；練習、錯題重做才有這一步，測驗直接算）
+function soText(Q, i) { var o = Q.setupOpts[i]; return Array.isArray(o) ? o[0] : o; }
+function setupHTML(Q) {
+  return '<p class="muted" style="margin:4px 0">第 1 步：先選對列式</p><div class="opts" id="p-so">' + M.shuffle(Q.setupOpts.map(function (x, i) { return i; }), M.rng('so|' + Q.id)).map(function (i) { return '<button type="button" class="btn" data-so="' + i + '" aria-pressed="false">' + html(soText(Q, i)) + '</button>'; }).join('') + '</div>';
+}
 function pQ() {
-  var Q = P.items[P.idx]; P.done = false;
+  var Q = P.items[P.idx], su = !!Q.setupOpts; P.done = false; P.step = su ? 1 : 2; P.setupE = null;
   $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span><span class="muted">答對 ' + P.ok + ' 題</span></div>' +
-    '<div class="card" id="p-card">' + qHTML(Q) + '<p class="msg" id="p-msg" role="status" aria-live="polite"></p><div class="row" id="p-row"><button type="button" class="btn primary big" id="p-ok">確定</button></div></div>';
-  var f = $('p-card').querySelector('input'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { }
+    '<div class="card" id="p-card">' + ctxHTML(Q.ctx) + (su ? '<p class="q-text">' + html(Q.q) + '</p>' + (Q.svg || '') + setupHTML(Q) + '<div id="p-ans" hidden><p class="muted" style="margin:8px 0 0">第 2 步：算出答案</p>' + inputHTML(Q) + '</div>' : qHTML(Q)) + '<p class="msg" id="p-msg" role="status" aria-live="polite"></p><div class="row" id="p-row"><button type="button" class="btn primary big" id="p-ok">確定</button></div></div>';
+  var f = $('p-card').querySelector('input'); if (f && !su) try { f.focus({ preventScroll: true }); } catch (e) { }
   window.scrollTo(0, 0);
 }
+function setupCheck() {
+  var Q = P.items[P.idx], on = $('p-so').querySelector('[aria-pressed="true"]');
+  if (!on) { $('p-msg').className = 'msg bad'; $('p-msg').textContent = '先選一個列式。'; return; }
+  var i = +on.getAttribute('data-so'), o = Q.setupOpts[i];
+  if (i) P.setupE = (Array.isArray(o) && o[1]) || 'setup';
+  Array.prototype.forEach.call($('p-so').querySelectorAll('[data-so]'), function (x) { x.disabled = true; });
+  var t = P.setupE && window.G7ERR && G7ERR[P.setupE];
+  $('p-msg').className = 'msg ' + (P.setupE ? 'bad' : 'good');
+  $('p-msg').innerHTML = P.setupE ? '✘ 列式不對' + (t ? '（' + esc(t[0]) + '：' + esc(t[1]) + '）' : '') + '<br>正確的列式是：<b>' + html(soText(Q, 0)) + '</b>，照它算算看。' : '✔ 列式對了！再算出答案。';
+  P.step = 2; $('p-ans').hidden = false;
+  var f = $('p-ans').querySelector('input'); if (f) try { f.focus({ preventScroll: true }); } catch (e) { }
+}
 function pCheck() {
+  if (P.step === 1) return setupCheck();
   var Q = P.items[P.idx], card = $('p-card'), r = M.check(Q, readIn(card, Q));
   if (r.soft) { $('p-msg').className = 'msg bad'; $('p-msg').textContent = r.msg; return; }
-  P.done = true; coinAnswer(r.ok);
-  var g = mkRec(Q, r.ok); if (r.ok) { P.ok++; markOk(Q.id); if (g === 'graduated') P.grad++; }
-  Array.prototype.forEach.call(card.querySelectorAll('input,[data-o]'), function (x) { x.disabled = true; });
+  var ok = r.ok && !P.setupE, e = P.setupE || r.e;   // 列式選錯：答案算對也記錯（錯誤類型＝列式那一種）
+  P.done = true;
+  var g = record(Q, ok, e); if (ok) { P.ok++; if (g === 'graduated') P.grad++; }
+  Array.prototype.forEach.call(card.querySelectorAll('input,[data-o],.pm,[data-so]'), function (x) { x.disabled = true; });
+  Array.prototype.forEach.call(card.querySelectorAll('.g7grid'), function (x) { x.setAttribute('data-lock', '1'); });
   $('p-msg').textContent = '';
   var more = P.idx + 1 < P.items.length;
-  $('p-row').outerHTML = '<div class="fb ' + (r.ok ? 'ok' : 'no') + '" id="p-fb">' + (r.ok ? '🎉 答對了！' : '✘ ' + esc(r.msg) + '<br>正確答案：<b>' + html(M.ansText(Q)) + '</b>') +
-    '<br>💡 ' + html(Q.why) + oldNote(Q) + '</div><div class="row"><button type="button" class="btn primary big" id="p-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
+  $('p-row').outerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="p-fb">' + (ok ? '🎉 答對了！' : '✘ ' + esc(r.ok ? '答案算對了，但列式選錯，這題先收進錯題庫。' : r.msg) + errHTML(Q, e) + '<br>正確答案：<b>' + html(M.ansText(Q)) + '</b>') +
+    '<br>💡 ' + html(Q.why) + (Q.bar ? H.bars(Q.bar) : '') + oldNote(Q) + '</div><div class="row"><button type="button" class="btn primary big" id="p-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   try { $('p-next').focus({ preventScroll: true }); } catch (e) { }
 }
 function pEnd() {
   var n = P.items.length, pct = n ? Math.round(P.ok / n * 100) : 0;
-  if (!P.mk && !P.sent) { P.sent = true; doneRec(UID + 'q', pct); }
+  if (!P.mk && !P.sent) { P.sent = true; doneRec(UID + 'q', pct); if (G7) coinReport('math:grade', P.ok, n); }
   $('prac').innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pct >= M.PASS ? '🏆' : '💪') + '</p><p class="res-tot" id="p-score">' + P.ok + ' / ' + n + '</p><p>答對 ' + pct + '%' + (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！') + '</p><div class="row">' +
     (P.mk ? '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore()
       : '<button type="button" class="btn primary big" id="p-go">再來一輪 ▶</button><button type="button" class="btn" id="go-exam">📝 去單元測驗</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div></div>';
@@ -209,6 +396,8 @@ $('prac').addEventListener('click', function (e) {
   if (t.id === 'p-go') return pStart();
   if (t.id === 'go-exam') return setTab('exam');
   if (!P) return;
+  var so = t.closest && t.closest('[data-so]');
+  if (so && !so.disabled) { Array.prototype.forEach.call(so.parentNode.querySelectorAll('[data-so]'), function (x) { x.setAttribute('aria-pressed', String(x === so)); }); return; }
   if (!P.done && onOpt(e)) return;
   if (t.id === 'p-ok') pCheck();
   else if (t.id === 'p-next') { P.idx++; if (P.idx >= P.items.length) pEnd(); else pQ(); }
@@ -221,36 +410,71 @@ function eKey() { return BK ? BK.id + 'R' : UID + 't'; }
 function eHome() {
   E = null; var b = bestOf(eKey()), n = BK ? M.REVIEW_N : M.TEST_N;
   $('exam').innerHTML = '<div class="card center"><h2>' + (BK ? '📝 ' + BK.name + '總複習' : '📝 單元測驗') + '</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= M.PASS ? ' ✅' : '') + '</p>' : '') +
-    '<p>' + n + ' 題' + (BK ? '，從' + BK.name + '每個單元抽' : '，從這個單元的題庫抽') + '，題目不重複、由簡單到難。寫完按「交卷」才看分數和每題解說，答錯的題會收進 📕 錯題庫。<b>' + M.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" id="e-go">開始 ▶</button></div>';
+    '<p>' + n + ' 題' + (BK ? '，從' + BK.name + '每個單元抽' : '，從這個單元的題庫抽') + '，題目不重複、由簡單到難。寫完按「交卷」才看分數和每題解說，答錯的題會收進 📕 錯題庫。<b>' + M.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" id="e-go">開始 ▶</button>' +
+    (G7 ? '<p style="margin:14px 0 0"><a class="btn" href="grade.html?mock=' + (BK ? BK.id : M.bookOf(UID).book.id) + '">📝 段考模擬（自己選範圍）</a></p>' : '') + '</div>';
 }
 function eStart() {
   if (!authOK() || !startAct(eStart)) return;
-  var qs = BK ? M.review(BK.id, M.REVIEW_N, Math.random) : M.exam(M.bank(UID), M.TEST_N, Math.random);
+  var qs = BK ? M.review(BK.id, M.REVIEW_N, Math.random) : G7 ? M.unitExam(UID, Math.random) : M.exam(M.bank(UID), M.TEST_N, Math.random);
   E = { qs: qs, confirm: false };
-  $('exam').innerHTML = '<div class="card">' + qs.map(function (Q, i) { return '<div class="ex-item" data-i="' + i + '">' + qHTML(Q, i + 1) + '</div>'; }).join('') + '</div>' +
+  eRender(qs);
+}
+// 素養題組：同一組的情境只在第一小題前面畫一次
+function ctxBefore(qs, i) { var Q = qs[i]; return Q.lit && (!i || qs[i - 1].lit !== Q.lit) ? ctxHTML(Q.ctx) : ''; }
+function eRender(qs) {
+  $('exam').innerHTML = '<div class="card">' + qs.map(function (Q, i) { return ctxBefore(qs, i) + '<div class="ex-item" data-i="' + i + '">' + qHTML(Q, i + 1) + '</div>'; }).join('') + '</div>' +
     '<div class="card center"><p class="msg" id="e-msg" role="status" aria-live="polite"></p><button type="button" class="btn primary big" id="e-submit">交卷 📝</button></div>';
   window.scrollTo(0, 0);
+}
+/* 段考模擬（E8，?mock=g7a[,g7b]）：勾節（章可以整章勾）→ MG.mock 25 題；不算完成、不上鎖、不存分數（每題照樣記 rec、錯題） */
+function mHome() {
+  E = null;
+  $('exam').innerHTML = '<div class="card"><h2>📝 段考模擬</h2><p>勾選段考範圍（照學校公布的範圍；可以整章勾，也可以只勾幾節），出 ' + M.MOCK_N + ' 題（含 1 組素養題組），交卷才看分數和解說。<b>不算單元完成、不存分數</b>，答錯的題一樣收進 📕 錯題庫。</p>' +
+    MOCK.map(function (b) {
+      var bk = M.BOOKS.filter(function (x) { return x.id === b; })[0];
+      return '<fieldset class="mk-bk"><legend>📗 ' + esc(bk.name) + '</legend>' + M.chapters(b).map(function (c) {
+        return '<div class="mk-ch"><label class="mk-chl"><input type="checkbox" data-ch="' + b + c.no + '"> 第 ' + c.no + ' 章　' + esc(c.name) + '</label>' + c.units.map(function (u) {
+          var on = !!M.UNITS[u], bo = M.bookOf(u);
+          return '<label class="mk-u' + (on ? '' : ' off') + '"><input type="checkbox" data-mu="' + u + '" data-c="' + b + c.no + '"' + (on ? '' : ' disabled') + '> ' + esc(bo.code + ' ' + bo.title) + (on ? '' : '（製作中）') + '</label>';
+        }).join('') + '</div>';
+      }).join('') + '</fieldset>';
+    }).join('') + '<p class="msg" id="m-msg" role="status" aria-live="polite"></p><p class="center"><button type="button" class="btn primary big" id="m-go">開始 ▶</button></p></div>';
+}
+function mStart() {
+  var sel = Array.prototype.map.call($('exam').querySelectorAll('[data-mu]:checked'), function (x) { return x.getAttribute('data-mu'); });
+  if (!sel.length) { $('m-msg').className = 'msg bad'; $('m-msg').textContent = '先勾要考的範圍（至少一節）。'; return; }
+  if (!authOK() || !startAct(mStart)) return;
+  E = { qs: M.mock(sel, Math.random), confirm: false, mock: true, sel: sel };
+  eRender(E.qs);
 }
 function eSubmit() {
   var items = Array.prototype.map.call($('exam').querySelectorAll('.ex-item'), function (el) { var Q = E.qs[+el.getAttribute('data-i')], v = readIn(el, Q); return { Q: Q, v: v, r: M.grade(Q, v) }; });
   var blanks = items.filter(function (x) { return x.r.blank; }).length;
   if (blanks && !E.confirm) { E.confirm = true; $('e-msg').className = 'msg bad'; $('e-msg').textContent = '還有 ' + blanks + ' 題沒有寫，確定要交卷嗎？再按一次「交卷」就交出去。'; return; }
   var right = 0;
-  items.forEach(function (x) { coinAnswer(x.r.ok); mkRec(x.Q, x.r.ok); if (x.r.ok) { right++; markOk(x.Q.id); } });
-  var score = Math.round(right / items.length * 100); doneRec(eKey(), score);
-  $('exam').innerHTML = '<div class="card center"><p class="res-tot" id="e-score">' + score + ' 分</p><p>' + (score >= M.PASS ? '🎉 ' + M.PASS + ' 分以上，過關！' : '💪 再練一下，' + M.PASS + ' 分就過關') + '　答對 ' + right + ' / ' + items.length + ' 題</p>' +
-    '<div class="row"><button type="button" class="btn primary big" id="e-go">再考一次 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div></div>' +
+  items.forEach(function (x) { record(x.Q, x.r.ok, x.r.e); if (x.r.ok) right++; });
+  var score = Math.round(right / items.length * 100); if (!E.mock) doneRec(eKey(), score);
+  if (G7) coinReport('math:grade-test', right, items.length);
+  var qs = items.map(function (x) { return x.Q; });
+  $('exam').innerHTML = '<div class="card center"><p class="res-tot" id="e-score">' + score + ' 分</p><p>' + (E.mock ? '段考模擬（不存分數）' : score >= M.PASS ? '🎉 ' + M.PASS + ' 分以上，過關！' : '💪 再練一下，' + M.PASS + ' 分就過關') + '　答對 ' + right + ' / ' + items.length + ' 題</p>' +
+    '<div class="row"><button type="button" class="btn primary big" id="e-go">' + (E.mock ? '重選範圍 ▶' : '再考一次 ▶') + '</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div></div>' +
     '<div class="card">' + items.map(function (x, i) {
-      return '<div class="ri ' + (x.r.ok ? 'ok' : 'no') + '" data-ok="' + x.r.ok + '"><span class="mk">' + (x.r.ok ? '✔' : '✘') + '</span><b>(' + (i + 1) + ')</b> ' + html(x.Q.q) +
-        (x.r.ok ? '' : '<br><span class="yours">你的答案：' + html(yours(x.Q, x.v)) + (x.r.msg ? '（' + esc(x.r.msg) + '）' : '') + '</span><br><span class="right">正解：' + html(M.ansText(x.Q)) + '</span><br>💡 ' + html(x.Q.why)) + '</div>';
+      return ctxBefore(qs, i) + '<div class="ri ' + (x.r.ok ? 'ok' : 'no') + '" data-ok="' + x.r.ok + '"><span class="mk">' + (x.r.ok ? '✔' : '✘') + '</span><b>(' + (i + 1) + ')</b> ' + html(x.Q.q) +
+        (x.r.ok ? '' : '<br><span class="yours">你的答案：' + html(yours(x.Q, x.v)) + (x.r.msg ? '（' + esc(x.r.msg) + '）' : '') + '</span>' + errHTML(x.Q, x.r.e) + '<br><span class="right">正解：' + html(M.ansText(x.Q)) + '</span><br>💡 ' + html(x.Q.why) + (x.Q.bar ? H.bars(x.Q.bar) : '')) + '</div>';
     }).join('') + '</div>';
   window.scrollTo(0, 0);
 }
 $('exam').addEventListener('click', function (e) {
   var t = e.target;
-  if (t.id === 'e-go') return eStart();
+  if (t.id === 'e-go') return MOCK.length ? mHome() : eStart();
+  if (t.id === 'm-go') return mStart();
   if (t.id === 'e-submit') return eSubmit();
   if (E && onOpt(e)) E.confirm = false;
+});
+// 段考模擬：勾章＝勾整章有資料的節
+$('exam').addEventListener('change', function (e) {
+  var c = e.target.getAttribute && e.target.getAttribute('data-ch'); if (!c) return;
+  Array.prototype.forEach.call($('exam').querySelectorAll('[data-c="' + c + '"]:not([disabled])'), function (x) { x.checked = e.target.checked; });
 });
 $('exam').addEventListener('input', function () { if (E) E.confirm = false; });
 $('exam').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.preventDefault(); });
@@ -266,15 +490,29 @@ function setTab(k) {
 $('tab-learn').onclick = function () { setTab('learn'); };
 $('tab-prac').onclick = function () { setTab('prac'); };
 $('tab-exam').onclick = function () { setTab('exam'); };
-$('learn').addEventListener('click', function (e) { if (e.target.id === 'go-prac') setTab('prac'); });
+$('learn').addEventListener('click', function (e) {
+  var t = e.target; if (t.id === 'go-prac') return setTab('prac');
+  if (!t.closest) return;
+  var b = t.closest('[data-gok]'); if (b) return gateCheck(b.getAttribute('data-gok'));
+  var re = t.closest('[data-gre]'); if (re) { var el = re.closest('.gate').querySelector('.gq[data-q="' + re.getAttribute('data-gre') + '"]'); el.outerHTML = gateQ(M.byId(re.getAttribute('data-gre'))); return; }
+  var sk = t.closest('[data-gskip]'); if (sk) { var g = sk.closest('.gate'); Array.prototype.forEach.call(g.querySelectorAll('.gq'), function (x) { x.hidden = true; }); sk.parentNode.outerHTML = '<p class="muted">已跳過，想做的時候重新整理這頁就會再出現。</p>'; return; }
+  if (t.closest('.gq')) onOpt(e);
+});
 function paintDone(key, title) { try { var el = $('kdone'); if (el && window.KidsDone) KidsDone.mount(el, key, { title: title }); } catch (e) { } }
 window.MGPage.paintDone = function () { if (U) paintDone('mg:' + UID, M.label(UID) + '　' + M.bookOf(UID).title); else if (BK) paintDone('mg:' + BK.id + 'R', BK.name + '總複習'); };
 
 if (MK) {
   var items = [], seen = {};
-  try { KidsMistakes.list('math').forEach(function (e) { var Q = M.fromMistake(e.p); if (Q && !seen[Q.id] && items.length < 30) { seen[Q.id] = 1; items.push(Q); } }); } catch (e) { }
+  try { KidsMistakes.list('math').forEach(function (e) { var Q = M.fromMistake(e.p); if (Q && !seen[Q.id]) { seen[Q.id] = 1; items.push(Q); } }); } catch (e) { }
+  // 年級（E13）：全部年級都出、目前檢視年級排前面；&t=<年級> 只出該年級。沒有 KidsGrades（舊宿主）＝照舊（最新答錯的在前）
+  var kg = KG(), onlyT = Q_.get('t') || '', viewT = '';
+  try { viewT = kg && kg.view ? kg.view() : ''; } catch (e) { }
+  var tOf = function (id) { try { if (kg && kg.trackOf) return kg.trackOf('math', id); } catch (e) { } return M.track(id); };
+  if (onlyT) items = items.filter(function (Q) { return tOf(Q.id) === onlyT; });
+  else if (viewT) items = items.filter(function (Q) { return tOf(Q.id) === viewT; }).concat(items.filter(function (Q) { return tOf(Q.id) !== viewT; }));
+  items = items.slice(0, 30);
   document.title = '數學錯題練習';
-  $('title').textContent = '📕 數學錯題練習（線對稱・五下～六下）';
+  $('title').textContent = items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（線對稱・五下～國一）' : '📕 數學錯題練習（線對稱・五下～六下）';
   $('lede').textContent = '答錯過的題目再做一次。同一題連續答對 3 次就會畢業 🎓';
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過
@@ -282,17 +520,22 @@ if (MK) {
 } else if (BK && M.ready(BK.id)) {
   document.title = BK.name + '數學總複習';
   $('title').textContent = '📝 ' + BK.name + '數學總複習';
-  $('lede').innerHTML = BK.units.map(function (x, i) { return '單元' + '一二三四五六七八九十'.charAt(i) + ' ' + esc(x[1]); }).join('、') + '<span class="pend">待課本核對</span>';
+  $('lede').innerHTML = BK.units.map(function (x, i) { return (G7 ? x[2] : '單元' + '一二三四五六七八九十'.charAt(i)) + ' ' + esc(x[1]); }).join('、') + '<span class="pend">待課本核對</span>';
   $('exam').hidden = false; eHome();
 } else if (U) {
   var b = M.bookOf(UID);
   document.title = b.title;
   $('title').innerHTML = '🔢 ' + esc(M.label(UID)) + '　' + esc(b.title) + '<span class="pend">' + esc(U.pending || '') + '</span>';
   $('lede').textContent = '先看重點（有例題和為什麼），再練習 15 題一輪，最後考單元測驗 20 題。';
-  $('tabs').hidden = false; $('learn').innerHTML = learnHTML(); $('learn').hidden = false;
+  $('tabs').hidden = false; $('learn').innerHTML = learnHTML(); $('learn').hidden = false; if (G7) mountLearn();
   // ?tab=prac|practice|test 直接開練習／單元測驗（learn＝預設看重點）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣
   var TABQ = { prac: 'prac', practice: 'prac', test: 'exam' }[Q_.get('tab')];
   if (typeof TABQ === 'string') document.addEventListener('DOMContentLoaded', function () { setTab(TABQ); });
+} else if (MOCK.length) {
+  document.title = '段考模擬';
+  $('title').textContent = '📝 段考模擬（' + MOCK.map(function (b) { return M.BOOKS.filter(function (x) { return x.id === b; })[0].name; }).join('＋') + '）';
+  $('lede').textContent = '自己勾段考範圍，出一份 25 題的模擬卷。';
+  $('exam').hidden = false; mHome();
 } else {
   $('title').textContent = '🔢 找不到這個單元';
   $('lede').innerHTML = '<a class="btn" target="_top" href="../index.html#s/math">← 回數學</a>';
@@ -300,14 +543,14 @@ if (MK) {
 })();
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
-<script src="../kids-coins.js?v=ff822130e3"></script>
-<script src="../syncmerge.js?v=8613f19e67"></script>
-<script src="../kids-daily.js?v=b836cc8498"></script>
-<script src="../completion.js?v=159c0ece95"></script>
-<script src="../kids-done.js?v=6c3dfa8aeb"></script>
-<script src="../kids-lock.js?v=4936b03da2"></script>
+<script src="../kids-coins.js?v=e1cc7b7d69"></script>
+<script src="../syncmerge.js?v=07f3f34506"></script>
+<script src="../kids-daily.js?v=8417b084b3"></script>
+<script src="../completion.js?v=5529c6a99a"></script>
+<script src="../kids-done.js?v=625ecaedf6"></script>
+<script src="../kids-lock.js?v=e176648f64"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=07aa12ea4b"></script>
+<script src="../sync.js?v=f91dd20227"></script>
 <script>if (window.MGPage && MGPage.paintDone) MGPage.paintDone();</script>
 </body>
 </html>

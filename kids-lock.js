@@ -37,7 +37,7 @@
     if ((m = /^mm:social:u(\d{1,2})$/.exec(key))) return ['ms', +m[1] - 1];
     if ((m = /^mm:science:n(\d{1,2})$/.exec(key))) return ['mn', +m[1] - 1];
     if ((m = /^math:([a-z]+)$/.exec(key)) && MATH.indexOf(m[1]) >= 0) return ['m', MATH.indexOf(m[1])];
-    if ((m = /^mg:(g[56][ab])(\d{1,2}|R)$/.exec(key))) return [m[1], m[2] === 'R' ? 0 : +m[2]];
+    if ((m = /^mg:(g[5-9][ab])(\d{1,2}|R)$/.exec(key))) return [m[1], m[2] === 'R' ? 0 : +m[2]];   // 一冊一組（國一 g7a／g7b 起同一套，GRADE_SWITCH_SPEC §1-9；冊別清單＝completion.js 從登記檔讀的課程地圖）
     if ((m = /^geo:([mtw])(\d)$/.exec(key))) return ['g' + m[1], +m[2] - 1];
     if ((m = /^ai:([a-z-]+)$/.exec(key)) && AIS.indexOf(m[1]) >= 0) return ['ai', AIS.indexOf(m[1])];
     if ((m = /^zh([1-4])-(\d\d)$/.exec(key))) return ['z' + m[1], +m[2] - 1];
@@ -58,7 +58,7 @@
     if (g === 'ms') return 'mm:social:u' + (i + 1);
     if (g === 'mn') return 'mm:science:n' + (i + 1);
     if (g === 'm') return MATH[i] ? 'math:' + MATH[i] : null;
-    if (/^g[56][ab]$/.test(g)) return 'mg:' + g + (i ? i : 'R');
+    if (/^g[5-9][ab]$/.test(g)) return 'mg:' + g + (i ? i : 'R');
     if ((m = /^g([mtw])$/.exec(g))) return 'geo:' + m[1] + (i + 1);
     if (g === 'ai') return AIS[i] ? 'ai:' + AIS[i] : null;
     if ((m = /^z([1-4])$/.exec(g))) return 'zh' + m[1] + '-' + pad(i + 1, 2);
@@ -102,7 +102,7 @@
     if (sec === 'gw') return ok ? { unit: 'math:gw', fin: key === 'adv' ? 1 : 0 } : null;
     if (sec === 'mp') return ok ? { unit: 'math:mul', fin: /^(test|p1|p2)$/.test(key) ? 1 : 0 } : null;
     if (sec === 'fr') return ok ? { unit: 'math:frc', fin: key === 'test' ? 1 : 0 } : null;
-    if (sec === 'mg') { if (!ok) return null; if ((m = /^(g[56][ab])R$/.exec(key))) return { unit: 'mg:' + m[1] + 'R', fin: 1 }; if ((m = /^(g[56][ab]\d{1,2})([qt])$/.exec(key))) return { unit: 'mg:' + m[1], fin: m[2] === 't' ? 1 : 0 }; return null; }
+    if (sec === 'mg') { if (!ok) return null; if ((m = /^(g[5-9][ab])R$/.exec(key))) return { unit: 'mg:' + m[1] + 'R', fin: 1 }; if ((m = /^(g[5-9][ab]\d{1,2})([qt])$/.exec(key))) return { unit: 'mg:' + m[1], fin: m[2] === 't' ? 1 : 0 }; return null; }
     if (sec === 'geo') { if (!ok) return null; if ((m = /^([mtw]\d)(p[1-3]|t)$/.exec(key))) return { unit: 'geo:' + m[1], fin: m[2] === 't' ? 1 : 0 }; return null; }
     if (sec === 'mx') { const o = obj(val), KC = KCx(); return KC && MXL.indexOf(key) >= 0 && KC.mxPass(o.acc, o.sec, key) ? { unit: 'mx:' + key, fin: 1 } : null; }
     if (sec === 'ai') return { unit: 'ai:' + key, fin: 1 };
@@ -154,7 +154,7 @@
   const back = (href, label) => ({ href, label });
   function paths(data) {
     data = data || {}; const out = [], KC = KCx();
-    if (KC) KC.catalog(data).forEach(s => { const b = BACK[s.k]; if (b && s.units.length) out.push({ id: s.k, back: back(b[0], b[1]), items: s.units.map(u => ({ key: u.key, title: (/^[五六][上下]$/.test(u.group || '') && u.title.indexOf(u.group) !== 0 ? u.group + ' ' : '') + u.title, href: u.href })) }); });   // 「五下 單元二」：冊別也寫出來，小孩才知道是哪一個
+    if (KC) KC.catalog(data).forEach(s => { const b = BACK[s.k]; if (b && s.units.length) out.push({ id: s.k, back: back(b[0], b[1]), items: s.units.map(u => ({ key: u.key, title: (/^[五六七八九][上下]$/.test(u.group || '') && u.title.indexOf(u.group) !== 0 ? u.group + ' ' : '') + u.title, href: u.href })) }); });   // 「五下 單元二」：冊別也寫出來，小孩才知道是哪一個
     // 國語閱讀路徑＝上線篇的目錄（chinese/data/catalog.js 有標題；2026-12-03 起內文按需載入，window.DATA_ZH 只有一部分，不能拿來排路徑）
     const zh = (data.zhCatalog || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
     const zb = back('index.html#s/chinese', '← 回國語');
@@ -211,7 +211,7 @@
     if (rel === 'math/short-division.html') return g('tab') === 'word' ? 'math:gw' : 'math:sd';
     if (rel === 'math/multiples.html') return 'math:mul';
     if (rel === 'math/fraction.html') return 'math:frc';
-    if (rel === 'math/grade.html') return /^g[56][ab]\d{1,2}$/.test(g('u')) ? 'mg:' + g('u') : /^g[56][ab]$/.test(g('r')) ? 'mg:' + g('r') + 'R' : null;
+    if (rel === 'math/grade.html') return /^g[5-9][ab]\d{1,2}$/.test(g('u')) ? 'mg:' + g('u') : /^g[5-9][ab]$/.test(g('r')) ? 'mg:' + g('r') + 'R' : null;
     if ((m = /^mindmap\/(social|science)\.html$/.exec(rel))) return /^[un]\d{1,2}$/.test(g('u')) ? 'mm:' + m[1] + ':' + g('u') : null;
     if (rel === 'geo/unit.html') return /^[mtw]\d$/.test(g('u')) ? 'geo:' + g('u') : null;
     if ((m = /^ai\/([a-z-]+)\.html$/.exec(rel)) && AIS.indexOf(m[1]) >= 0) return 'ai:' + m[1];

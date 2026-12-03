@@ -135,7 +135,7 @@
     if (k === 'geo') return (/^([mtw]\d)-[pt]\d\d$/.exec(id) || [])[1] || '';   // 地理：題目 id 開頭就是單元
     if (k !== 'math') return p.u || '';
     switch (p.type) {
-      case 'grade': return (/^mg:(g[56][ab]\d+)-/.exec(id) || [])[1] || '';
+      case 'grade': return (/^mg:(g[5-9][ab]\d+)-/.exec(id) || [])[1] || '';   // 國一 'mg:g7a3-…' 起同一套（GRADE_SWITCH_SPEC §1-6）
       case 'paper': try { return G.PAPER && G.PAPER.unitOfMistake ? G.PAPER.unitOfMistake(p) : ''; } catch (e) { return ''; }
       case 'gcd': return p.mode === 'lcm' ? 'g5a3' : 'g5a2';
       case 'gcdword': return LCM_T.indexOf(p.t) >= 0 ? 'g5a3' : 'g5a2';
@@ -167,7 +167,18 @@
     return n;
   }
 
-  var core = { SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
+  /* 🎓 數學錯題分組加國一（七上、七下…，GRADE_SWITCH_SPEC §1-6）：ulist（subjects.js MATH_UNITS）沒有的登記檔單元接在後面——不看 ready（答錯過就要分得到冊）；
+     目前檢視年級的冊排前面（KG.order，其他年級照樣列）。KG＝window.KidsGrades，沒有＝原樣；v＝檢視年級（測試用，沒給＝KG.view()） */
+  var CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
+  function gradeUlist(ulist, KG, v) {
+    var out = (ulist || []).slice(), have = {};
+    if (!KG || !KG.entries) return out;
+    out.forEach(function (x) { have[x[0]] = 1; });
+    KG.entries('math').forEach(function (e) { (e.books || []).forEach(function (b) { (b.units || []).forEach(function (u, i) { if (!have[u[0]]) out.push([u[0], u[1], b.name + ' 單元' + CN[i]]); }); }); });
+    return KG.order(out, function (x) { return KG.bookTrack((x[2] || '五上').split(' ')[0]); }, v);
+  }
+
+  var core = { gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { _core: core }; return; }
 
   // ================= 瀏覽器：存取 =================
@@ -292,7 +303,7 @@
     var li = function (e) {
       var u = e.p.u && ulab[e.p.u] ? '<small class="muted">' + ulab[e.p.u] + '</small> ' : '';
       return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small></li>';
-    }, ulist = o.ulist || o.units;
+    }, ulist = k === 'math' ? gradeUlist(o.ulist || o.units, G.KidsGrades) : o.ulist || o.units;
     box.innerHTML = '<header class="top"><a class="btn" href="#s/' + k + '">← 回' + esc(o.n) + '</a><h1>📕 ' + esc(o.n) + '錯題庫</h1></header>' +
       '<div class="card"><p>' + (sp ? '答錯的題目（還有閃卡按「再想想」的）會來這裡，隔 <b>1 天、3 天、7 天</b>各複習一次；到期都答對就畢業離開 🎓' : '答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓') + '</p>' + filt +
       '<button class="btn primary big" id="mk-go" type="button"' + (items.length ? '' : ' disabled') + '>只練錯題（' + Math.min(items.length, ROUND) + ' 題）</button>' +

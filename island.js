@@ -6,7 +6,8 @@
    - iPad：動畫全用 CSS（頁面隱藏時暫停、prefers-reduced-motion 關掉），不跑 requestAnimationFrame、不攔捲動、觸控目標 ≥44px。
    需要先載入 subjects.js；登入後才有任務旗和成長（completion.js、kids-done.js、kids-daily.js、syncmerge.js），未登入給預設樣子。
    2026-12-02：畫面預設換成 3D（island3d.js，讀這裡的 G.KidsIsland 版面與狀態；zoom／draw／applyTime 會叫它同步）。這支的 SVG 一直照畫，3D 失敗就直接露出來。
-   2026-12-02：全站分享罐（GAS sharePool，不用登入）集滿 → 打開學習島放煙火（3D 用粒子、平面用 SVG）＋一條靜態橫幅；減少動態效果只留橫幅；讀不到就什麼都不做。 */
+   2026-12-02：全站分享罐（GAS sharePool，不用登入）集滿 → 打開學習島放煙火（3D 用粒子、平面用 SVG）＋一條靜態橫幅；減少動態效果只留橫幅；讀不到就什麼都不做。
+   2026-12-03 年級切換 WP6（GRADE_SWITCH_SPEC）：照 KidsGrades.view()，目前檢視沒有內容的島（國一看國語、社會、自然）標「五年級」（不變淡、照樣點得進去）；成長看主年級（KidsGrades.main()）：只算主年級的單元／學會項目，主年級沒有內容的島算 0（先修檢視不影響成長）；任務旗照每日清單（主年級；先修 y 列不插旗）。 */
 (function (G) {
   'use strict';
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -32,13 +33,19 @@
   }
   // KidsCompletion.build(...).subjects → 各島平均完成度（%）；國語閱讀＋成語都算書院、Scratch 塔防算遊樂園
   const CAT = { chinese: 'chinese', idioms: 'chinese', english: 'english', social: 'social', science: 'science', math: 'math', geo: 'geo', ai: 'ai', scratch: 'game' };
-  function pctOf(subjects) {
+  // 年級（GRADE_SWITCH_SPEC WP6；KG＝window.KidsGrades，v＝目前檢視）：給了就只算這個年級＋不分年級的（trackOf '' ），沒給＝全部（舊頁面、沒載 grades.js）
+  const inView = (KG, v, k, id) => { if (!KG || !v) return true; const t = KG.trackOf(k, id); return !t || t === v; };
+  function pctOf(subjects, KG, v) {
     const acc = {}, out = {};
-    (Array.isArray(subjects) ? subjects : []).forEach(s => { const k = CAT[obj(s).k]; if (!k) return; (s.units || []).forEach(u => { const a = acc[k] = acc[k] || [0, 0]; a[0] += obj(u).status === 'done' ? 100 : Math.max(0, Math.min(100, +obj(u).pct || 0)); a[1]++; }); });
+    (Array.isArray(subjects) ? subjects : []).forEach(s => { const k = CAT[obj(s).k]; if (!k) return; (s.units || []).forEach(u => { if (!inView(KG, v, k, obj(u).key)) return; const a = acc[k] = acc[k] || [0, 0]; a[0] += obj(u).status === 'done' ? 100 : Math.max(0, Math.min(100, +obj(u).pct || 0)); a[1]++; }); });
     Object.keys(acc).forEach(k => { out[k] = Math.round(acc[k][0] / acc[k][1]); });
     return out;
   }
-  const learnedN = L => Object.values(obj(L)).filter(x => x && x.at && !x.removedAt).length;
+  const learnedN = (L, KG, v) => Object.keys(obj(L)).filter(id => { const x = L[id]; return x && x.at && !x.removedAt && inView(KG, v, 'english', id); }).length;
+  // 島有哪些年級的內容：null＝不分年級（KidsGrades.SHARED：歷史、地理、財商、AI、遊樂園）；其他＝國小＋登記檔有的年級（數學、英文多 J1；國語、社會、自然只有 G5）
+  const islTracks = (k, KG) => (!KG || KG.SHARED.indexOf(k) >= 0 ? null : ['G5'].concat(KG.entries(k).map(e => e.track).filter(t => t !== 'G5')));
+  // 沒有某年級內容的島：照目前檢視標「五年級」（不變淡、照樣點得進去，Yoda 12-03：不隱藏、不擋）；照主年級算的話成長 0
+  const offGrade = (KG, v) => (KG && v ? KS.filter(k => { const t = islTracks(k, KG); return t && t.indexOf(v) < 0; }) : []);
   // 成長：分數＝完成度 % ＋ 練習天數×3（最多 10 天）＋ 英文學會數×0.3（最多 30）；0 / <15 / <40 / <70 / ≥70 → 0～4 階
   const STAGE = [15, 40, 70];
   const score = x => Math.max(0, +obj(x).pct || 0) + 3 * Math.min(10, Math.max(0, +obj(x).days || 0)) + Math.min(30, Math.max(0, +obj(x).learned || 0) * 0.3);
@@ -47,18 +54,19 @@
   const townStage = n => [1, 3, 7, 14].filter(t => +n >= t).length;
   function growth(o) {
     o = obj(o); const isl = {};
-    KS.forEach(k => { isl[k] = stage({ pct: obj(o.pct)[k], days: obj(o.days)[k], learned: k === 'english' ? o.learned : 0 }); });
+    const off = Array.isArray(o.off) ? o.off : [];   // 主年級沒有內容的島：成長只算本年級 → 0
+    KS.forEach(k => { isl[k] = off.indexOf(k) >= 0 ? 0 : stage({ pct: obj(o.pct)[k], days: obj(o.days)[k], learned: k === 'english' ? o.learned : 0 }); });
     return { isl, town: townStage(o.streak) };
   }
   // 今日清單（KidsDaily.today()）→ 各島任務旗、🦉 要停的島、是否全部完成
   function quests(T) {
     const q = {}, rows = T && Array.isArray(T.rows) ? T.rows : [];
-    rows.forEach(r => { if (r && KS.indexOf(r.k) >= 0) q[r.k] = q[r.k] === 'todo' || !r.done ? 'todo' : 'done'; });   // 同一座島兩列（英文＋英文閱讀）：都完成才插 ✓
+    rows.forEach(r => { if (r && r.key !== 'y' && KS.indexOf(r.k) >= 0) q[r.k] = q[r.k] === 'todo' || !r.done ? 'todo' : 'done'; });   // 同一座島兩列（英文＋英文閱讀）：都完成才插 ✓
     return { q, next: T && T.next && KS.indexOf(T.next.k) >= 0 ? T.next.k : null, all: !!(T && T.allDone && rows.length) };
   }
   // sharePool 的回應（finance/jars.js 同一支：{ok, pool:{done, goal, title}}）→ 全站分享罐集滿了沒；格式不對、goal 不是正數都當沒滿
   function poolFull(r) { const p = obj(obj(r).pool || r), d = +(p.done != null ? p.done : p.total), g = +p.goal; return g > 0 && d >= g; }
-  const core = { KS, TIMES, phase, CODE, shift, ddStats, pctOf, learnedN, score, stage, townStage, growth, quests, poolFull };
+  const core = { KS, TIMES, phase, CODE, shift, ddStats, pctOf, learnedN, islTracks, offGrade, score, stage, townStage, growth, quests, poolFull };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
   const sec = document.getElementById('island');
@@ -178,19 +186,25 @@
   const hrefOf = (k, a) => a.href || `#s/${k}/${a.id}`;
   const actsOf = k => (G.KidsActs && G.KidsActs[k] || []).filter(a => !a.hidden);
   const strip = h => String(h || '').replace(/^index\.html(?=#)/, '');
-  let D = { logged: false, g: null, Q: { q: {}, next: null, all: false }, T: null }, cur = null, timeMode = ldUI().time || 'auto';
+  const KG = () => G.KidsGrades || null, view = () => { try { return KG() ? KG().view() : ''; } catch (e) { return ''; } };
+  let D = { logged: false, g: null, Q: { q: {}, next: null, all: false }, T: null, off: offGrade(KG(), view()) }, cur = null, timeMode = ldUI().time || 'auto';
+  // 非本年級的島要標的年級名（例「五年級」）；本年級、不分年級的島＝''
+  const offName = k => { const kg = KG(); return kg && D.off.indexOf(k) >= 0 ? (islTracks(k, kg) || []).map(t => kg.NAMES[t]).join('・') : ''; };
 
   // 遊樂園牌子後面接遊戲時間（gametime.js）：「・剩 12 分」「・用學習幣換」「・明天再玩」；沒登入、後端沒上線、家長關掉＝不接
   function gtTag() { try { const t = G.KidsGameTime ? G.KidsGameTime.entryText() : ''; return t ? '・' + t.replace(/^🎮\s*/u, '') : ''; } catch (e) { return ''; } }
   function gather() {
-    const o = { logged: loggedIn(), g: null, Q: { q: {}, next: null, all: false }, T: null };
+    const kg = KG(), v = view(), o = { logged: loggedIn(), g: null, Q: { q: {}, next: null, all: false }, T: null, off: offGrade(kg, v) };   // 年級標記沒登入也照目前檢視
     if (!o.logged) return o;
-    try { o.T = G.KidsDaily.today(); o.Q = quests(o.T); } catch (e) { }
+    try { o.T = G.KidsDaily.today(); o.Q = quests(o.T); } catch (e) { }   // 任務旗＝每日清單（主年級那一套，KidsDaily 決定）；非本年級的島有任務照樣插旗
     try { if (G.KidsGameTime) G.KidsGameTime.peek(); } catch (e) { }   // 遊樂園牌子的「剩幾分」：背景問一次，回來發 kids-gametime 再重畫
-    const in_ = {};
-    try { in_.pct = pctOf(G.KidsCompletion.build(G.KidsDone.data(), G.KidsDone.ctx()).subjects); } catch (e) { }
+    // 成長看主年級（不是目前檢視）：先修檢視時五年級的島照常長；國一主年級的五年級島算 0
+    let mt = ''; try { mt = kg ? kg.main() : ''; } catch (e) { }
+    const in_ = { off: offGrade(kg, mt) };
+    try { in_.pct = pctOf(G.KidsCompletion.build(G.KidsDone.data(), G.KidsDone.ctx()).subjects, kg, mt); } catch (e) { }
+    // shortcut: dd 每日紀錄不分年級（數學 m、英文 e 五年級國一同一格），本年級島的練習天數照全部算；要細分得等 dd 帶年級
     try { const SM = G.KESyncMerge, st = ddStats(SM.ddSum(ld('kids_daily', {})), SM.ddDay(Date.now())); in_.days = st.days; in_.streak = st.streak; } catch (e) { }
-    in_.learned = learnedN(ld('ke_learned', {}));
+    in_.learned = learnedN(ld('ke_learned', {}), kg, mt);
     o.g = growth(in_);
     return o;
   }
@@ -213,7 +227,7 @@
     const g = D.g || { isl: {}, town: 1 }, st = k => (D.g ? g.isl[k] : 1), town = D.g ? g.town : 1;   // 未登入：預設第 1 階
     let world = `<rect class="isl-sea" width="1000" height="640"/>` + WAVES.map(w => `<path d="M${w[0]} ${w[1]}q8-6 16 0t16 0" stroke="#fff" stroke-width="2.5" fill="none" opacity=".55"/>`).join('');
     world += bridges(town) + plaza(town);
-    ISL.forEach(a => { world += `<g class="isl-i" data-k="${a[0]}">${island(BY[a[0]], st(a[0]))}</g>`; });
+    ISL.forEach(a => { world += `<g class="isl-i${offName(a[0]) ? ' isl-off' : ''}" data-k="${a[0]}">${island(BY[a[0]], st(a[0]))}</g>`; });
     world += boats(town);
     // 夜晚的光：窗戶、路燈、燈塔（全部完成時燈塔亮起）
     const all = D.Q.all;
@@ -223,11 +237,12 @@
     // 上層（不被夜色蓋住）：島名、任務旗、廣場連結、🦉、說明圖釘、傳送門
     let top = '';
     ISL.forEach(a => {
-      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b) + (a[0] === 'game' ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接
+      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], gn = offName(a[0]), lt =S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b) + (a[0] === 'game' ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接
       const lw = 24 + 18 * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
-      top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (a[0] === 'game' ? gtTag() : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
+      top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (a[0] === 'game' ? gtTag() : '') + (gn ? '（' + gn + '的內容）' : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
         + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="34" rx="17" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
         + txt(I.x, I.y + I.ry * 0.45 + 17, esc(lt), 18, '#1f2a37', ' font-weight="700"')
+        + (gn ? `<rect x="${f1(I.x - 8 - 7 * [...gn].length)}" y="${I.y + I.ry * 0.45 + 31}" width="${16 + 14 * [...gn].length}" height="22" rx="11" fill="#eef1f4" stroke="#8a96a3" stroke-width="1.5"/>` + txt(I.x, I.y + I.ry * 0.45 + 47, esc(gn), 14, '#4a5563', ' font-weight="700"') : '')
         + (q ? `<g transform="translate(${f1(I.x + I.rx * 0.88)} ${f1(I.y + I.ry * 0.3)})"><g class="isl-flag ${q}"><path d="M0 0v-46" stroke="#1f2a37" stroke-width="3"/><path d="M1 -46h30l-7 11 7 11h-30z" fill="${q === 'done' ? '#2fb36d' : '#ff8a3d'}"/>${txt(14, -29, q === 'done' ? '✓' : '！', 15, '#fff', ' font-weight="900"')}</g></g>` : '')
         + '</g>';
     });
@@ -288,7 +303,8 @@
     const icon = a => (/^</.test(a.icon || '') ? `<span class="isl-ai isl-svgi">${a.icon}</span>` : `<span class="isl-ai">${a.icon || '•'}</span>`);
     const desc = a => { try { return typeof a.desc === 'function' ? a.desc() : a.desc || ''; } catch (e) { return ''; } };
     const quest = r ? `<a class="isl-quest ${r.done ? 'done' : ''}" href="${esc(strip(((r.subs || []).find(x => !x.done) || r).href))}">${r.full ? '🎉 這裡全部學會了' : r.done ? '✓ 今天的任務完成了' : '！ 今天的任務'}：${esc(r.name)} ${r.full ? '（沒有新的可以學，今天算完成）' : r.n + ' / ' + r.goal + ' ' + esc(r.unit)}${r.done ? '' : ' ▶'}</a>` : '';
-    card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${quest}`
+    const gn = offName(k), gnote = gn ? `<p class="isl-gn">🎒 這座島是${esc(gn)}的內容，想複習隨時可以進來。</p>` : '';
+    card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${gnote}${quest}`
       + `<ol class="isl-acts">${xs.map((a, i) => { const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
       + `<div class="isl-cf"><a class="isl-b" href="${S.home ? esc(S.home) : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
     card.setAttribute('aria-label', S.n + '島說明');
@@ -397,12 +413,13 @@
   // 資料變了（同步合併、完成紀錄、別的分頁）→ 閒下來重算重畫；不在首頁就不畫
   let tm = null;
   const onHome = () => document.body.classList.contains('home-page');
-  function refresh() { if (!onHome()) return; D = gather(); draw(); coins(); party(); pool(); if (listDone) listHtml(); }   // 清單上的 ✓1／✓2 🔒 也跟著重畫（搜尋字保留）
+  function refresh() { if (!onHome()) return; D = gather(); draw(); if (cur) cardHtml(cur); coins(); party(); pool(); if (listDone) listHtml(); }   // 清單上的 ✓1／✓2 🔒 也跟著重畫（搜尋字保留）
   function later(ms) { clearTimeout(tm); tm = setTimeout(() => { if (G.requestIdleCallback) G.requestIdleCallback(refresh, { timeout: 800 }); else refresh(); }, ms); }
   // 從活動按上一頁回來：還停在剛才那座島（地圖藏起來時量不到大小，回來再對位一次）
   G.addEventListener('hashchange', () => { if (onHome()) { applyTime(); place(); later(40); } });
   ['kids-sync-updated', 'kids-done-changed'].forEach(ev => G.addEventListener(ev, () => later(300)));
   G.addEventListener('kids-gametime', () => later(100));
+  G.addEventListener('kids-grade-changed', () => later(50));   // 頂列切年級（grades.js）→ 島的年級標記、成長重算
   G.addEventListener('storage', e => { if (!e.key || /^(kids_jwt|kids_member|kids_daily|kids_daily_goal|kids_done|ke_learned|kids_mm_progress|kids_gt_status)$/.test(e.key)) later(300); });
   try { if (G.KidsCoins && G.KidsCoins.onChange) G.KidsCoins.onChange(coins); } catch (e) { }
 
@@ -412,5 +429,5 @@
   if (document.readyState === 'complete') later(60); else G.addEventListener('load', () => later(60));
   setInterval(() => { if (!document.hidden && timeMode === 'auto') applyTime(); }, 6e5);
   // BY…owlHref：給 island3d.js 讀版面、連結（3D 版不另寫一份科目）
-  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf, gtTag };
+  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf, gtTag, offName };
 })(typeof window !== 'undefined' ? window : globalThis);

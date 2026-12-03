@@ -1,0 +1,76 @@
+// 📚 教科書版本 data/textbook-versions.js 單元測試：node test/textbook-versions.test.js
+// 資料完整性（每個國一數學、英文單元三家都有標籤或明確標成沒列；跟 math/grade.js ver、data/textbook-g7.js versions 一致）、設定存讀、預設不指定、頁面接線
+'use strict';
+const path = require('path'), fs = require('fs');
+const root = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('✗ ' + m); } };
+
+const store = {}, events = [];
+global.localStorage = { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } };
+global.dispatchEvent = e => { events.push(e.type); };
+global.Event = function (t) { this.type = t; };
+const KV = require(path.join(root, 'data', 'textbook-versions.js'));
+const reset = () => { Object.keys(store).forEach(k => delete store[k]); events.length = 0; };
+
+// ---- 資料完整性 ----
+const em = require(path.join(root, 'grades', 'j1-math.js'));
+const mathIds = em.books.flatMap(b => b.units.map(u => u[0]));
+const G7 = require(path.join(root, 'data', 'textbook-g7.js'));
+const enIds = G7.UNITS.map(u => u.id);
+ok(mathIds.length === 25 && enIds.length === 15, '國一數學 25 節、英文 15 單元 ' + mathIds.length + '/' + enIds.length);
+const full = (subj, ids) => {
+  const d = KV.get(subj);
+  ok(Object.keys(d).sort().join() === ids.slice().sort().join(), subj + '：對照表的單元＝登記檔／UNITS 的單元，不多不少');
+  ids.forEach(id => ['k', 'h', 'n'].forEach(v => {
+    ok(d[id] && typeof d[id][v] === 'string', `${subj} ${id} ${v} 有標籤或明確標成沒列（''）`);
+    const l = KV.label(subj, id, v);
+    ok(l.indexOf(KV.PUB[v]) === 0 && (d[id][v] ? l.indexOf(d[id][v]) > 0 : l === KV.PUB[v] + '沒列（延伸）'), `${subj} ${id} ${v} 標籤 ${l}`);
+  }));
+};
+full('math', mathIds); full('english', enIds);
+['chinese', 'science', 'social'].forEach(s => ok(KV.get(s) && !Object.keys(KV.get(s)).length && KV.label(s, 'x', 'k') === '', s + ' 先留空結構'));
+ok(KV.label('math', 'g7a2', 'k') === '康軒 1-2' && KV.label('math', 'g7b12', 'h') === '翰林 第6章' && KV.label('math', 'g7b11', 'n') === '南一 5-1', '數學標籤長相（康軒 1-2）');
+ok(KV.label('english', 'en-g7a-u3', 'k') === '康軒 L3（前半）' && KV.label('english', 'en-g7a-u4', 'k') === "康軒 L3（後半）｜Let's、受格代名詞：康軒沒列（延伸）" && /康軒沒列（延伸）$/.test(KV.label('english', 'en-g7b-u2', 'k')) && /康軒沒列（延伸）$/.test(KV.label('english', 'en-g7b-u3', 'k')), '英文：康軒 L3＝u3＋u4；康軒沒列的延伸部分標「康軒沒列（延伸）」');
+ok(KV.label('english', 'en-g7b-u1', 'k') === '康軒 L1' && KV.label('english', 'en-g7b-u2', 'k').indexOf('康軒 L1（三單）') === 0, '英文：七下康軒 L1＝b-u1＋b-u2');
+ok(KV.label('math', 'g5b1', 'k') === '' && KV.label('english', 'hanlin-5-u1', 'k') === '' && KV.label('nope', 'g7a1', 'k') === '', '國小單元、認不得的科＝不標');
+// 跟引擎裡已有的對照一致（數學 BOOKS 第 4 欄 ver；英文 UNITS.versions kh/hl/ny）
+const MG = require(path.join(root, 'math', 'grade.js'));
+mathIds.forEach(id => { const v = MG.bookOf(id).ver, d = KV.get('math')[id]; ok(v && v.k === d.k && v.h === d.h && v.n === d.n, 'math ' + id + ' 跟 math/grade.js ver 一致 ' + JSON.stringify(v) + JSON.stringify(d)); });
+G7.UNITS.forEach(u => { const d = KV.get('english')[u.id]; ok(u.versions.kh === d.k && u.versions.hl === d.h && u.versions.ny === d.n, 'english ' + u.id + ' 跟 textbook-g7.js versions 一致'); });
+
+// ---- 設定：預設不指定、存讀、格式省位元組 ----
+reset();
+ok(KV.SUBJ.every(s => KV.chosen(s) === '') && KV.label('math', 'g7a1') === '', '預設一律不指定（沒有 ke_settings）→ 不顯示');
+store.ke_settings = JSON.stringify({ rate: 1, subject: 'math', gview: 'J1' });
+ok(KV.SUBJ.every(s => KV.chosen(s) === ''), '有 ke_settings 但沒 tbv＝不指定');
+ok(KV.choose('math', 'k') && JSON.parse(store.ke_settings).tbv === '00k00' && events.join() === 'kids-versions-changed', '選數學康軒 → tbv "00k00"（5 字元）＋發事件');
+const s1 = JSON.parse(store.ke_settings);
+ok(s1.rate === 1 && s1.subject === 'math' && s1.gview === 'J1' && Object.keys(store).join() === 'ke_settings', '只改 ke_settings.tbv，其他設定照舊、不新增 key');
+ok(KV.chosen('math') === 'k' && KV.label('math', 'g7a2') === '康軒 1-2' && KV.label('english', 'en-g7a-u1') === '', '讀回：數學康軒、英文仍不指定');
+KV.choose('english', 'h'); KV.choose('chinese', 'n');
+ok(JSON.parse(store.ke_settings).tbv === 'nhk00' && KV.chosen('english') === 'h' && KV.label('english', 'en-g7a-u1') === '翰林 U1', '多科：tbv "nhk00"');
+KV.choose('math', 'zz');
+ok(KV.chosen('math') === '' && JSON.parse(store.ke_settings).tbv === 'nh000', '亂給的版本＝不指定');
+KV.choose('english', ''); KV.choose('chinese', '');
+ok(!('tbv' in JSON.parse(store.ke_settings)), '全部改回不指定 → 不存 tbv（0 位元組）');
+ok(KV.choose('nope', 'k') === false, '認不得的科不寫');
+store.ke_settings = JSON.stringify({ tbv: 'x?k' }); ok(KV.chosen('chinese') === '' && KV.chosen('english') === '' && KV.chosen('math') === 'k' && KV.chosen('social') === '', '壞掉／太短的 tbv 不報錯，認不得的字當不指定');
+store.ke_settings = 'not json'; ok(KV.chosen('math') === '' && KV.choose('math', 'n') && KV.chosen('math') === 'n', 'ke_settings 壞掉不報錯、照樣能存');
+
+// ---- 家長卡 ----
+reset(); KV.choose('math', 'k');
+const h = KV.parentHtml();
+ok(/id="pg-tbv"/.test(h) && (h.match(/data-tbv="/g) || []).length === 20 && /data-tbv="math:k" aria-pressed="true"/.test(h) && /data-tbv="english:" aria-pressed="true"/.test(h), '家長卡：5 科 × 4 鈕（不指定／康軒／翰林／南一），目前選的打勾');
+
+// ---- 接線（只讀原始碼） ----
+const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
+const idx = rd('index.html'), app = rd('app.js'), sj = rd('subjects.js');
+ok(idx.indexOf('src="data/textbook-versions.js"') > 0 && idx.indexOf('src="data/textbook-versions.js"') < idx.indexOf('src="subjects.js"'), 'index.html 在 subjects.js 前載入 textbook-versions.js');
+ok(/\['subject', 'gview', 'gtrack', 'tbv'\]/.test(app), 'app.js saveSettings 不蓋掉 tbv');
+ok(/KidsVersions\.parentHtml\(\)/.test(app) && /KidsVersions\.bindParent\(app, render\)/.test(app), 'app.js 家長區「範圍與上鎖」放版本卡');
+ok(/V\.label\(k,/.test(sj) && /kids-versions-changed/.test(sj), 'subjects.js 單元標題掛版本標籤、聽 kids-versions-changed 重畫');
+ok(rd('sync.js').split('\n').some(l => /不同步/.test(l) && /ke_settings/.test(l)),'ke_settings 本來就不同步（sync.js 註解）→ 同步預算不受影響');
+
+console.log(`textbook-versions: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

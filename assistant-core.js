@@ -14,6 +14,7 @@
      exam          kids_mm_exam（社會／自然單元測驗分數：{'<科>:<單元>':{best,last,n,at}}；mock-*、_seen 不看）
      wordLv        kids_word_lv（數學應用題循序漸進的難度）
      daily         今日清單 KidsDaily.today()：{rows:[{k,name,left,done}], allDone}｜null（不知道就不排序）
+     grade         年級 {view, off}（gradeOf；沒給＝五年級、全部可推）
      nick          暱稱（打招呼用）
      prevCheer     上一次用的鼓勵語 id（不連續重複）
      rand          亂數（測試可固定）
@@ -23,6 +24,15 @@
   'use strict';
   const KC = root.KidsCompletion || (typeof require === 'function' ? require('./completion.js') : null);
   const KLx = () => root.KidsLock || (typeof require === 'function' ? (() => { try { return require('./kids-lock.js'); } catch (e) { return null; } })() : null);
+  const KGx = () => root.KidsGrades || (typeof require === 'function' ? (() => { try { return require('./grades.js'); } catch (e) { return null; } })() : null);
+  // 年級（GRADE_SWITCH_SPEC §3-3）：snap.grade＝{view:'G5'|'J1', off:['math:J1',…]}（assistant-ui 從 KidsGrades 算：還沒上線 ready:false、沒權限 can()＝false 的「科:年級」）
+  //   off 的單元不推薦、不算進度；建議先推目前檢視年級（和不分年級）的單元，其他年級排後面、照樣點得到。沒給＝五年級、全部可推（舊行為）
+  function gradeOf(snap) {
+    const g = obj(snap.grade), KG = KGx(), view = g.view || 'G5', off = Array.isArray(g.off) ? g.off : [];
+    const tr = (k, u) => { try { return KG ? KG.trackOf(k, u.key) : ''; } catch (e) { return ''; } };
+    const mine = (k, u) => { const t = tr(k, u); return !t || t === view; };
+    return { hide: (k, u) => off.indexOf(k + ':' + tr(k, u)) >= 0, mine, pref: (k, xs) => { const a = xs.filter(u => mine(k, u)); return a.length ? a : xs; } };
+  }
 
   // ================= 可調常數（優先順序規則） =================
   const RULES = {
@@ -176,7 +186,8 @@
     const data = obj(snap.data), ctx = obj(snap.ctx), out = {};
     let built = [];
     try { built = KC ? KC.build(data, ctx).subjects : []; } catch (e) { built = []; }
-    built.forEach(s => { out[s.k] = s.units; });
+    const GR = gradeOf(snap);   // 看不到的年級拿掉；目前檢視年級的單元排前面（穩定排序，下面「只算到練過的最後一冊」也照這個順序）
+    built.forEach(s => { const us = (s.units || []).filter(u => !GR.hide(s.k, u)); out[s.k] = us.filter(u => GR.mine(s.k, u)).concat(us.filter(u => !GR.mine(s.k, u))); });
     // 國語：沒載入目錄（首頁）→ 用完成篇數當一個大單元
     if (!out.chinese) {
       const d = obj(obj(ctx.done).zh), zl = obj(snap.zhLocal), n = new Set(Object.keys(d).concat(Object.keys(zl).filter(k => obj(zl[k]).done))).size;
@@ -257,7 +268,7 @@
   function analyze(snap) {
     snap = snap || {};
     const now = +snap.now || Date.now(), today = dayIdx(now), ctx = obj(snap.ctx), mk = obj(snap.mk), keMk = obj(snap.keMk);
-    const A = activity(snap), U = units(snap), LK = lockOf(snap);
+    const A = activity(snap), U = units(snap), LK = lockOf(snap), GR = gradeOf(snap);
     const allDays = new Set(); SK.forEach(k => A[k].days.forEach(d => allDays.add(d)));
     const isNew = !allDays.size && SK.every(k => U[k].every(u => u.status === 'todo')) && !live(keMk).length && SK.every(k => !live(mk[k]).length);
 
@@ -330,12 +341,12 @@
       const lockWhy = x => `〈${x.from.title}〉已經練 ${x.n} 次了，去挑戰更難的下一個`;
       const toNext = (t, x) => (x && x.from ? Object.assign(t, { title: `挑戰〈${x.title}〉`, why: lockWhy(x), href: x.href }) : t);
       if (S.days != null && S.days > RULES.STALE_DAYS) {
-        const u = LK(us.filter(x => x.status === 'doing').sort((x, y) => y.pct - x.pct)[0] || us.filter(x => x.status === 'done').slice(-1)[0]);
+        const u = LK(GR.pref(s.k, us.filter(x => x.status === 'doing')).sort((x, y) => y.pct - x.pct)[0] || GR.pref(s.k, us.filter(x => x.status === 'done')).slice(-1)[0]);
         list.push(u && u.from ? { kind: 'stale', icon: '🔁', title: `${s.name}好久沒練了：挑戰〈${u.title}〉`, why: `上次練${s.name}是 ${S.days} 天前；${lockWhy(u)}`, href: u.href }
           : { kind: 'stale', icon: '🔁', title: `複習${s.name}${u ? '：' + u.title : ''}`, why: `上次練${s.name}是 ${S.days} 天前，複習一輪會記得更牢`, href: u ? u.href : s.home });
       }
       // ④ 進行到一半：最接近完成的那個
-      const doing = LK(us.filter(x => x.status === 'doing').sort((x, y) => y.pct - x.pct)[0]);
+      const doing = LK(GR.pref(s.k, us.filter(x => x.status === 'doing')).sort((x, y) => y.pct - x.pct)[0]);   // 目前檢視年級的先
       if (doing) { const miss = (doing.checklist || []).find(c => !c.ok); list.push(toNext({ kind: 'finish', icon: '🏁', title: `把〈${doing.title}〉完成`, why: `已經完成 ${doing.pct}%${miss ? '，還差：' + miss.label : ''}`, href: doing.href }, doing)); }
       // ⑤ 還沒開始：照順序的下一個
       const todo = LK(us.find(x => x.status === 'todo') || (U._all[s.k] || []).find(x => x.status === 'todo'));
@@ -434,7 +445,7 @@
     };
   }
 
-  const KA = { RULES, PRI, MINUTES, SUBJ, STATUS, SOLUTIONS, MATH_KIND, CHEERS, CHEER_ORDER, analyze, pickCheer, parentSummary, townSummary, _: { activity, units, mathKind, enKind, dayIdx, fill, wlStar, townLabel } };
+  const KA = { RULES, PRI, MINUTES, SUBJ, STATUS, SOLUTIONS, MATH_KIND, CHEERS, CHEER_ORDER, analyze, pickCheer, parentSummary, townSummary, _: { activity, units, gradeOf, mathKind, enKind, dayIdx, fill, wlStar, townLabel } };
   if (typeof module !== 'undefined' && module.exports) module.exports = KA;
   root.KidsAssistant = KA;
 })(typeof window !== 'undefined' ? window : globalThis);

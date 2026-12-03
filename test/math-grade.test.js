@@ -1,4 +1,4 @@
-// node test/math-grade.test.js — 五下／六上／六下數學（math/grade.js＋math/grade/<單元>.js）
+// node test/math-grade.test.js — 五下／六上／六下數學（math/grade.js＋math/grade/<單元>.js）；國一 g7a／g7b 同一套（2026-12-03，國一專屬的檢查在 test/j1-math.test.js）
 // 每一題的答案都用 test/mg-verify/<單元>.js 的另一種算法（暴力數、換單位、逐步迴圈…）重算比對；題庫結構、抽題、判分、錯題 id 也在這裡檢查。
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -10,8 +10,13 @@ const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL ' + m); } };
 const dir = path.join(root, 'math', 'grade');
 // MG_ONLY=g5b2,g5b3：只檢查這幾個單元（寫題庫時用；不檢查整冊上線）
 const ONLY = (process.env.MG_ONLY || '').split(',').filter(Boolean);
-const have = (fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^g[56][ab]\d+\.js$/.test(f)).map(f => f.replace(/\.js$/, '')) : []).filter(u => !ONLY.length || ONLY.includes(u));
+// 單元檔 g5a7、g5b1…、g7a1…；國一應用題作者檔 g7w-*.js（MG.more 掛題）也載入；g7-err.js、g7-ui*.js 不是單元檔
+const have = (fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^g[5-7][ab]\d+\.js$/.test(f)).map(f => f.replace(/\.js$/, '')) : []).filter(u => !ONLY.length || ONLY.includes(u));
 have.forEach(u => require(path.join(dir, u + '.js')));
+const authors = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^g7w-[\w-]+\.js$/.test(f)) : [];
+authors.forEach(f => require(path.join(dir, f)));
+// 作者題的驗算：test/mg-verify/g7w-*.js，鍵＝'<單元>-<k>'（素養題組小題可選：鍵＝小題 id）
+const AV = Object.assign({}, ...authors.map(f => path.join(__dirname, 'mg-verify', f)).filter(f => fs.existsSync(f)).map(f => require(f)));
 const all = MG.BOOKS.concat(MG.EXTRA).flatMap(b => b.units.map(x => x[0]));   // EXTRA＝五上單元七〈線對稱圖形〉（2026-11-24）
 ok(have.every(u => all.includes(u)), 'data files are known units: ' + have);
 // 上線的冊：整冊每個單元都要有（grade.html 只載入上線的冊）
@@ -28,10 +33,11 @@ const same = (a, b) => H.same(a, b);
 const bad = s => /undefined|NaN|Infinity|\[object/.test(s);
 const stats = {};
 have.forEach(uid => {
-  const U = MG.UNITS[uid], V = require(path.join(__dirname, 'mg-verify', uid + '.js')), qs = MG.bank(uid), tag = MG.label(uid) + ' ' + uid;
+  const U = MG.UNITS[uid], V0 = require(path.join(__dirname, 'mg-verify', uid + '.js')), qs = MG.bank(uid), tag = MG.label(uid) + ' ' + uid, g7 = MG.track(uid) !== 'G5';
+  const V = new Proxy(V0, { get: (o, k) => o[k] || o[uid + '-' + k] || AV[uid + '-' + k] || AV[k] });   // 本節 k → mg-verify/<單元>.js；作者題 w… → mg-verify/g7w-*.js；題組小題（鍵＝小題 id，已含節名）→ AV[k]
   ok(U.pending === '待課本核對', tag + ': 標「待課本核對」');
   ok(U.cards.length >= 3 && U.cards.length <= 6 && U.cards.every(c => c.t && c.ex && c.why && !bad(c.t + c.ex + c.why)), tag + ': 3～6 張重點卡（重點、例題、為什麼）');
-  ok(qs.length >= 40, tag + ': 至少 40 題 (' + qs.length + ')');
+  if (!g7) ok(qs.length >= 40, tag + ': 至少 40 題 (' + qs.length + ')');   // 國一照 §8-5 題數表（j1-math.test.js）
   const d = [1, 2, 3].map(k => qs.filter(q => q.d === k).length);
   ok(d[0] / qs.length >= 0.3 && d[1] > 0 && d[2] > 0, tag + ': d1 ≥ 30%、三種難度都有 ' + d);
   const types = new Set(qs.map(q => q.t));
@@ -40,14 +46,19 @@ have.forEach(uid => {
   [1, 2, 3].forEach(k => { const t = new Set(qs.filter(q => q.d === k).map(q => q.t)); ok((t.has('num') || t.has('nums')) && (t.has('mc') || t.has('set')), tag + ': d' + k + ' 混排（填答＋選擇／列舉）' + [...t]); });
   stats[uid] = { n: qs.length, d, types: [...types] };
   ok(new Set(qs.map(q => q.id)).size === qs.length, tag + ': id 唯一');
-  ok(U.gens.every(g => typeof V[g.k] === 'function'), tag + ': 每個題型都有驗算 ' + U.gens.filter(g => typeof V[g.k] !== 'function').map(g => g.k));
-  qs.forEach(q => {
+  const ks = [...new Set(qs.map(q => q.k))];   // 含作者題（MG.more）
+  ok(ks.every(k => typeof V[k] === 'function'), tag + ': 每個題型都有驗算 ' + ks.filter(k => typeof V[k] !== 'function'));
+  // 國一：素養題組小題、理解關卡也照驗（有驗算才比答案；題組小題驗算鍵＝小題 id）
+  const extra = g7 ? MG.lits(uid).flatMap(L => L.qs).concat(MG.checks(uid)) : [];
+  qs.concat(extra).forEach(q => {
     const t = tag + ' ' + q.id + ' ' + MG.plain(q.q).slice(0, 40);
+    const vf = typeof V[q.k] === 'function' && !q.lit && q.k !== 'x' ? V[q.k] : typeof V[q.id] === 'function' ? V[q.id] : null;
+    if (g7 && (q.t === 'num' || q.t === 'nums')) (q.t === 'num' ? [q.a] : q.a).forEach((x, i) => ok(H.nice(x, Array.isArray(q.nice) ? q.nice[i] : q.nice), t + ': 答案是漂亮數 nice(' + JSON.stringify(x) + ')'));
     ok(q.q && q.why && !bad(q.q) && !bad(q.why) && !bad(JSON.stringify(q.opts || [])), t + ': 題目、解說完整');
     ok(![q.q, q.why, MG.ansText(q)].concat(q.opts || []).some(s => /\[\[|\]\]/.test(MG.html(s))), t + ': 分數記號都畫得出來');
     if (/π|圓周率/.test(MG.plain(q.q))) ok(/3\.14/.test(MG.plain(q.q)), t + ': 用到圓周率要寫明 3.14');
-    if (typeof V[q.k] !== 'function') return;
-    let exp; try { exp = V[q.k](q.v, q); } catch (e) { ok(false, t + ': verifier threw ' + e.message); return; }
+    if (!vf) return;
+    let exp; try { exp = vf(q.v, q); } catch (e) { ok(false, t + ': verifier threw ' + e.message); return; }
     if (q.t === 'num') ok(exp != null && isRv(exp) && H.eq(exp, q.a), t + ': 答案 ' + JSON.stringify(q.a) + ' 驗算 ' + JSON.stringify(exp));
     else if (q.t === 'nums') ok(Array.isArray(exp) && exp.length === q.a.length && exp.every((x, i) => H.eq(x, q.a[i])), t + ': 答案 ' + JSON.stringify(q.a) + ' 驗算 ' + JSON.stringify(exp));
     else if (q.t === 'mc' || q.t === 'set') {
@@ -61,12 +72,13 @@ have.forEach(uid => {
         const want = q.ov.map((x, i) => (exp.some(e => same(e, x)) ? i : -1)).filter(i => i >= 0);
         ok(want.join() === q.a.slice().sort((a, b) => a - b).join() && q.a.length >= 2 && q.a.length < q.opts.length, t + ': 列舉的正解 ' + q.a + ' 驗算 ' + want);
       }
-    } else ok(false, t + ': 不認得的題型 ' + q.t);
+    } else if (q.t === 'grid') ok(Array.isArray(exp) && JSON.stringify(exp.map(String).sort()) === JSON.stringify(q.a.map(String).sort()), t + ': 點 ' + JSON.stringify(q.a) + ' 驗算 ' + JSON.stringify(exp));
+    else ok(false, t + ': 不認得的題型 ' + q.t);
     // 照畫面的輸入方式填正解，判分要是對的
     let input;
     if (q.t === 'num') input = q.form === 'f' ? (r => { const R = H.R(r); if (q.mixed && R[0] > R[1]) { const w = Math.floor(R[0] / R[1]); return { w: String(w), n: String(R[0] - w * R[1]), d: String(R[1]) }; } return R[1] === 1 ? { w: String(R[0]) } : { n: String(R[0]), d: String(R[1]) }; })(q.a) : (H.toDec(q.a) || q.a[0] + '/' + q.a[1]);
     else if (q.t === 'nums') input = q.a.map(x => H.toDec(x) || x[0] + '/' + x[1]);
-    else input = q.a;
+    else input = q.a;   // mc：正解索引；set：正解索引陣列；grid：點陣列
     ok(MG.check(q, input).ok, t + ': 照正解作答會判對 ' + JSON.stringify(input) + ' ' + JSON.stringify(MG.check(q, input)));
     ok(MG.fromMistake(MG.mkEntry(q).p) === q && MG.mkEntry(q).id.length <= 200, t + ': 錯題 id 找得回原題');
   });
@@ -103,21 +115,23 @@ live.forEach(b => {
 // 上線清單一致：grade.html 載入的冊＝subjects.js、completion.js 的 MG_BOOKS（標題照 MG.BOOKS）
 if (!ONLY.length) {
   const KC = require(path.join(root, 'completion.js')), SM = require(path.join(root, 'syncmerge.js'));
-  const want = JSON.stringify(live.map(b => [b.id, b.name, b.units.map(x => x[1])]));
+  // 國一起的冊從登記檔 grades/<年級>-math.js 接（subjects.js MG_ALL），不在寫死的 MG_BOOKS → 比對時排除
+  const REGB = new Set(fs.readdirSync(path.join(root, 'grades')).filter(f => /-math\.js$/.test(f)).flatMap(f => require(path.join(root, 'grades', f)).books.map(b => b.id)));
+  const want = JSON.stringify(live.filter(b => !REGB.has(b.id)).map(b => [b.id, b.name, b.units.map(x => x[1])]));
   ok(JSON.stringify(KC.MG_BOOKS) === want, 'completion.js MG_BOOKS = 上線的冊 ' + JSON.stringify(KC.MG_BOOKS));
   const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), m = /const MG_BOOKS = (\[.*\]);/.exec(sj);
   ok(m && JSON.stringify(JSON.parse(m[1].replace(/'/g, '"'))) === want, 'subjects.js MG_BOOKS = 上線的冊');
   ok(live.length >= 1 && live[0].id === 'g5b' && live.every((b, i) => b.id === MG.BOOKS[i].id), '照冊別順序上線（五下 → 六上 → 六下）');
-  // 完成判定、補存紀錄、同步合併
+  // 完成判定、補存紀錄、同步合併（g4a1q＝永遠不合格的 key；國一 g7 由 WP3 放寬 MG_RE 後會保留，不在這裡斷言）
   let d = {}; d = KC.record(d, 'mg', 'g5b1q', 87, 1); d = KC.record(d, 'mg', 'g5b1q', 60, 2); d = KC.record(d, 'mg', 'g5b1t', 75, 3);
   ok(d.mg.g5b1q === 87 && KC.evaluate('mg:g5b1', {}, { done: d }).status === 'doing', 'mg 單元：練習取最佳、測驗沒到 80 → 進行中');
   d = KC.record(d, 'mg', 'g5b1t', 90, 4);
   ok(KC.evaluate('mg:g5b1', {}, { done: d }).status === 'done' && KC.evaluate('mg:g5b2', {}, { done: d }).status === 'todo', 'mg 單元：練習 ≥80%＋測驗 ≥80 → 完成');
   ok(KC.evaluate('mg:g5bR', {}, { done: KC.record({}, 'mg', 'g5bR', 80, 1) }).status === 'done' && KC.evaluate('mg:g5bR', {}, { done: {} }).status === 'todo', 'mg 總複習 ≥80 → 完成');
-  const a = { mg: { g5b1q: 70, g5bR: 50, 'bad!': 1, g7a1q: 9 } }, b = { mg: { g5b1q: 90, g5b2t: 40 } }, mm = SM.mergeDone(a, b).mg;
+  const a = { mg: { g5b1q: 70, g5bR: 50, 'bad!': 1, g4a1q: 9 } }, b = { mg: { g5b1q: 90, g5b2t: 40 } }, mm = SM.mergeDone(a, b).mg;
   ok(JSON.stringify(mm) === JSON.stringify({ g5b1q: 90, g5b2t: 40, g5bR: 50 }) && JSON.stringify(SM.mergeDone(b, a).mg) === JSON.stringify(mm), 'done.mg 同步：取大、丟不合格 key、可交換');
   const cat = KC.catalog({}).find(s => s.k === 'math');
-  ok(live.every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 7 && cat.units.some(u => u.key === 'mg:g5a7' && u.group === '五上'), '課程地圖：五上 7 格（含單元七線對稱 mg:g5a7）＋上線的冊');
+  ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 7 && cat.units.some(u => u.key === 'mg:g5a7' && u.group === '五上'), '課程地圖：五上 7 格（含單元七線對稱 mg:g5a7）＋上線的冊');
   // 頁面：每題記每日題數、學習幣、錯題；完成紀錄
   ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id))") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
   const KM = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');

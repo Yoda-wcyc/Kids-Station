@@ -42,8 +42,10 @@ const GAS_CALLS = [];
 let READY_MATH = false;   // 國一數學登記檔假裝 ready:true（測 mathCat 的冊別、段考模擬、先修拆區）
 function fetchHook(p) {
   const u = p.request.url;
-  if (READY_MATH && u.startsWith(ORIGIN + '/grades/j1-math.js')) {
-    const js = fs.readFileSync(path.join(SITE, 'grades', 'j1-math.js'), 'utf8').replace(/ready:\s*false/g, 'ready: true');
+  // 國一登記檔照這支測試的情境改 ready（12-03 兩科都上線 ready:true；1～5 段測「還沒上線」的畫面 → 假裝 false，6 段數學假裝 true）
+  const reg = ['j1-math.js', 'j1-english.js'].find(f => u.startsWith(ORIGIN + '/grades/' + f));
+  if (reg) {
+    const js = fs.readFileSync(path.join(SITE, 'grades', reg), 'utf8').replace(/ready:\s*(true|false)/g, 'ready: ' + (READY_MATH && reg === 'j1-math.js'));
     cdp('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }], body: Buffer.from(js).toString('base64') }).catch(() => { });
     return true;
   }
@@ -185,7 +187,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', errors.join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

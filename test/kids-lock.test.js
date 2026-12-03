@@ -174,5 +174,38 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   ok(sj.includes('KidsLock.badge(dk)') && ij.includes('KL.badge(a.dk)') && mh.includes('KL.badge(u.key)'), '科目卡、學習島說明卡、課程地圖都有標示');
 }
 
+// ---------- 🎓 國一（GRADE_SWITCH_SPEC WP5 §1-9）：正規式 g[5-9]、一冊一組、冊別從登記檔讀（ready 才進路徑） ----------
+{
+  ok(C(KL.slot('mg:g7a3')) === C(['g7a', 3]) && C(KL.slot('mg:g7bR')) === C(['g7b', 0]) && KL.slot('mg:g7b14')[1] === 14 && KL.keyOf('g7a', 3) === 'mg:g7a3' && KL.keyOf('g7b', 0) === 'mg:g7bR' && KL.keyOf(...KL.slot('mg:g7b14')) === 'mg:g7b14' && !KL.slot('mg:g4a1'),
+    'kids-lock 國一：mg:g7a3 → 格子 g7a#3、總複習 g7b#0，keyOf 算得回來；g4 不收');
+  const d7 = KL.setV({}, 'mg:g7a3', 2);
+  ok(KL.getV(d7, 'mg:g7a3') === 2 && SM.normDone(d7).n.g7a === '0002', 'kids-lock 國一：done.n 一冊一組（g7a）存得住（N_GRP 通用）');
+  ok(C(KL.evOf('mg', 'g7a3t', 85)) === C({ unit: 'mg:g7a3', fin: 1 }) && C(KL.evOf('mg', 'g7a3q', 90)) === C({ unit: 'mg:g7a3', fin: 0 }) && C(KL.evOf('mg', 'g7bR', 80)) === C({ unit: 'mg:g7bR', fin: 1 }) && KL.evOf('mg', 'g7a3t', 79) === null, 'kids-lock 國一：evOf 認得 g7 的練習／測驗／總複習');
+  const K = KL.keyFromUrl;
+  ok(K('math/grade.html', '?u=g7a3') === 'mg:g7a3' && K('math/grade.html', '?r=g7b') === 'mg:g7bR' && K('math/grade.html', '?mistakes=1&t=J1') === null && K('math/grade.html', '?mock=g7a,g7b') === null && K('math/grade.html', '?u=g4a1') === null, 'kids-lock 國一：網址 ?u=g7a3／?r=g7b 會擋；錯題、段考模擬不擋');
+  // 路徑：登記檔 ready 才進課程地圖（＝鎖的路徑）；ready:false（現在）不進
+  const had = global.KidsGrades;   // 先記：require grades.js 會自己掛 global.KidsGrades；每支測試用新的一份（登記表不受 smoke 裡其他測試影響）
+  const KG = (() => { const p = require.resolve(path.join(root, 'grades.js')); delete require.cache[p]; return require(p); })(), E = require(path.join(root, 'grades', 'j1-math.js'));
+  global.KidsGrades = KG;
+  try {
+    KG.add(E);   // 先登記再算路徑（沒登記＝永遠沒有國一，測不出 ready 的差別）
+    const m0 = KL.paths({}).find(p => p.id === 'math').items.map(u => u.key);
+    ok(!E.ready ? !m0.some(k => /g7/.test(k)) : m0.includes('mg:g7a1'), 'kids-lock 國一：登記檔 ready:' + E.ready + ' → 路徑' + (E.ready ? '有' : '沒有') + '國一');
+    KG.entries('math', 'J1').forEach(e => { e.ready = true; });   // 同年級同科 add 不會重複 → 直接改 ready 模擬上線
+    const mp = KL.paths({}).find(p => p.id === 'math'), ks = mp.items.map(u => u.key), n7 = E.books.reduce((n, b) => n + b.units.length + 1, 0);
+    ok(ks.indexOf('mg:g7a1') === ks.indexOf('mg:g6bR') + 1 && ks.slice(-1)[0] === 'mg:g7bR' && ks.filter(k => /^mg:g7/.test(k)).length === n7 && mp.items.find(u => u.key === 'mg:g7b14').title === '七下 單元十四　三視圖',
+      'kids-lock 國一：ready → 數學路徑 六下總複習 → 七上 單元一…→ 七下總複習（冊別名寫在標題前）: ' + mp.items.find(u => u.key === 'mg:g7b14').title);
+    const bad7 = ks.filter(k => /g7/.test(k) && (!KL.slot(k) || KL.keyOf(...KL.slot(k)) !== k));
+    ok(!bad7.length, 'kids-lock 國一：每個國一單元都有自己的格子 ' + bad7);
+    const L = KL.lookup({}, { done: d7 }), st = L.state('mg:g7a3');
+    ok(st.n === 2 && st.locked && st.next && st.next.key === 'mg:g7a4' && !L.state('mg:g7bR').locked, 'kids-lock 國一：做滿 2 次 → 鎖住、下一個＝七上 單元四；七下總複習（最後一個）不鎖');
+    // 完成判定（地板）＋計數要 syncmerge 的 MG_RE 放寬到 g[5-9]（WP3）；還沒放寬時不會壞、只是記不到
+    const MG7 = SM.normDone({ mg: { g7a3t: 90 } }).mg.g7a3t === 90;
+    let d = rec({}, 'mg', 'g7a3q', 85); d = rec(d, 'mg', 'g7a3t', 90);
+    ok(MG7 ? T(d, 'mg:g7a3') === 1 : T(d, 'mg:g7a3') === 0, 'kids-lock 國一：練習＋測驗都過 → ' + (MG7 ? '第 1 次' : '0 次（syncmerge MG_RE 還沒放寬，WP3）'));
+    if (MG7) { d = rec(d, 'mg', 'g7a3t', 88); ok(T(d, 'mg:g7a3') === 2 && KL.lookup({}, { done: d }).state('mg:g7a3').locked, 'kids-lock 國一：再考一次 ≥80 → 2 次、鎖住'); }
+  } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
+}
+
 console.log(`kids-lock: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

@@ -1,5 +1,5 @@
 /* gametime.js 控制器測試（假後端，不碰 DOM）：node test/gametime.test.js
-   可見才計時、fail-open、斷網佇列、連點只買一次、三種鎖（empty／cap／login）、1 分鐘提醒、gt_disabled、快取換日。 */
+   可見才計時、fail-open、斷網佇列、連點只買一次、三種鎖（empty／cap／login）、1 分鐘提醒、gt_disabled、不收費照記秒數（free）、快取換日。 */
 'use strict';
 const assert = require('assert');
 const GT = require('../gametime.js');
@@ -54,7 +54,8 @@ async function t(name, fn) { await fn(); n++; }
     const r = C.rollDay(c, Date.parse('2026-12-02T16:30:00Z')); assert.strictEqual(r.todayUsedSec, 0); assert.strictEqual(r.bonusGrantedToday, false);
     assert(C.bonusDue(null, 'M1', '2026-12-03', null)); assert(!C.bonusDue('M1|2026-12-03', 'M1', '2026-12-03', null));
     assert(C.bonusDue('M2|2026-12-03', 'M1', '2026-12-03', null), '換帳號要再問'); assert(!C.bonusDue(null, '', 'd', null)); assert(!C.bonusDue(null, 'M1', 'd', ST({ bonusGrantedToday: true })));
-    assert.strictEqual(C.grantText({ granted: true }), '🎮 送你 10 分鐘遊戲時間'); assert.strictEqual(C.grantText({ granted: 900 }), '🎮 送你 15 分鐘遊戲時間');
+    assert.strictEqual(C.grantText(ST({ granted: true, dailyBonusSec: 900 })), '🎮 送你 15 分鐘遊戲時間', '照後端 dailyBonusSec');
+    assert.strictEqual(C.grantText({ granted: true }), '🎮 送你 10 分鐘遊戲時間', '舊後端沒給 → 預設 600 秒'); assert.strictEqual(C.bonusSec(ST({ dailyBonusSec: 0 })), 600); assert.strictEqual(C.bonusSec(ST({ dailyBonusSec: 300 })), 300);
     assert.strictEqual(C.jwtSub(TOKEN), 'M1'); assert.strictEqual(C.jwtSub('x'), '');
   });
 
@@ -76,8 +77,8 @@ async function t(name, fn) { await fn(); n++; }
   });
 
   // ---- fail-open ----
-  await t('fail-open：後端沒部署（bad_request／not_configured）、回應缺欄位、家長關掉 → 不擋、不計時', async () => {
-    for (const h of [{ gameTimeStatus: () => { throw err('bad_request'); } }, { gameTimeStatus: () => { throw err('not_configured'); } }, { gameTimeStatus: () => ({ ok: true }) }, { gameTimeStatus: () => ST({ enabled: false, balanceSec: 0 }) }]) {
+  await t('fail-open：後端沒部署（bad_request／not_configured）、回應缺欄位 → 不擋、不計時', async () => {
+    for (const h of [{ gameTimeStatus: () => { throw err('bad_request'); } }, { gameTimeStatus: () => { throw err('not_configured'); } }, { gameTimeStatus: () => ({ ok: true }) }]) {
       const R = rig({ h }); await R.ctl.start(); await settle();
       assert.strictEqual(R.ctl.state().mode, 'open'); await R.tick(90);
       assert.strictEqual(R.uses().length, 0); assert.strictEqual(R.saves, 0); assert.strictEqual(R.mem.kids_gt_status, undefined, '不留快取');
@@ -86,6 +87,23 @@ async function t(name, fn) { await fn(); n++; }
     // 玩到一半後端回滾（use 回 bad_request）→ 放行、丟掉佇列
     const R2 = rig(); await R2.ctl.start(); await settle(); R2.h.gameTimeUse = () => { throw err('bad_request'); };
     await R2.tick(30); assert.strictEqual(R2.ctl.state().mode, 'open'); assert.strictEqual(R2.mem.kids_gt_queue, undefined);
+  });
+
+  // ---- 家長關掉收費：不擋、照樣記秒數 ----
+  await t('enabled=false：mode free，不擋不存檔，照樣每 30 秒回報；玩到一半開／關收費會切換', async () => {
+    const R = rig({ h: { gameTimeStatus: () => ST({ enabled: false, balanceSec: 0 }), gameTimeUse: b => ST({ enabled: false, balanceSec: 0, lock: 'none', countedSec: b.sec }) } });
+    await R.ctl.start(); await settle();
+    assert.strictEqual(R.ctl.state().mode, 'free'); await R.tick(90);
+    assert.deepStrictEqual(R.uses().map(u => u.b.sec), [30, 30, 30], '不收費也回報'); assert.strictEqual(R.ctl.state().mode, 'free'); assert.strictEqual(R.saves + R.pauses, 0);
+    R.visible = false; await R.tick(60); assert.strictEqual(R.uses().length, 3, '看不到不算');
+    R.visible = true; await R.tick(12); R.ctl.hide(); await settle(); assert.strictEqual(R.uses()[3].b.sec, 12, '藏起來先送');
+    // 玩到一半家長打開收費（有時間）→ play；沒時間 → 存檔再擋
+    R.h.gameTimeUse = () => ST({ balanceSec: 300, lock: 'none' }); await R.tick(30); await settle(10); assert.strictEqual(R.ctl.state().mode, 'play');
+    const E = rig({ h: { gameTimeStatus: () => ST({ enabled: false }), gameTimeUse: () => ST({ balanceSec: 0, lock: 'empty' }) } }); await E.ctl.start(); await settle();
+    await E.tick(30); await settle(10); assert.strictEqual(E.ctl.state().mode, 'empty'); assert(E.saves >= 1);
+    // 玩到一半家長關掉收費 → free，繼續回報
+    const P = rig(); await P.ctl.start(); await settle(); P.h.gameTimeUse = b => ST({ enabled: false, lock: 'none', countedSec: b.sec });
+    await P.tick(30); await settle(10); assert.strictEqual(P.ctl.state().mode, 'free'); await P.tick(30); assert.strictEqual(P.uses().length, 2);
   });
 
   // ---- 斷網 ----
@@ -168,6 +186,8 @@ async function t(name, fn) { await fn(); n++; }
       const R = rig({ h: { gameTimeStatus: () => ST({ balanceSec: 0 }), gameTimeBuy: () => { throw err(code); } } }); await R.ctl.start(); await settle();
       R.ctl.ask(1); await R.ctl.yes(); await settle(); assert.strictEqual(R.ctl.state().mode, 'open', code);
     }
+    const F = rig({ h: { gameTimeStatus: () => ST({ balanceSec: 0 }), gameTimeBuy: () => { throw err('gt_disabled', ST({ ok: false, enabled: false, balanceSec: 0 })); } } }); await F.ctl.start(); await settle();
+    F.ctl.ask(1); await F.ctl.yes(); await settle(); assert.strictEqual(F.ctl.state().mode, 'free', 'gt_disabled 帶 status → free（照樣記秒數）');
   });
 
   console.log('gametime test: ' + n + ' groups passed');

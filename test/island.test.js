@@ -89,6 +89,35 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(/G\.KidsIsland = \{[^\n]*BY, PZ, PORTALS, SUBJ/.test(js) && !/'(chinese|math|english)'/.test(j3.replace(/BUILD = \{[\s\S]*?\n    \};/, '').replace(/k === 'science'|'game'|'geo'/g, '')), '3D reads islands from island.js (no own subject list)');
 }
 
+// ---------- 年級切換 WP6（GRADE_SWITCH_SPEC；真的 grades.js＋登記檔）：非本年級的島標記、成長只算本年級、任務旗照清單 ----------
+{
+  const KG = require(path.join(root, 'grades.js'));
+  KG.add(require(path.join(root, 'grades', 'j1-math.js'))); KG.add(require(path.join(root, 'grades', 'j1-english.js')));
+  ok(['history', 'geo', 'ai', 'game', 'finance'].every(k => I.islTracks(k, KG) === null) && I.islTracks('chinese', KG).join() === 'G5' && I.islTracks('social', KG).join() === 'G5' && I.islTracks('science', KG).join() === 'G5'
+    && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('english', KG).join() === 'G5,J1', 'island tracks: shared=null, 國語社會自然 G5, 數學英文 G5+J1');
+  ok(I.offGrade(KG, 'G5').length === 0, '五年級檢視：沒有島變淡');
+  ok(I.offGrade(KG, 'J1').join() === 'chinese,social,science', '國一檢視（含先修）：國語、社會、自然變淡 ' + I.offGrade(KG, 'J1'));
+  ok(I.offGrade(null, 'J1').length === 0 && I.offGrade(KG, '').length === 0, '沒載 grades.js → 照舊不標');
+  const subs = [{ k: 'math', units: [{ key: 'mg:g5a1', status: 'done' }, { key: 'math:balance', status: 'todo' }, { key: 'mg:g7a1', pct: 40 }, { key: 'mg:g7aR', status: 'todo' }] },
+    { k: 'english', units: [{ key: 'tb:hanlin-5-u1', status: 'done' }, { key: 'tb:en-g7a-u1', pct: 60 }] }, { k: 'scratch', units: [{ key: 'scratch:1', status: 'done' }] }, { k: 'chinese', units: [{ key: 'zh:L1', status: 'done' }] }];
+  ok(JSON.stringify(I.pctOf(subs)) === '{"math":35,"english":80,"game":100,"chinese":100}', 'no KG → all units ' + JSON.stringify(I.pctOf(subs)));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'G5')) === '{"math":50,"english":100,"game":100,"chinese":100}', 'G5 view: only 五年級 units + shared ' + JSON.stringify(I.pctOf(subs, KG, 'G5')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'J1')) === '{"math":20,"english":60,"game":100}', 'J1 view: only 國一 units + shared (Scratch) ' + JSON.stringify(I.pctOf(subs, KG, 'J1')));
+  const L = { 'w:apple': { at: 1 }, 'tb:hanlin-5-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:2': { at: 1, removedAt: 2 } };
+  ok(I.learnedN(L) === 3 && I.learnedN(L, KG, 'G5') === 2 && I.learnedN(L, KG, 'J1') === 2, 'learned: shared words count in both views, 課本 only its grade');
+  const g = I.growth({ pct: { chinese: 100, math: 80 }, days: { chinese: 10, social: 5, history: 3 }, streak: 3, off: I.offGrade(KG, 'J1') });
+  ok(g.isl.chinese === 0 && g.isl.social === 0 && g.isl.science === 0 && g.isl.math === 4 && g.isl.history === 1 && g.town === 2, '國一主年級：五年級的島成長 0，其他照常 ' + JSON.stringify(g));
+  // 成長看主年級：先修檢視（主 G5、看 J1）→ off＝offGrade(KG,'G5')＝[] → 五年級的島照常長
+  const gp = I.growth({ pct: { chinese: 100, math: 80 }, days: { chinese: 10, social: 5 }, streak: 3, off: I.offGrade(KG, 'G5') });
+  ok(gp.isl.chinese === 4 && gp.isl.social === 2 && gp.isl.math === 4, '先修檢視：五年級的島成長不歸零 ' + JSON.stringify(gp));
+  ok(I.quests({ rows: [{ k: 'math', key: 'm', done: false }, { k: 'math', key: 'y', done: true }, { k: 'chinese', key: 'r', done: false }] }).q.math === 'todo' && I.quests({ rows: [{ k: 'math', key: 'y', done: false }] }).q.math === undefined, '先修加分列（y）不插旗；非本年級的島有清單任務照樣插旗');
+  const js = fs.readFileSync(path.join(root, 'island.js'), 'utf8'), j3 = fs.readFileSync(path.join(root, 'island3d.js'), 'utf8');
+  ok(js.includes("addEventListener('kids-grade-changed'") && /G\.KidsIsland = \{[^\n]*offName/.test(js) && j3.includes('IS.offName') && /i3-g/.test(j3), '接線：切年級重畫、3D 讀 island.js 的 offName 標年級');
+  ok(/mt = kg \? kg\.main\(\)/.test(js) && /off: offGrade\(kg, mt\)/.test(js) && /pctOf\([^\n]*, kg, mt\)/.test(js) && /learnedN\([^\n]*, kg, mt\)/.test(js), '成長用主年級（main），標籤用目前檢視（view）');
+  const c2 = fs.readFileSync(path.join(root, 'island.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok(!/\.isl-off[^{]*\{/.test(c2) && !/dull|builder\(off\)/.test(j3), '不變淡：.isl-off 沒有樣式、3D 不褪色（規格 §3-3 不變灰、不擋）');
+}
+
 // ---------- 全站分享罐集滿 → 放煙火（2026-12-02；假資料，不連網） ----------
 {
   ok(I.poolFull({ ok: true, pool: { done: 1000, goal: 1000, title: 't' } }) && I.poolFull({ ok: true, pool: { done: 1234, goal: 1000 } }), 'pool.done ≥ goal → celebrate');

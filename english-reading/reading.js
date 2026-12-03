@@ -9,11 +9,13 @@
    - 每日統計：每題 KidsDaily.rec('english', ok, null, prev)（prev＝這題答對過幾次，本機 kids_en_reading.ok；≥ 2 不算）；
      第一次完成一篇 KidsDaily.finish('er', true) → dd 代碼 b＝每日清單「英文閱讀 1 篇」（不算英文 30 題）。
    - 錯題庫：KidsMistakes.record('gept', 'er:<篇id>:<題id>', ok, {u:'r', s:題目})（英檢那一本、u＝'r'，英檢頁看不到）。
-   - 進度：本機 kids_en_reading；只有 p（照順序完成到第幾篇）跟著同步（syncmerge.js pg 'R'），✓1／✓2、🔒 只在這台。 */
+   - 進度：本機 kids_en_reading；只有 p（照順序完成到第幾篇）跟著同步（syncmerge.js pg 'R'），✓1／✓2、🔒 只在這台。
+   國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）：目前檢視是 J1（KidsGrades.view()；沒有 grades.js 時讀 ke_settings.gview）→ 首頁只列 j 級、照七上／七下分組、不鎖順序；
+     其他年級看不到 j 級。j 級不進 p（只在本機）；每日清單、錯題、學習幣跟 e／m／h 一樣。j1～j3 還沒交＝顯示即將推出。 */
 (function () {
   'use strict';
   var ER = window.EnReading, QK = window.QuizKit, TTS = window.GeptTTS || null;
-  var ARTS = window.DATA_ER || [], ORDER = ER.order(ARTS);
+  var ARTS = window.DATA_ER || [], MAIN = ER.seq(ARTS), JA = ER.jArts(ARTS), ORDER = ER.order(MAIN);
   var box = document.getElementById('er');
   var P = new URLSearchParams(location.search), AID = P.get('a') || '', MK = P.get('mistakes') === '1', PREVIEW = P.get('preview') === '1';
   QK.css();
@@ -45,6 +47,12 @@
   function mkList() { try { return window.KidsMistakes ? KidsMistakes.list(ER.MK_SUBJ, ER.MK_U) : []; } catch (e) { return []; } }
   // 每日清單「英文閱讀 1 篇」：第一次完成一篇 → dd 代碼 b（kids-daily.js FIN.er）
   function finishDaily(fresh) { try { if (window.KidsDaily && KidsDaily.finish) KidsDaily.finish('er', fresh); } catch (e) { } }
+  // 年級：J1 才看 j 級書架（KidsGrades 是 WP0 的 ../grades.js；還沒載到就讀 ke_settings.gview）
+  function jView() {
+    try { if (window.KidsGrades && KidsGrades.view) return KidsGrades.view() === 'J1'; } catch (e) { }
+    try { return (JSON.parse(localStorage.getItem('ke_settings')) || {}).gview === 'J1'; } catch (e) { return false; }
+  }
+  function nextOf(a, s) { return a && ER.isJ(a) ? ER.jNext(ARTS, s) : ER.next(ARTS, s); }
 
   // ---------- 小元件 ----------
   function lvTag(a) { return '<span class="er-lv l' + a.lv + '">' + ER.LV[a.lv].name + '</span>'; }
@@ -131,17 +139,37 @@
   }
 
   // ---------- 首頁 ----------
+  function nextCard(nx, all) {
+    return nx ? '<a class="er-next" id="er-go" href="index.html?a=' + nx.id + '"><small>下一篇</small><b>' + esc(nx.title) + '</b><span class="er-zh">' + esc(nx.zh) + '</span><span class="er-meta">' + lvTag(nx) + ' ' + ER.wordCount(nx) + ' 個字・' + nx.qs.length + ' 題</span><span class="btn primary big">開始讀 ▶</span></a>'
+      : '<div class="card center" id="er-all"><p>🎉 全部 ' + all.length + ' 篇都讀完了！好厲害！</p></div>';
+  }
+  function sumBar(s, all) { var done = ER.doneCount(s, all); return '<div class="er-sum"><progress max="' + (all.length || 1) + '" value="' + done + '"></progress><span id="er-cnt">已完成 ' + done + ' / ' + all.length + ' 篇</span></div>'; }
   function home() {
+    if (jView()) { jHome(); return; }
     document.title = '英文閱讀測驗｜小朋友學習站';
-    var s = ld(), nx = ER.next(ARTS, s), done = ER.doneCount(s, ARTS), today = ER.todayCount(s, Date.now()), mk = mkList().length;
+    var s = ld(), nx = ER.next(ARTS, s), today = ER.todayCount(s, Date.now()), mk = mkList().length;
     var h = top('📰 英文閱讀測驗') + '<p class="er-intro">一次讀一篇短短的英文，答 3～4 題。從簡單的開始，讀完會自動換下一篇，越來越難一點點。</p>';
     if (today) h += '<p class="er-today" id="er-today">✅ 今天已經讀完 ' + today + ' 篇了！</p>';
-    if (nx) h += '<a class="er-next" id="er-go" href="index.html?a=' + nx.id + '"><small>下一篇</small><b>' + esc(nx.title) + '</b><span class="er-zh">' + esc(nx.zh) + '</span><span class="er-meta">' + lvTag(nx) + ' ' + ER.wordCount(nx) + ' 個字・' + nx.qs.length + ' 題</span><span class="btn primary big">開始讀 ▶</span></a>';
-    else h += '<div class="card center" id="er-all"><p>🎉 全部 ' + ARTS.length + ' 篇都讀完了！好厲害！</p></div>';
-    h += '<div class="er-sum"><progress max="' + (ARTS.length || 1) + '" value="' + done + '"></progress><span id="er-cnt">已完成 ' + done + ' / ' + ARTS.length + ' 篇</span></div>';
+    h += nextCard(nx, MAIN) + sumBar(s, MAIN);
     if (mk) h += '<p><a class="btn" id="er-mk" href="index.html?mistakes=1">🩹 錯題重練（' + mk + ' 題）</a></p>';
     var rd = ORDER.filter(function (a) { return ER.isDone(s, a.id); });
     if (rd.length) h += '<details class="er-done"><summary>📚 讀過的文章（' + rd.length + ' 篇）</summary><ul>' + rd.map(function (a) { return '<li><a href="index.html?a=' + a.id + '"' + (ER.locked(s, a.id) ? ' class="er-off"' : '') + '>' + esc(a.title) + '</a>' + badge(s, a.id) + '</li>'; }).join('') + '</ul></details>';
+    wrap(h);
+  }
+  // 國一書架：七上／七下兩組全部列出、可以直接點（不鎖順序）；下一篇＝第一篇還沒完成的；做滿 2 次一樣鎖（本機）
+  function jHome() {
+    document.title = '國一英文閱讀｜小朋友學習站';
+    var h = top('📰 英文閱讀・國一') + '<p class="er-intro">會考題組風格：一篇 100～220 字，答 4～5 題。想讀哪篇就點哪篇；「下一篇」是你還沒完成的第一篇。</p>';
+    if (!JA.length) { wrap(h + '<div class="card center er-soon" id="er-soon"><p>📚 國一閱讀即將推出，敬請期待！</p></div>'); return; }
+    var s = ld(), today = ER.todayCount(s, Date.now()), mk = mkList().length;
+    if (today) h += '<p class="er-today" id="er-today">✅ 今天已經讀完 ' + today + ' 篇了！</p>';
+    h += nextCard(ER.jNext(ARTS, s), JA) + sumBar(s, JA);
+    if (JA.length < ER.LV[4].n) h += '<p class="er-soon" id="er-soon">🚧 國一閱讀陸續上架中：目前 ' + JA.length + ' 篇，其餘即將推出。</p>';
+    if (mk) h += '<p><a class="btn" id="er-mk" href="index.html?mistakes=1">🩹 錯題重練（' + mk + ' 題）</a></p>';
+    ER.JT.forEach(function (t) {
+      var list = JA.filter(function (a) { return ER.jTerm(a.id) === t; }); if (!list.length) return;
+      h += '<details class="er-jlist" open><summary>📗 ' + t.name + '（' + list.length + ' 篇）</summary><ul>' + list.map(function (a) { return '<li><a href="index.html?a=' + a.id + '"' + (ER.locked(s, a.id) ? ' class="er-off"' : '') + '>' + esc(a.title) + '</a> <small>' + esc(a.zh) + '</small>' + badge(s, a.id) + '</li>'; }).join('') + '</ul></details>';
+    });
     wrap(h);
   }
 
@@ -149,7 +177,7 @@
   function artView(a) {
     if (!a) { wrap(top('找不到這篇文章') + '<p><a class="btn primary" href="index.html">📰 回閱讀首頁</a></p>'); return; }
     document.title = a.title + '｜英文閱讀測驗｜小朋友學習站';
-    var s = ld(), st = PREVIEW ? 'ok' : ER.canOpen(ARTS, s, a.id), nx = ER.next(ARTS, s);
+    var s = ld(), st = PREVIEW ? 'ok' : ER.canOpen(ARTS, s, a.id), nx = nextOf(a, s);
     var go = nx ? '<a class="btn primary big" id="er-gonext" href="index.html?a=' + nx.id + '">去讀〈' + esc(nx.title) + '〉▶</a>' : '<a class="btn primary" href="index.html">📰 回閱讀首頁</a>';
     if (st === 'locked') { wrap(top('📰 英文閱讀測驗') + '<div class="card center er-lock" id="er-locked"><p>🔒 這篇你已經練 ' + ER.passes(s, a.id) + ' 次了，去挑戰下一篇吧！</p>' + go + '</div>'); return; }
     if (st === 'ahead') { wrap(top('📰 英文閱讀測驗') + '<div class="card center er-lock" id="er-ahead"><p>照順序來：先讀這一篇，讀完就會輪到後面的喔！</p>' + go + '</div>'); return; }
@@ -179,7 +207,7 @@
     paintResult();
   }
   function paintResult() {
-    var Q = $('er-qs'), g = R.g, a = R.art, nx = ER.next(ARTS, ld());
+    var Q = $('er-qs'), g = R.g, a = R.art, nx = nextOf(a, ld());
     Q.innerHTML = '<div class="card center result er-res" id="er-result" data-pass="' + (g.pass ? 1 : 0) + '"><div class="party">' + (g.pass ? '🎉' : '💪') + '</div><div class="score">' + g.ok + ' / ' + g.n + '</div>' +
       (g.pass ? '<p><b>完成這篇了！</b>' + (R.fresh ? '' : '（這篇之前就完成過，不重複計算）') + '</p>' : '<p>差一點點！答對 ' + need(a) + ' 題以上才算完成。看看文章裡綠色標起來的句子，再試一次！</p>') +
       '<div class="btns">' + (g.pass ? (nx ? '<a class="btn primary big" id="er-next" href="index.html?a=' + nx.id + '">下一篇 ▶</a>' : '<p>🎉 全部讀完了！</p>') : '<button type="button" class="btn primary big" id="er-again" data-er="again">🔁 再做一次</button>') +
@@ -242,6 +270,6 @@
   window.addEventListener('kids-sync-updated', onSynced);
   window.addEventListener('storage', function (e) { if (e.key === ER.KEY || e.key === 'kids_mistakes' || e.key === null) onSynced(); });
 
-  window.ERPage = { state: function () { return R; }, arts: ARTS, order: ORDER, home: home, ld: ld };
+  window.ERPage = { state: function () { return R; }, arts: ARTS, order: ORDER, jorder: JA, jView: jView, home: home, ld: ld };
   if (MK) mkView(); else if (AID) artView(ER.find(ARTS, AID)); else home();
 })();

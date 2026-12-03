@@ -1,11 +1,13 @@
 // test/sync-ke-browser.js — 英文同步壓縮（2026-11-23）的新舊版兩台：headless Chrome（CDP）兩個 browser context＝兩台 iPad
 // 用法：node test/sync-ke-browser.js [網站資料夾，預設＝正本]
-// O＝舊版快取頁（/old/ 底下：整站照正本，只有 syncmerge.js 換成凍結的 2026-11-21 線上版 test/fixtures/syncmerge-old-1121.js）；N＝新版。
+// O＝舊版快取頁（/old/ 底下：整站照正本，只有 syncmerge.js、sync.js 換成凍結的 2026-11-21 線上版 test/fixtures/syncmerge-old-1121.js＋sync-old-1121.js）；N＝新版。
+//   2026-12-03：以前只換 syncmerge.js、sync.js 用今天的 → 今天的 sync.js 叫舊 syncmerge 沒有的 zhDoneBack（國語第二批）寫本機就丟錯、O 根本沒上傳（測試過期，不是同步壞了）。
+//   線上每個 .html 引用 ?v=<內容雜湊>，同一份頁面的 sync.js、syncmerge.js 一定同一版 → 舊版快取頁要兩支一起凍結（git ba83ce5^ 的 sync.js）。
 //   伺服器上一開始是升版前（舊寫法）的文件。兩台各自學會、取消學會、答題（同一題答對 2 次）、答錯進錯題庫、N 有壓縮過的舊紀錄（ke_agg）→ 互相同步幾輪：
 //   兩台的「已學會」、錯題庫、學過 2 次的題、家長頁學會紀錄筆數都一樣；N 上傳的文件有 ke；都同步過之後不會一直來回 PUT；全程 0 個 JS 錯誤。
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), OLD_SM = path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js');
+const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), OLD_SM = path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js'), OLD_SY = path.join(__dirname, 'fixtures', 'sync-old-1121.js');
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SK_PS || 8983, PD = +process.env.SK_PD || 9513;
 const ORIGIN = `http://127.0.0.1:${PS}`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -40,7 +42,7 @@ const srv = http.createServer((req, res) => {
     if (p0 === '/gas') return gasApi(res, body);
     let p = decodeURIComponent(p0), old = false; if (p.indexOf('/old/') === 0) { old = true; p = p.slice(4); } if (p.endsWith('/')) p += 'index.html';
     if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
-    const f = old && p === '/syncmerge.js' ? OLD_SM : path.join(SITE, p); if (f !== OLD_SM && !f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
+    const f = old && p === '/syncmerge.js' ? OLD_SM : old && p === '/sync.js' ? OLD_SY : path.join(SITE, p); if (f !== OLD_SM && f !== OLD_SY && !f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
     fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
   });
 });
@@ -93,7 +95,7 @@ async function run() {
   assert(d1.ke && d1.ke.a && d1.ke.l && d1.ke.o > 0 && d1.learned['word:dog'] && d1.learned['word:cat'].removedAt, 'N 上傳：有 ke（壓縮的 agg、learned）＋ ke.o（看過舊版的文件），14 天內也整份寫一份舊寫法: ' + JSON.stringify(Object.keys(d1.ke)));
   // O：學會 fish、w:fish:type 答對 2 次、w:fish:spell 答錯
   await O.ev(ACT(['word:fish'], [], ['w:fish:type', 'w:fish:type'], ['w:fish:spell'])); await sleep(2500);
-  assert(!docNow().ke && SYNC.by[SYNC.by.length - 1] === 'O', 'O 上傳（舊版）：文件少了 ke（舊版丟掉）');
+  assert(!docNow().ke && SYNC.by[SYNC.by.length - 1] === 'O', 'O 上傳（舊版）：文件少了 ke（舊版丟掉）: PUT 順序 ' + SYNC.by.join('') + '、文件欄位 ' + Object.keys(docNow()).join(','));
   for (let i = 0; i < 3; i++) { await full(N); await sleep(300); await full(O); await sleep(300); }
   const vN = await N.ev(VIEW), vO = await O.ev(VIEW);
   assert(JSON.stringify(vN) === JSON.stringify(vO), '兩台一樣（已學會、取消、錯題、學過 2 次、家長頁學會紀錄）\n   N=' + JSON.stringify(vN) + '\n   O=' + JSON.stringify(vO));
@@ -134,7 +136,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', Object.values(dev).flatMap(D => D.errors.map(x => D.name + ' ' + x)).join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

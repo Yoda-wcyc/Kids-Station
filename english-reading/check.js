@@ -5,9 +5,12 @@
      node english-reading/check.js a3         只看作者 3 的檔（data/a3.js）；撞文仍然跟全部的篇比
      node english-reading/check.js --final    交稿檢查：另外要求每位作者 38 篇都到齊、每種文體至少 3 篇、全部 200 篇
      node english-reading/check.js --words    另外列出每篇的表外字（含已註解的），給作者自己看
+     node english-reading/check.js j1 j2 j3   國一 j 級（2026-12-03）：j1～j3 還沒交的檔只列「即將推出」，不算錯
    檢查：格式、id 唯一、id 在作者自己的篇號範圍、主題在作者自己的主題範圍、字數、句長、一個字串一句、表外字 ≤ 3 而且都有中文註解、
          專有名詞要在名單裡、每題四個不重複的選項、正解索引、解說（中文）、答案依據 ev 找得到而且只對到一句、題型規則與配比、篇與篇撞文／過度相似。
-   字表：易＝站上 lv1～lv2 單字＋基本功能詞；中＝再加 lv3；難＝再加教育部 2000 字＋CEFR-J A1～A2（最高 A2，不收 B1 以上）。變化形（複數、時態、比較級、-ly）自動認。 */
+   字表：易＝站上 lv1～lv2 單字＋基本功能詞；中＝再加 lv3；難＝再加教育部 2000 字＋CEFR-J A1～A2（最高 A2，不收 B1 以上）。變化形（複數、時態、比較級、-ly）自動認。
+   國一 j 級（SPEC §8）：字表以教育部 2000 字為準（＋CEFR-J A1～A2＋基本功能詞，不看站上 lv）、表外字 ≤ 4、字數依學期（七上 100～160、七下 140～220）、每句 ≤ 22 字、4～5 題、
+         j001～j045 不能用過去式、題型配比 JMIX、圖表類文體（notice／schedule／table／letter／ad）≥ 1/4。 */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const HERE = __dirname, SITE = path.resolve(HERE, '..'), DATA = path.join(HERE, 'data');
@@ -22,10 +25,28 @@ const OWN = {
   a2: { who: '作者 2', e: [21, 35], m: [17, 30], h: [13, 21], topics: ['animal', 'plant', 'weather', 'ocean'] },
   a3: { who: '作者 3', e: [36, 50], m: [31, 44], h: [22, 30], topics: ['festival', 'food', 'family', 'home'] },
   a4: { who: '作者 4', e: [51, 65], m: [45, 57], h: [31, 40], topics: ['sport', 'hobby', 'health', 'art'] },
-  a5: { who: '作者 5', e: [66, 80], m: [58, 70], h: [41, 50], topics: ['science', 'taiwan', 'travel', 'shopping'] }
+  a5: { who: '作者 5', e: [66, 80], m: [58, 70], h: [41, 50], topics: ['science', 'taiwan', 'travel', 'shopping'] },
+  // 國一 j 級（2026-12-03，G7_ENGLISH_SPEC §11）：j0 樣本；j1～j3 三位作者，還沒交（opt）＝頁面顯示即將推出、檢查不算錯
+  j0: { who: '國一樣本', j: [0, 0], topics: null },
+  j1: { who: '國一作者 1', j: [1, 20], topics: null, opt: true },
+  j2: { who: '國一作者 2', j: [21, 40], topics: null, opt: true },
+  j3: { who: '國一作者 3', j: [41, 60], topics: null, opt: true }
 };
+const RANGE_KEYS = { e: '易', m: '中', h: '難', j: '國一' };
+const rangeText = o => Object.keys(RANGE_KEYS).filter(k => o[k]).map(k => RANGE_KEYS[k] + ' ' + k + o[k].join('～')).join('、');
+const quotaOf = o => Object.keys(RANGE_KEYS).reduce((n, k) => n + (o[k] ? o[k][1] - o[k][0] + 1 : 0), 0);
 const TOPICS = { school: '學校', friend: '朋友', library: '圖書館', club: '社團才藝', animal: '動物', plant: '植物', weather: '天氣季節', ocean: '海洋環境', festival: '節日', food: '食物', family: '家人', home: '家裡生活',
-  sport: '運動', hobby: '嗜好', health: '健康身體', art: '音樂美術', science: '科學小知識', taiwan: '台灣在地', travel: '交通旅行', shopping: '購物金錢' };
+  sport: '運動', hobby: '嗜好', health: '健康身體', art: '音樂美術', science: '科學小知識', taiwan: '台灣在地', travel: '交通旅行', shopping: '購物金錢',
+  exam: '段考讀書', routine: '作息補習', phone: '手機網路', trip: '校外教學', chores: '家庭責任', env: '環保' };   // 最後一列給 j 級（國中生活），j 級上面的也都能用
+// e／m／h 只用原本 8 種文體（--final 每種 ≥ 3 篇）；j 級另外可以用 table、ad
+const BASE_GENRES = ['story', 'diary', 'letter', 'notice', 'dialogue', 'schedule', 'info', 'howto'];
+const J_GENRES = ['notice', 'schedule', 'table', 'letter', 'ad', 'story', 'info', 'dialogue', 'diary'];   // --final：j 檔每種 ≥ 1 篇
+const CHART = ['notice', 'schedule', 'table', 'letter', 'ad'];   // 會考常見的圖表題，j 級 ≥ 1/4
+// j 級題型配比（SPEC §8-2，比國小版推論多）
+const JMIX = { main: [15, 25], detail: [30, 40], infer: [20, 30], vocab: [10, 15], ref: [5, 15] };
+// 過去式（j001～j045 不准）：一定是過去式的字；規則動詞 -ed 判不準（closed、tired 是形容詞）→ 只提醒
+const PAST_RE = /\b(?:(?:was|were|did)(?:n't)?|had|went|came|saw|ate|got|took|bought|gave|told|said|thought|knew|met|ran|sat|wrote|drove|rode|swam|sang|drank|spoke|began|brought|caught|taught|flew|forgot|heard|kept|paid|sent|slept|spent|wore|woke|became|chose|fell|held|drew|threw|felt|found|grew|understood|stood)\b(?!')/i;
+const BE_LIKE = ['am', 'is', 'are', 'be', 'get', 'gets', 'feel', 'feels', 'look', 'looks', 'seem', 'seems', 'very', 'so', 'not'];
 // 題型配比（全部題目的百分比範圍；一個檔 ≥ 30 題才檢查）
 const MIX = { main: [15, 25], detail: [30, 45], infer: [10, 25], vocab: [10, 20], ref: [10, 20] };
 const PRON = ['it', 'its', 'they', 'them', 'their', 'he', 'him', 'his', 'she', 'her', 'we', 'us', 'our', 'this', 'that', 'these', 'those', 'there', 'one'];
@@ -37,7 +58,7 @@ const FUNC = ('a an the this that these those i you he she it we they me him her
   'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand ' +
   'first second third last next ok okay mr mrs ms dr am pm dad').split(' ');   // dad：教育部表只收 father／daddy，孩子文章一定會用
 // 題目、選項另外可以用的字（題目說法，不算文章用字）
-const QWORDS = 'paragraph mainly main idea probably true false according sentence line word mean means story article passage notice letter email title best describe writer text information refer refers diary schedule dialogue table step steps reason most'.split(' ');
+const QWORDS = 'paragraph mainly main idea probably true false according sentence line word mean means story article passage notice letter email title best describe writer text information refer refers diary schedule dialogue table step steps reason most ad'.split(' ');
 
 function addWords(S, s) { String(s).replace(/\(([^)]*)\)/g, ',$1').split(/[,\/]/).forEach(w => w.split(/[\s-]+/).map(t => t.replace(/[^A-Za-z']/g, '').toLowerCase()).filter(Boolean).forEach(t => { S[t] = 1; if (/[^s]s$/.test(t) && t.length > 3) S[t.slice(0, -1)] = 1; })); }
 function siteWords() { const ctx = { window: {} }; ctx.window.window = ctx.window; vm.createContext(ctx.window); ['', '-2', '-3', '-4', '-5', '-6', '-7', '-8'].forEach(f => { const p = path.join(SITE, 'data', 'words' + f + '.js'); if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, 'utf8'), ctx.window); }); return ctx.window.DATA_WORDS || []; }
@@ -48,16 +69,17 @@ function lexicons() {
   const L1 = Object.assign({}, base); W.filter(w => w.lv <= 2).forEach(w => addWords(L1, w.w));
   const L2 = Object.assign({}, L1); W.filter(w => w.lv === 3).forEach(w => addWords(L2, w.w));
   const L3 = Object.assign({}, L2); (VOC.moe.t1 || []).concat(VOC.moe.t2 || [], VOC.cefrj.A1 || [], VOC.cefrj.A2 || []).forEach(s => addWords(L3, s));   // 國中＝教育部 2000＋CEFR-J A2 以下
+  const L4 = Object.assign({}, base); (VOC.moe.t1 || []).concat(VOC.moe.t2 || [], VOC.cefrj.A1 || [], VOC.cefrj.A2 || []).forEach(s => addWords(L4, s));   // 國一 j：以教育部 2000 字為準（不看站上 lv）
   const names = {}; (VOC.names || []).forEach(n => GC.tokens(n).forEach(t => { names[t.w] = 1; }));
   const q = {}; QWORDS.forEach(w => { q[w] = 1; });
-  LEX = { 1: L1, 2: L2, 3: L3, names, q };
+  LEX = { 1: L1, 2: L2, 3: L3, 4: L4, names, q };
   return LEX;
 }
 const inLex = (S, k) => GC.stems(k, 'e').some(s => S[s]);
 const CJK = /[㐀-鿿]/, cjkN = s => (String(s).match(/[㐀-鿿]/g) || []).length;
 const str = x => typeof x === 'string' && x.trim().length > 0;
 const normOpt = s => String(s).toLowerCase().replace(/[^a-z0-9㐀-鿿]+/g, ' ').trim();
-const ownerOf = id => { const m = ER.ID_RE.exec(id || ''); if (!m) return null; const n = +m[2]; return Object.keys(OWN).find(k => n >= OWN[k][m[1]][0] && n <= OWN[k][m[1]][1]) || null; };
+const ownerOf = id => { const m = ER.ID_RE.exec(id || ''); if (!m) return null; const n = +m[2]; return Object.keys(OWN).find(k => OWN[k][m[1]] && n >= OWN[k][m[1]][0] && n <= OWN[k][m[1]][1]) || null; };
 const hasWord = (text, w) => new RegExp('(^|[^A-Za-z])' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^A-Za-z]|$)', 'i').test(text);
 
 // 表外字：回傳 {off:{小寫:[原字]}, unglossed:[…], names:[…], unknownNames:[…]}
@@ -82,11 +104,13 @@ function checkArt(art, own) {
   const E = [], W = [], id = art && art.id || '?', add = m => E.push(id + '：' + m);
   if (!art || typeof art !== 'object') return { E: ['不是物件'], W };
   const m = ER.ID_RE.exec(art.id || '');
-  if (!m) add('id 要像 e001（易）、m001（中）、h001（難）');
-  const L = ER.LV[art.lv]; if (!L) { add('lv 要是 1（易）、2（中）、3（難）'); return { E, W }; }
-  if (m && ER.lvOf(art.id) !== art.lv) add('id 開頭字母跟 lv 不一樣（e＝1、m＝2、h＝3）');
-  if (own && ownerOf(art.id) !== own) add('這個篇號不是這個檔的（' + OWN[own].who + '的範圍：易 e' + OWN[own].e.join('～') + '、中 m' + OWN[own].m.join('～') + '、難 h' + OWN[own].h.join('～') + '）');
-  if (!ER.GENRES[art.genre]) add('genre 只能用：' + Object.keys(ER.GENRES).join(', '));
+  if (!m) add('id 要像 e001（易）、m001（中）、h001（難）、j001（國一）');
+  const L = ER.LV[art.lv]; if (!L) { add('lv 要是 1（易）、2（中）、3（難）、4（國一）'); return { E, W }; }
+  if (m && ER.lvOf(art.id) !== art.lv) add('id 開頭字母跟 lv 不一樣（e＝1、m＝2、h＝3、j＝4）');
+  if (own && ownerOf(art.id) !== own) add('這個篇號不是這個檔的（' + OWN[own].who + '的範圍：' + rangeText(OWN[own]) + '）');
+  const J = art.lv === 4, T = J ? ER.jTerm(art.id) : null, glMax = L.gl || 3;
+  const genres = J ? J_GENRES.concat('howto') : BASE_GENRES;
+  if (genres.indexOf(art.genre) < 0) add('genre 只能用：' + genres.join(', '));
   if (!TOPICS[art.topic]) add('topic 只能用：' + Object.keys(TOPICS).join(', '));
   else if (own && OWN[own].topics && OWN[own].topics.indexOf(art.topic) < 0) add('topic「' + art.topic + '」不是' + OWN[own].who + '的主題（' + OWN[own].topics.join(', ') + '）');
   if (!str(art.title) || ER.wordsOf(art.title) > 8 || CJK.test(art.title)) add('title 要是英文、1～8 個字');
@@ -95,7 +119,7 @@ function checkArt(art, own) {
   const gl = art.gloss || {};
   if (typeof gl !== 'object' || Array.isArray(gl)) add('gloss 要是 {英文字: 中文}');
   else {
-    if (Object.keys(gl).length > 3) add('gloss 最多 3 個字');
+    if (Object.keys(gl).length > glMax) add('gloss 最多 ' + glMax + ' 個字');
     Object.keys(gl).forEach(k => {
       if (!/^[a-z][a-z'-]*$/i.test(k)) add('gloss 的 key 要是一個英文字：' + k);
       if (!str(gl[k]) || !CJK.test(gl[k]) || gl[k].length > 12) add('gloss「' + k + '」的中文要寫、最多 12 個字');
@@ -113,7 +137,8 @@ function checkArt(art, own) {
     else add(w + '不認得的區塊（只能用：句子陣列、{who,s}、{h}、{table}）');
   });
   const us = ER.units(art), wc = ER.wordCount(art);
-  if (wc < L.min || wc > L.max) add('字數 ' + wc + '，' + L.name + '要 ' + L.min + '～' + L.max + ' 字');
+  const lim = T || L;
+  if (wc < lim.min || wc > lim.max) add('字數 ' + wc + '，' + (T ? '國一' + T.name : L.name) + '要 ' + lim.min + '～' + lim.max + ' 字');
   us.forEach(u => {
     if (u.k !== 's') return;
     if (CJK.test(u.t)) add('文章裡不能有中文：' + u.t);
@@ -124,7 +149,7 @@ function checkArt(art, own) {
   // 用字
   const V = vocabOf(art), offN = Object.keys(V.off).length + Object.keys(V.unglossed).length;
   if (Object.keys(V.unglossed).length) add('字表外的字要加中文註解 gloss（或換成字表裡的字；人名、地名寫進 names）：' + Object.keys(V.unglossed).join(', '));
-  if (offN > 3) add('字表外的字 ' + offN + ' 個，最多 3 個：' + Object.keys(V.off).concat(Object.keys(V.unglossed)).join(', '));
+  if (offN > glMax) add('字表外的字 ' + offN + ' 個，最多 ' + glMax + ' 個：' + Object.keys(V.off).concat(Object.keys(V.unglossed)).join(', '));
   if (Object.keys(V.qOff).length) add('題目或選項用了字表外的字（題目不能有新字）：' + Object.keys(V.qOff).join(', '));
   if (Object.keys(V.unknownNames).length) add('專有名詞不在名單裡，要寫進 names：' + Object.keys(V.unknownNames).join(', '));
   Object.keys(gl).forEach(k => { if (!V.off[k.toLowerCase()]) W.push(id + '：gloss「' + k + '」本來就在字表裡，可以不用註解'); });
@@ -164,8 +189,24 @@ function checkArt(art, own) {
   if (!cnt.detail) add('每篇至少 1 題細節題（detail）');
   Object.keys(cnt).forEach(k => { if (cnt[k] > 2) add('同一種題型最多 2 題（' + k + ' 有 ' + cnt[k] + ' 題）'); });
   if (art.lv === 1 && (cnt.infer || 0) > 1) add('易的推論題最多 1 題');
-  if (art.lv === 3 && !(cnt.main || cnt.infer)) add('難要有主旨或推論題');
+  if (art.lv >= 3 && !(cnt.main || cnt.infer)) add(L.name + '要有主旨或推論題');
+  if (J && m && +m[2] <= 45) pastErr(art, add, W);
   return { E, W, V };
+}
+
+// j001～j045 還沒教過去式（七下 u6 才教）：文章、標題、題目、選項都不能有；規則動詞 -ed 只提醒
+function pastErr(art, add, W) {
+  const texts = [art.title || ''].concat(ER.units(art).map(u => u.t), ...(art.qs || []).map(q => [q.q || ''].concat(q.opts || []))).map(t => String(t).replace(/’/g, "'"));
+  const hit = texts.map(t => (PAST_RE.exec(t) || [])[0]).filter(Boolean);
+  if (hit.length) add('j001～j045 還不能用過去式（七下 u6 才教，j046 起才可以）：' + [...new Set(hit.map(h => h.toLowerCase()))].join(', '));
+  const L4 = lexicons()[4], ed = new Set();
+  texts.forEach(t => { const ws = GC.tokens(t); ws.forEach((x, i) => { if (/..ed$/.test(x.k) && !L4[x.k] && !(i && BE_LIKE.indexOf(ws[i - 1].k) >= 0) && GC.stems(x.k, 'e').some(s => s !== x.k && L4[s])) ed.add(x.k); }); });
+  if (ed.size) W.push(art.id + '：可能用了過去式（j001～j045 不行；是形容詞就不用改）：' + [...ed].join(', '));
+}
+// 圖表類文體占比（j 級 ≥ 1/4；一個檔 ≥ 8 篇才算）
+function chartErr(label, arts) {
+  const n = arts.length, c = arts.filter(a => CHART.indexOf(a.genre) >= 0).length;
+  return n >= 8 && c * 4 < n ? [label + '：圖表類文體（' + CHART.join('／') + '）' + c + ' / ' + n + ' 篇，要 ≥ 1/4'] : [];
 }
 
 // 撞文：同一句（≥ 7 字）一樣，或 5 字連續片段重疊 ≥ 30%（且至少 3 段）；標題一樣
@@ -181,10 +222,11 @@ function similar(arts) {
   }
   return out;
 }
-function mixErr(label, arts) {
+function mixErr(label, arts, mix) {
+  mix = mix || MIX;
   const qs = [].concat(...arts.map(a => a.qs || [])), n = qs.length, E = [];
   if (n < 30) return E;
-  Object.keys(MIX).forEach(k => { const p = Math.round(qs.filter(q => q.k === k).length / n * 100); if (p < MIX[k][0] || p > MIX[k][1]) E.push(label + '：題型配比 ' + ER.KINDS[k] + ' ' + p + '%，要 ' + MIX[k].join('～') + '%（共 ' + n + ' 題）'); });
+  Object.keys(mix).forEach(k => { const p = Math.round(qs.filter(q => q.k === k).length / n * 100); if (p < mix[k][0] || p > mix[k][1]) E.push(label + '：題型配比 ' + ER.KINDS[k] + ' ' + p + '%，要 ' + mix[k].join('～') + '%（共 ' + n + ' 題）'); });
   // 正解常常是最長的選項＝孩子會學到「挑最長的」：最多一半
   const longest = qs.filter(q => Array.isArray(q.opts) && q.opts.length === 4 && q.opts.every((o, i) => i === q.a || String(o).length < String(q.opts[q.a]).length)).length;
   if (longest / n > 0.5) E.push(label + '：正解是最長選項的題占 ' + Math.round(longest / n * 100) + '%，最多 50%（把錯的選項寫長一點）');
@@ -197,7 +239,7 @@ function run(argv) {
   const only = argv.filter(a => !a.startsWith('--')).map(a => a.replace(/\.js$/, '')), final = argv.includes('--final'), showWords = argv.includes('--words');
   const errors = [], warns = [], info = [], all = [], ids = {}, byFile = {};
   Object.keys(OWN).forEach(k => {
-    const f = path.join(DATA, k + '.js'); if (!fs.existsSync(f)) { errors.push('少了 data/' + k + '.js'); return; }
+    const f = path.join(DATA, k + '.js'); if (!fs.existsSync(f)) { if (OWN[k].opt) info.push('data/' + k + '.js 還沒有（' + OWN[k].who + '，頁面顯示即將推出）'); else errors.push('少了 data/' + k + '.js'); return; }
     const txt = fs.readFileSync(f, 'utf8'); if (txt.charCodeAt(0) === 0xfeff) errors.push('data/' + k + '.js 不能有 BOM（存成 UTF-8 無 BOM）');
     let arts; try { arts = loadFile(f); } catch (e) { errors.push('data/' + k + '.js 載入失敗：' + e.message); return; }
     byFile[k] = arts;
@@ -208,15 +250,17 @@ function run(argv) {
     if (!OWN[k]) { errors.push('不認得的檔：' + k + '（只有 ' + Object.keys(OWN).join(', ') + '）'); return; }
     const arts = byFile[k] || [];
     arts.forEach(a => { const r = checkArt(a, k); errors.push(...r.E.map(e => k + '.js ' + e)); warns.push(...r.W.map(w => k + '.js ' + w)); if (showWords && r.V) info.push(a.id + ' 表外字：' + (Object.keys(r.V.off).join(', ') || '（無）')); });
-    errors.push(...mixErr(k + '.js', arts));
-    const o = OWN[k], quota = (o.e[1] - o.e[0] + 1) + (o.m[1] - o.m[0] + 1) + (o.h[1] - o.h[0] + 1);
+    const o = OWN[k], isJ = !!o.j, quota = quotaOf(o);
+    errors.push(...mixErr(k + '.js', arts, isJ ? JMIX : MIX));
+    if (isJ) errors.push(...chartErr(k + '.js', arts));
+    if (o.opt && !byFile[k]) return;   // 還沒交的 j 檔：載入時已列「即將推出」
     info.push(k + '.js（' + o.who + '）：' + arts.length + ' / ' + quota + ' 篇');
     if (final && arts.length !== quota) errors.push(k + '.js：交稿要 ' + quota + ' 篇，現在 ' + arts.length + ' 篇');
-    if (final && k !== 's0') Object.keys(ER.GENRES).forEach(g => { const n = arts.filter(a => a.genre === g).length; if (n < 3) errors.push(k + '.js：文體 ' + g + '（' + ER.GENRES[g] + '）只有 ' + n + ' 篇，每種至少 3 篇'); });
+    if (final && k !== 's0' && k !== 'j0') (isJ ? J_GENRES : BASE_GENRES).forEach(g => { const n = arts.filter(a => a.genre === g).length, need = isJ ? 1 : 3; if (n < need) errors.push(k + '.js：文體 ' + g + '（' + ER.GENRES[g] + '）只有 ' + n + ' 篇，每種至少 ' + need + ' 篇'); });
   });
   const ok = all.filter(a => a && ER.ID_RE.test(a.id || ''));
   errors.push(...similar(ok).filter(d => !only.length || only.some(k => (byFile[k] || []).some(a => d.indexOf(a.id) >= 0))));
-  if (!only.length) errors.push(...mixErr('全部', ok));
+  if (!only.length) { errors.push(...mixErr('全部', ER.seq(ok))); errors.push(...mixErr('國一全部', ER.jArts(ok), JMIX), ...chartErr('國一全部', ER.jArts(ok))); }
   if (final) [1, 2, 3].forEach(lv => { const n = ok.filter(a => a.lv === lv).length; if (n !== ER.LV[lv].n) errors.push('交稿：' + ER.LV[lv].name + '要 ' + ER.LV[lv].n + ' 篇，現在 ' + n + ' 篇'); });
   return { errors, warns, info, arts: all };
 }
@@ -230,4 +274,4 @@ if (require.main === module) {
   console.log(r.errors.length ? `✗ ${r.errors.length} 個錯誤` : '✓ 全部通過');
   process.exit(r.errors.length ? 1 : 0);
 }
-module.exports = { run, checkArt, vocabOf, similar, mixErr, lexicons, loadFile, OWN, TOPICS, MIX, PRON };
+module.exports = { run, checkArt, vocabOf, similar, mixErr, chartErr, lexicons, loadFile, OWN, TOPICS, MIX, JMIX, PRON };

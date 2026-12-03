@@ -3,7 +3,7 @@
 //   1. iPad 橫向 1180×820：3D 初始化成功（data-i3=on、前 3 秒 fps 有量）、SVG 藏起來；全站分享罐集滿（假 sharePool done ≥ goal）→ 橫幅＋3D 煙火
 //   2. 拖曳 80px：鏡頭轉了、說明卡沒開；滾輪：距離變了
 //   3. 點島（真的滑鼠點在島上）→ 鏡頭飛過去、說明卡開；點島名按鈕也能開；← 回到全島
-//   4. iPad 直向 820×1180：3D 照樣起來；分享罐沒滿（done < goal）→ 沒橫幅、沒煙火
+//   4. iPad 直向 820×1180：3D 照樣起來；分享罐沒滿（done < goal）→ 沒橫幅、沒煙火；手指拖曳 80px（Input.dispatchTouchEvent）→ 鏡頭轉了、說明卡沒開
 //   5. 模擬不支援 WebGL（getContext('webgl*') 回 null）→ 退回平面 SVG 島、點島照樣開卡；分享罐滿 → SVG 煙火
 //   6. 減少動態效果＋分享罐滿 → 只有靜態橫幅、沒有煙火、不自動轉
 //   全程 0 個 JS 錯誤
@@ -36,9 +36,10 @@ async function until(expr, ms, what) { const t = Date.now(); for (;;) { const v 
 const assert = (c, m) => { if (!c) throw new Error(m); log.push('ok ' + m); };
 async function shot(name) { if (!SHOTS) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.data, 'base64')); log.push('📸 ' + name + '.png'); }
 const mouse = (type, x, y, extra) => cdp('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }, extra || {}));
-// 每一頁開頭：假 GAS 網址（kids-auth.js 只在 127.0.0.1 接受）、跳過導覽；網址有 nogl 就假裝沒有 WebGL
+// 每一頁開頭：假 GAS 網址（kids-auth.js 只在 127.0.0.1 接受）、跳過導覽、預設已選年級；網址有 nogl 就假裝沒有 WebGL
 const INIT = `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
 try { if (!localStorage.getItem('kids_island_ui')) localStorage.setItem('kids_island_ui', '{"tour":1}'); } catch (e) {}
+try { if (!localStorage.getItem('ke_settings')) localStorage.setItem('ke_settings', '{"gtrack":"G5"}'); } catch (e) {}   // 已選過年級：不然首次進站的年級選單（grades.js pick）會蓋住島，拖曳打在選單上
 if (/nogl/.test(location.search)) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; }`;
 const ST = 'const s = document.getElementById("island"); ';
 const vis = id => `(e => !!e && getComputedStyle(e).display !== 'none' && !e.hidden)(document.getElementById('${id}'))`;
@@ -104,6 +105,16 @@ async function run() {
   log.push(`fps（headless，直向 820×1180）= ${fps4}`);
   assert(st4 === 'on' && await ev(`return !(${vis('isl-pool')}) && !KidsIsland3D.state().fw`), 'portrait 3D on; pool not full → no banner, no fireworks');
   await shot('island3d-portrait-820x1180');
+  // 手指拖曳（iPad 直向）：從島上起手往左滑 80px → 鏡頭轉、說明卡不開（放這裡：轉過的鏡頭不影響第 3 段點島）
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const touch = (type, x, y) => cdp('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+  const tm = await ev(`return KidsIsland3D.screenOf('math')`), tth0 = await ev('return KidsIsland3D.state().theta');
+  await touch('touchStart', tm.x, tm.y);
+  for (let i = 1; i <= 8; i++) { await touch('touchMove', tm.x - i * 10, tm.y + i * 2); await sleep(16); }
+  await touch('touchEnd'); await sleep(400);
+  const tafter = await ev(`return [KidsIsland3D.state().theta, document.getElementById('isl-card').hidden, KidsIsland.state().cur]`);
+  assert(Math.abs(tafter[0] - tth0) > 0.2 && tafter[1] === true && !tafter[2], 'touch drag 80px rotates camera, does not open an island ' + JSON.stringify([tth0, tafter]));
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: false });
 
   // ---- 5. 沒有 WebGL → 平面島；分享罐滿 → SVG 煙火 ----
   POOL = { done: 2000, goal: 1000, title: '測試目標' };
@@ -153,7 +164,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', errors.join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }

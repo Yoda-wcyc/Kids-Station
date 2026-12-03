@@ -24,8 +24,8 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或私密模式 */ }
     if (SYNCED.includes(k) && window.KESync) KESync.touch(); // 有變動 → 3 秒後同步
   }
-  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）：存檔時以磁碟上最新的為準，不要蓋掉
-  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack'].forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
+  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）：存檔時以磁碟上最新的為準，不要蓋掉
+  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbv'].concat('j1done').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
   const KEYS = ['ke_progress', 'ke_mistakes', 'ke_settings', 'ke_log', 'ke_learned', 'ke_correct', 'ke_agg', 'kids_daily'];
   let S;
   function loadAll() {
@@ -148,7 +148,7 @@
   function go(h) { if (location.hash !== h) location.hash = h; render(); }
   window.addEventListener('hashchange', () => { if (location.hash !== rendered) render(); });
   function render() {
-    const h = location.hash || '#home'; rendered = h; redraw = null; stopRec();
+    const h = location.hash || '#home'; rendered = h; redraw = null; stopRec(); hearStop();
     if (!/^#parent(\/|$)/.test(h)) parentOk = false;   // 離開家長區就鎖回去
     // 自動同步（sync.js）：英文作答中先不重畫別台合併進來的紀錄，這一輪結束（離開作答頁）才重畫
     try { const K = window.KESync; if (K && K.hold) { if (/^#quiz/.test(h) && Q && !Q.result) K.hold('english'); else setTimeout(() => K.release('english'), 0); } } catch (e) { }
@@ -274,7 +274,7 @@
     return true;
   }
   function startQuiz(cfg) {
-    if (cfg && cfg.tb) return startTb(cfg.tb, cfg.mode, cfg.back, cfg.oral); // 課本專屬題／考試「再一次」：重新隨機組題
+    if (cfg && cfg.tb) return startTb(cfg.tb, cfg.mode, cfg.back, cfg.oral, cfg.kind); // 課本專屬題／考試「再一次」：重新隨機組題（kind：國一會考小考／段考模擬）
     if (tierLocked(cfg)) return;
     if (!authOK('practice')) return;
     const list = E.round(cfg); // 抽題＋打字保底（每回最後至少 3 題打字、含 2 題中翻英；2026-10-25）
@@ -423,9 +423,43 @@
       texts.forEach(t => { const u = new SpeechSynthesisUtterance(t); if (v) u.voice = v; u.lang = v ? v.lang : S.settings.accent; u.rate = KE.clampRate(S.settings.rate); synth.speak(u); });
     } catch (e) { }
   }
+  // 🎧 國一聽力（G7_ENGLISH_SPEC §7）：q.parts 照說話的人用 gept/gept-tts.js 男女聲；times 次、中間停 2 秒。換題時 hearStop() 讓還沒念的都不念
+  let hearTok = 0;
+  function hearStop() { hearTok++; if (window.GeptTTS) GeptTTS.stop(); }
+  function hear(q, times) {
+    const G = window.GeptTTS, parts = q.parts || [{ t: q.speakText, spk: 'N' }], my = ++hearTok;
+    if (!G) return speakAll([].concat(...Array(times).fill(parts.map(p => p.t))));
+    G.stop(); G.setRate(KE.clampRate(S.settings.rate)); unlocked = true;
+    let p = G.play(parts, 1);
+    for (let i = 1; i < times; i++) p = p.then(ok => ok && my === hearTok && G.wait(2000).then(() => my === hearTok && G.play(parts, 1)));
+  }
+  // 國一課本（登記檔 grades/j1-english.js）：ready:false 前不對使用者顯示（直接打網址也擋）；段考模擬範圍讀 data/textbook-g7.js 的 G7.MOCKS
+  const tbTrack = id => (window.KidsGrades ? KidsGrades.trackOf('english', 'tb:' + id) : 'G5');
+  const tbHidden = id => { const t = tbTrack(id); return !!t && t !== 'G5' && !KidsGrades.ready('english', t); };
+  const MOCKS = () => (window.G7 && G7.MOCKS) || [];
+  // 國一英文 done.tb（單元測驗＋段考模擬的最高分，15＋6 筆、最壞約 1.2 KB）：2026-12-03 起接國中分區 jen（原本待接國中分區、只存本機）。
+  // 有 window.KidsJH（sync.js）→ KidsJH.put 寫進 kids_done.tb（走 KidsDone.record：做過幾次、單元完成橫幅、排同步照舊；同步時搬到分區、不佔主文件），
+  // completion.js／kids-lock.js 直接讀得到。沒有 KidsJH（舊版 sync.js）→ 退回原本只存本機 ke_settings.j1done（格式＝kids_done 的 tb 節）。
+  function j1DoneRecord(key, pct) {
+    try { const JH = window.KidsJH; if (JH && JH.put && JH.put('en', 'tb', key, pct)) return; } catch (e) { }
+    try { const KC = window.KidsCompletion; if (!KC) return; const cur = load('ke_settings', {}) || {}; cur.j1done = { tb: KC.record(cur.j1done || {}, 'tb', key, pct, Date.now()).tb }; save('ke_settings', cur); S.settings.j1done = cur.j1done; } catch (e) { /* 私密模式／空間不足：記不住而已 */ }
+  }
+  const j1DoneLocal = () => (((load('ke_settings', {}) || {}).j1done || {}).tb || {});
+  const j1Note = () => (window.KidsJH ? '最高分記在學習紀錄（有開同步會跟著到別台）。' : '最高分記在這台裝置。');
+  const j1Done = () => { try { if (window.KidsJH && KidsJH.get) return KidsJH.get('en', 'tb'); } catch (e) { } return j1DoneLocal(); };
+  // 搬家（每次載入跑一次）：EN0 先前只存本機的 ke_settings.j1done 併進 kids_done。KidsJH.adopt 只吃頂層 localStorage key、這裡是 ke_settings 裡的巢狀欄位 → 逐筆 put；
+  // 只補「還沒有或分數較低」的，重整不會一直重記（put 會加做過幾次）；舊資料不刪。shortcut: put 只帶 best，該筆的 last／at 變成這次搬家，只影響「最近一次」
+  (function j1Adopt() {
+    try { const JH = window.KidsJH; if (!JH || !JH.put || !JH.get) return; const old = j1DoneLocal(), cur = JH.get('en', 'tb');
+      Object.keys(old).forEach(k => { const o = old[k]; if (o && o.best != null && !(cur[k] && cur[k].best >= o.best)) JH.put('en', 'tb', k, o.best); }); } catch (e) { }
+  })();
+  const mockName = M => `段考模擬 ${M.id.slice(-1)}（${M.units.map(x => (x === '*' ? '全冊複習' : 'U' + ((E.tbUnit(x) || {}).no != null ? E.tbUnit(x).no : x.slice(-1)))).join('、')}）`;
+  const tbName = c => { const M = c.kind === 'mock' && MOCKS().find(m => m.id === c.tb); return M ? `${M.book} ${mockName(M)}` : ((E.tbUnit(c.tb) || {}).title || '') + (c.kind === 'kaokao' ? '・🏁 會考風格小考' : ''); };
   function pTb(sub, tab) {
+    const M = MOCKS().find(m => m.id === sub);
+    if (M) return tbMockPage(M);
     const u = sub && E.tbUnit(sub);
-    if (!u) return go('#s/english/learn');   // 課本單元卡改在英文科頁（學／練／考三個分頁都依冊列出）
+    if (!u || tbHidden(u.id)) return go('#s/english/learn');   // 課本單元卡改在英文科頁（學／練／考三個分頁都依冊列出）
     if (!TB_TABS.some(t => t[0] === tab)) tab = 'learn';
     // 做過幾次（kids-lock.js）：這一課做滿 2 次就鎖（教學、練習、考試都不進），帶去下一課；直接打網址（#tb/<單元>/…）也一樣
     const lk = window.KidsLock && KidsLock.state('tb:' + u.id);
@@ -437,6 +471,13 @@
     if (tab === 'learn') return tbLearn(u, body);
     if (tab === 'practice') return tbPractice(u, body);
     return tbTest(u, body);
+  }
+  // 📝 國一段考模擬開考頁（英文科頁「考」分頁的入口 #tb/<G7.MOCKS 的 id>/test）
+  function tbMockPage(M) {
+    if (tbHidden(M.units[0])) return go('#s/english/test');
+    const r = j1Done()[M.id], best = r ? r.best : null;
+    app.innerHTML = top(`📝 ${esc(M.book)} ${esc(mockName(M))}`, '#s/english/test') + `<section class="card" id="tbmock1"><h2>📝 ${esc(M.book)}段考模擬</h2><ul class="rules"><li>共 30 題：聽力 10、閱讀 18、中翻英 2，題目從範圍單元抽，每次重抽。</li><li>聽力每題自動播 2 次、不能重播；考試中不給提示，全部答完才看分數。</li><li>${j1Note()}</li></ul>${best != null ? `<p>目前最高分：<b>${best}</b> 分</p>` : ''}<button class="btn primary big" id="tbmockgo">📝 開始段考模擬</button></section>`;
+    $('#tbmockgo').onclick = () => startTb(M.id, 'test', rendered, false, 'mock');
   }
   function tbLearn(u, body) {
     const it = E.tbItems(u.id), wBy = new Map(it.words.map(w => [KE.wordKey(w), w])), phBy = new Map(it.phrases.map(p => [p.id, p]));
@@ -453,12 +494,19 @@
       ${it.grammar.map(g => `<details class="card gram"><summary><b>文法重點（${esc(g.title)}）</b></summary><ul class="rules">${g.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>`).join('')}`;
     const pats = it.patterns.map(p => `<span class="tb-pat en say">${esc(p.pattern)}</span>`).join('');
     const qa = (u.qa || []).map(x => `<div class="tb-qa"><div class="tb-q">${sayBtn(x.q)}<div><div class="en say">${esc(x.q)}</div><small>${esc(x.qz)}</small></div></div><div class="tb-arrow">➜</div><div class="tb-a">${sayBtn(x.a)}<div><div class="en say">${esc(x.a)}</div><small>${esc(x.az)}</small></div></div></div>`).join('');
-    const dl = u.dialog;
-    const dialog = dl ? `<div class="tb-dialog">${dl.lines.map(l => `<div class="tb-line ${l.side === 'r' ? 'r' : 'l'}"><span class="tb-who">${l.side === 'r' ? '👦' : '👧'} ${esc(l.who)}</span><div class="tb-bubble"><span class="en say">${esc(l.en)}</span>${sayBtn(l.en)}<small>${esc(l.zh)}</small></div></div>`).join('')}</div><button type="button" class="btn" id="tbplay">▶ 播放整段對話</button>` : '';
-    body.innerHTML = `<section class="card"><h2>🔤 單字卡（點英文或 🔊 會唸）</h2>${words}</section>
-      <section class="card"><h2>📐 文法圖解</h2>${grammar}</section>
-      <section class="card"><h2>💬 句型：問句 ➜ 回答</h2><div class="tb-pats">${pats}</div>${qa}</section>
-      ${dl ? `<section class="card"><h2>🎭 情境對話：${esc(dl.title)}</h2>${dialog}</section>` : ''}
+    const dl = u.dialog, side = (l, i) => l.side || (i % 2 ? 'r' : 'l');   // 國一的對話行沒有 side／who：一左一右輪流
+    const dialog = dl ? `<div class="tb-dialog">${dl.lines.map((l, i) => `<div class="tb-line ${side(l, i)}"><span class="tb-who">${side(l, i) === 'r' ? '👦' : '👧'} ${esc(l.who)}</span><div class="tb-bubble"><span class="en say">${esc(l.en)}</span>${sayBtn(l.en)}<small>${esc(l.zh)}</small></div></div>`).join('')}</div><button type="button" class="btn" id="tbplay">▶ 播放整段對話</button>` : '';
+    // 國一（G7_ENGLISH_SPEC §6-1、§4、§5-2）：三家版本對照＋已會字診斷（現算不存）、觀念卡 gram、常見錯誤 errs、國小複習組（tb7r，不算本課新字）
+    const VS = u.versions, VN = { kh: '康軒', hl: '翰林', ny: '南一' }, known = it.words.filter(w => isL(KE.wordItemId(w))).length;
+    const rev = (u.review || []).length ? E.D.words.filter(w => (w.tb7r || []).includes(u.id)) : [];
+    const g7 = (VS ? `<section class="card tb-ver"><h2>📚 我的課本是哪一家？</h2><p>${Object.keys(VN).filter(k => VS[k]).map(k => `${VN[k]} <b>${esc(VS[k])}</b>`).join('｜')} ＝ 本站這一單元</p><p class="muted"><small>本站照 108 課綱排、不綁哪一家；單元不鎖順序，學校先教哪一課就先點哪一課。</small></p>${it.words.length ? `<p>🔤 本單元新字你已經會 <b>${known}</b> / ${it.words.length} 個</p>` : ''}</section>` : '')
+      + ((u.gram || []).length ? `<section class="card"><h2>💡 觀念卡</h2>${u.gram.map(g => `<div class="tb-gram"><h3 class="tb-h3">${esc(g.h)}</h3><ul class="rules">${(g.rules || []).map(r => `<li>${esc(r)}</li>`).join('')}</ul>${(g.ex || []).map(e => `<div class="tb-gex">${sayBtn(e.en)} <span class="en say">${esc(e.en)}</span> <small>${esc(e.zh)}</small></div>`).join('')}${g.tip ? `<p class="tb-has">👉 ${esc(g.tip)}</p>` : ''}</div>`).join('')}</section>` : '')
+      + ((u.errs || []).length ? `<section class="card"><h2>⚠️ 常見錯誤</h2><ul class="rules tb-errs">${u.errs.map(x => `<li><s class="en">${esc(x.wrong)}</s> ✗ ➜ <b class="en say">${esc(x.right)}</b> ✓<br><small>${esc(x.why)}</small></li>`).join('')}</ul></section>` : '');
+    const revH = rev.length ? `<h3 class="tb-h3">🔁 國小複習（不算本課新字）</h3><div class="tb-words">${rev.map(w => card(w.w, w.ipa, w.zh)).join('')}</div>` : '';
+    body.innerHTML = `${g7}${words || revH ? `<section class="card"><h2>🔤 單字卡（點英文或 🔊 會唸）</h2>${words}${revH}</section>` : ''}
+      ${grammar.trim() ? `<section class="card"><h2>📐 文法圖解</h2>${grammar}</section>` : ''}
+      ${pats || qa ? `<section class="card"><h2>💬 句型：問句 ➜ 回答</h2><div class="tb-pats">${pats}</div>${qa}</section>` : ''}
+      ${dl ? `<section class="card"><h2>🎭 情境對話${dl.title ? '：' + esc(dl.title) : ''}</h2>${dialog}</section>` : ''}
       <div class="row wrap"><button class="btn primary big" data-go="#tb/${esc(u.id)}/practice">去練習 ✏️</button><button class="btn big" data-go="#tb/${esc(u.id)}/test">去考試 📝</button></div>`;
     const pb = $('#tbplay'); if (pb) pb.onclick = () => speakAll(dl.lines.map(l => l.en));
   }
@@ -467,22 +515,29 @@
     const it = E.tbItems(u.id), back = rendered;
     const wcard = (id, en, zh, cls) => `<div class="card word ${cls || ''} ${isL(id) ? 'is-learned' : ''}"><div class="w en say syl">${esc(en)}</div><div class="zh">${esc(zh)}</div>${learnUI(id)}</div>`;
     const n = E.tbPractice(u.id, { speak: canSpeak }).length;
+    // 🔁 國一單字複習（G7_ENGLISH_SPEC §5-6）：國一全部新字裡、學會後第 1／3／7／14／30 天到期的字（現算不存）；一輪 10 字、每字 1 題（聽音選字／看中文打字輪流）
+    const g7w = tbTrack(u.id) === 'G5' ? [] : E.D.words.filter(w => (w.tb || []).some(t => /-g7[ab]-/.test(t))).map(KE.wordKey);
+    const due = g7w.length ? KE.reviewDue(g7w, S.learned, S.log) : [];
+    const revIds = due.slice(0, 10).map((k, i) => `w:${k}:${i % 2 ? 'type' : 'listen'}`).filter(id => E.byId[id]);
+    const revCard = g7w.length ? `<section class="card" id="g7rev"><h2>🔁 國一單字複習</h2><p>國一新字你已經會 <b>${g7w.filter(k => isL('word:' + k)).length}</b> / ${g7w.length} 個；今天到期要複習 <b>${due.length}</b> 個（學會後第 1、3、7、14、30 天）。</p>${revIds.length ? `<button class="btn primary" id="g7revgo">🔁 複習 ${revIds.length} 個字</button>` : '<p class="muted">今天沒有要複習的字 👍</p>'}</section>` : '';
     const draw = () => {
-      body.innerHTML = `<section class="card"><h2>🎯 課本專屬題</h2><p>選 Do／Does、填 on、看提示造問句、選或打簡答、重組${canSpeak ? '、🎤 說說看' : ''}，一輪 ${n} 題，每次都不一樣。</p><button class="btn primary big" id="tbgo">✏️ 開始專屬題</button></section>
-        <section class="card"><h2>💬 本課句型・文法（🎯 練習這組）</h2><div class="cards">${it.patterns.map(p => `<div class="card pat ${isL(KE.patternItemId(p)) ? 'is-learned' : ''}"><div class="ph en say">${esc(p.pattern)}</div><div class="zh">${esc(p.zh)}</div>${learnUI(KE.patternItemId(p))}</div>`).join('')}${it.grammar.map(g => `<div class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}"><b>📐 ${esc(g.title)}</b>${learnUI(KE.grammarItemId(g))}</div>`).join('')}</div></section>
+      body.innerHTML = `<section class="card"><h2>🎯 課本專屬題</h2><p>選 Do／Does、填 on、看提示造問句、選或打簡答、重組${canSpeak ? '、🎤 說說看' : ''}，一輪 ${n} 題，每次都不一樣。</p><button class="btn primary big" id="tbgo">✏️ 開始專屬題</button></section>${revCard}
+        <section class="card"${it.patterns.length || it.grammar.length ? '' : ' hidden'}><h2>💬 本課句型・文法（🎯 練習這組）</h2><div class="cards">${it.patterns.map(p => `<div class="card pat ${isL(KE.patternItemId(p)) ? 'is-learned' : ''}"><div class="ph en say">${esc(p.pattern)}</div><div class="zh">${esc(p.zh)}</div>${learnUI(KE.patternItemId(p))}</div>`).join('')}${it.grammar.map(g => `<div class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}"><b>📐 ${esc(g.title)}</b>${learnUI(KE.grammarItemId(g))}</div>`).join('')}</div></section>
         ${u.groups.map(g => `<section class="card"><h2>${g.icon} 本課單字：${esc(g.title)}（🎯 練習這組）</h2><div class="cards">${(g.words || []).map(k => { const w = it.words.find(x => KE.wordKey(x) === k); return w ? wcard(KE.wordItemId(w), w.w, (u.tz || {})[k] || w.zh) : ''; }).join('')}${(g.phrases || []).map(k => { const p = it.phrases.find(x => x.id === k); return p ? wcard(KE.phraseItemId(p), p.p, (u.tz || {})[k] || p.zh, 'phrase') : ''; }).join('')}</div></section>`).join('')}`;
       $('#tbgo').onclick = () => startTb(u.id, 'textbook', back);
+      const rb = $('#g7revgo'); if (rb) rb.onclick = () => startQuiz({ ids: revIds, count: revIds.length, mode: 'practice' });
     };
     redraw = draw; draw();
   }
   // 課本專屬題一輪（mode textbook）／考試（mode test）：要登入；練習問 english 額度、考試問 test 額度
   // oral＝🎤 口語對話考試（mode 也是 test：問 test 額度、送 english:test；不記單元完成，見 finish）
-  function startTb(unitId, mode, back, oral) {
+  // kind（國一，mode 都是 test）：'kaokao'＝🏁 會考風格小考（不記完成）、'mock'＝📝 段考模擬（unitId＝G7.MOCKS 的 id，最高分記 kids_done.tb）
+  function startTb(unitId, mode, back, oral, kind) {
     if (!authOK(mode === 'test' ? '開始考試' : 'practice')) return;
-    const list = oral ? E.tbOral(unitId) : mode === 'test' ? E.tbExam(unitId) : E.tbPractice(unitId, { speak: canSpeak });
+    const list = oral ? E.tbOral(unitId) : kind === 'kaokao' ? E.tbKaokao(unitId) : kind === 'mock' ? E.tbMock(MOCKS().find(m => m.id === unitId)) : mode === 'test' ? E.tbExam(unitId) : E.tbPractice(unitId, { speak: canSpeak });
     if (!list.length) return;
-    if (!quotaOK(mode === 'test' ? 'test' : 'english', () => startTb(unitId, mode, back, oral))) return;
-    Q = { list, i: 0, answers: [], answered: false, cfg: { mode, tb: unitId, back: back || '#tb/' + unitId + '/learn', oral: !!oral }, graduated: 0, result: null, exam: mode === 'test' };
+    if (!quotaOK(mode === 'test' ? 'test' : 'english', () => startTb(unitId, mode, back, oral, kind))) return;
+    Q = { list, i: 0, answers: [], answered: false, cfg: { mode, tb: unitId, back: back || '#tb/' + unitId + '/learn', oral: !!oral, kind: kind || '' }, graduated: 0, result: null, exam: mode === 'test' };
     go('#quiz');
   }
   // 📝 考試：模擬段考 20 題（每題 5 分），每次隨機組合；不給提示、答完才看結果；錯題進英文錯題庫；送 english:test
@@ -490,6 +545,15 @@
     const back = rendered;
     body.innerHTML = `<section class="card"><h2>📝 模擬段考：${esc(u.title)}</h2><ul class="rules"><li>共 20 題，每題 5 分，滿分 100 分。</li><li>一、聽力 4 題　二、選擇 5 題　三、填空 3 題　四、重組 3 題　五、中翻英 3 題　六、回答問句 2 題</li><li>考試中不給提示、不說對錯，全部答完才看分數和每一題的正確答案。</li><li>答錯的題目會收進 🩹 錯題庫，可以再練。</li></ul><button class="btn primary big" id="tbtest">📝 開始考試</button></section>`;
     $('#tbtest').onclick = () => startTb(u.id, 'test', back);
+    // 國一：🏁 會考風格小考（本單元）＋本冊 📝 段考模擬（範圍讀 G7.MOCKS）
+    if (tbTrack(u.id) !== 'G5') {
+      const ms = MOCKS().filter(M => M.book === u.book), g = document.createElement('div');
+      g.innerHTML = `<section class="card" id="tbkk"><h2>🏁 會考風格小考</h2><ul class="rules"><li>共 25 題、全部選擇題、每題 4 分：聽力 9 題（看圖、基本問答、言談理解）＋閱讀 16 題。</li><li>聽力每題自動播 2 次、不能重播；基本問答只播聲音、不給題目文字（跟會考一樣）。</li><li>只看分數，不算單元完成。</li></ul><button class="btn primary big" id="tbkkgo">🏁 開始會考小考</button></section>`
+        + (ms.length ? `<section class="card" id="tbmock"><h2>📝 ${esc(u.book)}段考模擬</h2><ul class="rules"><li>每份 30 題：聽力 10、閱讀 18、中翻英 2，題目從範圍單元抽，每次重抽。</li><li>${j1Note()}</li></ul><div class="row wrap">${ms.map(M => `<button class="btn big" data-mock="${esc(M.id)}">${esc(mockName(M))}</button>`).join('')}</div></section>` : '');
+      while (g.firstChild) body.appendChild(g.firstChild);
+      $('#tbkkgo').onclick = () => startTb(u.id, 'test', back, false, 'kaokao');
+      $$('[data-mock]').forEach(b => b.onclick = () => startTb(b.dataset.mock, 'test', back, false, 'mock'));
+    }
     if (!u.oral) return;
     const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'tboralcard';
     sec.innerHTML = `<h2>🎤 口語對話考試（${esc(u.oral.title.replace(/口語對話考試$/, '').trim())}）</h2><ul class="rules"><li>電腦當考官，會唸一句英文；你按 🎤，用英文回答。</li><li>共 20 題，由易到難：難度 1（簡短問答）8 題 → 難度 2（照提示回答）8 題 → 難度 3（小對話）4 題，每題 5 分。</li><li>說到關鍵句型就算對，___ 的地方可以自由說；沒說對可以重講，每題最多 3 次。</li><li>答錯的題目會收進 🩹 錯題庫。</li></ul>${canSpeak ? '<button class="btn primary big" id="tboral">🎤 開始口語考試</button>' : `<p class="muted">🎤 ${esc(NO_SPEAK_MSG)}</p>`}`;
@@ -602,7 +666,7 @@
 
   // ---------- 作答 ----------
   function pQuiz() {
-    stopRec();
+    stopRec(); hearStop();
     if (!Q) { app.innerHTML = top('練習') + `<div class="card center"><p>還沒有開始練習喔！</p><button class="btn primary big" data-go="#practice">去選題目</button></div>`; return; }
     const q = Q.list[Q.i], n = Q.list.length;
     let body;
@@ -613,12 +677,14 @@
     else if (q.input === 'gap') body = `<div class="gapw en" id="gapw">${q.answer.split('').map((c, i) => (q.gaps.includes(i)
       ? `<input class="gap-in" data-p="${i}" type="text" maxlength="1" inputmode="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" aria-label="第 ${q.gaps.indexOf(i) + 1} 個空格">`
       : c === ' ' ? '<span class="gap-sp"></span>' : `<span class="gap-ch">${esc(c)}</span>`)).join('')}</div><div class="row"><button class="btn primary big" id="ok">送出</button></div>`;
-    else body = `<div class="opts ${q.options.some(o => o.length > 14) ? 'one' : ''}">${q.options.map(o => `<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+    else body = `<div class="opts ${!q.big && q.options.some(o => o.length > 14) ? 'one' : ''}">${q.options.map(o => `<button class="opt" data-v="${esc(o)}"${q.big ? ' style="font-size:2.2rem;line-height:1.2"' : ''}>${esc(o)}</button>`).join('')}</div>`;
+    // 國一短文題組（rd）：題目上面放短文；照英文閱讀的版面，一句一個 span，練習時點一句念一句（考試不念），答完標出答案依據那一句
+    if (q.passage) body = `<div class="card tb-rd"><b class="en">${esc(q.passage.title)}</b><p class="en" style="line-height:1.8">${q.passage.body.map((s, i) => `<span class="${Q.exam ? '' : 'say'}" data-s="${i}">${esc(s)}</span>`).join(' ')}</p>${Q.exam ? '' : '<small class="muted">👆 點一句英文，就會念那一句</small>'}</div>` + body;
     app.innerHTML = (Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」${drillLine()}</p>`
-      : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : (E.tbUnit(Q.cfg.tb) || {}).title || '')}${Q.exam ? `・${esc(q.sec || '')}（每題 5 分，答完才看結果）` : ''}</p>` : top('練習中', '#practice')) + `<div class="bar"><i style="width:${Q.i / n * 100}%"></i></div><p class="count">第 ${Q.i + 1} / ${n} 題</p>
-      <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
+      : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : tbName(Q.cfg))}${Q.exam ? `・${esc(q.sec || '')}（每題 ${+(q.pts || 5).toFixed(1)} 分，答完才看結果）` : ''}</p>` : top('練習中', '#practice')) + `<div class="bar"><i style="width:${Q.i / n * 100}%"></i></div><p class="count">第 ${Q.i + 1} / ${n} 題</p>
+      <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${Q.exam && q.hear ? '<p class="muted" id="hear2">🎧 自動播 2 次，不能重播，仔細聽</p>' : q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
       ${body}<div id="fb"></div>`;
-    const p = $('#play'); if (p) p.onclick = () => speak(q.speakText);
+    const p = $('#play'); if (p) p.onclick = () => (q.parts ? hear(q, 1) : speak(q.speakText));
     const oe = $('#oralen'); if (oe) oe.onclick = () => { $('#oraltext').hidden = false; oe.hidden = true; };
     $$('.opt').forEach(b => b.onclick = () => answer(q, b.dataset.v));
     if (q.input === 'type') {
@@ -657,7 +723,7 @@
       $('#ok').onclick = send;
       try { if (boxes[0]) boxes[0].focus({ preventScroll: true }); } catch (e) { }
     }
-    if (q.auto) speak(q.speakText);
+    if (Q.exam && q.hear) hear(q, 2); else if (q.auto) (q.parts ? hear(q, 1) : speak(q.speakText));
   }
   function answer(q, input, skipped) {
     if (Q.answered) return;
@@ -668,7 +734,9 @@
     if (!skipped) record(q, res.ok, q.input === 'mic' ? (res.ok ? q.answer : '') : input);
     // 學習幣（kids-coins.js）：每答一題記進「這一分鐘」；跳過不算作答
     if (window.KidsCoins) skipped ? KidsCoins.activity('english') : KidsCoins.answer(res.ok, 'english');
-    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算
+    // 第 5 參數＝年級（GRADE_SWITCH §1-7）：國一課本題 J1；在國一單元裡出的單字題也算 J1；其他不傳＝G5
+    const trk = window.KidsGrades ? KidsGrades.trackOf('english', q.id) || (Q.cfg && Q.cfg.tb ? tbTrack(Q.cfg.tb) : '') : '';
+    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算
     if (counted === false) Q.oldN = (Q.oldN || 0) + 1;
     Q.answers.push({ q, ok: res.ok, skip: !!skipped, input });
     // 📝 考試：不給回饋、不唸答案，直接下一題；全部答完才看結果
@@ -695,9 +763,12 @@
       ${q.input === 'mic' && !skipped && !res.ok ? `<div class="muted">${Q.spk && Q.spk.id === q.id && Q.spk.tries.length >= SPEAK_TRIES ? `試了 ${SPEAK_TRIES} 次，下次再挑戰！` : '跳過算答錯，下次再挑戰！'}</div>` : ''}
       ${res.score != null ? `<div class="muted">唸對了 ${Math.round(res.score * 100)}% 的字（70% 就過關）</div>` : ''}
       ${q.why ? `<div class="why">💡 ${esc(q.why)}</div>` : ''}
+      ${q.script ? `<div class="tb-script"><small class="muted">📄 聽力文字稿</small>${q.script.map(([s, t]) => `<div>${s === 'M' ? '👨' : s === 'F' ? '👩' : '🗣️'} <span class="en say" data-say="${esc(t)}">${esc(t)}</span></div>`).join('')}</div>` : ''}
+      ${q.passage && q.passage.body[q.passage.ev] ? `<div class="muted">📌 答案依據：<span class="en">${esc(q.passage.body[q.passage.ev])}</span></div>` : ''}
       ${counted === false ? KidsDaily.oldNote({ word: '#learn/words', sentence: '#learn/patterns', phrase: '#learn/phrases' }[KE.dailyKind(q)] || '#practice', '') : ''}
       <button class="btn primary big wide" id="next">${last ? '看結果 🎉' : '下一題 ➜'}</button></div>`;
-    if (q.speakText && q.type !== 'speak') speak(q.speakText);
+    const evS = q.passage && $(`.tb-rd [data-s="${q.passage.ev}"]`); if (evS) evS.classList.add('hl');
+    if (q.speakText && q.type !== 'speak' && !q.script) speak(q.speakText);   // 國一聽力（有文字稿）答完不再自動念，想聽點文字稿
     const sb = $('[data-say-btn]'); if (sb) sb.onclick = () => speak(q.speakText);
     $('#next').onclick = () => { Q.i++; Q.answered = false; if (Q.i >= Q.list.length) finish(); else { pQuiz(); window.scrollTo(0, 0); } };
     try { $('#next').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) { }
@@ -707,7 +778,7 @@
     const stars = tot ? (pct >= 0.9 ? 3 : pct >= 0.6 ? 2 : 1) : 0;
     S.progress.stars += stars; S.progress.quizzes++; save('ke_progress', S.progress);
     Q.result = { ok, tot, stars, wrong: Q.answers.filter(a => !a.ok && !a.skip).map(a => a.q) };
-    if (Q.exam && Q.cfg && Q.cfg.tb && !Q.cfg.oral && tot && window.KidsDone) KidsDone.record('tb', Q.cfg.tb, Math.round(ok / tot * 100)); // 單元完成：考試最高分＋最近一次
+    if (Q.exam && Q.cfg && Q.cfg.tb && !Q.cfg.oral && Q.cfg.kind !== 'kaokao' && tot) (tbTrack(Q.cfg.tb) === 'G5' ? (window.KidsDone && KidsDone.record('tb', Q.cfg.tb, Math.round(ok / tot * 100))) : j1DoneRecord(Q.cfg.tb, Math.round(ok / tot * 100))); // 單元完成：考試最高分＋最近一次（國一單元測驗、段考模擬 en-g7a-m1 走 j1DoneRecord；會考小考不記）
     if (Q.cfg && Q.cfg.lk && tot && ok / tot >= 0.8 && window.KidsDone) KidsDone.record('n', Q.cfg.lk, 1); // 做過幾次：句型／片語隨機 10 題某一等級答對 ≥80%（kids-lock.js）
     if (window.KESync) KESync.now(); // 一回合結束 → 馬上同步
     // 學習幣：一回練習結束就回報（給幾枚、門檻、少於 5 題不給，都由後端決定）
@@ -738,9 +809,12 @@
 
   // ---------- 錯題庫 ----------
   // #mistakes/go（2026-12-02）：一鍵直達＝打開清單直接按「只練錯題」（登入、額度照舊）；網址先換回 #mistakes，練完按上一頁回清單、不會又開始
-  function pMistakes(sub) {
-    if (sub === 'go') { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes(); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
-    const ids = mistakeIds().sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);
+  // 🎓 年級（GRADE_SWITCH §1-6）：全部年級都出、目前檢視年級排前面；網址帶 &t=J1（例 #mistakes/go&t=J1）才只出該年級
+  function pMistakes(sub, t) {
+    const KG = window.KidsGrades, tr = id => (KG ? KG.trackOf('english', id) : ''), m = /^go(?:&t=(\w+))?$/.exec(sub || '');
+    if (m) { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes('', m[1]); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
+    let ids = mistakeIds().filter(id => !t || tr(id) === t).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);
+    if (KG) ids = KG.order(ids, tr);
     app.innerHTML = top('錯題庫', '#s/english/mistakes') + `<div class="card"><p>答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓</p><button class="btn primary big" id="onlym" ${ids.length ? '' : 'disabled'}>只練錯題（${ids.length} 題）</button></div>
       ${ids.length ? `<ul class="list card">${ids.map(id => { const m = E.byId[id], s = S.mistakes[id]; return `<li><span class="badge">${KE.TYPES[m.type]}</span> <span>${esc(m.title)}</span> <span class="dots">${'●'.repeat(s.c)}${'○'.repeat(3 - s.c)}</span> <small class="muted">錯 ${s.w} 次</small></li>`; }).join('')}</ul>` : '<p class="center muted">太棒了，目前沒有錯題！🎉</p>'}`;
     $('#onlym').onclick = () => startQuiz({ ids, count: 30, mode: 'mistakes' });
@@ -897,7 +971,7 @@
       <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
       + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
       + (window.KidsGameTime ? pg('gametime', '🎮 遊戲時間', '', KidsGameTime.parentHtml()) : '')
-      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${window.KidsGrades ? KidsGrades.parentHtml() : ''}${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
+      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${window.KidsGrades ? KidsGrades.parentHtml() : ''}${window.KidsVersions ? KidsVersions.parentHtml() : ''}${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
       + pg('photo', '📸 批改紀錄與點數', '即將推出', '<p id="pgSoon">拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p>')
       + pg('account', '⚙️ 帳號', '', `<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div>${shareRow()}</section>
       ${syncCard()}
@@ -908,7 +982,7 @@
     $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
     $('#pgLock').onclick = () => { parentOk = false; render(); };
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
-    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render);
+    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
     sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
     sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
     $('#exp').onclick = () => {

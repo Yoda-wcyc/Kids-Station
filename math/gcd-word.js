@@ -6,7 +6,7 @@
       text:'…{0}…{1}…'（{i}＝第 i 個數字）, toks:[{n, role:'key'|'dist', why}]（key＝要短除的數；dist＝干擾數字＋它是什麼）,
       keys:[要短除的數], core:keys 的最大公因數或最小公倍數,
       ask:{q, ans, unit, units, hint}（時間題 ask.time＝{h, m}，沒有 ans／unit）, follow:[{q, ans, unit, units, hint}]（追問）, sol:解答說明}
-   無效的 tid／v 回 null。 */
+   無效的 tid／v 回 null。build(tid, v, gr)、make(tid, lv, rnd, gr) 的 gr＝年級（選填；7＝國一，class3 的班名改「七年」；不傳＝五年級原樣，題目 id 不變）。 */
 (function (G) {
   'use strict';
   var SD = G.SD || (typeof require === 'function' ? require('./short-division.js') : null);
@@ -284,9 +284,9 @@
         return [g * x, g * y, g * z];
       },
       ok: function (v) { var A = v[0], B = v[1], C = v[2], g = gcd3(A, B, C); return distinct([A, B, C]) && g >= 2 && Math.min(A, B, C) >= 12 && Math.max(A, B, C) <= 36 && (A + B + C) / g <= 40; },
-      make: function (v) {
-        var A = v[0], B = v[1], C = v[2], g = gcd3(A, B, C), n = (A + B + C) / g;
-        return { text: '運動會要排進場隊伍，五年一班有 {0} 人、五年二班有 {1} 人、五年三班有 {2} 人。每班各自排成好幾排（不混班），每一排的人數都一樣多，而且每個人都要排進去。',
+      make: function (v, gr) {
+        var A = v[0], B = v[1], C = v[2], g = gcd3(A, B, C), n = (A + B + C) / g, Y = (gr === 7 ? '七' : '五') + '年';   // gr＝年級（國一 g7a6 重用時傳 7；不傳＝五年級原樣）
+        return { text: '運動會要排進場隊伍，' + Y + '一班有 {0} 人、' + Y + '二班有 {1} 人、' + Y + '三班有 {2} 人。每班各自排成好幾排（不混班），每一排的人數都一樣多，而且每個人都要排進去。',
           toks: [K(A), K(B), K(C)],
           ask: { q: '每排最多幾人？', ans: g, unit: '人', units: ['人', '排', '班'], hint: '每排人數要能把三班都剛好排完，最多＝三個數的最大公因數（三個數都要能整除）。' },
           follow: [{ q: '三班一共排成幾排？', ans: n, unit: '排', units: ['排', '人', '班'], hint: '每班各排成幾排？三個加起來。' }],
@@ -314,12 +314,12 @@
   var CATS = { gcd: '最大公因數', lcm: '最小公倍數', adv: '挑戰題' };
 
   // 做出一題：無效回 null
-  function build(tid, v) {
+  function build(tid, v, gr) {
     var t = BY[tid];
     if (!t || !Array.isArray(v) || !v.length || v.length > 6 || !v.every(function (x) { return isInt(x) && x >= 1 && x <= 9999; })) return null;
     var ok = false; try { ok = !!t.ok(v); } catch (e) { ok = false; }
     if (!ok) return null;
-    var p = t.make(v);
+    var p = t.make(v, gr);
     p.tid = tid; p.v = v.slice(); p.kind = t.kind; p.cat = t.cat; p.name = t.name; p.time = !!t.time; p.d = t.d;
     p.id = 'gcdword:' + tid + ':' + v.join(',');
     p.keys = p.toks.filter(function (x) { return x.role === 'key'; }).map(function (x) { return x.n; });
@@ -327,9 +327,9 @@
     return p;
   }
   // 抽一題：lv＝'basic'｜'adv'
-  function make(tid, lv, rnd) {
+  function make(tid, lv, rnd, gr) {
     var t = BY[tid]; if (!t) return null; rnd = rnd || Math.random;
-    for (var i = 0; i < 4000; i++) { var p = build(tid, t.draw(lv === 'adv' ? 'adv' : 'basic', rnd)); if (p && !(lv !== 'adv' && t.capB && p.core > t.capB)) return p; }
+    for (var i = 0; i < 4000; i++) { var p = build(tid, t.draw(lv === 'adv' ? 'adv' : 'basic', rnd), gr); if (p && !(lv !== 'adv' && t.capB && p.core > t.capB)) return p; }
     return null;
   }
   function shuffle(a, rnd) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }

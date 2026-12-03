@@ -1,6 +1,6 @@
 /* english-reading/reading-core.js — 英文閱讀測驗的規則（純函式：不碰 DOM／localStorage；瀏覽器 window.EnReading 與 Node 共用）。
    規格 english-reading/SPEC.md、寫題契約 english-reading/CONTRACT.md、檢查工具 english-reading/check.js。
-   - LV：三級（易 e／中 m／難 h）的字數、題數、句長；KINDS：題型；GENRES：文體。
+   - LV：三級（易 e／中 m／難 h）＋國一 j 級（2026-12-03）的字數、題數、句長；JT：j 級七上／七下；KINDS：題型；GENRES：文體。
    - units(art)：把 body 攤平成「句子／標題／表格列」（朗讀、答案依據 ev 都用這個編號）。
    - order(arts)：出題順序＝級別 → 字數 → id（易到難自動排，畫面上沒有等級選單）。next(arts, st)：第一篇還沒完成的。
    - grade(items)：答對 ≥ 60%＝完成這篇。finish(st, art, g, now)：記一輪（純函式，回傳新的 st 與 fresh＝第一次完成）。
@@ -12,15 +12,21 @@
   var LV = {
     1: { key: 'e', name: '易', cefr: 'A1', min: 40, max: 70, q: [3, 3], sl: 12, n: 80 },
     2: { key: 'm', name: '中', cefr: 'A1+', min: 60, max: 100, q: [3, 4], sl: 15, n: 70 },
-    3: { key: 'h', name: '難', cefr: 'A2', min: 90, max: 140, q: [4, 4], sl: 20, n: 50 }
+    3: { key: 'h', name: '難', cefr: 'A2', min: 90, max: 140, q: [4, 4], sl: 20, n: 50 },
+    // 國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）：會考題組風格；字數依學期分（JT），min／max 是兩學期合起來的範圍
+    4: { key: 'j', name: '國一', cefr: 'A2', min: 100, max: 220, q: [4, 5], sl: 22, n: 60, gl: 4 }
   };
+  // j 級學期：七上 j000～j030（無過去式）、七下 j031～j060（j046 起才可以用過去式，見 check.js）
+  var JT = [{ to: 30, name: '七上', min: 100, max: 160 }, { to: 60, name: '七下', min: 140, max: 220 }];
   var KINDS = { main: '主旨', detail: '細節', infer: '推論', vocab: '字義', ref: '指代' };
-  var GENRES = { story: '故事', diary: '日記', letter: '信件', notice: '告示', dialogue: '對話', schedule: '時刻表', info: '說明', howto: '步驟' };
+  var GENRES = { story: '故事', diary: '日記', letter: '信件', notice: '告示', dialogue: '對話', schedule: '時刻表', info: '說明', howto: '步驟', table: '表格', ad: '廣告' };   // table、ad 只有 j 級用
   var PASS = 60, LOCK = 2, LEARN_MAX = 2, KEY = 'kids_en_reading', MK_SUBJ = 'gept', MK_U = 'r', DAY = 864e5, TPE = 8 * 3600e3;
-  var ID_RE = /^([emh])(\d{3})$/;
+  var ID_RE = /^([emhj])(\d{3})$/;
 
   function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
-  function lvOf(id) { var m = ID_RE.exec(id || ''); return m ? 'emh'.indexOf(m[1]) + 1 : 0; }
+  function lvOf(id) { var m = ID_RE.exec(id || ''); return m ? 'emhj'.indexOf(m[1]) + 1 : 0; }
+  function isJ(a) { return !!a && a.lv === 4; }
+  function jTerm(id) { var m = ID_RE.exec(id || ''); if (!m || m[1] !== 'j') return null; for (var i = 0; i < JT.length; i++) if (+m[2] <= JT[i].to) return JT[i]; return JT[JT.length - 1]; }
   // body 區塊：['句子', …]＝一段；{who:'Amy', s:[…]}＝對話一句（可多句）；{h:'標題'}；{table:[[表頭…], [列…], …]}
   function units(art) {
     var out = [];
@@ -41,19 +47,25 @@
   }
 
   // ---------- 順序與進度 ----------
+  // e／m／h：級別 → 字數 → id；j 級排在最後、照 id（學期順序，七上的文法在前）
   function order(arts) {
-    return (arts || []).slice().sort(function (a, b) { return (a.lv - b.lv) || (wordCount(a) - wordCount(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    return (arts || []).slice().sort(function (a, b) { return (a.lv - b.lv) || (a.lv === 4 ? 0 : wordCount(a) - wordCount(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
   }
+  // 照順序、不准跳、p 同步的只有 e／m／h；j 級不鎖順序、不進 p（進度只在本機，G7_ENGLISH_SPEC §8-2）
+  function seq(arts) { return (arts || []).filter(function (a) { return !isJ(a); }); }
+  function jArts(arts) { return order((arts || []).filter(isJ)); }
+  function jNext(arts, st) { var o = jArts(arts); for (var i = 0; i < o.length; i++) if (!isDone(st, o[i].id)) return o[i]; return null; }
   function rec(st, id) { return obj(obj(obj(st).a)[id]); }
   function isDone(st, id) { return !!rec(st, id).done; }
   function passes(st, id) { return +rec(st, id).n || 0; }
   function locked(st, id) { return passes(st, id) >= LOCK; }
-  function next(arts, st) { var o = order(arts); for (var i = 0; i < o.length; i++) if (!isDone(st, o[i].id)) return o[i]; return null; }
+  function next(arts, st) { var o = order(seq(arts)); for (var i = 0; i < o.length; i++) if (!isDone(st, o[i].id)) return o[i]; return null; }
   // 能不能打開這篇：做完 2 次＝locked；比「下一篇」還後面、也還沒完成＝ahead（照順序來）；其他 ok
   function canOpen(arts, st, id) {
     if (locked(st, id)) return 'locked';
     if (isDone(st, id)) return 'ok';
-    var o = order(arts), nx = next(arts, st), i = o.map(function (a) { return a.id; }).indexOf(id);
+    if (lvOf(id) === 4) return find(arts, id) ? 'ok' : 'missing';
+    var o = order(seq(arts)), nx = next(arts, st), i = o.map(function (a) { return a.id; }).indexOf(id);
     if (i < 0) return 'missing';
     return nx && o.indexOf(nx) < i ? 'ahead' : 'ok';
   }
@@ -73,10 +85,10 @@
   // 不准跳篇 → 完成的篇一定是 order 的前幾篇，所以只同步一個整數 p＝照順序完成到第幾篇（syncmerge.js pg 的 v 群組 'R'，合併取大，約 5 B）。
   // shortcut: 每篇 ✓1／✓2 次數和 🔒 只在本機（別台來的篇只補成「完成 1 次」、done＝1 不算今天）；要跨裝置鎖，等同步有空間再把每篇次數放進 pg
   // shortcut: 以後改文章字數會讓 order 換位，p 照新順序補前 p 篇；上線後改字數前先確認不會跨篇換位
-  function upTo(arts, st) { var o = order(arts), i = 0; while (i < o.length && isDone(st, o[i].id)) i++; return i; }
+  function upTo(arts, st) { var o = order(seq(arts)), i = 0; while (i < o.length && isDone(st, o[i].id)) i++; return i; }
   // 本機紀錄進來時：別台同步來的 p 比本機多 → 補上前 p 篇；本機比 p 多 → p 跟上。回傳新的 st（沒變＝null）
   function syncIn(arts, st) {
-    var o = order(arts), p = Math.min(Math.floor(+obj(st).p || 0), o.length), s = null;
+    var o = order(seq(arts)), p = Math.min(Math.floor(+obj(st).p || 0), o.length), s = null;
     for (var i = 0; i < p; i++) if (!isDone(st, o[i].id)) { s = s || clone(st); var r = Object.assign({}, rec(s, o[i].id)); r.done = 1; r.n = Math.max(+r.n || 0, 1); s.a[o[i].id] = r; }
     var u = upTo(arts, s || st); if (u > Math.max(0, +obj(st).p || 0)) { s = s || clone(st); s.p = u; }
     return s;
@@ -94,14 +106,14 @@
   function bumpOk(st, key, ok) { var prev = +obj(obj(st).ok)[key] || 0; if (ok && prev < LEARN_MAX) { st.ok = obj(st.ok); st.ok[key] = prev + 1; } return prev; }
   // 錯題庫：放在 kids-mistakes 的 'gept' 本子（已在同步範圍、未畢業最多 100 題的上限也共用 → 同步文件最壞情況不變），p.u＝'r' 讓英檢頁（list('gept', e|i|a|u)）看不到
   function mkId(art, q) { return 'er:' + art.id + ':' + q.id; }
-  function parseMk(id) { var m = /^er:([emh]\d{3}):(q\d)$/.exec(id || ''); return m ? { a: m[1], q: m[2] } : null; }
+  function parseMk(id) { var m = /^er:([emhj]\d{3}):(q\d)$/.exec(id || ''); return m ? { a: m[1], q: m[2] } : null; }
   function plain(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function mkP(art, q) { return { u: MK_U, s: plain(q.q, 60) }; }
   function find(arts, id) { for (var i = 0; i < (arts || []).length; i++) if (arts[i].id === id) return arts[i]; return null; }
   function qOf(art, qid) { return (art && art.qs || []).filter(function (q) { return q.id === qid; })[0] || null; }
 
-  var ER = { LV: LV, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
-    lvOf: lvOf, units: units, wordsOf: wordsOf, wordCount: wordCount, evUnits: evUnits, order: order, next: next, isDone: isDone, passes: passes, locked: locked, canOpen: canOpen,
+  var ER = { LV: LV, JT: JT, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
+    lvOf: lvOf, isJ: isJ, jTerm: jTerm, seq: seq, jArts: jArts, jNext: jNext, units: units, wordsOf: wordsOf, wordCount: wordCount, evUnits: evUnits, order: order, next: next, isDone: isDone, passes: passes, locked: locked, canOpen: canOpen,
     dayOf: dayOf, todayCount: todayCount, doneCount: doneCount, grade: grade, finish: finish, upTo: upTo, syncIn: syncIn, qKey: qKey, bumpOk: bumpOk, mkId: mkId, parseMk: parseMk, mkP: mkP, find: find, qOf: qOf, plain: plain };
   if (typeof module !== 'undefined' && module.exports) module.exports = ER;
   root.EnReading = ER;

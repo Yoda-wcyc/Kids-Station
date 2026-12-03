@@ -300,6 +300,43 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
   ok(n < 8 * 1024, 'done section at a generous maximum stays small: ' + n + ' bytes');
 }
 
+// ---------- 🎓 國一（GRADE_SWITCH_SPEC WP5 §1-9）：mg 正規式 g[5-9]、冊別從登記檔讀（ready 才進課程地圖）、地圖照目前檢視排 ----------
+{
+  ok(ev('mg:g7a3').status === 'todo' && ev('mg:g7aR').status === 'todo' && ev('mg:g7b14').checklist.length === 2 && ev('mg:g4a1') === null && ev('mg:g7c1') === null, 'g7: mg:g7a3／g7aR／g7b14 有判定（同五下起），g4、g7c 不認');
+  // 分數要 syncmerge 的 MG_RE 放寬到 g[5-9] 才留得住（WP3）；還沒放寬時判定照樣不壞，只是沒有紀錄
+  const MG7 = SM.normDone({ mg: { g7a3t: 90 } }).mg.g7a3t === 90;
+  const r7 = ev('mg:g7a3', { done: { mg: { g7a3q: 85, g7a3t: 90 } } }), rR = ev('mg:g7bR', { done: { mg: { g7bR: 80 } } });
+  ok(MG7 ? r7.status === 'done' && rR.status === 'done' : r7.status === 'todo' && rR.status === 'todo', 'g7: 練習 85%＋測驗 90 → ' + (MG7 ? 'done；總複習 80 → done' : 'todo（syncmerge MG_RE 還沒放寬，WP3）'));
+  ok(C(KC.mgBooks()) === C(KC.MG_BOOKS) && !KC.catalog({}).find(s => s.k === 'math').units.some(u => /g7/.test(u.key)), 'g7: 沒有 KidsGrades（Node、舊頁面）→ 數學冊別跟以前一樣');
+  const had = global.KidsGrades;   // 先記：require grades.js 會自己掛 global.KidsGrades；每支測試用新的一份（登記表不受 smoke 裡其他測試影響）
+  const KG = (() => { const p = require.resolve(path.join(root, 'grades.js')); delete require.cache[p]; return require(p); })(), E = require(path.join(root, 'grades', 'j1-math.js')), EE = require(path.join(root, 'grades', 'j1-english.js'));
+  global.KidsGrades = KG;
+  const tb7 = { id: 'en-g7a-u1', book: '七上', title: '七上 Unit 1 Nice to Meet You', theme: 'greetings' }, D7 = Object.assign({}, DATA, { textbook: DATA.textbook.concat([tb7]) });
+  try {
+    // 登記檔 require 時若已有 global.KidsGrades 會自己登記（看 require 快取），add 不重複 → 一律用 setReady 切、最後還原（2026-12-03 兩科都 ready:true 上線）
+    KG.add(E); KG.add(EE);
+    const setReady = (s, v) => KG.entries(s, 'J1').forEach(e => { e.ready = v; }), r0 = ['math', 'english'].map(s => KG.entries(s, 'J1').map(e => e.ready));
+    setReady('math', false); setReady('english', false);
+    ok(!KC.catalog(D7).find(s => s.k === 'english').units.some(u => u.key === 'tb:en-g7a-u1') && KC.catalog(DATA).find(s => s.k === 'math').units.every(u => !/g7/.test(u.key)), 'g7: 登記檔 ready:false → 課程地圖不列國一課本、國一數學');
+    setReady('math', true);
+    const mb = KC.mgBooks(), mu = KC.catalog(DATA).find(s => s.k === 'math').units, n7 = E.books.reduce((n, b) => n + b.units.length + 1, 0);
+    ok(mb.length === KC.MG_BOOKS.length + 2 && mb.slice(-2).map(b => b[0] + b[1] + b[2].length).join() === 'g7a七上11,g7b七下14', 'g7: mgBooks＝五下～六下＋登記檔的七上、七下: ' + mb.slice(-2).map(b => b[0]).join());
+    const u1 = mu.find(u => u.key === 'mg:g7a1'), u14 = mu.find(u => u.key === 'mg:g7b14'), uR = mu.find(u => u.key === 'mg:g7aR');
+    ok(mu.filter(u => /^mg:g7/.test(u.key)).length === n7 && u1.group === '七上' && u1.title === '單元一　負數與數線' && u1.href === 'index.html#s/math/g7a1' && u14.title === '單元十四　三視圖' && uR.title === '七上總複習' && uR.href === 'index.html#s/math/g7ar' && mu.indexOf(u1) > mu.findIndex(u => u.key === 'mg:g6bR'),
+      'g7: 課程地圖數學接上七上 11＋七下 14 單元＋兩冊總複習（單元十四、連結同科目頁 id）');
+    const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
+    ok(sj.includes("ACTS.math.push({ id: b + (i + 1),") && sj.includes("ACTS.math.push({ id: b + 'r',"), 'g7: 地圖連結 #s/math/<單元>、#s/math/<冊>r 跟 subjects.js 科目卡 id 同一套');
+    ok(KC.build(D7, {}).subjects.map(s => s.k).join() === 'english,social,science,math,geo,ai,scratch', 'g7: 五年級檢視 → 科目順序跟以前一樣');
+    global.KidsGrades = Object.assign({}, KG, { view: () => 'J1' });
+    ok(KC.build(D7, {}).subjects.map(s => s.k).join() === 'math,english,social,science,geo,ai,scratch', 'g7: 國一檢視 → 有國一單元的科（數學）排前面，其他照原順序、不隱藏');
+    setReady('english', true);
+    const en = KC.catalog(D7).find(s => s.k === 'english').units.find(u => u.key === 'tb:en-g7a-u1');
+    ok(en && en.group === '七上' && en.title === 'Unit 1 Nice to Meet You' && KC.build(D7, {}).subjects.map(s => s.k).slice(0, 2).join() === 'english,math', 'g7: 國一英文 ready → 課本列出（冊別七上、標題去掉冊名），國一檢視英文、數學都排前面');
+    ['math', 'english'].forEach((s, i) => KG.entries(s, 'J1').forEach((e, j) => { e.ready = r0[i][j]; }));
+  } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
+  ok(KC.catalog(D7).find(s => s.k === 'english').units.some(u => u.key === 'tb:en-g7a-u1'), 'g7: 沒有 KidsGrades → 課本照資料全部列（跟以前一樣）');
+}
+
 let finished = false;
 function done() {
   if (finished) return; finished = true;

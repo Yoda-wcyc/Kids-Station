@@ -9,7 +9,10 @@
   const TYPES = { 'listen-choose': '聽音選字', zh2en: '看中文選英文', en2zh: '看英文選中文', spell: '聽寫拼字', 'root-meaning': '字首字尾的意思', 'root-word': '用字根組單字', 'grammar-fill': '文法填空', 'grammar-fix': '挑出正確的句子', reorder: '句子重組', 'pattern-choose': '看中文選句子', 'phrase-fill': '片語填空', 'zh2en-type': '中翻英打字', 'root-type': '字根拼字（打字）', speak: '🎤 說說看', 'grammar-fill-type': '文法填空（打字）', 'grammar-fix-type': '改正錯句（打字）', 'word-gap': '填空拼字', 'phrase-fill-type': '例句填空（打字）', 'phrase-dictation': '聽寫片語',
     // 課本單元專屬題（2026-10-18，只在 📘 課本進度的練習／考試出）
     'tb-fill': '選出正確的字', 'tb-fill-type': '填空（打字）', 'tb-ask-type': '看提示造問句（打字）', 'tb-answer': '選出正確的回答', 'tb-answer-type': '打出簡答', 'tb-listen': '聽力：選出意思' };
-  const TB_TYPES = ['tb-fill', 'tb-fill-type', 'tb-ask-type', 'tb-answer', 'tb-answer-type', 'tb-listen'];
+  // 國一（G7_ENGLISH_SPEC §9-2）：會考聽力 辨識句意 pic、言談理解 talk；單元短文 rd；-ed 念法 ed
+  // shortcut: 設成不可列舉，因為國一單元資料（EN2～EN7、EN-L）還沒進來前 smoke「每個 TYPES 都要有題」會擋；資料進來後改成上面一般欄位
+  Object.entries({ 'tb-pic': '聽力：選出對的圖', 'tb-talk': '聽力：聽對話回答', 'tb-read': '閱讀：短文題組', 'tb-ed': '-ed 怎麼念' }).forEach(([k, v]) => Object.defineProperty(TYPES, k, { value: v, enumerable: false }));
+  const TB_TYPES = ['tb-fill', 'tb-fill-type', 'tb-ask-type', 'tb-answer', 'tb-answer-type', 'tb-listen', 'tb-pic', 'tb-talk', 'tb-read', 'tb-ed'];
   // 只放在「練習這組」的題型（一般練習回合不出，題型組成維持原樣）；課本專屬題也不進一般練習
   const SET_ONLY_TYPES = ['word-gap', 'grammar-fill-type', 'grammar-fix-type', 'phrase-fill-type', 'phrase-dictation'].concat(TB_TYPES);
   const MOD_TYPES = { words: ['listen-choose', 'zh2en', 'en2zh', 'spell', 'zh2en-type', 'speak'], phrases: ['listen-choose', 'zh2en', 'en2zh', 'phrase-fill', 'zh2en-type', 'phrase-fill-type', 'phrase-dictation', 'speak'], roots: ['root-meaning', 'root-word', 'root-type'], grammar: ['grammar-fill', 'grammar-fix', 'reorder', 'zh2en-type', 'grammar-fill-type', 'grammar-fix-type', 'speak'], patterns: ['reorder', 'pattern-choose', 'zh2en-type', 'speak'] };
@@ -411,15 +414,18 @@
       sents.forEach(x => {
         const why = x.why || u.why || '', alts = x.alts || [], k = x.key;
         (x.blanks || []).forEach(bl => {
-          const re = new RegExp("(^|[^A-Za-z'])" + escRe(bl.w) + "(?![A-Za-z'])"), prompt = x.en.replace(re, (m, pre) => pre + '___');
+          // 縮寫（What's 的 What）：整字找不到才放寬成後面可以接 '（只影響原本挖不出空格的句子）
+          const re0 = new RegExp("(^|[^A-Za-z'])" + escRe(bl.w) + "(?![A-Za-z'])"), re = re0.test(x.en) ? re0 : new RegExp("(^|[^A-Za-z'])" + escRe(bl.w) + "(?![A-Za-z])"), prompt = x.en.replace(re, (m, pre) => pre + '___');
           const cue = bl.cue ? `（${bl.cue}）` : '', bw = bl.why || why;
           if (!BF.includes(bl.fam)) BF.push(bl.fam);
           reg(bl.fam, `${base}:${bl.fam}:${k}`, 'tb-fill', x.en, k, () => ({ prompt, sub: cue + '選出空格裡的字', options: shuffle(bl.opts), answer: bl.w, speakText: x.en, why: bw }));
           reg(bl.fam + 'T', `${base}:${bl.fam}:${k}:type`, 'tb-fill-type', x.en, k, () => ({ prompt, sub: cue + (bl.hint ? `打出空格裡的字（提示：${bl.hint}）` : '打出空格裡的字'), input: 'type', options: null, answer: bl.w, alts: (bl.alts || []).slice(), speakText: x.en, why: bw }));
         });
-        if (x.ask) reg('ask', `${base}:ask:${k}`, 'tb-ask-type', x.en, k, () => ({ prompt: x.ask.prompt, sub: `${x.ask.hint ? `提示：${x.ask.hint}　` : ''}用鍵盤打出${/\?$/.test(x.en) ? '問句' : '句子'}`, input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
+        // x.v（國一，規格 §9-2 選配）：有寫就只出列在裡面的 'sp'／'ask'（例：電話號碼句 v:[] 關掉 🎤）；G7.count 也要照這條算（EN1）
+        const vOn = f => !x.v || x.v.includes(f);
+        if (x.ask && vOn('ask')) reg('ask', `${base}:ask:${k}`, 'tb-ask-type', x.en, k, () => ({ prompt: x.ask.prompt, sub: `${x.ask.hint ? `提示：${x.ask.hint}　` : ''}用鍵盤打出${/\?$/.test(x.en) ? '問句' : '句子'}`, input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
         reg('ro', `${base}:ro:${k}`, 'reorder', x.en, k, () => ({ prompt: x.zh, sub: '把字卡排成正確的英文句子', input: 'chips', options: chips(x.en), answer: x.en, speakText: x.en, why }));
-        reg('sp', `${base}:sp:${k}`, 'speak', x.en, k, () => ({ prompt: x.en, en: true, sub: x.zh, input: 'mic', play: true, options: null, answer: x.en, alts: alts.slice(), speakMode: 'sentence', speakText: x.en, why }));
+        if (vOn('sp')) reg('sp', `${base}:sp:${k}`, 'speak', x.en, k, () => ({ prompt: x.en, en: true, sub: x.zh, input: 'mic', play: true, options: null, answer: x.en, alts: alts.slice(), speakMode: 'sentence', speakText: x.en, why }));
         reg('zh', `${base}:zh:${k}`, 'zh2en-type', x.en, k, () => ({ prompt: x.zh, sub: '用鍵盤打出整句英文', input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
         // 聽力：聽英文，選意思對的中文（干擾＝同一組的其他句子，中文不一樣的才算）
         reg('li', `${base}:li:${k}`, 'tb-listen', x.en, k, () => {
@@ -447,6 +453,20 @@
         prompt: o.zh || '聽考官說的英文，用英文回答', sub: o.zh ? '照提示，用英文回答考官' : '', input: 'mic', play: true, auto: true, options: null, oral: true,
         answer: o.a[0], alts: o.a.slice(1), speakMode: 'keys', keys: o.k.slice(), speakText: o.q, why: `要說到：${(o.kz || o.k).join('、')}（___ 可以自由說）` }), { lv: o.lv, n: o.n }));
       ((u.dialog && u.dialog.choose) || []).forEach(c => reg('dc', `${base}:dc:${c.id}`, 'tb-answer', `${c.prompt} → ${c.answer}`, null, () => ({ prompt: c.prompt, en: /[a-z]/i.test(c.prompt), play: /[a-z]/i.test(c.prompt), sub: c.sub, options: shuffle(c.options), answer: c.answer, speakText: /[a-z]/i.test(c.answer) ? c.answer : c.prompt, why: c.why || '' })));
+      // 國一（G7_ENGLISH_SPEC §7、§8-1、§9-2；資料格式 data/TEXTBOOK_G7_FORMAT.md）：五年級單元沒有這些欄位就跳過。
+      // parts＝要念的句子＋說話的人（M／F，app.js 交給 gept-tts.js 男女聲）；同一組／同一篇 card 相同（同一輪先不重複用同一段）
+      const LS = u.listen || {};
+      (LS.pic || []).forEach(p => {
+        const pic = x => x.e + (x.t ? ' ' + x.t : '');
+        reg('pic', `${base}:pic:${p.n}`, 'tb-pic', p.say, 'pic:' + p.n, () => ({ prompt: '聽聽看，選出對的圖', sub: '聽一句英文，選出跟它一樣的圖', options: shuffle(p.pics.map(pic)), answer: pic(p.pics[p.a]), speakText: p.say, parts: [{ t: p.say, spk: p.spk || 'N' }], script: [[p.spk || 'N', p.say]], auto: true, play: true, big: true, why: `聽到的是：${p.say}` }));
+      });
+      (LS.talk || []).forEach(t => {
+        const lines = t.lines || [[t.spk || 'N', t.say]];
+        (t.qs || []).forEach((x, k) => reg('talk', `${base}:talk:${t.n}q${k + 1}`, 'tb-talk', x.q, 'talk:' + t.n, () => ({ prompt: x.q, en: true, sub: '聽對話，選出正確的答案', options: shuffle(x.opts), answer: x.opts[x.a], speakText: x.q, parts: lines.map(l => ({ t: l[1], spk: l[0] })), script: lines, auto: true, play: true, why: x.why || '' })));
+      });
+      (u.read || []).forEach(r => (r.qs || []).forEach((x, k) => reg('rd', `${base}:rd:${r.n}q${k + 1}`, 'tb-read', x.q, 'rd:' + r.n, () => ({ prompt: x.q, en: true, sub: '讀短文，選出正確的答案', options: shuffle(x.opts), answer: x.opts[x.a], speakText: x.q, passage: { title: r.title || '', body: r.body, ev: x.ev }, why: x.why || '' }))));
+      // -ed 念法分類（規格 §6-3 g7b-u6）：u.ed＝[{key, w:'played', a:'/d/', why}]；EN1 補模板＋把 ed 算進 G7.count
+      (u.ed || []).forEach(x => reg('ed', `${base}:ed:${x.key}`, 'tb-ed', x.w, 'ed:' + x.key, () => ({ prompt: x.w, en: true, sub: '-ed 念哪一個音？', options: ['/t/', '/d/', '/ɪd/'], answer: x.a, speakText: x.w, play: true, auto: true, why: x.why || '' })));
     });
 
     // ---- 每個學習項目的固定題組（全部答對過才能按「學會了」）----
@@ -554,8 +574,8 @@
     // （2026-10-25：原本「選回答 2＋造句或中翻英 2」改成這樣，打字 ≥ 3、中翻英 ≥ 2，總題數不變）
     // 順序：選擇類洗牌 → 🎤 → 打字（同「練習這組」）；回傳題目物件
     tbPractice(unitId, o) {
-      const used = new Set(), P = (fams, n, f) => this.tbPick(unitId, fams, n, used, f);
-      const ids = [].concat(P('li', 1), this.tbBlanks(unitId, 2, used), P('ans', 1), P('ro', 2), P(['dc', 'ro'], 1), o && o.speak ? P('sp', 1) : [], this.tbBlanks(unitId, 1, used, true), P('anst', 1), P(['ask', 'ans'], 1), P(['zh', 'dlty'], 2));
+      const used = new Set(), P = (fams, n, f) => this.tbPick(unitId, fams, n, used, f), ed = P('ed', 1);   // 國一：聽力 1 換 pic 或 talk（隨機輪流，沒有就照舊句子聽力）；有 -ed 題的單元換掉 1 題選空格
+      const ids = [].concat(P(shuffle(['pic', 'talk']).concat('li'), 1), ed, this.tbBlanks(unitId, 2 - ed.length, used), P('ans', 1), P('ro', 2), P(['dc', 'ro'], 1), o && o.speak ? P('sp', 1) : [], this.tbBlanks(unitId, 1, used, true), P('anst', 1), P(['ask', 'ans'], 1), P(['zh', 'dlty'], 2));
       return drillOrder(ids.map(id => this.get(id)).filter(Boolean));
     },
     // 📝 考試：20 題（每題 5 分），照段考順序分六大題，每次隨機組合；不出 🎤
@@ -565,11 +585,44 @@
       const used = new Set(), P = (fams, n, f) => this.tbPick(unitId, fams, n, used, f);
       const wk = shuffle(this.tbItems(unitId).words.map(wordKey)), W = (t, n) => wk.splice(0, n).map(k => `w:${k}:${t}`);
       const a1 = P('anst', 1), k1 = a1.length ? this.byId[a1[0]].kind : null, a2 = P('anst', 1, id => this.byId[id].kind !== k1);
-      const secs = [['一、聽力', W('listen', 2).concat(P('li', 2))], ['二、選擇', this.tbBlanks(unitId, 3, used).concat(P('ans', 1), P(['dc', 'ans'], 1))],
+      const F = this.tbq[unitId] || {}, g7 = !!(F.pic || F.talk);   // 國一：聽力 4 裡 2 題改 pic／talk（規格 §9-3），而且考試每題播 2 次、不能重播
+      const secs = [['一、聽力', g7 ? W('listen', 1).concat(P(['pic', 'li'], 1), P(['talk', 'li'], 1), P('li', 1)) : W('listen', 2).concat(P('li', 2))], ['二、選擇', this.tbBlanks(unitId, 3, used).concat(P('ans', 1), P(['dc', 'ans'], 1))],
         ['三、填空', this.tbBlanks(unitId, 2, used, true).concat(W('gap1', 1))], ['四、重組', P('ro', 2).concat(P(['dlro', 'ro'], 1))],
         ['五、中翻英', W('type', 1).concat(P('zh', 2))], ['六、回答問句', a1.concat(a2.length ? a2 : P('anst', 1))]];
-      // 不給提示：聽力以外的題不放 🔊（填空拼字、打字題的發音等於提示）
-      return secs.flatMap(([sec, ids]) => shuffle(ids).map(id => this.get(id)).filter(Boolean).map(q => Object.assign(q, { sec, pts: 5 }, sec === secs[0][0] ? {} : { play: false, auto: false })));
+      return this.tbPaper(secs, 5, g7);
+    },
+    // 組卷：每大題內洗牌；不給提示：聽力（第一大題）以外的題不放 🔊（填空拼字、打字題的發音等於提示）。
+    // hear＝國一聽力模式（app.js：自動播 2 次、中間停 2 秒、不能重播）；基本問答 ans 題目文字藏起來只播音（同一個 id，不加題）
+    tbPaper(secs, pts, hear) {
+      const hide = { prompt: '🎧 聽問句，選出最適當的回應', en: false, sub: '題目只播聲音' };
+      return secs.flatMap(([sec, ids], i) => shuffle(ids).map(id => this.get(id)).filter(Boolean).map(q => Object.assign(q, { sec, pts },
+        i ? { play: false, auto: false } : hear ? Object.assign({ hear: true, play: true, auto: true }, /:ans:/.test(q.id) ? hide : {}) : {})));
+    },
+    // 🏁 會考風格小考 25 題（國一，規格 §9-3）：聽力 9（pic 2、ans 藏文字 4、talk 3）＋閱讀 16（空格選擇 8、單字題 3、rd 題組 5）；全選擇、每題 4 分；
+    // 不夠的家族往後補（pic／talk → 句子聽力，單字 → 空格，rd → 情境選擇）；不記單元完成（app.js）
+    // tbSeq：前一個家族先用完（同一組／同一篇可以出第 2 題）才換下一個家族（tbPick 的多家族會在第一輪就跳去下一家族）
+    tbSeq(unitId, fams, n, used) { const out = []; [].concat(fams).forEach(f => { if (out.length < n) out.push(...this.tbPick(unitId, f, n - out.length, used)); }); return out; },
+    tbKaokao(unitId) {
+      const used = new Set(), P = (fams, n) => this.tbSeq(unitId, fams, n, used);
+      const wd = shuffle(this.tbItems(unitId).words.map(k => `w:${wordKey(k)}:zh2en`)).filter(id => this.byId[id]).slice(0, 3);
+      return this.tbPaper([['一、聽力', [].concat(P(['pic', 'li'], 2), P('ans', 4), P(['talk', 'li'], 3))],
+        ['二、閱讀', [].concat(this.tbBlanks(unitId, 8 + 3 - wd.length, used), wd, P(['rd', 'dc'], 5))]], 4, true);
+    },
+    // 📝 段考模擬 30 題（國一，規格 §9-3；範圍＝data/textbook-g7.js 的 G7.MOCKS 一筆 {id, book, units}，'*'＝全冊）：
+    // 題型比照會考小考（聽力 10、閱讀 18）＋打字中翻英 2；每題輪流從範圍單元抽（'*' 時列出的單元比重加倍）；同一份每次重抽
+    tbMock(M) {
+      if (!M || !M.units) return [];
+      const book = this.D.textbook.filter(u => u.book === M.book).map(u => u.id);
+      const us = shuffle(M.units.flatMap(x => (x === '*' ? book : [x])).filter(id => this.tbq[id]));
+      if (!us.length) return [];
+      const U = {}, usedOf = u => U[u] || (U[u] = new Set());
+      let rr = 0;
+      const take = (n, f) => { const out = []; for (let i = 0; i < n; i++) for (let j = 0; j < us.length; j++) { const u = us[rr++ % us.length], r = f(u, usedOf(u)); if (r.length) { out.push(...r); break; } } return out; };
+      const P = fams => (u, used) => this.tbSeq(u, fams, 1, used);
+      const word = (u, used) => { const id = shuffle(this.tbItems(u).words.map(w => `w:${wordKey(w)}:zh2en`)).find(x => this.byId[x] && !used.has('#' + x)); if (id) used.add('#' + id); return id ? [id] : []; };
+      return this.tbPaper([['一、聽力', [].concat(take(2, P(['pic', 'li'])), take(4, P(['ans'])), take(4, P(['talk', 'li'])))],
+        ['二、閱讀', [].concat(take(9, (u, used) => this.tbBlanks(u, 1, used)), take(3, (u, used) => { const w = word(u, used); return w.length ? w : this.tbBlanks(u, 1, used); }), take(6, P(['rd', 'dc'])))],
+        ['三、中翻英', take(2, P(['zh', 'dlty']))]], 100 / 30, true);
     },
     // 🎤 口語對話考試：從整份題庫（兩課共用）照難度抽 pick（難度 1 八題、2 八題、3 四題），由易到難、同難度照題號；每題 5 分。
     // 純口語：不套打字保底（那條規則是書寫練習用的）
@@ -753,7 +806,22 @@
     }
   };
 
-  const KE = { Engine, phraseInEx, wordKey, wordInPath, wordScopeOk, lvWeave, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, slug };
+  // 🔁 國一單字複習（G7_ENGLISH_SPEC §5-6）：學會（ke_learned['word:x'].at）後第 1、3、7、14、30 天到期（台北日期），到期日現算、不存；
+  // 最近一個已到的到期日當天或之後，log 裡有這個字的題＝複習過了。回傳到期的 wordKey（越早到期越前面）
+  const REVIEW_DAYS = [1, 3, 7, 14, 30];
+  function reviewDue(keys, learned, log, now) {
+    const day = t => Math.floor((t + 8 * 3600e3) / 864e5), last = {}, L = learned || {};
+    (log || []).forEach(e => { const m = /^w:([^:]+):/.exec(e.id || ''); if (m && e.t > (last[m[1]] || 0)) last[m[1]] = e.t; });
+    const today = day(now == null ? Date.now() : now), out = [];
+    (keys || []).forEach(k => {
+      const r = L['word:' + k], at = r && r.at && Date.parse(r.at); if (!at) return;
+      const hit = REVIEW_DAYS.filter(d => day(at) + d <= today); if (!hit.length) return;
+      const due = day(at) + hit[hit.length - 1]; if (!(last[k] && day(last[k]) >= due)) out.push([due, k]);
+    });
+    return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
+  }
+
+  const KE = { Engine, phraseInEx, REVIEW_DAYS, reviewDue, wordKey, wordInPath, wordScopeOk, lvWeave, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, slug };
   if (typeof module !== 'undefined' && module.exports) module.exports = KE;
   root.KE = KE;
 })(typeof window !== 'undefined' ? window : globalThis);

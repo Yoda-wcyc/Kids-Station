@@ -3,6 +3,7 @@
 > 給整合人和家長看。寫題的作者只要看 `CONTRACT.md`。
 > 第一階段（2026-11-24）：規格、契約、檢查工具、頁面與引擎、10 篇樣本、測試。
 > 第二階段（2026-11-24 整合）：200 篇到齊；接上每日清單「英文閱讀 1 篇」（dd 代碼 b）、進度 p 跨裝置（pg 'R'）、學習幣 english:reading（見 §5）。
+> 第三階段（2026-12-03，EN-R）：加「國一 j 級」60 篇的引擎、檢查規則、樣本 1 篇（j000）、作者守則（§8）。規格來源 kids-member `docs/G7_ENGLISH_SPEC.md` §8-2。
 
 ## 1. 給誰、做什麼
 
@@ -20,12 +21,13 @@
 
 - 字表外的字每篇最多 3 個，都要附中文註解（畫面上加點點底線，文章下方列「📌 生字」）。
 - 難的字表到 A2 為止：站上 lv4 裡 CEFR-J B1 以上的字（例如 experiment）算表外字。`check.js` 會擋。
+- 國一 j 級（`j000`～`j060`、`lv: 4`）不在上面的自動順序裡，另外一個書架，規則見 §8。
 
 ## 3. 畫面
 
 ```
 english-reading/index.html
-├─ 首頁（沒有參數）
+├─ 首頁（沒有參數）：目前檢視是國一（J1）→ 換成「國一書架」（§8-1）
 │    下一篇大卡（標題、中文標題、易/中/難小標籤、字數、題數、▶ 開始讀）
 │    已完成 x / 200 篇（進度條）、✅ 今天已經讀完 n 篇
 │    🩹 錯題重練（n 題）        ← 有錯題才出現
@@ -120,11 +122,77 @@ english-reading/
 ├─ reading-core.js   純函式（Node 也能 require）
 ├─ reading.js        畫面
 ├─ reading.css
-├─ check.js          檢查工具（node english-reading/check.js）
+├─ check.js          檢查工具（node english-reading/check.js；國一 node english-reading/check.js j1 j2 j3）
 ├─ SPEC.md  CONTRACT.md
 └─ data/
    ├─ s0.js          樣本 10 篇（易 4、中 3、難 3）
-   └─ a1.js～a5.js   五位作者各 38 篇
+   ├─ a1.js～a5.js   五位作者各 38 篇
+   ├─ j0.js          國一樣本 1 篇（j000）
+   └─ j1.js～j3.js   國一三位作者各 20 篇（還沒交＝頁面顯示即將推出，check 不算錯）
 test/english-reading.test.js         node：檢查工具、判分、順序、紀錄、錯題、同步相容
 test/english-reading-browser.js      headless Chrome：ER_SHOTS=<截圖資料夾>
 ```
+
+## 8. 國一 j 級（2026-12-03）
+
+### 8-1 頁面與紀錄
+
+| 項目 | 規則 | 程式 |
+|---|---|---|
+| 誰看得到 | 目前檢視是 J1（`KidsGrades.view()`；`../grades.js` 還沒有時讀 `ke_settings.gview`）→ 首頁換成國一書架、只列 j 級；其他年級的首頁看不到 j 級 | `reading.js` `jView`、`jHome` |
+| 書架 | 七上（j000～j030）、七下（j031～j060）兩組全部列出，每篇可以直接點（**不鎖順序**）；「下一篇」＝本機第一篇沒完成的（照 id） | `jArts`、`jNext`、`canOpen`（j 不回 ahead） |
+| 鎖 | 做滿 2 次 🔒，只看本機（同 e／m／h） | `locked` |
+| 進度同步 | **不同步**：`kids_en_reading.a` 本來就只在本機；`p`（pg 'R'）只算 e／m／h，完成 j 不會動 p | `seq`（next／upTo／syncIn 只看 e／m／h） |
+| 還沒交的檔 | `data/j1～j3.js` 不存在＝script 404、頁面照常；不到 60 篇顯示「陸續上架中」，一篇都沒有顯示「國一閱讀即將推出」 | `jHome` |
+| 其他 | 每日清單 `finish('er', fresh)`（代碼 b）、錯題 `er:j001:q1`（gept 本子 u＝r）、學習幣 `english:reading`、每題 `rec('english', …)`，都跟 e／m／h 一樣 | |
+
+- 不新增 localStorage key、不新增同步欄位（KEYS.md 不用改）。
+
+### 8-2 j 級作者守則（給國一作者 1～3）
+
+> 先看 `CONTRACT.md`（格式、題型、選項、解說、ev 的寫法都一樣），再看這一節（**跟國小版不一樣的地方**），照 `data/j0.js` 的樣本寫。
+> 交稿：`node english-reading/check.js j<你的號碼>` 顯示「✓ 全部通過」；`⚠` 是提醒（例如「可能用了過去式」），自己看一下。
+
+**分工**
+
+| 作者 | 檔案 | 篇號 | 學期 |
+|---|---|---|---|
+| 國一作者 1 | `data/j1.js` | j001～j020 | 七上 |
+| 國一作者 2 | `data/j2.js` | j021～j040 | 七上 j021～j030、七下 j031～j040 |
+| 國一作者 3 | `data/j3.js` | j041～j060 | 七下（j046 起可以用過去式） |
+
+檔案開頭照抄 `j0.js` 的寫法：`window.DATA_ER = (window.DATA_ER || []).concat([ … ]);`，UTF-8 無 BOM，開頭註解寫作者、日期。每篇 `lv: 4`、id `j` ＋三位數。
+
+**每篇的規則（check.js 會擋）**
+
+| 項目 | 七上 j001～j030 | 七下 j031～j060 |
+|---|---|---|
+| 字數（只算 body） | 100～160 | 140～220 |
+| 每句最多 | 22 字 | 22 字 |
+| 文法 | 七上教過的：be 動詞、單複數、this／these、Where＋介系詞、祈使句、Let's、can、現在進行式、There is／are；一般動詞現在式 I／you／we／they 可以少量用（國小學過），第三人稱 -s 盡量留到七下。**不准過去式**（was、were、did、went…，題目和選項也算） | 再加現在簡單式、三單、頻率副詞、日期、How much／many。**j031～j045 仍不准過去式**；j046 起可以用 was／were、規則與不規則過去式 |
+| 題數 | 4～5 題 | 4～5 題 |
+
+- **用字以教育部 2000 字為準**（＋CEFR-J A1～A2＋代名詞、介系詞、數字這些功能詞）；不看站上的 lv。B1 以上算表外。
+- 表外字每篇 **≤ 4 個**，都要寫進 `gloss`（國小版是 3 個）。題目、選項不能用表外字。
+- 每篇：至少 1 題 `detail`、同一種題型最多 2 題、一定要有 `main` 或 `infer`。
+- 文體 `genre`：國小的 8 種，再加 **`table`**（菜單、價目表、課表）和 **`ad`**（廣告、招生）。email 用 `letter`。
+- 主題 `topic`：國中生活優先，可以用 `exam`（段考讀書）、`routine`（作息補習）、`phone`（手機網路）、`trip`（校外教學）、`chores`（家庭責任）、`env`（環保），也可以用國小那 20 個（`club`、`sport`、`science`、`taiwan`…）。
+
+**你的 20 篇合起來（check.js 會算）**
+
+- 題型配比：主旨 15～25%、細節 30～40%、**推論 20～30%**、字義 10～15%、指代 5～15%（推論比國小多）。大約 90 題 → 主旨 18、細節 32、推論 22、字義 11、指代 7。
+- **圖表類文體 ≥ 1/4**（notice、schedule、table、letter、ad 合計至少 5 篇）：會考常考看表格、告示、廣告找資訊。表格用 `{ table: [...] }`，答案依據 `ev` 可以抄表格的一格（只要那一格只出現在一列）。
+- 交稿總檢查（`--final`）另外要求：20 篇到齊、9 種文體（notice、schedule、table、letter、ad、story、info、dialogue、diary）每種至少 1 篇。
+- 會考風格的題目說法可以用：What is the notice mainly about?、What can we learn from the ad?、Which is TRUE about…?、What does "it" mean in paragraph 2?、Why does…probably…?
+
+**內容（跟 CONTRACT §9、§10 一樣，再強調）**
+
+- 全部原創：不准抄或改寫康軒、翰林、南一課本、習作、評量、會考考古題、補習班講義；可以「像會考」（版面、題型、難度），內容自己寫。撞文檢查會跟全部 200＋j 篇比。
+- 人名只用 `gept/vocab/names.js`；名單外的寫進 `names`（≤ 6）；不寫真人、品牌、真實小孩的個資。
+- 台灣用語（捷運、便當、腳踏車）；金額 `NT$50`、時間 `7:30 a.m.`；事實保守（「大約」、「很多」）。
+- 題材建議：社團招生、段考讀書計畫、補習與睡眠、手機使用約定、校外教學通知、運動會、家事分工、淨灘與資源回收、台灣在地小旅行、科學小知識。樣本 j000 已用：社團博覽會告示（不要再寫一樣的）。
+
+**自己檢查**
+
+- [ ] `node english-reading/check.js j<號碼>` 全部通過（`--words` 可以看每篇的表外字）
+- [ ] 隨便挑 3 篇用 `english-reading/index.html?a=<篇id>&preview=1` 看：表格不會太寬、綠色依據標對、解說看得懂

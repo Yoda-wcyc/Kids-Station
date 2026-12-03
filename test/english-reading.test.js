@@ -102,12 +102,49 @@ ok(SM.normPg({ v: 'R=5l,Zz=00' }).v.indexOf('R=5l') === 0 && JSON.stringify(SM.p
 const dd = SM.ddAdd({}, 'dTEST', t0, 'b', true);
 ok((SM.ddSum(dd)[SM.ddDay(t0)] || {}).b[0] === 1, 'dd accepts a new one-letter code (b) without changing syncmerge.js');
 
+// 8. 國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）
+const J0 = CK.loadFile(path.join(root, 'english-reading', 'data', 'j0.js')), jb = J0[0];
+ok(J0.length === 1 && jb.id === 'j000' && jb.lv === 4 && ER.lvOf('j001') === 4 && ER.jTerm('j030').name === '七上' && ER.jTerm('j031').name === '七下' && ER.jTerm('e001') === null, 'j: sample j000, lvOf / jTerm');
+ok(CK.checkArt(jb, 'j0').E.length === 0, 'j: sample passes (' + CK.checkArt(jb, 'j0').E.join(' / ') + ')');
+// 缺 j1～j3：不算錯、列即將推出（只要 j0 在）
+const jr = CK.run(['j1', 'j2', 'j3']);
+ok(jr.errors.length === 0 && ['j1', 'j2', 'j3'].every(k => jr.info.some(x => x.indexOf('data/' + k + '.js 還沒有') === 0) || fs.existsSync(path.join(root, 'english-reading', 'data', k + '.js'))), 'j: missing j1～j3 → no error, info 即將推出');
+ok(CK.run(['--final']).errors.length === 0, 'check --final still passes with j0 and without j1～j3');
+const jbad = (label, mut, want) => { const a = clone(jb); mut(a); const e = CK.checkArt(a, 'j0').E.join(' | '); ok(want.test(e), 'j check catches ' + label + ' → ' + (e || '（沒抓到）')); };
+jbad('七上 word count', a => { a.body[5] = a.body[5].concat(['Please come and see us at Club Day this Friday.', 'We are very happy to see you there.', 'Have fun with your new friends!']); }, /國一七上要 100～160/);
+ok(/國一七下要 140～220/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j040', body: jb.body.filter(b => !b.table) }), 'j2').E.join(' ')) && !/字數/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j040' }), 'j2').E.join(' ')), 'j check: 七下 needs 140～220 words');
+jbad('past tense in 七上', a => { a.body[1][2] = 'Club Day was last Friday afternoon.'; }, /過去式/);
+jbad('did-question in 七上', a => { a.qs[1].q = 'Where did students make a robot?'; }, /過去式/);
+ok(!/過去式/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j046', body: jb.body.map((b, i) => i === 1 ? ['Club Day was last Friday afternoon.'].concat(b.slice(1)) : b) }), 'j3').E.join(' ')), 'j check: j046 may use past tense');
+jbad('sentence > 22 words', a => { a.body[1][0] = 'Are you a new student at our school and do you want to find a good club with your new friends this year at Club Day?'; }, /句子太長/);
+jbad('3 questions', a => { a.qs = a.qs.slice(0, 3); }, /題數 3/);
+jbad('> 4 off-list words', a => { a.gloss = { laboratory: '實驗室', microscope: '顯微鏡', telescope: '望遠鏡', volcano: '火山', galaxy: '銀河' }; a.body[1][0] = 'We have a laboratory, a microscope, a telescope, a volcano, and a galaxy.'; }, /最多 4 個/);
+jbad('B1 word (lexicon = 2000 字表)', a => { a.body[1][0] = 'Are you a new student at our laboratory?'; }, /字表外/);
+ok(/genre/.test(CK.checkArt(Object.assign(clone(base), { genre: 'table' }), 's0').E.join(' ')) && !/genre/.test(CK.checkArt(Object.assign(clone(jb), { genre: 'table' }), 'j0').E.join(' ')), 'genre table: j only (e/m/h keep the original 8)');
+ok(CK.chartErr('x', Array.from({ length: 8 }, () => Object.assign(clone(jb), { genre: 'story' }))).length === 1 && CK.chartErr('x', Array.from({ length: 8 }, (_, i) => Object.assign(clone(jb), { genre: i < 2 ? 'table' : 'story' }))).length === 0, 'j check: chart genres ≥ 1/4');
+ok(CK.mixErr('x', Array.from({ length: 8 }, () => Object.assign(clone(jb), { qs: jb.qs.map(q => Object.assign({}, q, { k: 'detail' })) })), CK.JMIX).some(x => /題型配比/.test(x)), 'j check: JMIX mix');
+// 順序與進度：j 排在 e／m／h 後面、照 id；j 不鎖順序；完成 j 之後 p 不變（p 只算 e／m／h）
+const jx = [jb, Object.assign(clone(jb), { id: 'j002', title: 'B' }), Object.assign(clone(jb), { id: 'j001', title: 'A' })], MIXA = S0.concat(jx);
+ok(ER.order(MIXA).slice(-3).map(a => a.id).join() === 'j000,j001,j002' && ER.seq(MIXA).length === 10 && ER.jArts(MIXA).length === 3, 'j: order after e/m/h, by id; seq / jArts');
+ok(ER.next(MIXA, {}).id === O[0].id && ER.jNext(MIXA, {}).id === 'j000', 'j: next (e/m/h) and jNext are separate');
+ok(ER.canOpen(MIXA, {}, 'j002') === 'ok' && ER.canOpen(MIXA, {}, 'j099') === 'missing', 'j: not locked to order (j002 opens before j000)');
+let js1 = ER.finish({}, jx[1], ER.grade(it(1, 1, 1, 1)), t0);
+ok(js1.fresh && ER.upTo(MIXA, js1.st) === 0 && ER.syncIn(MIXA, js1.st) === null && js1.st.p === undefined, 'j: finishing j002 does not change p (p counts e/m/h only)');
+ok(ER.jNext(MIXA, js1.st).id === 'j000' && ER.todayCount(js1.st, t0) === 1, 'j: jNext = first unfinished j; counts as today (daily 英文閱讀 1 篇)');
+js1 = ER.finish(js1.st, jx[1], ER.grade(it(1, 1, 1, 1)), t0 + 1);
+ok(ER.canOpen(MIXA, js1.st, 'j002') === 'locked', 'j: passed twice → locked (local)');
+// 舊資料相容：只有 e／m／h 的紀錄＋別台 p；j 紀錄混在 a 裡也不影響 p
+const old = { a: { [O[0].id]: { t: 1, n: 1, done: t0 }, j001: { t: 1, n: 1, done: t0 } }, ok: {}, p: 2 }, oldIn = ER.syncIn(MIXA, old);
+ok(oldIn && oldIn.p === 2 && ER.next(MIXA, oldIn).id === O[2].id && ER.jNext(MIXA, oldIn).id === 'j000', 'j: old store (e/m/h + p) still syncs; j records do not move p');
+ok(ER.parseMk('er:j001:q5').a === 'j001' && ER.parseMk('er:x001:q1') === null, 'j: mistakes id er:j001:q5');
+
 // 7. 接線：頁面載入順序、入口卡片（部署夾的 html 帶 ?v=，所以用 src="reading.js 找）
 const html = fs.readFileSync(path.join(root, 'english-reading', 'index.html'), 'utf8');
 const pos = s => html.indexOf(s);
 ok(pos('nocopy.js') > 0 && pos('nocopy.js') < pos('</head>'), 'page: nocopy.js in <head>');
 ok(pos('syncmerge.js') > 0 && pos('kids-daily.js') > pos('syncmerge.js') && html.search(/src="reading\.js/) > pos('data/a5.js') && pos('data/s0.js') > pos('reading-core.js'), 'page: script order');
-['s0', 'a1', 'a2', 'a3', 'a4', 'a5'].forEach(k => ok(html.includes('data/' + k + '.js'), 'page loads data/' + k + '.js'));
+['s0', 'a1', 'a2', 'a3', 'a4', 'a5', 'j0', 'j1', 'j2', 'j3'].forEach(k => ok(html.includes('data/' + k + '.js'), 'page loads data/' + k + '.js'));
+ok(pos('<script src="data/j0.js') > pos('data/a5.js') && pos('data/j3.js') > pos('<script src="data/j0.js') && html.search(/src="reading\.js/) > pos('data/j3.js') && pos('<script src="../grades.js') > pos('<script src="../kids-auth.js') && pos('<script src="../grades.js') < html.search(/src="reading\.js/), 'page: j0～j3 after a5, grades.js before reading.js');
 const js = fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8');
 ok(js.includes("KidsCoins.answer(!!ok, 'english')") && js.includes("KidsDaily.rec('english', !!ok, null, prev)") && js.includes("KidsDaily.finish('er', fresh)") && js.includes('KidsMistakes.record(ER.MK_SUBJ'), 'page: coins / daily / mistakes hooks');
 ok(/id: 'reading', title: '英文閱讀測驗'[^\n]*href: 'english-reading\/index.html'/.test(fs.readFileSync(path.join(root, 'subjects.js'), 'utf8')), 'subjects.js: english harbour card');

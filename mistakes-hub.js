@@ -42,47 +42,90 @@
     return g;
   }
 
-  /* build({kids, ke}, {now, en:{byId, types, canSpeak}}) → { due, dueBy:[{k,n,href}], tabs:[{k, n, i, total, due, groups:[…]}] }
-     kids＝JSON.parse(kids_mistakes)、ke＝JSON.parse(ke_mistakes)（壞掉、null 都當空的） */
+  /* build({kids, ke}, {now, en:{byId, types, canSpeak}, grades, track, view}) → { due, dueBy:[{k,n,href}], tabs:[{k, n, i, total, due, groups:[…]}], grades }
+     kids＝JSON.parse(kids_mistakes)、ke＝JSON.parse(ke_mistakes)（壞掉、null 都當空的）
+     🎓 年級（GRADE_SWITCH_SPEC §1-6；Yoda 12-03：不隱藏）：grades＝window.KidsGrades（沒給＝跟以前一樣不分年級）。
+       全部年級都出、目前檢視年級的組排前面；數學、英文課本的國一題另成一組（重練接 &t=J1＝只出該年級）。
+       track＝只看那個年級＋不分年級的（mistakes.html?t=J1）；view＝目前檢視（測試用，沒給＝grades.view()）；回傳 grades＝{cur, show, list:[{t, n, c}]}（篩選列，show＝錯題橫跨兩個年級以上或帳號有兩個年級） */
+  var TSUBJ = { gept: 'english' };   // 英檢、英文閱讀＝英文的不分年級（trackOf 回 ''）
   function build(raw, opt) {
     raw = obj(raw); opt = obj(opt);
     var now = +opt.now || Date.now(), en = obj(opt.en), byId = obj(en.byId), types = obj(en.types);
+    var KG = opt.grades && opt.grades.trackOf ? opt.grades : null, T = KG && KG.TRACKS.indexOf(opt.track) >= 0 ? opt.track : '', seen = {};
+    var tk = function (t) { return KG ? { track: t } : null; };
+    var trOf = function (k, id) { try { return KG ? KG.trackOf(TSUBJ[k] || k, id) || '' : ''; } catch (e) { return ''; } };
+    // cnt：這份清單要不要算進篩選列的各年級題數（同一題只算一次）
+    var keep = function (k, cnt) { return function (e) { var t = trOf(k, e.id); if (cnt && t) seen[t] = (seen[t] || 0) + 1; return !T || !t || t === T; }; };
     var kids = {}; try { kids = KM.normAll(raw.kids); } catch (e) { kids = {}; }
-    var live = function (k) { return KM.liveList(kids[k]); };
+    var live = function (k) { return KM.liveList(kids[k]).filter(keep(k, 1)); };
     var hub = 'index.html#s/';
     // 英文（ke_mistakes）
     var ke = obj(raw.ke), enLive = Object.keys(ke).filter(function (id) {
       var m = obj(ke[id]), q = byId[id];
-      return !m.d && q && (en.canSpeak || q.type !== 'speak');
+      return !m.d && q && (en.canSpeak || q.type !== 'speak') && keep('english', 1)({ id: id });
     }).sort(function (a, b) { return ((+obj(ke[b]).t || 0) - (+obj(ke[a]).t || 0)) || (a < b ? -1 : 1); }).map(function (id) {
       var m = obj(ke[id]), q = byId[id]; return { id: id, badge: types[q.type] || '英文', text: String(q.title || id), c: Math.min(+m.c || 0, 2), w: +m.w || 1, t: +m.t || 0 };
     });
     var gept = live('gept'), math = live('math');
-    var soc = KM.dueList(kids.social, now), sci = KM.dueList(kids.science, now);
+    var soc = KM.dueList(kids.social, now).filter(keep('social')), sci = KM.dueList(kids.science, now).filter(keep('science'));
+    // 國小以外的年級（國一…）：數學（math/grade.html 錯題頁）、英文課本（app.js #mistakes）各自一組；冊別名從登記檔讀
+    var up = (KG ? KG.TRACKS : []).filter(function (t) { return t !== 'G5'; });
+    var books = function (t) { var b = []; try { KG.entries('math', t).forEach(function (e) { (e.books || []).forEach(function (x) { b.push(x.name); }); }); } catch (e) { } return b.length ? '（' + b.join('・') + '）' : ''; };
+    var mathUp = up.map(function (t) {
+      return grp('math-' + t, '數學・' + KG.NAMES[t] + books(t), 'math', math.filter(function (e) { return e.p.type !== 'paper' && trOf('math', e.id) === t; }), 'math/grade.html?mistakes=1&t=' + t, 'math', hub + 'math/mistakes', tk(t));
+    }).filter(function (g) { return g.n; });
+    var enG = function (key, label, xs, go, t) { var g = { key: key, label: label, n: xs.length, round: Math.min(xs.length, ROUND), items: xs.slice(0, RECENT), go: go, gate: '', all: 'index.html#mistakes' }; if (KG) g.track = t; return g; };
+    var enUp = up.map(function (t) { return enG('english-' + t, KG.NAMES[t] + '英文課本', enLive.filter(function (x) { return trOf('english', x.id) === t; }), 'index.html#mistakes/go&t=' + t, t); }).filter(function (g) { return g.n; });
+    var enRest = enLive.filter(function (x) { return up.indexOf(trOf('english', x.id)) < 0; });
     var G_ = {
-      chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', live('chinese'), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes')],
-      math: [grp('math', '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper'; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes'),
-        grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes')],
-      english: [{ key: 'english', label: '英文（單字・片語・文法・句型・課本）', n: enLive.length, round: Math.min(enLive.length, ROUND), items: enLive.slice(0, RECENT), go: 'index.html#mistakes/go', gate: '', all: 'index.html#mistakes' }]   // #mistakes/go：一鍵直接開始（2026-12-02，app.js）
-        .concat(GEPT_LV.map(function (l) { return grp('gept-' + l[0], l[1], 'gept', gept.filter(function (e) { return e.p.u === l[0]; }), 'gept/practice.html?mistakes=1&lv=' + l[0], '', 'gept/index.html?lv=' + l[0]); }))
+      chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', live('chinese'), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))],
+      math: [grp('math', mathUp.length ? '數學・五六年級' : '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper' && up.indexOf(trOf('math', e.id)) < 0; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes', tk('G5'))]
+        .concat(mathUp, [grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes', tk('G5'))]),
+      english: [enG('english', '英文（單字・片語・文法・句型・課本）', enRest, 'index.html#mistakes/go', '')]   // #mistakes/go：一鍵直接開始（2026-12-02，app.js）
+        .concat(enUp, GEPT_LV.map(function (l) { return grp('gept-' + l[0], l[1], 'gept', gept.filter(function (e) { return e.p.u === l[0]; }), 'gept/practice.html?mistakes=1&lv=' + l[0], '', 'gept/index.html?lv=' + l[0]); }))
         .concat([grp('reading', '英文閱讀', 'gept', gept.filter(function (e) { return e.p.u === 'r'; }), 'english-reading/index.html?mistakes=1', '', 'english-reading/index.html')]),
-      social: [grp('social', '社會', 'social', live('social'), hub + 'social/mistakes-go', 'social', hub + 'social/mistakes', { due: soc.length, review: hub + 'social/review' })],
-      science: [grp('science', '自然', 'science', live('science'), hub + 'science/mistakes-go', 'science', hub + 'science/mistakes', { due: sci.length, review: hub + 'science/review' })],
+      social: [grp('social', '社會', 'social', live('social'), hub + 'social/mistakes-go', 'social', hub + 'social/mistakes', Object.assign({ due: soc.length, review: hub + 'social/review' }, tk('G5')))],
+      science: [grp('science', '自然', 'science', live('science'), hub + 'science/mistakes-go', 'science', hub + 'science/mistakes', Object.assign({ due: sci.length, review: hub + 'science/review' }, tk('G5')))],
       explore: [grp('geo', '🌐 世界地理', 'geo', live('geo'), hub + 'geo/mistakes-go', 'social', hub + 'geo/mistakes'),   // 地理的練習額度算社會（同 kids-mistakes page()）
         grp('ai', '🤖 AI 小課堂', 'ai', live('ai'), hub + 'ai/mistakes-go', 'ai', hub + 'ai/mistakes'),
         grp('finance', '💰 小小巴菲特', 'finance', live('finance'), 'finance/unit.html?mistakes=1', '', '')]   // 財商（2026-12-02）：單元頁自己的錯題重練，不擋額度（單元頁本來就不擋）
     };
     var tabs = TABS.map(function (t) {
       var gs = G_[t[0]].filter(function (g) { return g.n || g.key === t[0] || (t[0] === 'explore' && g.key === 'geo'); });   // 主組（沒題也顯示「沒有錯題」），其他組有題才列
+      if (KG) { var v = opt.view || KG.view(), by = function (f) { return gs.filter(function (g) { return f(g.track || ''); }); };   // 目前檢視年級的組 → 不分年級的 → 其他年級（各自照原順序）
+        gs = by(function (t) { return t === v; }).concat(by(function (t) { return !t; }), by(function (t) { return t && t !== v; })); }
       return { k: t[0], n: t[1], i: t[2], total: gs.reduce(function (s, g) { return s + g.n; }, 0), due: gs.reduce(function (s, g) { return s + (g.due || 0); }, 0), groups: gs };
     });
     var dueBy = [['social', '社會', soc.length], ['science', '自然', sci.length]].filter(function (x) { return x[2]; }).map(function (x) { return { k: x[0], n: x[1], due: x[2], href: hub + x[0] + '/review' }; });
-    return { due: soc.length + sci.length, dueBy: dueBy, tabs: tabs };
+    var out = { due: soc.length + sci.length, dueBy: dueBy, tabs: tabs };
+    if (KG) {
+      var mine = []; try { mine = KG.tracks(); } catch (e) { }
+      var ts = KG.TRACKS.filter(function (t) { return seen[t] || mine.indexOf(t) >= 0 || t === T || t === (opt.view || KG.view()); });
+      out.grades = { cur: T, show: ts.length > 1, list: [{ t: '', n: '全部', c: 0 }].concat(ts.map(function (t) { return { t: t, n: KG.NAMES[t], c: seen[t] || 0 }; })) };
+    }
+    return out;
   }
 
   // 瀏覽器：讀 localStorage（壞掉的 JSON 當空的）
   function read(k) { try { return JSON.parse(G.localStorage.getItem(k) || 'null'); } catch (e) { return null; } }
-  function load(opt) { return build({ kids: read('kids_mistakes'), ke: read('ke_mistakes') }, opt); }
+  // 年級篩選列（mistakes.html 的分頁上面；全部｜五年級｜國一）：連到 ?t=<年級>（不帶＝全部），換頁重畫；mistakes.html 每次 render 都會叫 load，這裡跟著更新
+  function bar(g) {
+    var D = G.document, tabs = D && D.getElementById && D.getElementById('mh-tabs'); if (!tabs || !g) return;
+    var el = D.getElementById('mh-grade'), esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); };
+    if (!el) { el = D.createElement('nav'); el.id = 'mh-grade'; el.className = 'seg'; el.setAttribute('aria-label', '依年級篩選'); tabs.parentNode.insertBefore(el, tabs); }
+    el.hidden = !g.show;
+    el.innerHTML = g.list.map(function (x) {
+      var on = x.t === g.cur;
+      return '<a class="btn sm' + (on ? ' primary' : '') + '" data-grade-f="' + esc(x.t) + '" href="mistakes.html' + (x.t ? '?t=' + esc(x.t) : '') + esc(G.location.hash || '') + '"' + (on ? ' aria-current="page"' : '') + '>' + esc(x.n) + (x.t ? '（' + x.c + '）' : '') + '</a>';
+    }).join('');
+  }
+  function load(opt) {
+    opt = obj(opt);
+    if (opt.track == null) { try { opt.track = new URLSearchParams(G.location.search).get('t') || ''; } catch (e) { opt.track = ''; } }
+    var d = build({ kids: read('kids_mistakes'), ke: read('ke_mistakes') }, opt);
+    try { bar(d.grades); } catch (e) { }
+    return d;
+  }
 
   var API = { TABS: TABS, RECENT: RECENT, ROUND: ROUND, build: build, load: load, textOf: textOf, badgeOf: badgeOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

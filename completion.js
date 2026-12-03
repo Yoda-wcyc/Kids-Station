@@ -17,6 +17,7 @@
      （隨機考卷 test、練習卷第一回 p1、第二回 p2，任何一份 ≥ 80 都算）。
    - 分數比較大小（math:frc，2026-10-27）：✏️ 練習五種題型（同分母・同分子、跟 1 跟一半比、通分再比、先約分再比、假分數・帶分數）各有一輪 ≥ 80%＋📝 考試（固定一份）≥ 80。
    - 數學五下～六下（mg:<單元>，2026-11-06，math/grade.html；五上單元七 mg:g5a7〈線對稱圖形〉2026-11-24 起同一套）：✏️ 練習一輪（15 題）答對 ≥ 80%＋📝 單元測驗（20 題）≥ 80 分；每冊總複習（mg:<冊>R，30 題）≥ 80 分。
+     國一（mg:g7a3、mg:g7aR…，2026-12-03 GRADE_SWITCH_SPEC §1-9）同一套；冊別從登記檔 grades/<年級>-math.js 讀（ready 才進課程地圖）。
    - 🌍 地理（geo:<單元>，2026-11-08，geo/unit.html）：✏️ 練習 3 組（每組 10 題）各有一輪答對 ≥ 80%＋📝 單元測驗（10 題）≥ 80 分（kids_done.geo）。
    - 乘法快算（math:mx，2026-10-21）：⏱️ 挑戰「二位數×一位數」「二位數×二位數」各有一輪（20 題）答對 ≥ 90% 而且平均每題在秒數內（同一輪兩個都要到；記在 mx.<題型>.ok）：
      二位數×一位數 ≤ 10 秒、二位數×二位數 ≤ 20 秒（Yoda 2026-10-21 由 10 秒放寬）；其他題型（九九、整十、三位×一位）不算完成，達標記號照 10 秒。
@@ -51,8 +52,9 @@
       ['n9', '熱的影響與傳播', '六上 單元一'], ['n10', '多變的天氣', '六上 單元二'], ['n11', '發現大地的奧祕', '六上 單元三'], ['n12', '電磁與生活', '六上 單元四'],
       ['n13', '簡單機械', '六下 單元一'], ['n14', '生活中的聲音', '六下 單元二'], ['n15', '寰宇永續護地球', '六下 單元三']]
   };
-  const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節（同 subjects.js）
   // 數學五下起（2026-11-06，math/grade.html）：只列已上線的冊；要跟 math/grade.js 的 BOOKS、subjects.js 的 MG_BOOKS 一致（test/math-grade.test.js 會對）
+  // 國一起（g7a…，GRADE_SWITCH_SPEC §1-9）不寫在這裡：從登記檔讀（grades/<年級>-math.js → KidsGrades.entries，ready:true 才列，見 mgBooks）
   const MG_BOOKS = [['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
   // 🌍 地理（2026-11-08，geo/unit.html?u=<單元>；規格 geo/CONTRACT.md）：[id, 標題, 部分]；要跟 subjects.js 的 GEO_UNITS 一樣（test/geo.test.js 會對）。只加不改 id
   const GEO_UNITS = [['m1', '方位', '地圖技能'], ['m2', '比例尺', '地圖技能'], ['m3', '經緯度', '地圖技能'], ['m4', '等高線與地形圖', '地圖技能'], ['m5', '圖例與地圖種類', '地圖技能'],
@@ -77,6 +79,12 @@
 
   // ---------- 小工具 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  // 🎓 年級（grades.js；沒載入＝跟以前一樣只有國小內容）：呼叫時才讀 root.KidsGrades（載入順序不限）
+  const KG = () => (root.KidsGrades && root.KidsGrades.entries ? root.KidsGrades : null);
+  // 數學全部的冊：五下～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名]]）
+  const mgBooks = () => { const G = KG(); return MG_BOOKS.concat(G ? G.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []); };
+  // 英文課本單元：國小以外年級的冊（七上…）要等登記檔 ready 才列（ready:false＝還沒上線，頁面不列；同 subjects.js）
+  const tbShown = u => { const G = KG(); if (!G) return true; const t = G.bookTrack(u.book || ''); return t === 'G5' || G.ready('english', t); };
   const num = x => (x !== null && x !== '' && isFinite(+x) ? +x : null);
   const listText = (xs, n) => (xs.length > n ? xs.slice(0, n).join('、') + ` 等 ${xs.length} 個` : xs.join('、'));
   function result(checks, any) {
@@ -264,8 +272,8 @@
     if (key === 'math:mul') return multiples(ctx);
     if (key === 'math:mx') return multiply(ctx);
     if (key === 'math:frc') return fraction(ctx);
-    if ((m = /^mg:(g[56][ab])R$/.exec(key))) return mgReview(m[1], ctx);
-    if ((m = /^mg:(g[56][ab]\d{1,2})$/.exec(key))) return mgUnit(m[1], ctx);
+    if ((m = /^mg:(g[5-9][ab])R$/.exec(key))) return mgReview(m[1], ctx);   // 國一 g7a／g7b 起同一套（GRADE_SWITCH_SPEC §1-9）
+    if ((m = /^mg:(g[5-9][ab]\d{1,2})$/.exec(key))) return mgUnit(m[1], ctx);
     if ((m = /^geo:([mtw]\d)$/.exec(key)) && GEO_UNITS.some(x => x[0] === m[1])) return geoUnit(m[1], ctx);
     if ((m = /^ai:(.+)$/.exec(key))) return aiPage(m[1], ctx);
     if ((m = /^zh:L([1-4])$/.exec(key))) return zhLevel(+m[1], data, ctx);
@@ -276,12 +284,19 @@
   }
 
   // ---------- 課程地圖：各科的單元清單＋狀態＋整體完成率 ----------
+  // 🎓 課程地圖照年級（12-03 拍板：全部畫、不隱藏）：目前檢視不是五年級時，有那個年級單元的科排前面（其他照原順序）；五年級檢視＝跟以前一模一樣
   function catalog(data) {
-    const tb = (data && data.textbook) || [], zh = (data && data.zhCatalog) || [], cy = (((data && data.cyCatalog) || {}).idioms || []).filter(c => c.ready !== false), cyU = [...new Set(cy.map(c => c.unit))];
+    const all = catalog0(data), G = KG(), v = G && G.view ? G.view() : 'G5';
+    if (v === 'G5') return all;
+    const has = s => s.units.some(u => G.trackOf(s.k, u.key) === v);
+    return all.filter(has).concat(all.filter(s => !has(s)));
+  }
+  function catalog0(data) {
+    const tb = ((data && data.textbook) || []).filter(tbShown), zh = (data && data.zhCatalog) || [], cy = (((data && data.cyCatalog) || {}).idioms || []).filter(c => c.ready !== false), cyU = [...new Set(cy.map(c => c.unit))];
     return (zh.length ? [{ k: 'chinese', name: '國語閱讀', icon: '📚', units: [1, 2, 3, 4].map(lv => ({ key: 'zh:L' + lv, title: `L${lv}　${ZH_LV[lv]}`, sub: `${zh.filter(c => c.lv === lv).length} 篇`, href: 'index.html#s/chinese/reading' })) }] : []).concat(cy.length ? [{ k: 'idioms', name: '成語故事', icon: '📜',
       units: [1, 2, 3, 4].map(lv => ({ key: 'cy:L' + lv, title: `L${lv}　${CY_LV[lv]}`, sub: `${cy.filter(c => c.lv === lv).length} 個成語`, href: 'index.html#s/chinese/idioms' }))
         .concat(cyU.map(k => ({ key: 'cy:U' + k, title: `第 ${k} 單元　${cy.filter(c => c.unit === k).map(c => c.word).slice(0, 2).join('、')}…`, href: 'index.html#s/chinese/idioms' }))) }] : []).concat([
-      { k: 'english', name: '英文課本', icon: '📘', units: tb.map(u => ({ key: 'tb:' + u.id, group: u.book || '', title: u.title.replace(/^[五六][上下] /, ''), sub: u.theme || '', href: `index.html#tb/${u.id}/learn` })) },
+      { k: 'english', name: '英文課本', icon: '📘', units: tb.map(u => ({ key: 'tb:' + u.id, group: u.book || '', title: u.title.replace(/^[五六七八九][上下] /, ''), sub: u.theme || '', href: `index.html#tb/${u.id}/learn` })) },
       { k: 'social', name: '社會', icon: '🌏', units: mmCells('social') },
       { k: 'science', name: '自然', icon: '🔬', units: mmCells('science') },
       { k: 'math', name: '數學', icon: '🔢', units: [
@@ -291,7 +306,7 @@
         { key: 'math:mul', group: '五上', title: '倍數與公倍數', href: 'index.html#s/math/multiples' },
         { key: 'math:mx', group: '五上', title: '乘法快算', href: 'index.html#s/math/multiply' },
         { key: 'math:frc', group: '五上', title: '分數比較大小', href: 'index.html#s/math/fraction' },
-        { key: 'mg:g5a7', group: '五上', title: '單元七　線對稱圖形', href: 'index.html#s/math/g5a7' }].concat(MG_BOOKS.flatMap(([b, g, ts]) =>   // 2026-11-24 五上單元七（math/grade.html?u=g5a7，判定同 mgUnit）
+        { key: 'mg:g5a7', group: '五上', title: '單元七　線對稱圖形', href: 'index.html#s/math/g5a7' }].concat(mgBooks().flatMap(([b, g, ts]) =>   // 國一起的冊從登記檔讀（mgBooks）；2026-11-24 五上單元七（math/grade.html?u=g5a7，判定同 mgUnit）
         ts.map((t, i) => ({ key: `mg:${b}${i + 1}`, group: g, title: `單元${NUMS[i]}　${t}`, href: `index.html#s/math/${b}${i + 1}` })).concat([{ key: `mg:${b}R`, group: g, title: `${g}總複習`, href: `index.html#s/math/${b}r` }]))) },
       { k: 'geo', name: '地理', icon: '🌍', units: GEO_UNITS.map(([id, t, g]) => ({ key: 'geo:' + id, group: g, title: t, href: `index.html#s/geo/${id}` })) },
       { k: 'ai', name: 'AI', icon: '🤖', units: AI.map(([id, t, i]) => ({ key: 'ai:' + id, title: `${i} ${t}`, href: `index.html#s/ai/${id}` })) },
@@ -325,7 +340,7 @@
   const STATUS_TEXT = { done: '✅ 已完成', doing: '🟡 進行中', todo: '⚪ 還沒開始' };
   const statusText = r => (r.status === 'doing' ? `${STATUS_TEXT.doing} ${r.pct}%` : STATUS_TEXT[r.status]);
 
-  const KC = { PASS, MM_UNITS, MG_BOOKS, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, statusText, STATUS_TEXT, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result } };
+  const KC = { PASS, MM_UNITS, MG_BOOKS, mgBooks, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, statusText, STATUS_TEXT, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result } };
   if (typeof module !== 'undefined' && module.exports) module.exports = KC;
   root.KidsCompletion = KC;
 })(typeof window !== 'undefined' ? window : globalThis);

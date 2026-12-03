@@ -99,6 +99,24 @@ async function run() {
   await sleep(31500);
   const uses = calls.filter(c => c.a === 'gameTimeUse').slice(u0);
   assert(uses.length === 1 && uses[0].sec === 30 && uses[0].game === 'hero-world' && /^p-/.test(uses[0].playId), '方塊世界：玩 30 秒回報 1 次 gameTimeUse（sec 30、game、playId）');
+  // 家長關掉收費（enabled=false）：不擋、沒膠囊，但照樣每 30 秒回報（後端只記秒數）
+  MODES.off = ST({ enabled: false, balanceSec: 0 }); MODE = 'off'; await go('/game/kids-town/index.html?m=off');
+  await until(`const c = KidsGameTime._ctl(); return c && c.state().mode === 'free'`, 12000, 'free mode');
+  const f0 = calls.filter(c => c.a === 'gameTimeUse').length;
+  await sleep(31500);
+  const fu = calls.filter(c => c.a === 'gameTimeUse').slice(f0);
+  assert(!(await ev(`return !!document.querySelector('.gt-block')`)) && !(await ev(PILL)) && fu.length === 1 && fu[0].sec === 30 && fu[0].game === 'kids-town', '小朋友鎮 停收費：不擋、沒膠囊，玩 30 秒照樣回報 1 次 gameTimeUse（sec 30）');
+  await shot('gt-kids-town-landscape-free');
+  // 名稱不再有「（試玩）」：小朋友鎮頁標題、首頁遊樂園入口
+  assert(!/試玩/.test(await ev('return document.title + document.body.innerText')), '小朋友鎮頁面沒有「試玩」');
+  MODE = 'has'; await go('/index.html#home');
+  const park = await until(`const d = document.querySelector('#hc-park'); if (!d) return null; d.open = true; const a = [...d.querySelectorAll('a')].find(x => /kids-town/.test(x.getAttribute('href') || '')); return a ? a.innerText || a.textContent : null`, 12000, 'park link');
+  assert(/小朋友鎮/.test(park) && !/試玩/.test(park) && !/小朋友鎮（試玩）/.test(await ev('return document.body.innerHTML')), `首頁遊樂園入口「${park.replace(/\s+/g, ' ').trim()}」沒有（試玩）`);
+  // 家長區卡片：停收費時照樣看得到今天玩了幾分；每日清單送幾分照後端 dailyBonusSec
+  MODES.off = ST({ enabled: false, balanceSec: 0, todayUsedSec: 180, dailyBonusSec: 900 }); MODE = 'off';
+  const pt = await until(`let d = document.getElementById('gtTest'); if (!d) { d = document.createElement('div'); d.id = 'gtTest'; d.innerHTML = KidsGameTime.parentHtml(); document.body.appendChild(d); KidsGameTime.bindParent(d); } const t = d.querySelector('#gtBody').innerText; return /今天已玩/.test(t) ? t : null`, 12000, 'parent card');
+  assert(/今天已玩 3 分/.test(pt) && /不收費/.test(pt) && /完成每日清單送 15 分/.test(pt), '家長區：停收費顯示「今天已玩 3 分（現在不收費…）」、每日清單送 15 分（照 dailyBonusSec 900）');
+  MODE = 'has';
   // 沒登入：跟全站一樣先登入
   await go('/game/kids-town/index.html?out=1');
   let L = await until(LAYOUT, 12000, 'login block');

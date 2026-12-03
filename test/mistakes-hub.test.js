@@ -109,5 +109,50 @@ const subj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
 ok(/MK_SUBJ = \['chinese', 'social', 'science', 'math', 'ai', 'geo'\]/.test(subj) && subj.includes("id: 'paper-mk'") && subj.includes("id: 'review'"), 'subjects.js still routes mistakes-go / paper-mk / review');
 ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mistakes') === '1'") && fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8').includes("P.get('mistakes') === '1'"), 'gept / english-reading still accept ?mistakes=1');
 
+// ---- 🎓 年級（GRADE_SWITCH_SPEC WP5 §1-6；Yoda 12-03：全部年級都出、目前檢視排前面；?t= 才只看一個年級） ----
+{
+  const had = global.KidsGrades, KG = (() => { const p = require.resolve(path.join(root, 'grades.js')); delete require.cache[p]; return require(p); })();   // 新的一份登記表；用完把 global.KidsGrades 還原
+  KG.add(require(path.join(root, 'grades', 'j1-math.js'))); KG.add(require(path.join(root, 'grades', 'j1-english.js')));
+  const gk = JSON.parse(JSON.stringify(kids));
+  Object.assign(gk.math, {
+    'mg:g7a3-eq05': live(320, { type: 'grade', qid: 'g7a3-eq05', b: '七上 單元三', q: '(−3)×4＝？' }),
+    'mg:g7b1-x01': live(310, { type: 'grade', qid: 'g7b1-x01', b: '七下 單元一', q: '二元一次方程式' }),
+    'mg:g7a1-dead': dead(330),
+    'mg:g5b1-a01': live(305, { type: 'grade', qid: 'g5b1-a01', b: '五下 單元一', q: '長方體體積' })
+  });
+  const gke = Object.assign({}, ke, { 'tb:en-g7a-u1:fill:3': { c: 0, w: 1, t: 990, u: 990 }, 'tb:hanlin-5-u1:ans:1': { c: 0, w: 1, t: 980, u: 980 } });
+  const gby = Object.assign({}, byId, { 'tb:en-g7a-u1:fill:3': { type: 'fill', title: 'I ___ a student.' }, 'tb:hanlin-5-u1:ans:1': { type: 'ans', title: 'How are you?' } });
+  const B = o => H.build({ kids: gk, ke: gke }, Object.assign({ now: NOW, en: { byId: gby, types, canSpeak: false }, grades: KG }, o));
+  const g5 = B({ view: 'G5' }), j1 = B({ view: 'J1' });
+  const mj = grp(g5, 'math', 'math-J1'), m5 = grp(g5, 'math', 'math');
+  ok(mj && mj.n === 2 && mj.label === '數學・國一（七上・七下）' && mj.go === 'math/grade.html?mistakes=1&t=J1' && mj.gate === 'math' && mj.track === 'J1' && mj.items.map(x => x.id).join() === 'mg:g7a3-eq05,mg:g7b1-x01',
+    'grade: 國一數學另成一組（冊別名從登記檔讀，畢業的不列）→ grade.html?mistakes=1&t=J1: ' + JSON.stringify(mj && [mj.label, mj.n, mj.go]));
+  ok(m5.n === 3 && m5.label === '數學・五六年級' && m5.items.every(x => !/g7/.test(x.id)) && tab(g5, 'math').total === 6, 'grade: 五年級數學組不含國一題（五下 grade 題留著），分頁總數 3+2+1');
+  ok(tab(g5, 'math').groups.map(g => g.key).join() === 'math,paper,math-J1' && tab(j1, 'math').groups.map(g => g.key).join() === 'math-J1,math,paper', 'grade: 目前檢視年級的組排前面（五年級／國一）: ' + tab(j1, 'math').groups.map(g => g.key));
+  const ej = grp(g5, 'english', 'english-J1'), e5 = grp(g5, 'english', 'english');
+  ok(ej && ej.n === 1 && ej.label === '國一英文課本' && ej.go === 'index.html#mistakes/go&t=J1' && e5.n === 3 && !e5.items.some(x => /g7/.test(x.id)), 'grade: 國一英文課本另成一組 → #mistakes/go&t=J1；五年級課本、單字留在英文主組');
+  ok(tab(j1, 'english').groups.map(g => g.key).join() === 'english-J1,english,gept-e,gept-i,reading' && tab(g5, 'english').groups.map(g => g.key).join() === 'english,gept-e,gept-i,reading,english-J1', 'grade: 英文分頁 目前檢視年級的組 → 不分年級的（單字主組、英檢、閱讀）→ 其他年級: ' + tab(g5, 'english').groups.map(g => g.key));
+  ok(tab(j1, 'chinese').groups.length === 1 && tab(j1, 'social').groups[0].n === 3 && j1.due === 2, 'grade: 國一檢視照樣看得到國語、社會（不隱藏）');
+  ok(g5.grades && g5.grades.show && g5.grades.cur === '' && g5.grades.list.map(x => x.t + ':' + x.c).join() === ':0,G5:' + (1 + 3 + 1 + 2 + 3) + ',J1:3', 'grade: 篩選列 全部｜五年級（題數）｜國一（題數）: ' + JSON.stringify(g5.grades.list));
+  const t1 = B({ view: 'G5', track: 'J1' });
+  ok(t1.grades.cur === 'J1' && grp(t1, 'math', 'math').n === 0 && grp(t1, 'math', 'math-J1').n === 2 && !grp(t1, 'math', 'paper') && grp(t1, 'chinese', 'chinese').n === 0, 'grade ?t=J1: 只剩國一數學（五年級數學、紙本、國語都不列）');
+  ok(grp(t1, 'english', 'english').n === 2 && grp(t1, 'english', 'english-J1').n === 1 && grp(t1, 'english', 'gept-e').n === 1 && grp(t1, 'explore', 'geo').n === 1 && grp(t1, 'explore', 'finance').n === 1, 'grade ?t=J1: 不分年級的（單字、英檢、地理、財商）照樣列');
+  ok(t1.due === 0 && grp(t1, 'social', 'social').due === 0, 'grade ?t=J1: 社會自然（五年級）今天要複習不算');
+  const t5 = B({ view: 'J1', track: 'G5' });
+  ok(!grp(t5, 'math', 'math-J1') && grp(t5, 'math', 'math').n === 3 && !grp(t5, 'english', 'english-J1') && t5.due === 2, 'grade ?t=G5: 國一的組不列，其他照舊');
+  ok(B({ view: 'G5', track: 'J9' }).grades.cur === '', 'grade: 不認得的 ?t= 當全部');
+  const only5 = H.build({ kids, ke }, { now: NOW, en: { byId, types }, grades: KG, view: 'G5' });
+  ok(!only5.grades.show && only5.grades.list.length === 2 && !grp(only5, 'math', 'math-J1') && grp(only5, 'math', 'math').label === '數學', 'grade: 只有五年級錯題、五年級檢視 → 不出篩選列，組名照舊');
+  ok(H.build({ kids, ke }, { now: NOW, grades: KG, view: 'J1' }).grades.show, 'grade: 切到國一檢視 → 篩選列出現（全部｜五年級｜國一）');
+  ok(!('grades' in d) && !('track' in grp(d, 'math', 'math')) && !grp(H.build({ kids: gk }, { now: NOW }), 'math', 'math-J1') && grp(H.build({ kids: gk }, { now: NOW }), 'math', 'math').n === 5, 'grade: 沒給 grades（舊宿主）＝跟以前一樣不分年級');
+  // kids-mistakes：數學錯題庫按冊分組加七上、七下（登記檔，不看 ready）；國一題的單元碼
+  ok(K.unitOf('math', 'mg:g7a3-eq05', { type: 'grade' }) === 'g7a3' && K.unitOf('math', 'mg:g7b14-v2', { type: 'grade' }) === 'g7b14' && K.unitOf('math', 'mg:g5b1-a01', { type: 'grade' }) === 'g5b1', 'unitOf: 國一 grade 題 → g7a3、g7b14');
+  const UL = [['g5a1', '多位小數與加減'], ['g5b1', '體積', '五下 單元一']], u5 = K.gradeUlist(UL, KG, 'G5'), u7 = K.gradeUlist(UL, KG, 'J1');
+  ok(u5.length === 2 + 11 + 14 && u5[0][0] === 'g5a1' && u5.find(x => x[0] === 'g7b14')[2] === '七下 單元十四' && u5.find(x => x[0] === 'g7a1')[2] === '七上 單元一', 'gradeUlist: 接上七上 11、七下 14 單元（單元十四）');
+  ok(u7[0][0] === 'g7a1' && u7[24][0] === 'g7b14' && u7[25][0] === 'g5a1', 'gradeUlist: 國一檢視 → 七上、七下排前面，五年級的冊照樣列在後面');
+  if (had) global.KidsGrades = had; else delete global.KidsGrades;
+  ok(K.gradeUlist(UL, null).length === 2 && K.gradeUlist(UL.concat([['g7a1', 'x', '七上 單元一']]), KG, 'G5').filter(x => x[0] === 'g7a1').length === 1, 'gradeUlist: 沒有 KidsGrades＝原樣；已經在清單的單元不重複');
+}
+
 console.log('mistakes-hub: ' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

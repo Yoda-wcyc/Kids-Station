@@ -170,10 +170,14 @@ async function run() {
   // ---- 4. 每日清單 5 項（11/24 起 6 項，多英文閱讀：沒讀完 200 篇永遠有下一篇）：能鎖的全部做 2 次之後，還是做得到 ----
   await go('/index.html');
   const every = await ev(`const S = KidsLock._snap(); return S.ps.flatMap(p => p.items.map(u => u.key))`);
-  const zhAll = Array.from({ length: 4 }, (_, l) => Array.from({ length: 25 }, (_, i) => 'zh' + (l + 1) + '-' + String(i + 1).padStart(2, '0'))).flat();
+  // 國語篇目、成語跟目錄走（kids-lock.js 的國語路徑＝DATA_ZH_CATALOG 照 id 排、成語只排 ready 的），不寫死篇數
+  await go('/chinese/reading.html');
+  const zhAll = await ev(`return DATA_ZH_CATALOG.map(a => a.id).sort()`), zhLast = zhAll[zhAll.length - 1];
+  await go('/chinese/idioms/idioms.html');
+  const cyAll = await ev(`return DATA_CY_CATALOG.idioms.filter(c => c.ready !== false).map(c => c.id)`);
+  await go('/index.html');
   const comicAll = Array.from({ length: 7 }, (_, v) => Array.from({ length: 6 }, (_, e) => 'v' + (v + 1) + 'e' + (e + 1))).flat();
   const geoAll = ['m1', 'm2', 'm3', 'm4', 'm5', 't1', 't2', 't3', 't4', 't5', 't6', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'].map(x => 'geo:' + x);
-  const cyAll = Array.from({ length: 100 }, (_, i) => 'cy' + String(i + 1).padStart(3, '0'));
   // 2026-12-01：12/01 以前記的二位×二位 2 次（第 0 輪）只算 1 次 → 上線不鎖
   await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV(JSON.parse(localStorage.getItem('kids_done') || '{}'), 'mx:d22', 2))); return 1`);
   await go('/math/multiply.html'); await ev(HOOK); await sleep(300);
@@ -218,7 +222,8 @@ async function run() {
   await go('/index.html#learn/phrases'); await ev(HOOK); await sleep(200); await ev(`document.getElementById('phgo').click(); return 1`); await sleep(300);
   assert(await ev(`return location.hash === '#quiz'`), '每日清單：片語（全部等級）照常開始一回');
   // 閱讀、歷史、地理：最後一個永遠不鎖
-  await go('/chinese/reading.html?a=zh4-25'); assert(await ev(`return !document.getElementById('kl-gate')`), '每日清單：閱讀——國語最後一篇（zh4-25）不鎖（國語全部做 2 次也有得讀）');
+  await go('/chinese/reading.html?a=' + zhLast); assert(await ev(`return !document.getElementById('kl-gate')`), '每日清單：閱讀——國語最後一篇（' + zhLast + '，共 ' + zhAll.length + ' 篇）不鎖（國語全部做 2 次也有得讀）');
+  await go('/chinese/reading.html?a=' + zhAll[zhAll.length - 2]); assert(await ev(`return !!document.getElementById('kl-gate')`), '國語倒數第二篇（' + zhAll[zhAll.length - 2] + '）有鎖到（確認上面「全部鎖」有涵蓋到整份目錄）');
   await go('/comics/v7e6.html'); assert(await ev(`return !document.getElementById('kl-gate')`), '每日清單：歷史——最後一話（v7e6）不鎖');
   await go('/geo/unit.html?u=w7'); assert(await ev(`return !document.getElementById('kl-gate')`), '每日清單：地理——最後一個單元（南極洲 w7）不鎖');
   await go('/geo/unit.html?u=m1'); const gg = await ev(`const k = document.getElementById('kl-gate'); return k ? k.querySelector('.kl-go').getAttribute('href') : JSON.stringify([!!window.KidsLock, window.KidsLock && KidsLock.state('geo:m1'), location.pathname])`);
@@ -256,7 +261,7 @@ async function run() {
   } catch (e) {
     code = 1; console.log(log.join('\n')); console.error('FAIL', e.message, '\n', errors.join('\n'));
   } finally {
-    try { ws && ws.close(); } catch (e) { } chrome.kill(); srv.close();
+    try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill(); /* Windows：kill() 只關主程序，headless 子程序會殘留 → taskkill /T 關整棵樹 */ srv.close();
     await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { }
     process.exit(code);
   }
