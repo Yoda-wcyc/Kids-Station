@@ -237,6 +237,7 @@ ok(KM.unitOf('math', 'fa:1_3+3_4', { type: 'fracadd' }) === 'g5a6', 'unitOf → 
 
 // 頁面接線：每題學習幣＋每日清單（數學「異分母加減」），要登入；首頁數學卡片有入口
 const html = fs.readFileSync(path.join(root, 'math', 'fracadd.html'), 'utf8');
+ok(html.includes("coinReport('math:fracadd', R.ok, N)"), 'fracadd.html: normal round → practice_round math:fracadd (GAS kids-2026-12-03-b)');
 ok(html.includes("KidsDaily.rec('math', ok, 'fracadd')") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsAuth.startActivity('math'"), 'page records daily + coins + login');
 // 2026-11-21：🔁 進位挑戰（同一頁、同一個 rec＝每日清單「異分母加減」f、隨機題不看學過 2 次）、收尾檢查（提醒過一次再送＝again）、三個數畫三個數
 ok(html.includes('id="go-carry"') && html.includes("FA.round(10, null, carry ? ['carry'] : null)") && html.includes('FA.grade(q, R.v, R.tidy > 0)') && html.includes('R.tidy++') && html.includes('FA.nums(q)') && !/kids-lock\.js/.test(html), 'fracadd.html: carry mode button, tidy-check retry flag, three numbers drawn, no kids-lock');

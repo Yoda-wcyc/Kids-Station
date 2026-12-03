@@ -10,7 +10,7 @@
 ## 0. 一話長什麼樣子
 
 ```
-v{冊}e{話}.html ── 載入 ─┬─ ../syncmerge.js ../kids-daily.js ../quizkit.js ../chinese/reading-core.js（站上共用，不准改）
+v{冊}e{話}.html ── 載入 ─┬─ ../kids-auth.js ../kids-coins.js（學習幣，2026-12-03）../syncmerge.js ../kids-daily.js ../quizkit.js ../chinese/reading-core.js（站上共用，不准改）
                          ├─ art.js       畫圖元件（角色、場景、道具、地圖）── 共用，不准改
                          ├─ comic.js     閱讀器（翻格、朗讀、測驗、下一話）── 共用，不准改
                          ├─ catalog.js   42 話目錄＋上架開關 ── 共用，不准改
@@ -46,11 +46,13 @@ v{冊}e{話}.html ── 載入 ─┬─ ../syncmerge.js ../kids-daily.js ../qu
 <link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="comic.css">
 </head>
-<body>
+<body data-kids-widget="off">
 <header class="cm-top"><a href="index.html">← 目錄</a><span id="cm-ep"></span><span id="cm-count"></span><div class="cm-track"><div id="cm-bar"></div></div></header>
 <main id="cm-stage" aria-label="漫畫"><div id="cm-book"></div></main>
 <main id="cm-sheet" hidden></main>
 <footer class="cm-bot" id="cm-chrome"><button type="button" class="btn" id="cm-prev">◀ 上一格</button><button type="button" class="btn" id="cm-tts">🔊 朗讀</button><button type="button" class="btn" id="cm-next">下一格 ▶</button></footer>
+<script src="../kids-auth.js"></script>
+<script src="../kids-coins.js"></script>
 <script src="../syncmerge.js"></script>
 <script src="../kids-daily.js"></script>
 <script src="../quizkit.js"></script>

@@ -49,7 +49,7 @@ const IDS = ALL.filter(e => (e.ready || has(e.id)) && (!ONLY.length || ONLY.incl
 ok(IDS.length > 0, '至少有一話可以檢查' + (ONLY.length ? '：' + ONLY.join(',') : ''));
 const ctx = { ComicArt: A }; vm.createContext(ctx);   // 所有話放同一個 context：extend 的名字撞到就會丟錯
 let longestAll = 0, mcAll = 0;
-const SCRIPTS = ['../syncmerge.js', '../kids-daily.js', '../quizkit.js', '../chinese/reading-core.js', 'art.js', 'comic.js', 'catalog.js'];
+const SCRIPTS = ['../kids-auth.js', '../kids-coins.js', '../syncmerge.js', '../kids-daily.js', '../quizkit.js', '../chinese/reading-core.js', 'art.js', 'comic.js', 'catalog.js'];
 IDS.forEach(id => {
   const W = m => id + '：' + m, meta = ALL.find(e => e.id === id), idx = ALL.indexOf(meta);
   try { vm.runInContext(fs.readFileSync(path.join(CM, 'data', id + '.js'), 'utf8'), ctx, { filename: id + '.js' }); } catch (e) { ok(false, W('data 檔跑不起來：' + e.message)); return; }
@@ -135,9 +135,12 @@ IDS.forEach(id => {
     srcs.forEach(u => ok(fs.existsSync(path.join(CM, u)), W('頁面連到不存在的檔：' + u)));
     const order = SCRIPTS.concat(`data/${id}.js`).map(f => h.indexOf(`src="${f}"`));
     ok(order.every((v, i) => v >= 0 && (!i || v > order[i - 1])), W('頁面要照順序載入：' + SCRIPTS.concat(`data/${id}.js`).join(' → ')));
+    ok(h.includes('<body data-kids-widget="off">'), W('<body data-kids-widget="off">：學習幣／登入膠囊不浮在漫畫頁上（+N 🪙 動畫照樣出現）'));
     ok(h.includes(`KidsComic.mount(COMIC_DATA.${id})`) && h.includes('href="index.html"') && h.includes(`<title>時光搖搖車 第 ${meta.vol} 冊第 ${meta.ep} 話 ${ep.title}</title>`), W(`頁面要 mount 這一話、← 目錄連回 index.html、<title>時光搖搖車 第 ${meta.vol} 冊第 ${meta.ep} 話 ${ep.title}</title>`));
   }
 });
+// 學習幣（2026-12-03，GAS kids-2026-12-03-b）：測驗做完（epDone，每次看只算一次）送 comic_ep history:comic:<話>，後端每話終身一次 +5
+ok(/if \(!quiz\.counted\) \{[\s\S]{0,400}KidsCoins\.report\(\{ type: 'comic_ep', item: 'history:comic:' \+ ep\.id, correct: 1, total: 1 \}\)/.test(fs.readFileSync(path.join(CM, 'comic.js'), 'utf8')), 'comic.js：epDone 第一次算數時送 comic_ep');
 ok(!mcAll || longestAll / mcAll <= .25, `全系列「正解是唯一最長的選項」${longestAll}/${mcAll}，要 ≤25%`);
 warns.forEach(w => console.log('⚠ ' + w));
 console.log(`comics.test: ${IDS.length} 話（${IDS.join(' ')}）｜正解唯一最長 ${longestAll}/${mcAll}｜${pass} passed, ${fail} failed`);

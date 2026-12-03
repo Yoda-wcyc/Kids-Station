@@ -15,7 +15,7 @@
   var TEST_PREFIX = { test_word: 'word', test_phrase: 'phrase', test_root: 'root', test_grammar: 'grammar', test_pattern: 'pattern' };
   var SUBJECTS = ['english', 'math', 'ai', 'social', 'science', 'chinese', 'finance'];   // social／science＝心智圖（2026-10-09）；chinese＝國語閱讀（2026-11-01）；finance＝💰 小小巴菲特（2026-12-02，後端 GAS kids-2026-12-02-d）
   // geo:practice／geo:test＝🌍 地理練習一組 10 題／單元測驗 10 題（2026-11-08；後端 Code.gs COIN_PRACTICE_RE 要同步加，家長部署前送了會被當 bad_event）
-  var MM_RE = /^(finance:(practice|quiz|mistakes|detective)|geo:(practice|test)|chinese:(reading|mistakes|idioms|idioms-test)|(social|science):(arch|cloze|quiz|mistakes)|(math|ai):mistakes|math:multiples|math:multiples-test|math:multiply|math:fraction|math:fraction-test|math:gcd|math:gcdword)$/;   // chinese:reading／chinese:mistakes＝國語閱讀一篇（自動判分題）／國語錯題一輪（2026-11-01）；chinese:idioms／chinese:idioms-test＝成語一則或成語素養閱讀一篇／成語單元測驗或總測驗（2026-11-01）；math:fraction／math:fraction-test＝分數比較大小練習一輪／考試（2026-10-27）；心智圖一輪：背架構／考考自己／練習題；各科 📕 只練錯題一輪（2026-10-11）；math:gcd＝短除法換你算一輪（2026-10-14）；math:gcdword＝短除法應用題一輪（2026-10-14）；math:multiples／math:multiples-test＝倍數與公倍數練習一輪／考試、math:multiply＝乘法快算一輪（2026-10-21）
+  var MM_RE = /^(finance:(practice|quiz|mistakes|detective)|geo:(practice|test)|chinese:(reading|mistakes|idioms|idioms-test)|(social|science):(arch|cloze|quiz|mistakes)|(math|ai):mistakes|math:multiples|math:multiples-test|math:multiply|math:fracadd|math:fraction|math:fraction-test|math:gcd|math:gcdword)$/;   // math:fracadd＝異分母加減一般一輪 10 題（2026-12-03；後端 GAS kids-2026-12-03-b）；chinese:reading／chinese:mistakes＝國語閱讀一篇（自動判分題）／國語錯題一輪（2026-11-01）；chinese:idioms／chinese:idioms-test＝成語一則或成語素養閱讀一篇／成語單元測驗或總測驗（2026-11-01）；math:fraction／math:fraction-test＝分數比較大小練習一輪／考試（2026-10-27）；心智圖一輪：背架構／考考自己／練習題；各科 📕 只練錯題一輪（2026-10-11）；math:gcd＝短除法換你算一輪（2026-10-14）；math:gcdword＝短除法應用題一輪（2026-10-14）；math:multiples／math:multiples-test＝倍數與公倍數練習一輪／考試、math:multiply＝乘法快算一輪（2026-10-21）
   var TICK_RE = /^tick:(\d{4}-\d{2}-\d{2}):(\d{4})$/;
 
   function pad(n, w) { n = String(n); while (n.length < w) n = '0' + n; return n; }
@@ -37,6 +37,7 @@
       case 'scratch_lesson_done': return /^scratch-td:L[1-7]$/.test(item);
       case 'lab_level': return /^lab:L(0\d\d|100)$/.test(item) && item !== 'lab:L000';   // 🤖 機器人實驗室第一次過關（AI_LAB_SPEC §11；後端 GAS kids-2026-12-02-f）
       case 'finance_unit': return /^finance:unit:(f1u[1-4]|f2u[1-5]|f3u[1-6]|f4u[1-5])$/.test(item);   // 💰 單元第一次完成 +10（20 單元；後端 GAS kids-2026-12-02-i，COINS_CONTRACT §1）
+      case 'comic_ep': return /^history:comic:v[1-7]e[1-6]$/.test(item);   // 📖 世界史漫畫第一次看完一話 +5（後端 GAS kids-2026-12-03-b，COINS_CONTRACT §1）
       case 'tick': return SUBJECTS.indexOf(item) >= 0;
       default:
         var p = TEST_PREFIX[type];

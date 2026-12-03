@@ -1,7 +1,7 @@
 /* comics/comic.js — 世界史漫畫閱讀器。資料（data/*.js 的 COMIC_DATA）和畫面分開；每一話照同一個格式，換資料就能用。
    流程：封面 → 一格一格（滑動／按鈕／點螢幕）→ 重點整理 → 時間軸＋地圖 → 小測驗（quizkit.js 元件、reading-core.js 判分）。
    直向：整頁看、翻一格多顯示一格；橫向：一次放大看一格（一頁放不下的字才不會太小）。
-   還沒接學習幣、完成標示、錯題庫（Yoda 看過第 1 話才做）：作答結果只留在這一頁；要接的時候接在 onDone。
+   學習幣（2026-12-03）：一話的小測驗做完（epDone）送 comic_ep 'history:comic:<話>'，後端每話終身一次 +5、重看回 already_awarded。完成標示、錯題庫還沒接：要接的時候接在 onDone。
    地圖走 A.map（有 bounds 的通用地圖；第 1 話沒有 bounds → 兩河流域專用圖）；測驗結果頁的「下一話」看 catalog.js 的 ready。規格：CONTRACT.md。
    地圖頁的「🌍 在地圖上看這一站」連到 ../geo/history.html?ep=<這一話>（2026-11-08，地點對照表 geo/history.js）。 */
 (function () {
@@ -113,6 +113,7 @@
         quiz.counted = 1;
         const prev = epPrev();
         if (window.KidsDaily && KidsDaily.finish) quiz.old = KidsDaily.finish('comic', KidsDaily.isNew(prev)) === false;
+        try { if (window.KidsCoins) KidsCoins.report({ type: 'comic_ep', item: 'history:comic:' + ep.id, correct: 1, total: 1 }); } catch (e) { }   // 學習幣：每話第一次看完 +5（後端 award_key 去重，重看不給）
         try { if (window.KidsLock) KidsLock.bump(ep.id); } catch (e) { }
       }
       try {
