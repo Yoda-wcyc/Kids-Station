@@ -191,14 +191,14 @@
 
   // ⭐ 學會了＝全站「同一題答對 2 次」的題數（2026-12-02 家長定；12-03 第 5 階段：每科都算，「我」顯示總數、科目頁顯示這一科）
   //   每科照各自原本的存檔數（不另開新 key：搬家清單 migrate/KEYS.md 不能動）：英文 ke_log／agg＋按過「學會了」的舊紀錄（KEApp.enTwo）、英文閱讀 kids_en_reading.ok、英檢 kids_gept.ok、
-  //   數學 kids_mg.c／kids_mx_ok／kids_fa_word.c、地理 kids_geo_q、國語 kids_zh_reading／kids_zh_idioms 的 <篇>.ok、社會／自然 kids_mm_blanks（詞 w、節點 a 的 ok＋題 q）、AI kids_lab_ok
+  //   數學 kids_mg.c／kids_mx_ok／kids_fa_word.c、地理 kids_geo_q、國語 kids_zh_reading／kids_zh_idioms 的 <篇>.ok、財商 kids_fin_step.ok、社會／自然 kids_mm_blanks（詞 w、節點 a 的 ok＋題 q）、AI kids_lab_ok
   function starsBy() {
     const two = o => (o && typeof o === 'object' ? Object.keys(o).filter(x => +o[x] >= 2).length : 0);
     const deep = o => Object.values(o && typeof o === 'object' ? o : {}).reduce((n, r) => n + two(r && r.ok), 0);
     const mm = k => { const b = ldj('kids_mm_blanks', {}) || {}; return Object.keys(b).filter(u => u.indexOf(k + ':') === 0).reduce((n, u) => { const s = b[u] || {}; return n + two(s.q) + ['w', 'a'].reduce((m, x) => m + Object.values(s[x] || {}).filter(r => r && +r.ok >= 2).length, 0); }, 0); };
     let en = 0; try { en = window.KEApp && KEApp.enTwo ? KEApp.enTwo() : 0; } catch (e) { }
     return { english: en + two((ldj('kids_en_reading', {}) || {}).ok) + two((ldj('kids_gept', {}) || {}).ok), math: two((ldj('kids_mg', {}) || {}).c) + two(ldj('kids_mx_ok', {})) + two((ldj('kids_fa_word', {}) || {}).c),
-      geo: two(ldj('kids_geo_q', {})), chinese: deep(ldj('kids_zh_reading', {})) + deep(ldj('kids_zh_idioms', {})), social: mm('social'), science: mm('science'), ai: two(ldj('kids_lab_ok', {})) };
+      geo: two(ldj('kids_geo_q', {})), finance: two((ldj('kids_fin_step', {}) || {}).ok), chinese: deep(ldj('kids_zh_reading', {})) + deep(ldj('kids_zh_idioms', {})), social: mm('social'), science: mm('science'), ai: two(ldj('kids_lab_ok', {})) };
   }
   const stars = () => Object.values(starsBy()).reduce((a, b) => a + b, 0);
   // 科目頁：這一科學會幾題（歷史漫畫只記「一話做過幾次」、沒有每題次數 → 不顯示）

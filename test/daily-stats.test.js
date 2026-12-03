@@ -438,7 +438,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       // 地理（2026-11-08）：練習、測驗每題都記（geo/geo.js page → rec）
       ['地理單元', 'geo/geo.js', "KidsDaily.rec('geo', !!ok, null, prev)"],
       // 財商（2026-12-02）：練習、測驗每題都記（finance/finance.js tick）
-      ['財商單元', 'finance/finance.js', "if (root.KidsDaily) KidsDaily.rec('finance', !!ok);"],
+      ['財商單元（2026-12-03 起帶 prev：⭐ 學會了不算）', 'finance/finance.js', "if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);"],
       // 遊戲（算英文）：勇者島戰鬥／夜襲／競技場都走 askQ.finish；方塊世界石碑／錯題怪／任務都走 recordAnswer；小朋友鎮只有執照考試／工作任務（閒聊不算）
       ['勇者島', 'game/hero-island/game.js', "root.KidsDaily.rec('english', ok, null, oldQ(q) ? 2 : 0)"],
       ['方塊世界（打包檔）', 'game/hero-world/assets/hw.js', /KidsDaily\.rec\("english",/],

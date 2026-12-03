@@ -151,7 +151,8 @@
   function startRound(again) {
     if (!gate(function () { startRound(again); })) return;
     var a = R.art, old = prog(a.id).open || {};
-    R = { art: a, items: a.qs.map(function (q) { var it = newItem(q); if (ZR.isOpen(q) && old[q.id]) it.text = old[q.id]; return it; }), started: true, reported: false, last: 0, old: done2(a.id) };
+    // ⭐ 學會了的題排到最後（2026-12-03）；「這篇做滿 2 次就不算」的舊規則照舊（old）
+    R = { art: a, items: ZR.learnedLast(a.qs, function (q) { return okN(ZR.mkId(a, q)); }).map(function (q) { var it = newItem(q); if (ZR.isOpen(q) && old[q.id]) it.text = old[q.id]; return it; }), started: true, reported: false, last: 0, old: done2(a.id) };
     paintQs(); document.getElementById('jump').hidden = false;
     if (again) document.getElementById('qs').scrollIntoView({ block: 'start' });
   }

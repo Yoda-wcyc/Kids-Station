@@ -23,11 +23,15 @@ a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
 <main class="fh">
   <!-- 💰 小小巴菲特首頁（2026-12-02 上架 20 單元＋四個模擬）：入口＝學習島的財商島（subjects.js ACTS.finance）、每日清單「財商 1 單元」。規格 kids-member/docs/FINANCE_SPEC.md。 -->
   <div class="fh-hero"><img src="yoda.png" alt="Yoda 老師的剪影"><div><h1>💰 小小巴菲特</h1><p class="muted" style="margin:0">跟 Yoda 老師、阿凱、小禾一起學會管好自己的錢。</p></div></div>
+  <p class="subj-star" id="fh-star" style="margin:.6em 0;font-weight:700"></p>
   <div id="levels"></div>
   <p class="muted">巴菲特是一位很會投資的美國人，這裡借他的名字當課程名，他沒有參與這個網站。</p>
 </main>
 <script>
 (function () {
+  // ⭐ 這科學會了幾題（2026-12-03）：kids_fin_step.ok 每題答對過幾次（finance.js），≥ 2＝學會了；同 subjects.js starsBy().finance
+  var ok = {}; try { ok = (JSON.parse(localStorage.getItem('kids_fin_step') || '{}') || {}).ok || {}; } catch (e) { }
+  document.getElementById('fh-star').innerHTML = '⭐ 這科學會了 ' + Object.keys(ok).filter(function (k) { return +ok[k] >= 2; }).length + ' 題 <small class="muted" style="font-weight:400">（同一題答對 2 次就算學會，不用自己按）</small>';
   var L = [
     // 標題跟 data/f*u*.js 的 title 一樣（test/finance.test.js 會對）
     ['錢從哪裡來', ['需要 vs 想要', '工作換錢', '東西為什麼有價格', '零用錢三個罐子']],

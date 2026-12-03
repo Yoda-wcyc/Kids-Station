@@ -728,7 +728,7 @@
     if (Q.exam) return pExamResult();
     if (Q.drill) return pDrillResult();
     const r = Q.result, msg = r.stars === 3 ? '超級厲害！🏆' : r.stars === 2 ? '做得很好！👍' : '多練幾次會更棒！💪';
-    app.innerHTML = top('練習結果', '#s/english/practice') + `<div class="card center result"><div class="stars">${'⭐'.repeat(r.stars)}${'☆'.repeat(3 - r.stars)}</div><div class="score">${r.ok} / ${r.tot}</div><p>${msg}</p>${Q.graduated ? `<p>🎓 有 ${Q.graduated} 題錯題畢業了！</p>` : ''}${oldLine()}</div>
+    app.innerHTML = top('練習結果', '#s/english/practice') + `<div class="card center result"><div class="stars" aria-label="成績 ${r.stars} / 3 座獎盃">${'🏆'.repeat(r.stars)}<span style="opacity:.25;filter:grayscale(1)">${'🏆'.repeat(3 - r.stars)}</span></div><div class="score">${r.ok} / ${r.tot}</div><p>${msg}</p>${Q.graduated ? `<p>🎓 有 ${Q.graduated} 題錯題畢業了！</p>` : ''}${oldLine()}</div>
       ${wrongList(r)}
       <div class="row wrap"><button class="btn primary big" id="again">再練一次</button>${r.wrong.length ? '<button class="btn big" id="redo">練答錯的題目</button>' : ''}${Q.cfg && Q.cfg.back ? `<button class="btn big" data-go="${esc(Q.cfg.back)}">回課本</button>` : '<button class="btn big" data-go="#home">回首頁</button>'}</div>`;
     $('#again').onclick = () => startQuiz(Q.cfg);
@@ -890,7 +890,7 @@
       <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
       ${KD ? KidsDaily.html(true) : ''}
       <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
-        <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・⭐ ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
+        <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・🏆 ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
       <section class="card"><h2>各主題正確率（點標題排序）</h2><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
       <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
       + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
@@ -933,7 +933,7 @@
       rd.readAsText(f);
     };
     $('#rst').onclick = () => {
-      if (!confirm('確定要清除全部紀錄（星星、錯題、做題紀錄、學會紀錄、設定）嗎？這個動作不能復原。' + (window.KESync && KESync.code() ? '\n\n⚠️ 這台還開著裝置同步，別台的紀錄會再同步回來；要全部清掉，請先按「取消同步」。' : ''))) return;
+      if (!confirm('確定要清除全部紀錄（獎盃、錯題、做題紀錄、學會紀錄、設定）嗎？這個動作不能復原。' + (window.KESync && KESync.code() ? '\n\n⚠️ 這台還開著裝置同步，別台的紀錄會再同步回來；要全部清掉，請先按「取消同步」。' : ''))) return;
       KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) { } });
       loadAll(); render();
     };

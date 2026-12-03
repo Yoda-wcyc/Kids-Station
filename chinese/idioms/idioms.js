@@ -193,7 +193,10 @@
     R = { kind: 'read', id: a.id, owner: a, items: [], started: false };
     pageShell('📖 成語素養閱讀', '<span class="zr-tag">' + esc(a.genre) + '</span>' + a.domain.map(function (d) { return '<span class="zr-tag d">' + esc(d) + '</span>'; }).join('') + '<span class="zr-tag d">' + ZR.wordCount(a) + ' 字</span>', readArt(a));
   }
-  function qsOf() { return R.kind === 'test' ? R.list.map(function (x) { return x.q; }) : R.kind === 'idiom' ? R.owner.rq.concat(R.owner.pq) : R.owner.qs; }
+  // ⭐ 學會了的題排到最後（2026-12-03）：成語頁閱讀題、練習題各自排（閱讀題要先做完才出解說，nR 不變）；測驗照原本由易到難
+  function qsOf() { var L = function (qs) { return ZR.learnedLast(qs, function (q) { return okN(CY.mkId(R.owner, q)); }); }; return R.kind === 'test' ? R.list.map(function (x) { return x.q; }) : R.kind === 'idiom' ? L(R.owner.rq).concat(L(R.owner.pq)) : L(R.owner.qs); }
+  // 總測驗隨機抽題：還沒 ⭐ 學會的先抽（CY.finalTest 第 4 個參數）
+  function learnedQ(it, q) { return okN(CY.mkId(it, q)) >= 2; }
   function startRound(again) {
     if (!gate(function () { startRound(again); })) return;
     var old = prog(R.id).open || {};
@@ -264,7 +267,7 @@
     document.title = title.replace(/^\S+ /, '') + '｜小朋友學習站';
     var id = all ? 'cyall' : 'cyu' + ('0' + k).slice(-2);
     if (!PREVIEW && !all && !CY.unitOpen(k, CAT, IDS, isDone)) { locked(title.replace(/^\S+ /, '') + '還沒打開', '先學完這個單元已經上架的成語：' + CY.unitIdioms(k, CAT, IDS).map(function (it) { return it.word; }).join('、') + '。'); return; }
-    var list = all ? CY.finalTest(IDS, CY.FINAL) : CY.unitTest(k, CAT, IDS);
+    var list = all ? CY.finalTest(IDS, CY.FINAL, null, learnedQ) : CY.unitTest(k, CAT, IDS);
     if (!list.length) { locked(title.replace(/^\S+ /, ''), '題目準備中。'); return; }
     R = { kind: 'test', id: id, items: [], started: false };
     box.innerHTML = '<div class="zr-wrap">' + top(title, BACK) + '<div class="zr-meta"><span class="zr-tag">' + list.length + ' 題</span><span class="zr-tag d">由易到難</span><span class="zr-st" id="zr-st">' + statusOf(id).t + '</span></div>' +
@@ -275,7 +278,7 @@
   }
   function startTest(again) {
     if (!gate(function () { startTest(again); })) return;
-    if (R.id === 'cyall' && again) R.list = CY.finalTest(IDS, CY.FINAL);
+    if (R.id === 'cyall' && again) R.list = CY.finalTest(IDS, CY.FINAL, null, learnedQ);
     R.items = R.list.map(function (x) { return newItem(x.q, x.it); }); R.started = true; R.reported = false; R.grade = null; R.old = done2(R.id);
     paintQs(); if (again) window.scrollTo(0, 0);
   }

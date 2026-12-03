@@ -46,7 +46,9 @@
     (live || []).forEach(e => { const u = D && D[unitOfQ(e.id)], q = u && u.prac.concat(u.exam).find(x => x.id === e.id); if (q && out.length < max) out.push(q); });
     return out;
   }
-  const core = { PASS, calcOk, check, esc, unitOfQ, mkP, mkQs };
+  // ⭐ 學會了（2026-12-03 全站統一＝同一題答對 2 次）：練習出題時學會的排最後（穩定，其餘照原本由易到難）；okN(id)＝這題答對過幾次
+  const learnedLast = (qs, okN) => qs.filter(q => !(okN(q.id) >= 2)).concat(qs.filter(q => okN(q.id) >= 2));
+  const core = { PASS, calcOk, check, esc, unitOfQ, mkP, mkQs, learnedLast };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof document === 'undefined') return;
 
@@ -54,9 +56,13 @@
   const $ = id => document.getElementById(id);
   // 每日清單「財商 1 單元」（規格 §5）：同一單元 c＝看完漫畫、p＝測驗及格，兩個都有＝完成一次 → KidsDaily.finUnit，清掉重來（這台 localStorage，不同步）
   // 同時送學習幣 finance_unit（後端 award_key finance:unit:<單元> 終身一次 +10；之後再完成回 already_awarded，不會多給）
+  // ⭐ 每題答對過幾次也記在這個 key 的 ok＝{題目 id: 1|2}（封頂 2；不另開 key：migrate/KEYS.md 清單不能動）；ok 跟著同步 pg（syncmerge.js finSlot），c／p 半完成狀態仍只在這台
   const FK = 'kids_fin_step';
+  const finLd = () => { try { const o = JSON.parse(localStorage.getItem(FK) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  const okN = id => Math.min(2, +((finLd().ok || {})[id]) || 0);
+  function okBump(id) { const o = finLd(), m = o.ok = o.ok && typeof o.ok === 'object' ? o.ok : {}; if ((+m[id] || 0) >= 2) return; m[id] = (+m[id] || 0) + 1; try { localStorage.setItem(FK, JSON.stringify(o)); } catch (e) { } }
   function finStep(id, k) {
-    let o = {}, r = false; try { o = JSON.parse(localStorage.getItem(FK) || '{}') || {}; } catch (e) { }
+    let o = finLd(), r = false;
     const s = String(o[id] || ''); o[id] = s.indexOf(k) < 0 ? s + k : s;
     if (/c/.test(o[id]) && /p/.test(o[id])) {
       delete o[id]; r = true;
@@ -66,10 +72,11 @@
     try { localStorage.setItem(FK, JSON.stringify(o)); } catch (e) { }
     return r;
   }
-  // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起）＋錯題本（答錯收進、在錯題本裡的連對 3 次畢業）；回錯題本的結果（'graduated'…）
+  // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起；帶 prev＝這題答對過幾次，⭐ 學會了〔≥ 2〕不算今天的題數）＋錯題本（答錯收進、在錯題本裡的連對 3 次畢業）；回錯題本的結果（'graduated'…）
   const tick = (ok, q) => {
     try { if (root.KidsCoins) root.KidsCoins.answer(!!ok, 'finance'); } catch (e) { }
-    if (root.KidsDaily) KidsDaily.rec('finance', !!ok);
+    if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);
+    if (ok && q) okBump(q.id);
     try { return root.KidsMistakes && q ? root.KidsMistakes.record('finance', q.id, !!ok, ok ? null : mkP(q)) : null; } catch (e) { return null; }
   };
 
@@ -150,7 +157,7 @@
         bindQ(box, st, rerender => { if (!rerender) { holdNext(); if (tick(st.right, st.q) === 'graduated') grad++; } draw(); });
         if (st.done) $('p-next').onclick = () => { if (Date.now() < hold) return; i++; holdNext(); draw(); scrollTo(0, 0); };
       }
-      function start() { if (started) return; started = true; i = 0; grad = 0; sts = u.prac.map(prep); draw(); }
+      function start() { if (started) return; started = true; i = 0; grad = 0; sts = (mk ? u.prac : learnedLast(u.prac, okN)).map(prep); draw(); }   // 錯題重練照錯題本順序
       return { start };
     })();
 

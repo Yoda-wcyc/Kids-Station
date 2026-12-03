@@ -4,7 +4,7 @@
    - validateIdiom(it, cat)：一個成語（故事、解說、閱讀題 rq、練習題 pq、考題 xq）的資料檢查。
    - validateReading(art, cat, catalog)：成語素養閱讀一篇（共用 ZhReading.validate，只換掉字數／題數這幾條）。
    - validateAll(catalog, idioms, readings)：全部＋id 唯一＋考題不跟練習題／例句同一句。
-   - unitTest(k, catalog, idioms)／finalTest(idioms, n, rand)：單元測驗（第 k 單元 10 個成語的考題 20 題）、總測驗（隨機 30 題），都照 d 由易到難。
+   - unitTest(k, catalog, idioms)／finalTest(idioms, n, rand, learned)：單元測驗（第 k 單元 10 個成語的考題 20 題）、總測驗（隨機 30 題），都照 d 由易到難。
    - mkId／mkP：錯題庫的題目 id（'<成語或篇 id>:<題 id>'）與顯示資料（分類標「成語」）。 */
 (function (root) {
   'use strict';
@@ -157,10 +157,12 @@
     unitIdioms(k, catalog, idioms).forEach(function (it) { (it.xq || []).forEach(function (q) { out.push({ it: it, q: q, i: i++ }); }); });
     return out.sort(byD);
   }
-  function finalTest(idioms, n, rand) {
+  // learned(it, q)：這題 ⭐ 學會了（同一題答對 2 次）→ 洗牌後排到後面，還沒學會的先抽（2026-12-03）；不給＝全部一起隨機
+  function finalTest(idioms, n, rand, learned) {
     var all = [], i = 0;
     (idioms || []).forEach(function (it) { (it.xq || []).forEach(function (q) { all.push({ it: it, q: q, i: i++ }); }); });
-    return QK.shuffle(all, rand).slice(0, n || FINAL).sort(byD);
+    var s = QK.shuffle(all, rand), L = function (x) { return !!learned && !!learned(x.it, x.q); };
+    return s.filter(function (x) { return !L(x); }).concat(s.filter(L)).slice(0, n || FINAL).sort(byD);
   }
   // ---------- 進度 ----------
   // 第 lv 級：沿用國語閱讀（前一級完成 min(5, 前一級已上架數)）

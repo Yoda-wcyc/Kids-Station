@@ -53,7 +53,7 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   ok(at('../syncmerge.js') > 0 && at('../syncmerge.js') < at('</head>') && at('finance.js"') < at('../kids-auth.js') && at('../kids-auth.js') < at('../kids-coins.js') && at('../kids-coins.js') < at('../kids-daily.js') && at('../kids-daily.js') < at('../sync.js'), 'unit.html loads syncmerge, kids-auth, kids-coins, kids-daily, sync');
   ok(/\.fi-back\{[^}]*min-height:44px/.test(h), 'back link ≥44px (QA #14)');
   const js = fs.readFileSync(path.join(F, 'finance.js'), 'utf8');
-  ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok)") && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
+  ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);") && js.includes('if (ok && q) okBump(q.id);') && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
   ok(/Date\.now\(\) < hold/.test(js) && /hold = Date\.now\(\) \+ 350/.test(js), 'double tap guard 350ms after a question change (QA #2)');
   ok(js.includes('esc(u.passMsg'), 'pass message reads u.passMsg (QA #7)'); }
 // 📕 錯題本（2026-12-02，FINANCE_SPEC §6）：id＝單元＋題號、300 題不重複；p＝{u, s≤60}；重練用 id 找回原題；未畢業最多 60 題
@@ -89,5 +89,10 @@ ok(J.pct(0, 10000) === 0 && J.pct(65, 10000) === 0 && J.pct(5000, 10000) === 50 
 fs.readdirSync(F).filter(f => /\.(html|js)$/.test(f)).concat(fs.readdirSync(path.join(F, 'data')).map(f => 'data/' + f)).forEach(f => ok(!/捐/.test(fs.readFileSync(path.join(F, f), 'utf8')), 'no 捐 wording in finance/' + f));
 // Yoda 頭像檔
 ok(fs.existsSync(path.join(F, 'yoda.png')) && fs.statSync(path.join(F, 'yoda.png')).size < 200e3, 'finance/yoda.png exists and is small');
+// 2026-12-03 ⭐ 學會了（同一題答對 2 次）：每題次數記在 kids_fin_step.ok（不另開 key）、練習出題學會的排最後（穩定）、錯題重練不排
+{ const qs = ['a', 'b', 'c', 'd'].map(id => ({ id })), n = { b: 2, d: 3, c: 1 }, js = fs.readFileSync(path.join(F, 'finance.js'), 'utf8');
+  ok(Fin.learnedLast(qs, id => n[id] || 0).map(q => q.id).join('') === 'acbd' && Fin.learnedLast(qs, () => 0).map(q => q.id).join('') === 'abcd', 'learnedLast: learned (≥ 2) go last, stable');
+  ok(js.includes("const FK = 'kids_fin_step';") && /o\.ok = o\.ok/.test(js) && js.includes('sts = (mk ? u.prac : learnedLast(u.prac, okN)).map(prep)') && !/localStorage\.(get|set)Item\('kids_fin_(?!step)/.test(js), 'finance.js: ok counts live in kids_fin_step.ok; practice puts learned last; mistakes round keeps order');
+  const h = fs.readFileSync(path.join(F, 'index.html'), 'utf8'); ok(h.includes('id="fh-star"') && h.includes('⭐ 這科學會了 '), 'finance/index.html shows ⭐ 這科學會了 N 題'); }
 console.log('finance: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

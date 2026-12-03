@@ -176,11 +176,13 @@
   function plain(s, n) { s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
   function mkP(art, q) { return { a: art.id, q: q.id, t: plain(art.title, 30), s: plain(q.q, 120), ans: plain(QK.answerText(q), 120) }; }
   function find(arts, id) { for (var i = 0; i < (arts || []).length; i++) if (arts[i].id === id) return arts[i]; return null; }
+  // ⭐ 學會了（2026-12-03＝同一題答對 2 次）：出題時學會的題排到最後（穩定，其餘照原本順序）；n(q)＝這題答對過幾次
+  function learnedLast(qs, n) { qs = qs || []; return qs.filter(function (q) { return !(n(q) >= 2); }).concat(qs.filter(function (q) { return n(q) >= 2; })); }
   function qOf(art, qid) { return art && (art.qs || []).filter(function (q) { return q.id === qid; })[0] || null; }
 
   var ZR = { LV: LV, AUTO_MIN: AUTO_MIN, PASS: PASS, UNLOCK: UNLOCK, OPEN_MIN: OPEN_MIN, GENRES: GENRES, DOMAINS: DOMAINS, PIRLS: PIRLS,
     countText: countText, wordCount: wordCount, validate: validate, validateAll: validateAll, need: need, doneIn: doneIn, unlocked: unlocked, grade: grade,
-    isOpen: isOpen, autoQs: autoQs, mkId: mkId, mkP: mkP, find: find, qOf: qOf,
+    isOpen: isOpen, autoQs: autoQs, mkId: mkId, mkP: mkP, find: find, qOf: qOf, learnedLast: learnedLast,
     blockErr: blockErr, openErr: openErr, blockHTML: blockHTML };   // 2026-11-01：心智圖〈素養題組〉共用區塊檢查與畫面
   if (typeof module !== 'undefined' && module.exports) module.exports = ZR;
   root.ZhReading = ZR;

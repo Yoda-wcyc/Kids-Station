@@ -235,7 +235,7 @@
   function drawEnd(err) {
     const r = run(G.seed, G.moves), s = r.stars, pay = payout(G.stake, r.cash), max = Math.max(1, ...r.days.map(x => Math.abs(x.profit)));
     const st = [[s.profit, '7 天合計有賺錢'], [s.waste, '壞掉的檸檬不超過買的十分之一'], [s.adjust, '有看天氣預報調整進貨']];
-    $('e-stars').innerHTML = st.map(([on, t]) => '<li class="' + (on ? 'on' : '') + '"><span aria-hidden="true">' + (on ? '⭐' : '☆') + '</span> ' + t + (on ? '' : '<span class="sr">（還沒做到）</span>') + '</li>').join('');
+    $('e-stars').innerHTML = st.map(([on, t]) => '<li class="' + (on ? 'on' : '') + '"><span aria-hidden="true">' + (on ? '🏆' : '<span style="opacity:.25;filter:grayscale(1)">🏆</span>') + '</span> ' + t + (on ? '' : '<span class="sr">（還沒做到）</span>') + '</li>').join('');
     $('e-eq').innerHTML = eq(r.revenue, r.cost, r.profit, '7 天的收入', '7 天的成本', '7 天的利潤');
     $('e-more').innerHTML = '一共賣出 ' + r.sold + ' 杯；壞掉、用不到的檸檬可以做 ' + r.waste + ' 杯（' + r.waste * (ITEMS.l.cost / ITEMS.l.per) + ' 元）。錢箱從 ' + START + ' 元變成 <b>' + r.cash + '</b> 元。';
     $('e-bars').innerHTML = r.days.map(x => '<div class="bs-bar"><div class="bs-bar-up">' + (x.profit > 0 ? '<i style="height:' + Math.round(x.profit / max * 100) + '%"></i>' : '') + '</div><div class="bs-bar-dn">' + (x.profit < 0 ? '<i style="height:' + Math.round(-x.profit / max * 100) + '%"></i>' : '') + '</div><b class="' + (x.profit < 0 ? 'neg' : '') + '">' + x.profit + '</b><small>' + WX[x.real].icon + ' 第' + x.day + '天</small></div>').join('');

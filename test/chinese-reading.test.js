@@ -79,6 +79,10 @@ const g2 = ZR.grade([st('mc', 1, 1), st('mc', 1, 1), st('tf', 1, 1), st('mc', 1,
 ok(g2.pass && g2.pct === 83 && g2.n === 6 && g2.ok === 5, '5/6 + open written → done');
 ok(!ZR.grade([st('mc', 1, 1), st('mc', 1, 1), st('tf', 1, 1), st('mc', 1, 1), st('mc', 1, 1), st('open', 1, 0, '不知道')]).pass, 'open answer shorter than 5 chars → not done');
 ok(!ZR.grade([st('mc', 1, 1), st('mc', 1, 1), st('tf', 1, 1), st('mc', 1, 1), st('mc', 0, 0), st('open', 1, 0, '我覺得要注意螢幕')]).pass, 'unanswered question → not done');
+// 2026-12-03 ⭐ 學會了的題排到最後（穩定）
+{ const qs = [{ id: 'q1' }, { id: 'q2' }, { id: 'q3' }, { id: 'q4' }], n = { q1: 2, q3: 5, q4: 1 };
+  ok(ZR.learnedLast(qs, q => n[q.id] || 0).map(q => q.id).join() === 'q2,q4,q1,q3' && ZR.learnedLast(qs, () => 0) .map(q => q.id).join() === 'q1,q2,q3,q4' && !ZR.learnedLast(null, () => 0).length, 'learnedLast: learned (≥ 2) last, stable');
+  ok(fs.readFileSync(path.join(root, 'chinese', 'reading.js'), 'utf8').includes('items: ZR.learnedLast(a.qs, function (q) { return okN(ZR.mkId(a, q)); })'), 'reading.js: round puts learned questions last'); }
 const a1 = S.find(a => a.lv === 1), p = ZR.mkP(a1, a1.qs[0]);
 ok(ZR.mkId(a1, a1.qs[0]) === 'zh1-01:q1' && p.a === 'zh1-01' && p.q === 'q1' && p.ans === '仁愛國小' && JSON.stringify(p).length < 600, 'mistake entry: id = 篇:題, small p');
 

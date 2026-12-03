@@ -116,6 +116,12 @@ for (let k = 1; k <= 10; k++) {
 let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const F = CY.finalTest(idioms, 30, rnd), allX = idioms.reduce((n, it) => n + it.xq.length, 0);
 ok(F.length === Math.min(30, allX) && F.every((x, i) => i === 0 || x.q.d >= F[i - 1].q.d) && new Set(F.map(x => CY.mkId(x.it, x.q))).size === F.length, 'final test: min(30, pool) questions, d ascending, no repeats');
+// 2026-12-03 ⭐ 學會了（同一題答對 2 次）：總測驗還沒學會的先抽；不夠 30 題才抽學會的；仍由易到難
+{ const lrn = new Set(idioms.slice(0, Math.max(1, idioms.length - 5)).map(it => it.id)), isL = (it) => lrn.has(it.id), fresh = idioms.filter(it => !lrn.has(it.id)).reduce((n, it) => n + it.xq.length, 0);
+  seed = 7; const F2 = CY.finalTest(idioms, 30, rnd, isL), nNew = F2.filter(x => !isL(x.it)).length;
+  ok(F2.length === Math.min(30, allX) && nNew === Math.min(30, fresh) && F2.every((x, i) => i === 0 || x.q.d >= F2[i - 1].q.d), 'final test: unlearned drawn first (' + nNew + '/' + fresh + ' fresh), still d ascending');
+  const js = fs.readFileSync(path.join(root, 'chinese', 'idioms', 'idioms.js'), 'utf8');
+  ok((js.match(/CY\.finalTest\(IDS, CY\.FINAL, null, learnedQ\)/g) || []).length === 2 && js.includes('L(R.owner.rq).concat(L(R.owner.pq))'), 'idioms.js: final test passes learnedQ; idiom page sorts reading / practice questions separately (learned last)'); }
 // 完成條件＝國語閱讀（自動判分 ≥ 70%＋開放題都寫 ≥ 5 字）
 const st = (type, d, r, text) => ({ q: { type }, done: d, right: r, text });
 ok(CY.grade === ZR.grade && CY.grade([st('mc', 1, 1), st('mc', 1, 1), st('mc', 1, 1), st('tf', 1, 0), st('open', 1, 0, '我會主動去練習')]).pass, 'grade = reading-core grade (3/4 + open → done)');

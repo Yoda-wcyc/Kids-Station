@@ -464,7 +464,7 @@
   function normPg(x) { const d = obj(x), o = {}; [['f', normF], ['v', normV], ['e', normE], ['m', normMock]].forEach(([k, fn]) => { const s = fn(d[k]); if (s) o[k] = s; }); return o; }
   function mergePg(a, b) { a = obj(a); b = obj(b); return normPg({ f: mergeF(a.f, b.f), v: mergeV(a.v, b.v), e: mergeE(a.e, b.e), m: mergeMock(a.m, b.m) }); }
 
-  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er, lab} 各 key 的原始物件；er＝kids_en_reading、lab＝kids_lab、labOk＝kids_lab_ok）----
+  // ---- 本機 key ↔ pg（sync.js readLocal／writeLocal 用；L＝{comic, anim, writing, gept, exam, lit, cards, wordLv, zhRead, zhIdiom, geoQ, mg, er, lab} 各 key 的原始物件；er＝kids_en_reading、lab＝kids_lab、labOk＝kids_lab_ok、fin＝kids_fin_step）----
   const COMIC_EPS = 7 * 6;   // 世界史漫畫 7 冊 × 6 話（comics/catalog.js；test 會對）。沒載入目錄的頁面照這個順序找「下一話」
   const comicSlot = id => { const m = /^v([1-9])e([1-9])$/.exec(id); return m ? (m[1] - 1) * 9 + (m[2] - 1) : -1; };
   const comicId = i => 'v' + (Math.floor(i / 9) + 1) + 'e' + (i % 9 + 1);
@@ -502,6 +502,10 @@
   const AI_LES = ['hallucinate', 'ask-well', 'secrets'];
   const aiSlot = id => { const m = /^([a-z-]+)\|(?:([0-3])|p(\d\d))$/.exec(id || ''), L = m ? AI_LES.indexOf(m[1]) : -1; return L < 0 || (m[3] && !(+m[3] >= 1 && +m[3] <= 60)) ? -1 : L * 64 + (m[2] ? +m[2] : 3 + +m[3]); };
   const aiId = i => { const L = AI_LES[Math.floor(i / 64)], s = i % 64; return L ? L + '|' + (s < 4 ? s : 'p' + ld2(s - 3)) : null; };
+  // ⭐ 財商每題答對過幾次（2026-12-03：kids_fin_step.ok＝{'f<級>u<單元>-p01～p10／t1～t5': 1|2}；同檔的 c／p 半完成狀態只留本機）→ f 旗標兩層 'Yf<級>1'／'Yf<級>2'，
+  //   第 (單元−1)×15＋格 格（p01～p10＝0～9、t1～t5＝10～14）。300 題兩層全滿約 150 B（smoke 最壞情況有算）
+  const finSlot = id => { const m = /^f([1-4])u([1-6])-(?:p(\d\d)|t(\d))$/.exec(id || ''); return m && (m[3] ? +m[3] >= 1 && +m[3] <= 10 : +m[4] >= 1 && +m[4] <= 5) ? ['Yf' + m[1], (m[2] - 1) * 15 + (m[3] ? +m[3] - 1 : 9 + +m[4])] : null; };
+  const finId = (lv, i) => { const s = i % 15; return i >= 0 && i < 90 ? 'f' + lv + 'u' + (Math.floor(i / 15) + 1) + '-' + (s < 10 ? 'p' + ld2(s + 1) : 't' + (s - 9)) : null; };
   // 'social:u1-L1' 這種 key：科目要跟單元字頭對得上
   const mmKey = (k, re) => { const m = /^(social|science):([un])(\d{1,2})-(.+)$/.exec(k); if (!m || SUBJ_OF[m[2]] !== m[1]) return null; const r = re.exec(m[4]); return r ? { u: m[2] + m[3], n: +r[1] } : null; };
   function pgFromLocal(L) {
@@ -533,6 +537,7 @@
     // ⭐ 國語、AI 小課堂每題答對過幾次（2026-12-03，zokSlot／aiSlot）
     [L.zhRead, L.zhIdiom].forEach(o => Object.keys(obj(o)).forEach(aid => { const ok = obj(obj(o[aid]).ok); Object.keys(ok).forEach(qid => { const s = zokSlot(aid, qid), n = Math.min(2, Math.floor(num(ok[qid], 0))); for (let j = 1; s && j <= n; j++) setF(s[0] + j, s[1]); }); }));
     Object.keys(obj(L.labOk)).forEach(id => { const s = aiSlot(id), n = Math.min(2, Math.floor(num(L.labOk[id], 0))); for (let j = 1; s >= 0 && j <= n; j++) setF('Ya' + j, s); });
+    { const ok = obj(obj(L.fin).ok); Object.keys(ok).forEach(id => { const s = finSlot(id), n = Math.min(2, Math.floor(num(ok[id], 0))); for (let j = 1; s && j <= n; j++) setF(s[0] + j, s[1]); }); }   // ⭐ 財商（finSlot）
     const f = {}, v = {}; Object.keys(F).forEach(g => { f[g] = bitStr(F[g]); }); Object.keys(V).forEach(g => { v[g] = cellStr(Array.from(V[g])); });
     return normPg({ f: pgJoin(f), v: pgJoin(v), e: exClose(E), m: mockClose(mocks) });
   }
@@ -583,6 +588,8 @@
       Object.keys(F).forEach(g => { const m = /^(Nz[1-4]|Nr|Nc\d)([12])$/.exec(g); if (m) F[g].forEach(i => { const t = zokId(m[1], i); if (!t) return; const r = obj(x[t[0]][t[1]]), ok = obj(r.ok); if (!(num(ok[t[2]], 0) >= +m[2])) { ok[t[2]] = +m[2]; r.ok = ok; x[t[0]][t[1]] = r; } }); });
       ['zhRead', 'zhIdiom'].forEach(k => put(k, obj(L[k]), x[k])); }
     { const x = cl(L.labOk); [1, 2].forEach(j => (F['Ya' + j] || []).forEach(i => { const id = aiId(i); if (id && !(num(x[id], 0) >= j)) x[id] = j; })); put('labOk', obj(L.labOk), x); }
+    // ⭐ 財商每題答對次數 → kids_fin_step.ok：只往上補；c／p 不動
+    { const x = cl(L.fin), ok = x.ok = obj(x.ok); Object.keys(F).forEach(g => { const m = /^Yf([1-4])([12])$/.exec(g); if (m) F[g].forEach(i => { const id = finId(m[1], i); if (id && !(num(ok[id], 0) >= +m[2])) ok[id] = +m[2]; }); }); put('fin', obj(L.fin), x); }
     return out;
   }
 

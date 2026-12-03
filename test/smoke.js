@@ -952,7 +952,15 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     { const MGm = require(path.join(root, 'math', 'grade.js')); require(path.join(root, 'math', 'grade', 'g5a7.js')); MGm.bank('g5a7').forEach(q => { L.mg.c[q.id] = 2; }); L.mg.c['g6b6-x0'] = 2; }
     // 2026-11-24 英文閱讀：只同步 p（照順序完成到第幾篇）＝全部 200 篇讀完（pg v 群組 R 一格）
     { const Wr = { window: {} }; vm.createContext(Wr); ['s0', 'a1', 'a2', 'a3', 'a4', 'a5'].forEach(k => vm.runInContext(fs.readFileSync(path.join(root, 'english-reading', 'data', k + '.js'), 'utf8'), Wr)); L.er = { p: Wr.window.DATA_ER.length, a: { e001: { n: 2, done: t } }, ok: { 'e001:q1': 2 } }; }
+    // 2026-12-03 ⭐ 財商 300 題每一題都答對 2 次（kids_fin_step.ok → f 旗標 Yf<級>1／Yf<級>2）；c／p 半完成狀態只留本機
+    let finN = 0;
+    { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
+      L.fin = { f1u1: 'c', f4u5: 'p', ok: {} }; Object.values(Fd.window.FIN_DATA).forEach(u => u.prac.concat(u.exam).forEach(q => { L.fin.ok[q.id] = 9; finN++; })); }
     const pg = SM.pgFromLocal(L), back = SM.pgApply(pg, {});
+    { const fb = (back.fin || {}).ok || {}, fG = (pg.f.match(/(^|,)Yf[1-4][12]=/g) || []).length, one = SM.pgFromLocal({ fin: { ok: { 'f1u1-p01': 1, 'f4u5-t5': 2, 'f1u1-p11': 2, 'f5u1-p01': 2 } } });
+      ok(finN === 300 && Object.keys(fb).length === 300 && Object.values(fb).every(v => v === 2) && !('f1u1' in (back.fin || {})) && fG === 8 && !('fin' in SM.pgApply(pg, { fin: L.fin })) && !('fin' in SM.pgApply(pg, { fin: { ok: Object.assign({}, L.fin.ok) } })),
+        'pg ⭐ 財商 ' + finN + ' 題全部答對 2 次 → 一題不少回來（' + fG + ' 組；c／p 不進 pg；本機已經有的不重寫）');
+      ok(SM.pgApply(one, {}).fin.ok['f1u1-p01'] === 1 && SM.pgApply(one, {}).fin.ok['f4u5-t5'] === 2 && Object.keys(SM.pgApply(one, {}).fin.ok).length === 2, 'pg ⭐ 財商：1 次、2 次各自回來；格子外的題（p11、f5）不進 pg'); }
     pgBytes = SM.bytes({ pg }) - 2;   // ,"pg":{…} 在整份文件裡的大小
     const cnt = { comic: Object.keys(back.comic.seen).length, writing: Object.keys(back.writing.t).length + Object.keys(back.writing.l).length, best: Object.keys(back.gept.best).length, task: Object.keys(back.gept.task).length, mock: back.gept.mock.length,
       exam: Object.keys(back.exam).length, lit: Object.keys(back.lit).length, cards: Object.keys(back.cards).length, zh: Object.keys(back.zhRead).length, cy: Object.keys(back.zhIdiom).length, geoQ: Object.values(back.geoQ).filter(v => v === 2).length, mg: Object.values(back.mg.c).filter(v => v === 2).length, er: back.er && back.er.p, lab: back.lab && Object.values(back.lab.s).filter(v => v === 3).length };
@@ -994,6 +1002,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   → 127,279 → 123,494 B，餘裕 721 → 4,506 B
   // 2026-11-26 mmBlanks.q、lastShown 不同步（只留本機；上面 fillUnit 照樣塞，確認 normalize 會丟掉）：123,494 → 95,807 B，餘裕 4,506 → 32,193 B
   ok(worstCap - pgBytes <= 124100 && worstCap <= SM.MAX_BYTES / 4 - 700, 'worst case at caps (2026-11-17 trim + 2026-11-19 pg + 2026-11-21 geoQ + 2026-11-24 g5a7 mg + english-reading p, pg ' + pgBytes + ' B): ' + worstCap + ' B, headroom ' + (SM.MAX_BYTES / 4 - worstCap) + ' B (126,883 B / 1,117 B before geoQ)');
+  // 2026-12-03 pg 多了 ⭐ 財商每題答對次數（kids_fin_step.ok → Yf<級>1／2，300 題兩層全滿）：88,795 → 88,963 B（+168 B），餘裕 39,205 → 39,037 B，仍 ≥ 700 B
   // 2026-12-02 pg 多了機器人實驗室 kids_lab.s（Bs1～Bs3，100 關全 3 星）：60,237 → 60,312 B（+75 B），餘裕 67,763 → 67,688 B，仍 ≥ 700 B
   // 2026-11-26 pk（上傳壓縮）：95,807 → 60,237 B，餘裕 32,193 → 67,763 B。最壞情況整份 packDoc → JSON → normalize 逐值相同；
   //   過渡期（14 天內看到舊版寫過）原寫法也寫一份＝兩種加起來（只在整份 ≤ MAX_BYTES 時才寫，放不下就只寫壓縮的）
