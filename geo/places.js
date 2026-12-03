@@ -292,6 +292,19 @@
     dandi: { n: '丹迪', lon: 72.80, lat: 20.89, co: 'as', cn: 'IN', k: 'city', note: '在今印度古吉拉特邦海邊的小村' },
     kennedySC: { n: '甘迺迪太空中心', lon: -80.65, lat: 28.57, co: 'na', cn: 'US', k: 'station', note: '在今美國佛羅里達州，1969 年阿波羅 11 號從這裡出發' },
     geneva: { n: '日內瓦', lon: 6.14, lat: 46.20, co: 'eu', cn: 'CH', k: 'city', note: '在今瑞士西南部' },
+    // ---- 國一社會・歷史（social7 g7ah3～g7ah5 題內臨時點轉正，2026-12-03）----
+    sinkang: { n: '新港', lon: 120.29, lat: 23.08, co: 'as', cn: 'TW', k: 'city', note: '新港社，今臺南市新市區一帶（不是嘉義縣新港鄉）' },
+    madou: { n: '麻豆', lon: 120.25, lat: 23.18, co: 'as', cn: 'TW', k: 'city', note: '麻豆社，今臺南市麻豆區' },
+    mudan: { n: '牡丹', lon: 120.77, lat: 22.13, co: 'as', cn: 'TW', k: 'city', note: '牡丹社，今屏東縣牡丹鄉' },
+    lukang: { n: '鹿港', lon: 120.43, lat: 24.06, co: 'as', cn: 'TW', k: 'city', note: '今彰化縣鹿港鎮' },
+    monga: { n: '艋舺', lon: 121.50, lat: 25.04, co: 'as', cn: 'TW', k: 'city', note: '今臺北市萬華區' },
+    // ---- 國一社會・地理（social7 g7ag4 臨時點轉正，2026-12-03）----
+    qingshuiCliff: { n: '清水斷崖', lon: 121.68, lat: 24.22, co: 'as', cn: 'TW', k: 'land', note: '花蓮縣秀林鄉和平到崇德之間的海岸斷崖（太魯閣國家公園內），綿延約 21 公里；維基百科條目 24°13′08″N 121°41′36″E（121.69 落在簡化海岸線外，往內移 0.01 度），政府網站未列座標' },
+    // ---- 國家公園（social7 g7bg6 臨時點轉正，2026-12-03）：k 用 land；管理處網站沒列座標，取園區內代表地點當標字位置 ----
+    kentingNP: { n: '墾丁國家公園', lon: 120.80, lat: 21.95, co: 'as', cn: 'TW', k: 'land', note: '屏東縣恆春半島南端（恆春、車城、滿州），標字位置在墾丁一帶' },
+    yangmingshanNP: { n: '陽明山國家公園', lon: 121.55, lat: 25.17, co: 'as', cn: 'TW', k: 'land', note: '臺北市、新北市交界的大屯火山群，標字位置在七星山一帶' },
+    tarokoNP: { n: '太魯閣國家公園', lon: 121.50, lat: 24.18, co: 'as', cn: 'TW', k: 'land', note: '跨花蓮縣、南投縣、臺中市，標字位置在天祥一帶' },
+    taijiangNP: { n: '台江國家公園', lon: 120.11, lat: 23.10, co: 'as', cn: 'TW', k: 'land', note: '臺南市沿海（北到將軍青山漁港、南到鹽水溪），標字位置在曾文溪口北岸到七股之間；原約略點 120.10, 23.05 跟 zengwenMouth 太近，往北移' },
   };
   if (typeof module === 'object' && module.exports) module.exports = P;
   root.GeoPlaces = P;
