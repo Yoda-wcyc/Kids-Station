@@ -1,7 +1,7 @@
-// chinese-reading.test.js — 國語〈閱讀素養 100 篇〉資料與規則檢查（2026-11-01）
-// 用法：node test/chinese-reading.test.js（smoke.js 也會跑）
-// - 目錄（chinese/data/catalog.js）：100 篇、每級 25 篇、id 唯一、作者分檔對得上
-// - 每一篇（chinese/data/set0～set5.js）：資料格式、字數、四個 PIRLS 層次都有、題數、篇內 d 由小到大、單選只有一個正解、
+// chinese-reading.test.js — 國語〈閱讀素養〉資料與規則檢查（2026-11-01；2026-12-03 第二批 200 篇＋單檔驗收）
+// 用法：node test/chinese-reading.test.js（smoke.js 也會跑）；單檔驗收 node test/chinese-reading.test.js set7（只查 set7.js，要 20 篇寫齊）
+// - 目錄（chinese/data/catalog.js）：300 篇、每級 75 篇、id 唯一、主題不撞、作者分檔對得上、上線（READY）篇都有標題
+// - 每一篇（chinese/data/set0～set15.js；缺檔＝未上線）：資料格式、字數、四個 PIRLS 層次都有、題數、篇內 d 由小到大、單選只有一個正解、
 //   選項長度不洩答、開放題有參考答案＋評分要點、篇／題 id 唯一、寫在目錄指定的檔案裡（規格：kids-member/docs/CHINESE_READING_SPEC.md）
 // - 規則：解鎖門檻、完成條件（自動判分 ≥ 70%＋開放題都寫）、錯題 id
 'use strict';
@@ -11,33 +11,52 @@ const ZR = require(path.join(root, 'chinese', 'reading-core.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL chinese-reading:', m); } };
 
-// 目錄
-const CAT = require(path.join(root, 'chinese', 'data', 'catalog.js'));
-ok(CAT.length === 100, 'catalog has 100 slots: ' + CAT.length);
-[1, 2, 3, 4].forEach(lv => ok(CAT.filter(c => c.lv === lv).length === 25, 'catalog L' + lv + ' = 25'));
-ok(new Set(CAT.map(c => c.id)).size === 100, 'catalog ids unique');
-ok(CAT.every(c => /^zh[1-4]-\d\d$/.test(c.id) && ZR.GENRES.includes(c.genre) && c.domain.length && c.domain.every(d => ZR.DOMAINS.includes(d)) && c.topic && c.set >= 0 && c.set <= 5), 'catalog rows well-formed');
-ok(new Set(CAT.map(c => c.topic.replace(/（.*?）/g, ''))).size === 100, 'catalog topics distinct');
-const perSet = [0, 1, 2, 3, 4, 5].map(s => CAT.filter(c => c.set === s).length);
-ok(perSet[0] === 5 && perSet.slice(1).every(n => n === 19), 'set0 = 5 samples, set1–5 = 19 each: ' + perSet);
+// 目錄（2026-12-03 第二批：300 篇、每級 75；set6～set15 每檔 20 篇、每級 5 篇）
+// 單檔驗收：node test/chinese-reading.test.js set7 → 只查目錄＋set7.js，而且要 20 篇寫齊才算過（作者交稿用）
+const ONE = (/^set(\d+)$/.exec(process.argv.find(x => /^set\d+$/.test(x)) || '') || [])[1];
+const LIVE = require(path.join(root, 'chinese', 'data', 'catalog.js')), CAT = LIVE.ALL, READY = LIVE.READY;
+ok(CAT.length === 300, 'catalog has 300 slots: ' + CAT.length);
+[1, 2, 3, 4].forEach(lv => ok(CAT.filter(c => c.lv === lv).length === 75, 'catalog L' + lv + ' = 75'));
+ok(new Set(CAT.map(c => c.id)).size === 300, 'catalog ids unique');
+ok(CAT.every(c => /^zh[1-4]-\d\d$/.test(c.id) && ZR.GENRES.includes(c.genre) && c.domain.length && c.domain.length <= 3 && c.domain.every(d => ZR.DOMAINS.includes(d)) && c.topic && c.set >= 0 && c.set <= 15), 'catalog rows well-formed');
+ok(new Set(CAT.map(c => c.topic.replace(/（.*?）/g, ''))).size === 300, 'catalog topics distinct');
+ok([1, 2, 3, 4].every(lv => CAT.filter(c => c.lv === lv && c.set <= 5).map(c => +c.id.slice(4)).join() === Array.from({ length: 25 }, (_, i) => i + 1).join() && CAT.filter(c => c.lv === lv && c.set >= 6).map(c => +c.id.slice(4)).sort((a, b) => a - b).join() === Array.from({ length: 50 }, (_, i) => i + 26).join()), 'first batch zhL-01～25 untouched, second batch zhL-26～75');
+const perSet = Array.from({ length: 16 }, (_, s) => CAT.filter(c => c.set === s).length);
+ok(perSet[0] === 5 && perSet.slice(1, 6).every(n => n === 19) && perSet.slice(6).every(n => n === 20), 'set0 = 5 samples, set1–5 = 19 each, set6–15 = 20 each: ' + perSet);
 [1, 2, 3, 4, 5].forEach(s => ok([1, 2, 3, 4].every(lv => CAT.some(c => c.set === s && c.lv === lv)), 'author set' + s + ' covers all four levels'));
+for (let s = 6; s <= 15; s++) { const r = CAT.filter(c => c.set === s), g = {}; r.forEach(c => { g[c.genre] = (g[c.genre] || 0) + 1; });
+  ok([1, 2, 3, 4].every(lv => r.filter(c => c.lv === lv).length === 5) && Object.keys(g).length >= 8 && Math.max(...Object.values(g)) <= 4, 'set' + s + ': 5 per level, ≥ 8 genres, no genre > 4: ' + JSON.stringify(g)); }
 ok(CAT.filter(c => c.lv === 4).every(c => c.genre !== '說明文'), 'L4 rows are comparison/argument genres');
+// 上線（READY）：set0～5 一定在；上線篇都有標題；require() 給的是上線篇
+ok([0, 1, 2, 3, 4, 5].every(s => READY.includes(s)) && READY.every(s => s >= 0 && s <= 15), 'READY has set0–5: ' + READY);
+ok(LIVE.length === CAT.filter(c => READY.includes(c.set)).length && LIVE.every(c => c.live && c.title) && CAT.filter(c => !c.live).every(c => !c.title), 'live rows = READY sets, every live row has a title, not-live rows have none');
+// 上線篇數改了，這兩個常數要跟著改（沒載入目錄的頁面用）
+ok(new RegExp('READ_N = \\{ zh: ' + LIVE.length + ',').test(fs.readFileSync(path.join(root, 'kids-daily.js'), 'utf8')) && new RegExp('ZH_TOTAL = ' + LIVE.length + ';').test(fs.readFileSync(path.join(root, 'assistant-core.js'), 'utf8')), 'kids-daily.js READ_N.zh and assistant-core.js ZH_TOTAL = live count ' + LIVE.length);
 
-// 每個資料檔各自載入：篇要寫在目錄指定的檔案裡
+// 每個資料檔各自載入：篇要寫在目錄指定的檔案裡；缺檔／沒寫完的篇＝還沒上線（READY 的檔一定要齊）
+// 全部模式：沒上線的檔（作者寫到一半）只印問題數、不算失敗（smoke 才不會被寫到一半的檔弄壞）；單檔模式（setN）一律嚴格
 const all = [];
-for (let s = 0; s <= 5; s++) {
-  const f = path.join(root, 'chinese', 'data', 'set' + s + '.js');
-  ok(fs.existsSync(f), 'data file exists: set' + s + '.js');
-  if (!fs.existsSync(f)) continue;
+for (let s = 0; s <= 15; s++) {
+  if (ONE != null && s !== +ONE) continue;
+  const f = path.join(root, 'chinese', 'data', 'set' + s + '.js'), want = CAT.filter(c => c.set === s);
+  if (!fs.existsSync(f)) { ok(!READY.includes(s) && ONE == null, 'data file exists: set' + s + '.js' + (READY.includes(s) ? '（READY 裡有它）' : '')); continue; }
+  const strict = READY.includes(s) || ONE != null, warn = [], chk = strict ? ok : (c, m) => { if (!c) warn.push(m); };
   const ctx = { window: {} }; vm.createContext(ctx);
-  vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: 'set' + s + '.js' });
+  try { vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: 'set' + s + '.js' }); } catch (e) { chk(false, 'set' + s + '.js 語法錯誤：' + e.message); if (warn.length) console.log('set' + s + '.js（未上線）：' + warn[0]); continue; }
   const arts = ctx.window.DATA_ZH || [];
-  arts.forEach(a => { const c = CAT.find(x => x.id === a.id); ok(c && c.set === s, a.id + ' belongs in set' + (c ? c.set : '?') + '.js, found in set' + s + '.js'); });
-  all.push(...arts);
+  arts.forEach(a => { const c = CAT.find(x => x.id === a.id); chk(c && c.set === s, a.id + ' belongs in set' + (c ? c.set : '?') + '.js, found in set' + s + '.js'); });
+  const miss = want.filter(c => !arts.some(a => a.id === c.id)).map(c => c.id);
+  if (READY.includes(s) || ONE != null) ok(!miss.length, 'set' + s + '.js 寫齊 ' + want.length + ' 篇（還缺 ' + miss.length + ' 篇：' + miss.join('、') + '）');
+  else if (miss.length) console.log('set' + s + '.js（未上線）：已寫 ' + (want.length - miss.length) + ' / ' + want.length + ' 篇');
+  if (READY.includes(s)) arts.forEach(a => { const c = CAT.find(x => x.id === a.id); ok(!c || c.title === a.title, a.id + '：catalog.js TITLE 要跟文章標題一樣（' + (c && c.title) + ' ≠ ' + a.title + '）'); });
+  else if (!miss.length) console.log('set' + s + '.js 寫齊了；校對完要上線：catalog.js READY 加 ' + s + '，TITLE 貼這幾行：\n' + arts.map(a => "    '" + a.id + "': '" + a.title.replace(/'/g, "\\'") + "',").join('\n'));
+  if (strict) all.push(...arts);
+  else { ZR.validateAll(CAT, arts).forEach(e => warn.push(e)); if (warn.length) console.log('set' + s + '.js（未上線）：' + warn.length + ' 個問題，跑 node test/chinese-reading.test.js set' + s + ' 看細節'); }
 }
 const errs = ZR.validateAll(CAT, all);
 errs.forEach(e => ok(false, e));
 ok(!errs.length, 'all articles valid (' + all.length + ' articles)');
+if (ONE == null) {
 // 樣本 5 篇：L1、L2 各 1、L3 2（含表格或圖）、L4 1（多文本）
 const S = all.filter(a => CAT.find(c => c.id === a.id).set === 0);
 ok(S.length === 5 && [1, 2, 3, 3, 4].join() === S.map(a => a.lv).sort().join(), 'samples: L1, L2, L3×2, L4');
@@ -86,5 +105,6 @@ ok(!ZR.grade([st('mc', 1, 1), st('mc', 1, 1), st('tf', 1, 1), st('mc', 1, 1), st
 const a1 = S.find(a => a.lv === 1), p = ZR.mkP(a1, a1.qs[0]);
 ok(ZR.mkId(a1, a1.qs[0]) === 'zh1-01:q1' && p.a === 'zh1-01' && p.q === 'q1' && p.ans === '仁愛國小' && JSON.stringify(p).length < 600, 'mistake entry: id = 篇:題, small p');
 
-console.log(`chinese-reading: ${pass} passed, ${fail} failed`);
+}
+console.log(`chinese-reading${ONE != null ? ' set' + ONE : ''}: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

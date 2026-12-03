@@ -58,7 +58,7 @@
   ];
   const SK = SUBJ.map(s => s.k), SBY = Object.fromEntries(SUBJ.map(s => [s.k, s]));
   const STATUS = { great: '🌟 很棒', steady: '👍 穩定', push: '💪 加油中', fresh: '🚀 準備出發' };
-  const ZH_TOTAL = 100;   // 國語〈閱讀素養 100 篇〉（沒載入目錄時用）
+  const ZH_TOTAL = 300;   // 國語〈閱讀素養 300 篇〉（沒載入目錄時用）
 
   // ================= 解法庫（弱點類型 → 具體步驟；每一步都是站上真的有的功能） =================
   // {unit}＝那個單元的頁面、{mk}＝錯題庫；href／href2 是兩顆直達按鈕
@@ -180,7 +180,7 @@
     // 國語：沒載入目錄（首頁）→ 用完成篇數當一個大單元
     if (!out.chinese) {
       const d = obj(obj(ctx.done).zh), zl = obj(snap.zhLocal), n = new Set(Object.keys(d).concat(Object.keys(zl).filter(k => obj(zl[k]).done))).size;
-      out.chinese = [{ key: 'zh:all', title: '閱讀素養 100 篇', href: 'index.html#s/chinese/reading', status: n >= ZH_TOTAL ? 'done' : n ? 'doing' : 'todo', pct: Math.min(100, Math.round(n / ZH_TOTAL * 100)),
+      out.chinese = [{ key: 'zh:all', title: '閱讀素養 300 篇', href: 'index.html#s/chinese/reading', status: n >= ZH_TOTAL ? 'done' : n ? 'doing' : 'todo', pct: Math.min(100, Math.round(n / ZH_TOTAL * 100)),
         checklist: [{ label: `讀完一篇再一篇（已完成 ${n} 篇）`, ok: n >= ZH_TOTAL, detail: '' }] }];
     }
     // 英文、社會、自然（2026-11-02 五下起）：只算到「有練過的最後一冊」（至少第一冊），還沒上到的冊別不拉低完成度；全部冊別放 _all[科]（這一冊做完才接下一冊）

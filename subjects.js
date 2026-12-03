@@ -16,9 +16,9 @@
       { id: 'gept', title: '全民英檢考場', desc: '初級・中級・高級 題型練習與模擬考', icon: '🏅', href: 'gept/index.html' },
       // 2026-11-24：英文閱讀測驗 200 篇（english-reading/；易 → 中 → 難自動排，本機 kids_en_reading；規格 english-reading/SPEC.md）
       { id: 'reading', title: '英文閱讀測驗', desc: () => erDesc(), icon: '📰', href: 'english-reading/index.html' }],
-    // 2026-11-01：國語〈閱讀素養 100 篇〉（chinese/reading.html；L1～L4 循序解鎖，規格 kids-member/docs/CHINESE_READING_SPEC.md）
+    // 2026-11-01：國語〈閱讀素養 300 篇〉（chinese/reading.html；L1～L4 循序解鎖，規格 kids-member/docs/CHINESE_READING_SPEC.md）
     // 2026-11-01：國語〈成語故事 100〉（chinese/idioms/idioms.html；規格 kids-member/docs/CHINESE_IDIOM_SPEC.md）
-    chinese: [{ id: 'reading', title: '閱讀素養 100 篇', desc: () => zhDesc(), icon: '📚', src: 'chinese/reading.html' },
+    chinese: [{ id: 'reading', title: '閱讀素養 300 篇', desc: () => zhDesc(), icon: '📚', src: 'chinese/reading.html' },
       { id: 'idioms', title: '成語故事 100', desc: () => cyDesc(), icon: '📜', src: 'chinese/idioms/idioms.html' },
       // 2026-11-08：國語〈作文〉（chinese/writing/writing.html；①審題～⑤心智圖可列印，整篇寫在紙上；本機 kids_writing，2026-11-19 起「完成了哪幾題」跟著同步、寫的內容不同步；規格 kids-member/docs/CHINESE_WRITING_SPEC.md）
       { id: 'writing', title: '作文', desc: () => wrDesc(), icon: '✏️', src: 'chinese/writing/writing.html' }],
@@ -275,7 +275,7 @@
       .concat([{ t: '📰 英文閱讀', acts: { practice: [A('📰', '英文閱讀測驗 200 篇（從簡單的開始）', 'english-reading/index.html')] } },
         { t: '🏅 全民英檢', acts: { learn: [A('🔤', '中級單字', 'gept/words.html?lv=i'), A('🔤', '中高級單字', 'gept/words.html?lv=u')], practice: [A('🏅', '題型練習（初級～高級）', 'gept/index.html')], test: [A('🏅', '初試模擬考、複試寫作口說', 'gept/index.html')] } }]), 'english', '英文');
   }
-  const zhCat = () => [{ t: '📚 閱讀素養', acts: { practice: [A('📚', '閱讀素養 100 篇（L1～L4）', go('chinese', 'reading', 'practice'))] } },
+  const zhCat = () => [{ t: '📚 閱讀素養', acts: { practice: [A('📚', '閱讀素養 300 篇（L1～L4）', go('chinese', 'reading', 'practice'))] } },
     { t: '📜 成語故事 100', acts: { learn: [A('📜', '讀成語故事', go('chinese', 'idioms', 'learn'))], practice: [A('📜', '成語素養閱讀', go('chinese', 'idioms', 'practice'))], test: [A('📝', '成語單元測驗、總測驗', go('chinese', 'idioms', 'test'))] } },
     { t: '✏️ 作文', acts: { learn: [A('✏️', '修辭課', go('chinese', 'writing', 'learn'))], practice: [A('✏️', '作文題目：①審題～⑤心智圖', go('chinese', 'writing', 'practice'))] } }];
   const geoCat = () => [['地圖技能', '🧭'], ['臺灣篇', '🏝️'], ['世界篇', '🌐']].map(([g, ic]) => ({ t: ic + ' ' + g, units: GEO_UNITS.filter(x => x[2] === g).map(([id, t], i) => U(`${i + 1}.`, t, { learn: [A('🎬', '開場・📖 重點', go('geo', id, 'learn'))], practice: [A('✏️', '練習 3 組', go('geo', id, 'practice'))], test: [A('📝', '單元測驗', go('geo', id, 'test'))] }, 'geo:' + id)) }));

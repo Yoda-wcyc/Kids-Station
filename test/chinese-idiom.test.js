@@ -1,7 +1,9 @@
-// chinese-idiom.test.js — 國語〈成語故事 100〉資料與規則檢查（2026-11-01）
-// 用法：node test/chinese-idiom.test.js（接線後由 smoke.js 一起跑）
-// - 目錄（chinese/idioms/data/catalog.js）：100 個成語、每級 25、id 唯一、每個都有出處、作者分配平均且四級都有、素養閱讀 10 篇
-// - 每個成語（set0～set3.js）：資料格式、故事字數、注音、題數、d 遞增、單選只有一個正解、選項不洩答、開放題有參考答案＋要點、
+// chinese-idiom.test.js — 國語〈成語故事〉資料與規則檢查（2026-11-01；2026-12-03 第二批 200 則、按需載入）
+// 用法：node test/chinese-idiom.test.js（全部；smoke.js 一起跑）
+//       node test/chinese-idiom.test.js set4（只驗一檔：樣本 set0＋set4，並要求 set4 該寫的成語、素養閱讀都寫齊了；作者交稿前跑這個）
+// - 目錄（chinese/idioms/data/catalog.js）：300 個成語（第一批每級 25、第二批每級 50）、id 唯一、每個都有出處、作者分配平均且四級都有、素養閱讀 30 篇（每單元 1 篇）
+// - 已上架的檔（catalog READY）一定要在、而且寫齊；還沒上架的 set4～set10 缺檔或寫一半都可以（寫了的照樣逐條檢查）
+// - 每個成語（set0～set10.js）：資料格式、故事字數、注音、題數、d 遞增、單選只有一個正解、選項不洩答、開放題有參考答案＋要點、
 //   情境題比例、考題沒有跟練習題／例句同一句、寫在目錄指定的檔案（規格：kids-member/docs/CHINESE_IDIOM_SPEC.md）
 // - 素養閱讀：共用 reading-core 的檢查＋字數 400～800、6 題、用到的成語在同一單元
 // - 規則：解鎖、完成條件、單元測驗 20 題（情境 ≥ 10）、總測驗 30 題 d 遞增、錯題 id
@@ -15,35 +17,45 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL chinese
 
 // ---------- 目錄 ----------
 const CAT = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), CI = CAT.idioms, CR = CAT.readings;
-ok(CI.length === 100, 'catalog has 100 idioms: ' + CI.length);
-[1, 2, 3, 4].forEach(lv => ok(CI.filter(c => c.lv === lv).length === 25, 'catalog L' + lv + ' = 25'));
-ok(CI.every((c, i) => c.n === i + 1 && c.id === CY.idOf(i + 1)), 'catalog numbered 1..100 in order');
-ok(new Set(CI.map(c => c.id)).size === 100 && new Set(CI.map(c => c.word)).size === 100, 'catalog ids and idioms unique');
+const B1 = CI.filter(c => c.n <= 100), B2 = CI.filter(c => c.n > 100), SETS = Array.from({ length: 11 }, (_, i) => i);
+ok(CI.length === 300 && B1.length === 100, 'catalog has 300 idioms (100 + 第二批 200): ' + CI.length);
+[1, 2, 3, 4].forEach(lv => ok(B1.filter(c => c.lv === lv).length === 25 && B2.filter(c => c.lv === lv).length === 50, 'catalog L' + lv + ' = 25 + 50'));
+ok(CI.every((c, i) => c.n === i + 1 && c.id === CY.idOf(i + 1)), 'catalog numbered 1..300 in order');
+ok(new Set(CI.map(c => c.id)).size === 300 && new Set(CI.map(c => c.word)).size === 300, 'catalog ids and idioms unique');
 ok(CI.every(c => /^[㐀-鿿]{4,8}$/.test(c.word) && /《.+》|〈.+〉/.test(c.src)), 'every idiom has a source (書名／篇名)');
-ok(CI.every((c, i) => i === 0 || c.lv >= CI[i - 1].lv), 'levels in order L1→L4');
-const perSet = [0, 1, 2, 3].map(s => CI.filter(c => c.set === s).length);
-ok(perSet[0] === 10 && perSet.slice(1).every(n => n === 30), 'set0 = 10 samples, set1–3 = 30 each: ' + perSet);
-[1, 2, 3].forEach(s => ok([1, 2, 3, 4].every(lv => CI.some(c => c.set === s && c.lv === lv)), 'author set' + s + ' covers all four levels'));
+ok([B1, B2].every(B => B.every((c, i) => i === 0 || c.lv >= B[i - 1].lv)), 'levels in order L1→L4 within each batch');
+const perSet = SETS.map(s => CI.filter(c => c.set === s).length);
+ok(perSet[0] === 10 && perSet.slice(1, 4).every(n => n === 30) && perSet.slice(4).every(n => n === 28 || n === 29) && B2.every(c => c.set >= 4), 'set0 = 10 samples, set1–3 = 30, set4–10 = 28～29 (第二批只在 set4～10): ' + perSet);
+SETS.slice(1).forEach(s => ok([1, 2, 3, 4].every(lv => CI.some(c => c.set === s && c.lv === lv)), 'author set' + s + ' covers all four levels'));
 ok([[1, 3], [2, 3], [3, 2], [4, 2]].every(([lv, n]) => CI.filter(c => c.set === 0 && c.lv === lv).length === n), 'samples: L1×3, L2×3, L3×2, L4×2');
-ok(CR.length === 10 && CR.every((r, i) => r.id === 'cyr' + String(i + 1).padStart(2, '0') && r.unit === i + 1 && ZR.GENRES.includes(r.genre) && r.domain.every(d => ZR.DOMAINS.includes(d))), 'readings: 10, one per unit, genre/domain from reading-core');
-ok(CR.every((r, i) => i === 0 || r.lv >= CR[i - 1].lv) && [1, 2, 3, 4].every(lv => CR.some(r => r.lv === lv)), 'readings ordered by level, all four levels');
-ok(CR.filter(r => r.set === 0).length === 1 && [1, 2, 3].every(s => CR.filter(r => r.set === s).length === 3), 'readings: 1 sample + 3 per author');
+ok(CR.length === 30 && CR.every((r, i) => r.id === 'cyr' + String(i + 1).padStart(2, '0') && r.unit === i + 1 && ZR.GENRES.includes(r.genre) && r.domain.every(d => ZR.DOMAINS.includes(d))), 'readings: 30, one per unit, genre/domain from reading-core');
+ok([CR.slice(0, 10), CR.slice(10)].every(B => B.every((r, i) => i === 0 || r.lv >= B[i - 1].lv) && [1, 2, 3, 4].every(lv => B.some(r => r.lv === lv))) && CR.slice(10).every(r => r.lv === CI.find(c => c.unit === r.unit).lv), 'readings ordered by level within each batch, all four levels (第二批＝該單元級別)');
+ok(CR.filter(r => r.set === 0).length === 1 && [1, 2, 3].every(s => CR.filter(r => r.set === s).length === 3) && SETS.slice(4).every(s => [2, 3].includes(CR.filter(r => r.set === s).length)) && CR.filter(r => r.unit > 10).every(r => r.set >= 4), 'readings: 1 sample + 3 per author (第二批每檔 2～3 篇)');
+ok(Array.isArray(CAT.ready) && CAT.ready.includes(0) && CI.every(c => c.ready === CAT.ready.includes(c.set)) && CR.every(r => r.ready === CAT.ready.includes(r.set)), 'catalog READY: 已上架的檔號，每列 ready 跟著它');
 
 // ---------- 資料檔：各自載入，寫在目錄指定的檔案 ----------
+// 單檔模式（node test/chinese-idiom.test.js set4）：只載 set0（樣本，下面規則測試要用）＋那一檔，而且那一檔要寫齊
+const ONE = (/^(?:set)?(\d{1,2})$/.exec(process.argv[2] || '') || [])[1], ONLY = ONE == null ? null : +ONE;
 const idioms = [], reads = [];
-for (let s = 0; s <= 3; s++) {
-  const f = path.join(root, 'chinese', 'idioms', 'data', 'set' + s + '.js');
-  ok(fs.existsSync(f), 'data file exists: set' + s + '.js');
-  if (!fs.existsSync(f)) continue;
+for (const s of ONLY == null ? SETS : [...new Set([0, ONLY])]) {
+  const f = path.join(root, 'chinese', 'idioms', 'data', 'set' + s + '.js'), must = CAT.ready.includes(s) || s === ONLY;
+  if (!fs.existsSync(f)) { ok(!must, 'data file exists: set' + s + '.js'); continue; }   // 還沒上架的檔可以還沒寫
+  const n0 = idioms.length, r0 = reads.length;
   const ctx = { window: {} }; vm.createContext(ctx);
   vm.runInContext(fs.readFileSync(f, 'utf8'), ctx, { filename: 'set' + s + '.js' });
   (ctx.window.DATA_CY || []).forEach(it => { const c = CI.find(x => x.id === it.id); ok(c && c.set === s, it.id + ' belongs in set' + (c ? c.set : '?') + '.js, found in set' + s + '.js'); idioms.push(it); });
   (ctx.window.DATA_CY_READ || []).forEach(a => { const c = CR.find(x => x.id === a.id); ok(c && c.set === s, a.id + ' belongs in set' + (c ? c.set : '?') + '.js, found in set' + s + '.js'); reads.push(a); });
+  if (must) { const got = new Set(idioms.slice(n0).map(x => x.id).concat(reads.slice(r0).map(x => x.id))), miss = CI.filter(c => c.set === s).concat(CR.filter(r => r.set === s)).filter(c => !got.has(c.id)).map(c => c.id);
+    ok(!miss.length, 'set' + s + '.js 寫齊了（已上架或單檔驗收）' + (miss.length ? '：還缺 ' + miss.join('、') : '')); }
 }
+if (ONLY != null) console.log('單檔驗收 set' + ONLY + '.js：' + idioms.filter(it => CI.find(c => c.id === it.id).set === ONLY).length + ' 則成語、' + reads.filter(a => CR.find(c => c.id === a.id).set === ONLY).length + ' 篇素養閱讀');
 ok(idioms.every((it, i) => i === 0 || it.id > idioms[i - 1].id || CI.find(c => c.id === it.id).set !== CI.find(c => c.id === idioms[i - 1].id).set), 'idioms written in id order within each file');
 const errs = CY.validateAll(CAT, idioms, reads);
 errs.forEach(e => ok(false, e));
 ok(!errs.length, 'all idioms and readings valid (' + idioms.length + ' idioms, ' + reads.length + ' readings)');
+// 列表只讀目錄（按需載入）：已上架的素養閱讀，目錄的 title／uses 要跟文章一樣（上架時從文章抄進 catalog.js 第 8、9 欄）
+reads.forEach(a => { const c = CR.find(x => x.id === a.id); if (c && c.ready) ok(c.title === a.title && c.uses.join() === (a.uses || []).join(), a.id + ' catalog title／uses = article（上架前抄進 catalog.js）'); });
+CR.filter(r => r.ready).forEach(r => ok(r.title && r.uses.length, r.id + ' 已上架：catalog 有 title／uses'));
 
 // 每則：題數、出處、d 遞增、單選唯一正解（validateAll 已逐條檢查；這裡把規格的硬數字再對一次）
 idioms.forEach(it => {
@@ -107,7 +119,7 @@ ok(!CY.unitOpen(2, CAT, idioms, done([])) && !CY.unitOpen(2, CAT, [], done([])),
 // 單元測驗組卷：每個成語 2 題、照 d 排；滿 10 個成語＝20 題且情境 ≥ 10
 const u1 = CY.unitTest(1, CAT, idioms);
 ok(u1.length === 2 * CY.unitIdioms(1, CAT, idioms).length && u1.every((x, i) => i === 0 || x.q.d >= u1[i - 1].q.d), 'unit test: 2 per idiom, d ascending');
-for (let k = 1; k <= 10; k++) {
+for (let k = 1; k <= CR.length; k++) {
   const L = CY.unitIdioms(k, CAT, idioms), T = CY.unitTest(k, CAT, idioms);
   if (L.length === 10) { ok(T.length === 20, 'unit ' + k + ' test = 20'); ok(T.filter(x => x.q.k === 'sit' || x.q.k === 'use').length >= 10, 'unit ' + k + ' test situational ≥ 10'); }
   ok(T.filter(x => x.q.k === 'sit' || x.q.k === 'use').length * 2 >= T.length, 'unit ' + k + ' test: at least half situational (' + T.length + ' so far)');

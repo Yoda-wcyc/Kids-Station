@@ -177,10 +177,29 @@
   function mkP(owner, q) { return { a: owner.id, q: q.id, t: '成語', s: plain((owner.word ? '〔' + owner.word + '〕' : '〔' + owner.title + '〕') + (q.ctx ? q.ctx + ' ' : '') + q.q, 120), ans: plain(QK.answerText(q), 120) }; }
   function idOf(n) { return 'cy' + pad3(n); }
 
+  // ---------- 按需載入（2026-12-03）：頁面只載 data/catalog.js，要用到某則成語／某篇素養閱讀才載入它所在的 data/setN.js ----------
+  // need(ids, cb, all)：ids＝成語／篇 id（cy001、cyr12…）；只載目錄 READY 的檔（all＝作者預覽 &preview=1：還沒上架的檔也載）；每檔只載一次，載完（或載失敗）呼叫 cb。Node 端（測試）沒有 document，直接 cb
+  var DATA_DIR = (function () { try { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, '') + 'data/' : 'data/'; } catch (e) { return 'data/'; } })();
+  var SETS = {};   // 檔號 → true（載好了）｜[等它的 cb]
+  function setsOf(ids, catalog, all) {
+    var cat = catalog || root.DATA_CY_CATALOG || {}, out = [];
+    (ids || []).forEach(function (id) { var c = find(cat.idioms, id) || find(cat.readings, id); if (c && (all || c.ready !== false) && out.indexOf(c.set) < 0) out.push(c.set); });
+    return out;
+  }
+  function loadSet(s, cb) {
+    if (SETS[s] === true || typeof document === 'undefined') { cb(); return; }
+    if (SETS[s]) { SETS[s].push(cb); return; }
+    SETS[s] = [cb];
+    var el = document.createElement('script'), done = function () { var w = SETS[s]; SETS[s] = true; w.forEach(function (f) { f(); }); };
+    el.src = DATA_DIR + 'set' + s + '.js'; el.onload = el.onerror = done;   // 載失敗也往下走（頁面當成「準備中」），不會卡住
+    document.head.appendChild(el);
+  }
+  function need(ids, cb, all) { var L = setsOf(ids, null, all), left = L.length + 1, one = function () { if (--left === 0) cb(); }; L.forEach(function (s) { loadSet(s, one); }); one(); }
+
   var CY = { LV: LV, STORY: STORY, KINDS: KINDS, SITU: SITU, UNIT: UNIT, XQ: XQ, FINAL: FINAL,
     validateIdiom: validateIdiom, validateReading: validateReading, validateAll: validateAll, sentences: sentences,
     find: find, unitIdioms: unitIdioms, unitTest: unitTest, finalTest: finalTest, unlocked: unlocked, unitOpen: unitOpen, readingOpen: readingOpen,
-    grade: ZR.grade, isOpen: isOpen, mkId: mkId, mkP: mkP, idOf: idOf };
+    grade: ZR.grade, isOpen: isOpen, mkId: mkId, mkP: mkP, idOf: idOf, setsOf: setsOf, need: need };
   if (typeof module !== 'undefined' && module.exports) module.exports = CY;
   root.ZhIdiom = CY;
 })(typeof window !== 'undefined' ? window : globalThis);

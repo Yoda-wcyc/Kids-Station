@@ -123,7 +123,9 @@
     // 錯題庫（社會／自然／數學／AI）：合併結果已含本機全部（聯集＋墓碑），整份換掉；本機沒有、合併後也是空的就不建
     if (Object.keys(d.mk || {}).length || has(K_MK)) svIf(K_MK, d.mk || {});
     // 單元完成紀錄：合併結果已含本機全部（取大／聯集），整份換掉；本機沒有、合併後也是空的就不建
-    const dn = d.done || {};
+    // 國語閱讀第二批（zhL-26～75）、成語故事第二批（cy101～300、cyr／cyu 11～30）的完成時間不在文件裡（syncmerge.js docDone）：本機原本的照留，別台 pg 最佳 % ≥ 70 的補上（zhDoneBack）
+    const pgB = SM.pgApply(d.pg, readPg());
+    const dn = SM.zhDoneBack(d.done || {}, ld(K_DONE, {}), Object.assign({}, ld(PG_KEYS.zhRead, {}), pgB.zhRead), Object.assign({}, ld(PG_KEYS.zhIdiom, {}), pgB.zhIdiom));
     if (Object.keys(dn).some(k => dn[k] && Object.keys(dn[k]).length) || has(K_DONE)) svIf(K_DONE, dn);
     // 每日學習統計：合併結果已含本機全部（各欄取大），整份換掉
     if (Object.keys(d.dd || {}).length || has(K_DD)) svIf(K_DD, d.dd || {});

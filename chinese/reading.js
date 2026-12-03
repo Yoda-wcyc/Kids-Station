@@ -1,4 +1,4 @@
-/* chinese/reading.js — 國語〈閱讀素養 100 篇〉頁面（chinese/reading.html）。規則在 reading-core.js（window.ZhReading），題目元件 ../quizkit.js。
+/* chinese/reading.js — 國語〈閱讀素養 300 篇〉頁面（chinese/reading.html）。規則在 reading-core.js（window.ZhReading），題目元件 ../quizkit.js。
    三個畫面：
    - 文章列表（reading.html）：L1～L4 分區；每篇標題、文體、領域、字數、完成狀態；前一級完成 min(5, 篇數) 篇才開下一級。免登入可看。
    - 閱讀＋作答（?a=<篇id>）：文章免登入可讀、可朗讀（speechSynthesis zh-TW）；按「開始作答」才要登入＋練習額度（KidsAuth.requireLogin、startActivity('chinese')）。
@@ -10,11 +10,20 @@
      錯題一輪 'chinese:mistakes'。
    - 錯題庫：KidsMistakes.record('chinese', '<篇id>:<題id>', ok, p)（開放題不收）；p＝{a:篇id, q:題id, t:篇名, s:題目, ans:正解文字}。
    - 完成：KidsDone.record('zh', 篇id, %)（kids_done.zh＝第一次完成的時間，跟著同步；課程地圖 zh:L1～L4 讀它）。
+   - 按需載入（2026-12-03 第二批 200 篇）：頁面只載 data/catalog.js（上線篇的 id、級別、文體、標題）；進某篇才載那篇的 data/setN.js，只練錯題才載錯題用到的檔
+     （成語錯題才載 idioms/data/catalog.js 和那幾題所在的 setN.js）。缺檔、沒寫完的篇＝還沒上線，顯示「即將推出」。
    - 本機細節（best、n 2026-11-19 起跟著同步，開放題內容不同步）：localStorage kids_zh_reading＝{篇id:{best:最佳 %, n:做了幾輪, at:最近一次, done:第一次完成的時間, open:{題id:開放題寫的內容}}}。 */
 (function () {
   'use strict';
   var ZR = window.ZhReading, QK = window.QuizKit;
-  var ARTS = (window.DATA_ZH || []).slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+  // 文章列表、解鎖、下一篇只用目錄（上線篇）；內文在 window.DATA_ZH，進某篇才載（full）
+  var ARTS = (window.DATA_ZH_CATALOG || []).slice().sort(function (a, b) { return a.id < b.id ? -1 : 1; });
+  var CAT_ALL = window.DATA_ZH_CATALOG_ALL || ARTS;
+  var jsP = {};
+  function loadJs(src) { return jsP[src] || (jsP[src] = new Promise(function (done) { var el = document.createElement('script'); el.src = src; el.onload = el.onerror = function () { done(); }; document.body.appendChild(el); })); }   // 缺檔也往下走（那篇＝即將推出）
+  function loadAll(srcs) { return Promise.all(srcs.map(loadJs)); }
+  var setSrc = function (id) { var c = ZR.find(CAT_ALL, id); return c ? 'data/set' + c.set + '.js' : null; };
+  function full(id) { return ZR.find(window.DATA_ZH, id); }
   var K = 'kids_zh_reading';
   var box = document.getElementById('zr');
   var qs = new URLSearchParams(location.search), AID = qs.get('a') || '', MK = qs.get('mistakes') === '1', PREVIEW = qs.get('preview') === '1';   // preview＝作者／校對預覽：不管鎖定直接開
@@ -55,7 +64,7 @@
   // ---------- 小元件 ----------
   var stars = function (d) { return '★★★'.slice(0, d) + '☆☆☆'.slice(0, 3 - d); };
   var lvName = function (lv) { return 'L' + lv + ' ' + ZR.LV[lv].name; };
-  function tags(a) { return '<span class="zr-tag">' + esc(a.genre) + '</span>' + a.domain.map(function (d) { return '<span class="zr-tag d">' + esc(d) + '</span>'; }).join('') + '<span class="zr-tag d">' + ZR.wordCount(a) + ' 字</span>'; }
+  function tags(a) { return '<span class="zr-tag">' + esc(a.genre) + '</span>' + a.domain.map(function (d) { return '<span class="zr-tag d">' + esc(d) + '</span>'; }).join('') + (a.body ? '<span class="zr-tag d">' + ZR.wordCount(a) + ' 字</span>' : ''); }   // 列表只有目錄（沒內文）→ 不顯示字數
   function statusOf(a) {
     var p = prog(a.id);
     if (isDone(a.id)) return { c: 'done', t: '✅ 已完成' + (p.best != null ? '（最佳 ' + p.best + '%）' : '') };
@@ -72,15 +81,15 @@
   function lockOff(id) { try { return window.KidsLock ? KidsLock.offCls(id) : ''; } catch (e) { return ''; } }
   // ---------- 文章列表 ----------
   function listView() {
-    document.title = '閱讀素養 100 篇｜小朋友學習站';
-    var h = top('📚 閱讀素養 100 篇') + '<p class="zr-intro">從讀懂字面開始，一級一級往上：推論、長文和圖表、多篇比較與思考。每一級完成 ' + ZR.UNLOCK + ' 篇，就會打開下一級。</p>';
+    document.title = '閱讀素養 ' + ARTS.length + ' 篇｜小朋友學習站';
+    var h = top('📚 閱讀素養 ' + ARTS.length + ' 篇') + '<p class="zr-intro">從讀懂字面開始，一級一級往上：推論、長文和圖表、多篇比較與思考。每一級完成 ' + ZR.UNLOCK + ' 篇，就會打開下一級。</p>';
     [1, 2, 3, 4].forEach(function (lv) {
       var L = ZR.LV[lv], arts = ARTS.filter(function (a) { return a.lv === lv; }), open = unlocked(lv), done = ZR.doneIn(lv, ARTS, isDone);
       h += '<section class="zr-lv" id="lv' + lv + '" data-open="' + (open ? 1 : 0) + '"><h2>' + (open ? '' : '🔒 ') + lvName(lv) + '<small>' + L.min + '～' + L.max + ' 字・已完成 ' + done + ' / ' + arts.length + ' 篇</small></h2>';
       if (!open) { var n = ZR.need(lv, ARTS) - ZR.doneIn(lv - 1, ARTS, isDone); h += '<p class="zr-lock">再完成 ' + n + ' 篇 L' + (lv - 1) + '，這一級就會打開喔！</p>'; }
       if (!arts.length) h += '<p class="zr-empty">✍️ 文章準備中</p>';
       else h += '<div class="zr-grid">' + arts.map(function (a) {
-        var s = statusOf(a), inner = '<b>' + esc(a.title) + lockTag(a.id) + '</b><span class="zr-tags">' + tags(a) + '</span><span class="zr-st">' + (open ? s.t : '🔒 還沒打開') + '</span>';
+        var s = statusOf(a), inner = '<b>' + esc(a.title || a.topic) + lockTag(a.id) + '</b><span class="zr-tags">' + tags(a) + '</span><span class="zr-st">' + (open ? s.t : '🔒 還沒打開') + '</span>';
         return open ? '<a class="zr-card ' + s.c + lockOff(a.id) + '" href="reading.html?a=' + a.id + '" data-id="' + a.id + '">' + inner + '</a>'
           : '<div class="zr-card locked" aria-disabled="true" data-id="' + a.id + '">' + inner + '</div>';
       }).join('') + '</div>';
@@ -135,8 +144,14 @@
   function setMsg(i, m) { var el = document.querySelector('#zq' + i + ' [data-msg]'); if (el) el.textContent = m || ''; }
 
   // ---------- 閱讀＋作答 ----------
-  function artView(a) {
-    if (!a) { box.innerHTML = '<div class="zr-wrap">' + top('找不到這篇文章') + '<p><a class="btn primary" href="reading.html">📚 回文章列表</a></p></div>'; return; }
+  // 進某篇：目錄找到它在哪個檔 → 載那個檔 → 畫。沒上線（不在 READY，preview 除外）、缺檔、還沒寫＝即將推出
+  function artOpen(id) {
+    var c = ZR.find(CAT_ALL, id);
+    if (!c || (!c.live && !PREVIEW)) { artView(null, c); return; }
+    loadJs(setSrc(id)).then(function () { artView(full(id), c); });
+  }
+  function artView(a, c) {
+    if (!a) { box.innerHTML = '<div class="zr-wrap">' + top(c ? '✍️ 這篇文章即將推出' : '找不到這篇文章') + '<p><a class="btn primary" href="reading.html">📚 回文章列表</a></p></div>'; return; }
     document.title = a.title + '｜閱讀素養｜小朋友學習站';
     var back = '<a class="btn" href="reading.html">← 文章列表</a>';
     if (!PREVIEW && !unlocked(a.lv)) { box.innerHTML = '<div class="zr-wrap">' + top('🔒 ' + lvName(a.lv) + ' 還沒打開', back) + '<p class="zr-lock">先完成 ' + ZR.need(a.lv, ARTS) + ' 篇 L' + (a.lv - 1) + '，這一級就會打開喔！</p></div>'; return; }
@@ -220,10 +235,17 @@
       return;
     }
     var L = []; try { L = KidsMistakes.list('chinese'); } catch (e) { }
+    // 只載前 30 題錯題用到的檔：閱讀照 catalog.js；成語先載成語目錄 idioms/data/catalog.js，再交給 ZhIdiom.need（只載 READY、每檔一次）
+    var top30 = L.filter(function (e) { return e.p; }).slice(0, 30), cyIds = top30.map(function (e) { return e.p.a; }).filter(function (a) { return /^cy/.test(a); });
+    var src = {}; top30.forEach(function (e) { if (setSrc(e.p.a)) src[setSrc(e.p.a)] = 1; });
+    Promise.all([loadAll(Object.keys(src)), cyIds.length ? loadJs('idioms/data/catalog.js').then(function () { return new Promise(function (ok) { ZhIdiom.need(cyIds, ok); }); }) : 0])
+      .then(function () { mkPaint(L, back); });
+  }
+  function mkPaint(L, back) {
     var items = [];
     L.forEach(function (e) {
       if (items.length >= 30 || !e.p) return;
-      var a = /^cy/.test(e.p.a) ? cyArt(e.p.a) : ZR.find(ARTS, e.p.a), q = ZR.qOf(a, e.p.q); if (!q || ZR.isOpen(q)) return;
+      var a = /^cy/.test(e.p.a) ? cyArt(e.p.a) : full(e.p.a), q = ZR.qOf(a, e.p.q); if (!q || ZR.isOpen(q)) return;
       var it = newItem(q, e.id); it.art = a; items.push(it);
     });
     R = { mk: true, items: items, started: true, reported: false, ok: 0, grad: 0, last: 0 };
@@ -264,5 +286,5 @@
   window.addEventListener('load', onSynced);   // ../kids-lock.js 載入後補畫 ✓1／✓2 🔒
 
   window.ZRPage = { state: function () { return R; }, list: listView, arts: ARTS };
-  if (MK) mkView(); else if (AID) artView(ZR.find(ARTS, AID)); else listView();
+  if (MK) mkView(); else if (AID) artOpen(AID); else listView();
 })();

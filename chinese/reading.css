@@ -79,3 +79,12 @@ body{font-size:20px}
   .zr-jump{display:none}
 }
 @media (max-width:999px),(orientation:portrait){ .zr-qs{margin-top:18px} }
+/* 有 SVG 圖的篇（2026-12-03）：圖的 viewBox 640 寬、字 15～16，畫小於 640px 字就不到 15px。
+   橫向夠寬（≥1100px）左欄至少 704px（扣掉內距、捲軸後圖 ≥ 640px）；1000～1099px 放不下兩欄，改跟直向一樣上下排 */
+@media (min-width:1100px) and (orientation:landscape){ .zr-read:has(.zr-svg){grid-template-columns:minmax(704px,1.6fr) minmax(0,1fr)} }
+@media (min-width:1000px) and (max-width:1099px) and (orientation:landscape){
+  .zr-read:has(.zr-svg){display:block}
+  .zr-read:has(.zr-svg)>.zr-art,.zr-read:has(.zr-svg)>.zr-qs{position:static;max-height:none;overflow:visible}
+  .zr-read:has(.zr-svg)>.zr-qs{margin-top:18px}
+  .zr-wrap:has(.zr-svg) .zr-jump:not([hidden]){display:flex}
+}

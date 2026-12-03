@@ -24,7 +24,7 @@
   //   單元做過幾次記在 kids_done.n 的 f1～f4 組（一格一字，同 kids-lock.js 的 N_ABC；封頂 2），跟著同步；FIN_UNITS＝已上架的單元（照 f1u1→f4u5）
   const FIN_FROM = '261203', FIN_GOAL = 1, FIN_UNITS = [[1, 4], [2, 5], [3, 6], [4, 5]].reduce((a, [l, n]) => a.concat(Array.from({ length: n }, (_, i) => 'f' + l + 'u' + (i + 1))), []);
   const LEARN_MAX = 2, NEW_RULE = '261121', OLDC = 'r';   // 學過 2 次＝舊題；r＝重複的舊題（不算清單，只給家長看）
-  const READ_N = { zh: 100, cy: 100, cyr: 10 }, COMIC_N = 42, GEO_PER = 40;   // 閱讀篇數、漫畫話數（7 冊×6 話）、地理每單元題數（練習 30＋測驗 10）；test/norepeat.test.js 會對目錄
+  const READ_N = { zh: 300, cy: 100, cyr: 10 }, COMIC_N = 42, GEO_PER = 40;   // 閱讀篇數、漫畫話數（7 冊×6 話）、地理每單元題數（練習 30＋測驗 10）；test/norepeat.test.js 會對目錄
 
   // ---------- 純函式 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});

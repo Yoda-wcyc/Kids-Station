@@ -111,9 +111,9 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   ok(/#s\/geo$/.test(KD.nextGeo({}, GU, allQ)), 'geo all learned → link to geo home');
   let n = {}; for (let v = 1; v <= 7; v++) for (let e = 1; e <= 6; e++) n = KL.setV(n, 'v' + v + 'e' + e, 2);
   ok(KD.histFull(n, {}) && !KD.histFull(KL.setV(n, 'v7e6', 1), {}) && KD.histFull(KL.setV(n, 'v7e6', 4), {}), 'history all learned: every episode done twice (parent-unlocked = done twice too)');
-  const zh = {}, cy = {}; for (let l = 1; l <= 4; l++) for (let i = 1; i <= 25; i++) zh['zh' + l + '-' + String(i).padStart(2, '0')] = NOW;
+  const zh = {}, cy = {}; for (let l = 1; l <= 4; l++) for (let i = 1; i <= 75; i++) zh['zh' + l + '-' + String(i).padStart(2, '0')] = NOW;
   for (let i = 1; i <= 100; i++) cy['cy' + String(i).padStart(3, '0')] = NOW; for (let i = 1; i <= 10; i++) cy['cyr' + String(i).padStart(2, '0')] = NOW;
-  ok(KD.readFull({ zh, cy }) && !KD.readFull({ zh, cy: (c => { delete c.cy100; return c; })(Object.assign({}, cy)) }) && !KD.readFull({}), 'reading all read: 100 articles + 100 idiom stories + 10 idiom readings');
+  ok(KD.readFull({ zh, cy }) && !KD.readFull({ zh, cy: (c => { delete c.cy100; return c; })(Object.assign({}, cy)) }) && !KD.readFull({}), 'reading all read: 300 articles + 100 idiom stories + 10 idiom readings');
   const f = KD.fullOf({ left: { e: 0, j: 0, p: 5 }, done: Object.assign({}, n, { zh, cy }), geoQ: allQ, units: GU });
   ok(f.e && f.j && !f.p && f.r && f.h && f.g && !KD.fullOf({}).e && !KD.fullOf({ left: {} }).j, 'fullOf: english from the cached new-question counts, the rest from synced data ' + JSON.stringify(f));
 }
@@ -154,7 +154,9 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
 // ---------- 9. 目錄數字對得上（全部學會的判定用）----------
 {
   const zhCat = require(path.join(root, 'chinese', 'data', 'catalog.js')), cyCat = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js'));
-  ok(zhCat.length === KD.READ_N.zh && cyCat.idioms.length === KD.READ_N.cy && (cyCat.readings || []).length === KD.READ_N.cyr, 'reading counts match the catalogs: ' + [zhCat.length, cyCat.idioms.length, (cyCat.readings || []).length]);
+  // 成語只算已上線的（catalog ready；2026-12-03 第二批 200 則上線時 READY 加檔、kids-daily READ_N.cy／cyr 跟著改）
+  const cyR = a => (a || []).filter(c => c.ready !== false).length;
+  ok(zhCat.length === KD.READ_N.zh && cyR(cyCat.idioms) === KD.READ_N.cy && cyR(cyCat.readings) === KD.READ_N.cyr, 'reading counts match the catalogs: ' + [zhCat.length, cyR(cyCat.idioms), cyR(cyCat.readings)]);
   const W = { window: {} }; vm.createContext(W); vm.runInContext(fs.readFileSync(path.join(root, 'comics', 'catalog.js'), 'utf8'), W);
   const eps = W.window.COMIC_CATALOG.vols.flatMap(v => v.eps).filter(e => e.ready).map(e => e.id);
   ok(eps.length === KD.COMIC_N && eps.every(id => /^v[1-7]e[1-6]$/.test(id)), 'comic episodes: ' + eps.length);

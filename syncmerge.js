@@ -66,7 +66,7 @@
     done.mx:{nn,d21,d22t,d22,d31:{acc:最佳 %, sp:最快平均秒數×10, ok:第一次達標的時間}}   ← 數學〈乘法快算〉挑戰（一輪 ≥90% 且平均每題 ≤ 門檻秒數＝ok：二位×二位 20 秒、其他 10 秒；判定在 completion.js）
     done.fr:{basic,bench,lcd,red,mix:最佳 %, test:考試最高分}   ← 數學〈分數比較大小〉各題型練習一輪最佳 %＋考試最高分（2026-10-27 加，跟 p1／p2 一樣不升版：舊版裝置會丟掉、新版下次同步從本機補回）
     done.zh:{'<篇id>':第一次完成的時間}   ← 國語〈閱讀素養〉完成的篇（2026-11-01 加，跟 fr 一樣不升版；聯集，留最早的時間；判定在 completion.js zh:L1～L4）
-    done.cy:{'<成語／篇／單元測驗 id>':第一次完成的時間}   ← 國語〈成語故事〉完成的成語 cy001～cy100、素養閱讀 cyr01～cyr10、單元測驗 cyu01～cyu10、總測驗 cyall（2026-11-01 加，同 zh）
+    done.cy:{'<成語／篇／單元測驗 id>':第一次完成的時間}   ← 國語〈成語故事〉完成的成語 cy001～cy100、素養閱讀 cyr01～cyr10、單元測驗 cyu01～cyu10、總測驗 cyall（2026-11-01 加，同 zh）；2026-12-03 第二批 cy101～300、cyr／cyu 11～30 只留本機（docDone／zhDoneBack）
     done.mg:{'g5b1q':%, 'g5b1t':分, 'g5bR':分}   ← 數學五下～六下（math/grade.html，2026-11-06 加，跟 fr 一樣不升版）：單元練習一輪最佳 %、單元測驗最高分、整冊總複習最高分；各項取大
     done.geo:{'m1p1':%, 'm1t':分}   ← 🌍 地理（geo/unit.html，2026-11-08 加，跟 mg 一樣不升版）：練習各組（p1～p3）最佳 %、單元測驗最高分；各項取大；'w1o'～'w7o'＝世界篇開場漫畫看完（100，2026-11-08 加）
     mk.chinese                              ← 國語錯題庫（2026-11-01 加；舊版裝置的 normMk 會丟掉、新版下次同步從本機補回）
@@ -330,6 +330,24 @@
     if (Object.keys(n).length) o.n = n;   // 沒有就不放（舊文件、舊測試的形狀不變）
     return o;
   }
+  // 國語閱讀第二批 200 篇（zhL-26～75，2026-12-03）的「第一次完成時間」不進同步文件：200 筆時間約 4.6KB，原寫法的最壞情況會超過 MAX_BYTES/4（上限不放寬）。
+  //   本機 kids_done.zh 照存（completion／kids-lock／每日清單照常讀）；同步只帶精簡欄位：最佳 %、次數走 pg 的 Z 群組，每題答對次數走 Nz／Ny。
+  //   別台：pg 同步來的最佳 % ≥ 70＝完成過（reading.js 一輪全部作答完、自動判分 ≥ 70% 才算完成，兩者等價）→ zhDoneBack 補一筆時間 1（＝不知道哪天，每日清單、小助理的「哪天」不會算到）。
+  //   第一批 zhL-01～25 照舊同步時間（格式沒變；舊版裝置照常）
+  const ZH_DOC = /^zh[1-4]-(0[1-9]|1\d|2[0-5])$/;
+  // 成語故事第二批（2026-12-03，cy101～cy300、素養閱讀 cyr11～cyr30、單元測驗 cyu11～cyu30）同上：done.cy 只帶第一批＋總測驗 cyall，第二批時間只留本機；
+  //   別台靠 pg I／Ib／Ir／Iu 的最佳 % ≥ 70 補回（idioms.js 一輪全部作答完〔想一想也寫了〕、自動判分 ≥ 70% 才算完成，兩者等價）
+  const CY_DOC = /^(cy(0\d\d|100)|cy[ru](0[1-9]|10)|cyall)$/, CY_ID = /^(cy\d{3}|cy[ru]\d\d|cyall)$/;
+  function docDone(x) { const d = normDone(x), z = {}, c = {}; Object.keys(d.zh).forEach(k => { if (ZH_DOC.test(k)) z[k] = d.zh[k]; }); Object.keys(d.cy).forEach(k => { if (CY_DOC.test(k)) c[k] = d.cy[k]; }); d.zh = z; d.cy = c; return d; }
+  // sync.js writeLocal 用：合併結果（文件裡沒有第二批的完成時間）＋本機原本的第二批完成時間＋別台 pg 最佳 % ≥ 70 的篇 → 寫回本機的 kids_done
+  function zhDoneBack(done, local, zhRead, zhIdiom) {
+    const d = normDone(done), L = normDone(local), back = (sec, DOC, ID, pg) => { const z = Object.assign({}, d[sec]);
+      Object.keys(L[sec]).forEach(k => { if (!DOC.test(k) && !(z[k] <= L[sec][k])) z[k] = L[sec][k]; });
+      Object.keys(obj(pg)).forEach(k => { if (ID.test(k) && !DOC.test(k) && !z[k] && num(obj(pg[k]).best, 0) >= 70) z[k] = 1; });
+      d[sec] = z; };
+    back('zh', ZH_DOC, /^zh[1-4]-\d\d$/, zhRead); back('cy', CY_DOC, CY_ID, zhIdiom);
+    return d;
+  }
   const maxOf = (a, b) => Math.max(a == null ? -Infinity : a, b == null ? -Infinity : b);
   function mergeDone(a, b) {
     a = normDone(a); b = normDone(b);
@@ -481,19 +499,22 @@
   const mgSlot = id => { const m = /^g5a7-([a-z]+2?)([0-7])$/.exec(id || ''), k = m ? MG_K.indexOf(m[1]) : -1; return k >= 0 ? k * 8 + +m[2] : -1; };
   const mgId = i => (MG_K[i >> 3] ? 'g5a7-' + MG_K[i >> 3] + (i & 7) : null);
   // ⭐ 學會了（2026-12-03 第 5 階段：同一題答對 2 次）國語每題答對過幾次（kids_zh_reading／kids_zh_idioms 的 <篇>.ok＝{題 id: 1|2}）→ f 旗標兩層 '<組>1'／'<組>2'（≥1／≥2 次；合併＝聯集）：
-  //   閱讀 zhL-NN:qK → 'Nz<L>' 第 (NN−1)×8＋K−1 格；成語故事 cyNNN:rK／pK／xK → 'Nc<g>'（g＝(NNN−1)÷16），一個成語 20 格（r1～8＝0～7、p1～8＝8～15、x1～4＝16～19）；
-  //   成語素養閱讀 cyrNN:qK → 'Nr' 第 (NN−1)×16＋K−1 格。格子外的題只留本機。全部 1,824 題兩層全滿約 1KB（smoke 最壞情況有算）
+  //   閱讀 zhL-NN:qK → 'Nz<L>' 第 (NN−1)×8＋K−1 格（NN 1～40）；2026-12-03 第二批 200 篇：NN 41～80 → 新群組 'Ny<L>' 第 (NN−41)×8＋K−1 格（Nz 格式不動；舊版裝置合併照樣留著 Ny）；成語故事 cyNNN:rK／pK／xK → 'Nc<g>'（g＝(NNN−1)÷16），一個成語 20 格（r1～8＝0～7、p1～8＝8～15、x1～4＝16～19）；
+  //   成語素養閱讀 cyrNN:qK → 'Nr' 第 (NN−1)×16＋K−1 格。格子外的題只留本機。
+  //   2026-12-03 成語第二批（cy101～cy300、cyr11～cyr30）：每題次數照上面的格子走——cy101～160 在 Nc6～Nc9、cyr11～20 在 Nr；cy161～300、cyr21～30 的每題次數只留本機
+  //   shortcut: 群組數不夠（smoke 最壞情況 f＋v 已到 116／120，cy161～300 每題次數最少要 6 組、cyr21～30 再 1 組），別台這幾則的題會再算一次「新題」；同步群組有空間再加新群組（Nc／Nr 格式不動）
+  //   v 值 cy201～300 → 新群組 'Ib' 第 NNN−201 格（'I' 只有 200 格；舊版裝置合併照樣留著）。全部 1,824 題兩層全滿約 1KB（smoke 最壞情況有算）
   const ZOK_T = { r: 0, p: 8, x: 16 };
   function zokSlot(aid, qid) {
     let m = /^zh([1-4])-(\d\d)$/.exec(aid), k = /^q(\d{1,2})$/.exec(qid);
-    if (m && k) return +m[2] >= 1 && +m[2] <= 40 && +k[1] >= 1 && +k[1] <= 8 ? ['Nz' + m[1], (m[2] - 1) * 8 + (k[1] - 1)] : null;
+    if (m && k) return +m[2] >= 1 && +m[2] <= 80 && +k[1] >= 1 && +k[1] <= 8 ? [(+m[2] <= 40 ? 'Nz' : 'Ny') + m[1], (m[2] - 1) % 40 * 8 + (k[1] - 1)] : null;
     if ((m = /^cyr(\d\d)$/.exec(aid)) && k) return +m[1] >= 1 && +m[1] <= 20 && +k[1] >= 1 && +k[1] <= 16 ? ['Nr', (m[1] - 1) * 16 + (k[1] - 1)] : null;
     if ((m = /^cy(\d{3})$/.exec(aid)) && (k = /^([rpx])(\d)$/.exec(qid)) && +m[1] >= 1 && +m[1] <= 160 && +k[2] >= 1 && +k[2] <= (k[1] === 'x' ? 4 : 8)) { const n = m[1] - 1; return ['Nc' + Math.floor(n / 16), n % 16 * 20 + ZOK_T[k[1]] + (k[2] - 1)]; }
     return null;
   }
   function zokId(g, i) {   // zokSlot 反過來 → [pg 本機名, 篇 id, 題 id]
     let m;
-    if ((m = /^Nz([1-4])$/.exec(g))) return ['zhRead', 'zh' + m[1] + '-' + ld2(Math.floor(i / 8) + 1), 'q' + (i % 8 + 1)];
+    if ((m = /^N([zy])([1-4])$/.exec(g))) return ['zhRead', 'zh' + m[2] + '-' + ld2(Math.floor(i / 8) + 1 + (m[1] === 'y' ? 40 : 0)), 'q' + (i % 8 + 1)];
     if (g === 'Nr') return ['zhIdiom', 'cyr' + ld2(Math.floor(i / 16) + 1), 'q' + (i % 16 + 1)];
     if ((m = /^Nc(\d)$/.exec(g))) { const n = +m[1] * 16 + Math.floor(i / 20) + 1, o = i % 20, t = o < 8 ? 'r' : o < 16 ? 'p' : 'x'; return n <= 160 ? ['zhIdiom', 'cy' + String(n).padStart(3, '0'), t + (o - ZOK_T[t] + 1)] : null; }
     return null;
@@ -526,7 +547,7 @@
     const wl = obj(L.wordLv); Object.keys(wl).forEach(u => { if (/^[a-z]{2,4}$/.test(u)) [1, 2, 3].forEach(d => { const n = Math.floor(num(obj(wl[u])[d], 0)); if (n > 0) setV('V' + u, d - 1, Math.min(99, n)); }); });
     const zp = (g, i, r) => { r = obj(r); if (+r.n > 0) setV(g, i, pairV(r.best, r.n)); };
     Object.keys(obj(L.zhRead)).forEach(id => { const m = /^zh([1-4])-(\d\d)$/.exec(id); if (m) zp('Z' + m[1], m[2] - 1, L.zhRead[id]); });
-    Object.keys(obj(L.zhIdiom)).forEach(id => { let m; if ((m = /^cy(\d{3})$/.exec(id))) zp('I', m[1] - 1, L.zhIdiom[id]); else if ((m = /^cy([ru])(\d\d)$/.exec(id))) zp('I' + m[1], m[2] - 1, L.zhIdiom[id]); else if (id === 'cyall') zp('Ia', 0, L.zhIdiom[id]); });
+    Object.keys(obj(L.zhIdiom)).forEach(id => { let m; if ((m = /^cy(\d{3})$/.exec(id))) zp(+m[1] <= 200 ? 'I' : 'Ib', (m[1] - 1) % 200, L.zhIdiom[id]); else if ((m = /^cy([ru])(\d\d)$/.exec(id))) zp('I' + m[1], m[2] - 1, L.zhIdiom[id]); else if (id === 'cyall') zp('Ia', 0, L.zhIdiom[id]); });
     Object.keys(obj(L.geoQ)).forEach(id => { const s = geoSlot(id), n = Math.floor(num(L.geoQ[id], 0)); if (s && n >= 1) setF('Q' + s[0] + '1', s[1]); if (s && n >= 2) setF('Q' + s[0] + '2', s[1]); });
     { const c = obj(obj(L.mg).c); Object.keys(c).forEach(id => { const s = mgSlot(id), n = Math.floor(num(c[id], 0)); if (n >= 2) setF('Ms2', s); }); }
     // 英文閱讀（2026-11-24）：不能跳篇 → 只同步「照順序完成到第幾篇」p 一個整數＝v 群組 'R' 第 0 格（合併每格取大），約 5 B（smoke 最壞情況有算）。每篇次數、鎖、每題 ok 只留本機
@@ -578,14 +599,14 @@
     { const x = cl(L.wordLv); Object.keys(V).forEach(k => { const m = /^V([a-z]{2,4})$/.exec(k); if (m) V[k].slice(0, 3).forEach((v, i) => { if (v == null) return; const c = x[m[1]] = obj(x[m[1]]); if (!(num(c[i + 1], 0) >= v)) c[i + 1] = v; }); }); put('wordLv', obj(L.wordLv), x); }
     const zApply = (key, grpId) => { const x = cl(L[key]); Object.keys(V).forEach(k => { const toId = grpId(k); if (toId) V[k].forEach((v, i) => { const p = pairOf(v), id = toId(i); if (!p || !id) return; const r = x[id]; if (r && typeof r === 'object') up(r, p[0], p[1]); else x[id] = { best: p[0], n: p[1], at: 0 }; }); }); put(key, obj(L[key]), x); };
     zApply('zhRead', k => { const m = /^Z([1-4])$/.exec(k); return m && (i => 'zh' + m[1] + '-' + ld2(i + 1)); });
-    zApply('zhIdiom', k => (k === 'I' ? i => 'cy' + String(i + 1).padStart(3, '0') : /^I[ru]$/.test(k) ? i => 'cy' + k.charAt(1) + ld2(i + 1) : k === 'Ia' ? i => (i ? null : 'cyall') : null));
+    zApply('zhIdiom', k => (k === 'I' ? i => 'cy' + String(i + 1).padStart(3, '0') : k === 'Ib' ? i => (i < 100 ? 'cy' + (i + 201) : null) : /^I[ru]$/.test(k) ? i => 'cy' + k.charAt(1) + ld2(i + 1) : k === 'Ia' ? i => (i ? null : 'cyall') : null));
     { const x = cl(L.geoQ); Object.keys(F).forEach(k => { const m = /^Q([mtw])([12])$/.exec(k); if (m) F[k].forEach(i => { const id = geoId(m[1], i); if (i < 280 && !(num(x[id], 0) >= +m[2])) x[id] = +m[2]; }); }); put('geoQ', obj(L.geoQ), x); }
     { const x = cl(L.mg); x.c = obj(x.c); (F.Ms2 || []).forEach(i => { const id = mgId(i); if (id && !(num(x.c[id], 0) >= 2)) x.c[id] = 2; }); put('mg', obj(L.mg), x); }
     { const p = (V.R || [])[0]; if (p > 0) { const x = cl(L.er); if (!(num(x.p, 0) >= p)) x.p = p; put('er', obj(L.er), x); } }   // 只補 p；閱讀頁打開時 EnReading.syncIn 再把前 p 篇補成完成
     { const x = cl(L.lab); x.s = obj(x.s); [1, 2, 3].forEach(j => (F['Bs' + j] || []).forEach(i => { if (i < 100 && !(num(x.s[i + 1], 0) >= j)) x.s[i + 1] = j; })); put('lab', obj(L.lab), x); }   // 機器人實驗室星星只往上補；best、t 不動
     // ⭐ 國語每題答對次數 → <篇>.ok.<題>、AI 小課堂 → kids_lab_ok['<課>|<題>']：只往上補（接在 zApply 的結果後面）
     { const x = { zhRead: cl(out.zhRead || L.zhRead), zhIdiom: cl(out.zhIdiom || L.zhIdiom) };
-      Object.keys(F).forEach(g => { const m = /^(Nz[1-4]|Nr|Nc\d)([12])$/.exec(g); if (m) F[g].forEach(i => { const t = zokId(m[1], i); if (!t) return; const r = obj(x[t[0]][t[1]]), ok = obj(r.ok); if (!(num(ok[t[2]], 0) >= +m[2])) { ok[t[2]] = +m[2]; r.ok = ok; x[t[0]][t[1]] = r; } }); });
+      Object.keys(F).forEach(g => { const m = /^(N[zy][1-4]|Nr|Nc\d)([12])$/.exec(g); if (m) F[g].forEach(i => { const t = zokId(m[1], i); if (!t) return; const r = obj(x[t[0]][t[1]]), ok = obj(r.ok); if (!(num(ok[t[2]], 0) >= +m[2])) { ok[t[2]] = +m[2]; r.ok = ok; x[t[0]][t[1]] = r; } }); });
       ['zhRead', 'zhIdiom'].forEach(k => put(k, obj(L[k]), x[k])); }
     { const x = cl(L.labOk); [1, 2].forEach(j => (F['Ya' + j] || []).forEach(i => { const id = aiId(i); if (id && !(num(x[id], 0) >= j)) x[id] = j; })); put('labOk', obj(L.labOk), x); }
     // ⭐ 財商每題答對次數 → kids_fin_step.ok：只往上補；c／p 不動
@@ -794,7 +815,7 @@
       const p = seen.get(e.r); if (!p || canon(e) > canon(p)) seen.set(e.r, e);
     });
     const o = { v: VERSION, cut, log: [...seen.values()].sort(cmpLog), agg, learned: mergeMap(obj(d.learned), lUnpack(unzip(ke.l)), evL), mistakes: capDead(mergeMap(obj(d.mistakes), {}, evM)),
-      mm: section(d.mm, normProg), mmBlanks: section(d.mmBlanks, normBl), eq: normEq(d.eq), scratch: normScr(d.scratch), ctr: normCtr(d.ctr), mk: normMk(d.mk), done: normDone(d.done), dd: normDd(d.dd), dg: normDg(d.dg) };
+      mm: section(d.mm, normProg), mmBlanks: section(d.mmBlanks, normBl), eq: normEq(d.eq), scratch: normScr(d.scratch), ctr: normCtr(d.ctr), mk: normMk(d.mk), done: docDone(d.done), dd: normDd(d.dd), dg: normDg(d.dg) };
     const pg = normPg(d.pg); if (Object.keys(pg).length) o.pg = pg;   // 沒有就不放（舊文件、舊測試的形狀不變）
     return o;
   }
@@ -849,7 +870,7 @@
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function normCode(s) { const c = String(s || '').toUpperCase().replace(/[\s-]/g, ''); return c.length === 8 && [...c].every(ch => ALPHA.includes(ch)) ? c.slice(0, 4) + '-' + c.slice(4) : null; }
 
-  const SM = { packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK };
+  const SM = { packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK };
   if (typeof module !== 'undefined' && module.exports) module.exports = SM;
   root.KESyncMerge = SM;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5,6 +5,8 @@
    - ?r=cyr01 成語素養閱讀：同國語閱讀頁（文章＋6 題）。
    - ?u=1～10 單元測驗（20 題，照 d 由易到難）；?u=all 總測驗（隨機 30 題，照 d 排）。答對 ≥ 70% 算通過。
    - &preview=1：作者／校對預覽，不管鎖定直接開。
+   按需載入（2026-12-03，第二批 200 則）：idioms.html 只載 data/catalog.js；列表、解鎖、單元卡全用目錄（已上架＝catalog READY 的檔），
+   進到 ?i／?r 才載那一則所在的 setN.js，?u=k 載那一單元用到的檔，?u=all 載全部已上架的檔（CY.need）。IDS／READS＝已經載入的資料。
    本機紀錄：localStorage kids_zh_idioms＝{id:{best, n, at, done, open:{題id:內容}}}（id＝cy001／cyr01／cyu01／cyall）。
    接線（2026-11-01 上線，WIRE=true）：錯題庫 'chinese'（分類「成語」，首頁 📕 國語錯題庫的「只練錯題」由 ../reading.js 一起出題）、學習幣 'chinese:idioms'／'chinese:idioms-test'、kids_done.cy；清單見 kids-member/docs/CHINESE_IDIOM_SPEC.md §8。 */
 (function () {
@@ -12,7 +14,10 @@
   var WIRE = true;   // false＝不寫錯題庫、不報學習幣、不寫 kids_done（作者預覽用）
   var CY = window.ZhIdiom, ZR = window.ZhReading, QK = window.QuizKit, CAT = window.DATA_CY_CATALOG || { idioms: [], readings: [] };
   var byId = function (a, b) { return a.id < b.id ? -1 : 1; };
-  var IDS = (window.DATA_CY || []).slice().sort(byId), READS = (window.DATA_CY_READ || []).slice().sort(byId);
+  var IDS = [], READS = [];   // 已載入的成語／素養閱讀（CY.need 載完才有）
+  // 已上架（目錄 READY）的成語：列表、解鎖、單元、下一個都用這份目錄列（id、lv、word、unit；素養閱讀的 title、uses 也在目錄），不用載資料檔
+  var PUB = CAT.idioms.filter(function (c) { return c.ready !== false; }), NU = Math.ceil(CAT.idioms.length / CY.UNIT);
+  function loaded() { IDS = (window.DATA_CY || []).slice().sort(byId); READS = (window.DATA_CY_READ || []).slice().sort(byId); window.CYPage.idioms = IDS; window.CYPage.reads = READS; }
   var K = 'kids_zh_idioms', box = document.getElementById('cy');
   var P = new URLSearchParams(location.search), IID = P.get('i'), RID = P.get('r'), UID = P.get('u'), PREVIEW = P.get('preview') === '1';
   // 科目頁分頁連過來 ?tab=learn（讀故事）／practice（素養閱讀）／test（單元測驗＋總測驗）：列表只留那一區，進出頁都帶著
@@ -74,23 +79,23 @@
     return open ? '<a class="zr-card ' + (cls || '') + '" href="' + href + '">' + inner + '</a>' : '<div class="zr-card locked" aria-disabled="true">' + inner + '</div>';
   }
   function listView() {
-    document.title = '成語故事 100｜小朋友學習站';
-    var h = top('🐉 成語故事 100') + '<p class="zr-intro">讀故事、認識成語，再用生活裡的情境練習怎麼用。每一級完成 ' + ZR.UNLOCK + ' 個成語，就會打開下一級；每學完一個單元（10 個成語），就能讀素養閱讀、做單元測驗。</p>';
+    document.title = '成語故事 ' + PUB.length + '｜小朋友學習站';
+    var h = top('🐉 成語故事 ' + PUB.length) + '<p class="zr-intro">讀故事、認識成語，再用生活裡的情境練習怎麼用。每一級完成 ' + ZR.UNLOCK + ' 個成語，就會打開下一級；每學完一個單元（10 個成語），就能讀素養閱讀、做單元測驗。</p>';
     [1, 2, 3, 4].forEach(function (lv) {
-      var rows = CAT.idioms.filter(function (c) { return c.lv === lv; }), mine = IDS.filter(function (it) { return it.lv === lv; });
-      var open = PREVIEW || CY.unlocked(lv, IDS, isDone), done = mine.filter(function (it) { return isDone(it.id); }).length;
+      var rows = CAT.idioms.filter(function (c) { return c.lv === lv; }), mine = PUB.filter(function (it) { return it.lv === lv; });
+      var open = PREVIEW || CY.unlocked(lv, PUB, isDone), done = mine.filter(function (it) { return isDone(it.id); }).length;
       h += '<section class="zr-lv" id="lv' + lv + '"><h2>' + (open ? '' : '🔒 ') + lvName(lv) + '<small>已完成 ' + done + ' / ' + rows.length + ' 個</small></h2>';
-      if (!open) h += '<p class="zr-lock">再完成 ' + (ZR.need(lv, IDS) - ZR.doneIn(lv - 1, IDS, isDone)) + ' 個 L' + (lv - 1) + ' 成語，這一級就會打開喔！</p>';
+      if (!open) h += '<p class="zr-lock">再完成 ' + (ZR.need(lv, PUB) - ZR.doneIn(lv - 1, PUB, isDone)) + ' 個 L' + (lv - 1) + ' 成語，這一級就會打開喔！</p>';
       h += '<div class="zr-grid cy-grid">' + rows.map(function (c) {
-        var it = find(IDS, c.id), s = statusOf(c.id), inner = '<b>' + c.n + '．' + esc(c.word) + lockTag(c.id) + '</b><span class="zr-tags"><span class="zr-tag d">' + esc(c.src) + '</span></span><span class="zr-st">' + (!it ? '✍️ 準備中' : open ? s.t : '🔒 還沒打開') + '</span>';
+        var it = PREVIEW || c.ready !== false, s = statusOf(c.id), inner = '<b>' + c.n + '．' + esc(c.word) + lockTag(c.id) + '</b><span class="zr-tags"><span class="zr-tag d">' + esc(c.src) + '</span></span><span class="zr-st">' + (!it ? '✍️ 準備中' : open ? s.t : '🔒 還沒打開') + '</span>';
         return card(q2('i', c.id), open && it, inner, s.c + lockOff(c.id));
       }).join('') + '</div></section>';
     });
     // 科目頁「練」只留素養閱讀鈕、「考」只留單元測驗鈕（同社會、自然的分頁拆法）
     var showR = TAB !== 'test', showU = TAB !== 'practice';
     h += '<section class="zr-lv" id="units"><h2>' + (!showU ? '📖 單元：素養閱讀' : !showR ? '📝 單元測驗' : '📝 單元：素養閱讀＋單元測驗') + '<small>每 10 個成語一個單元</small></h2><div class="zr-grid cy-grid">';
-    for (var k = 1; k <= 10; k++) {
-      var rc = CAT.readings[k - 1], art = rc && find(READS, rc.id), L = CY.unitIdioms(k, CAT, IDS), uOpen = PREVIEW || CY.unitOpen(k, CAT, IDS, isDone), rOpen = art && (PREVIEW || CY.readingOpen(art, IDS, isDone));
+    for (var k = 1; k <= NU; k++) {
+      var rc = CAT.readings[k - 1], art = rc && rc.ready !== false ? rc : null, L = CY.unitIdioms(k, CAT, PUB), uOpen = PREVIEW || CY.unitOpen(k, CAT, PUB, isDone), rOpen = art && (PREVIEW || CY.readingOpen(art, PUB, isDone));
       var uid = 'cyu' + ('0' + k).slice(-2), us = statusOf(uid), rs = art ? statusOf(art.id) : null;
       h += '<div class="zr-card cy-unit"><b>第 ' + k + ' 單元</b><span class="zr-tags"><span class="zr-tag">成語 ' + ((k - 1) * 10 + 1) + '～' + k * 10 + '</span></span>' +
         (!showR ? '' : art ? '<a class="btn' + (rOpen ? lockOff(art.id) : ' disabled') + '"' + (rOpen ? ' href="' + q2('r', art.id) + '"' : ' aria-disabled="true"') + '>📖 ' + esc(art.title) + lockTag(art.id) + '</a><small>' + (rOpen ? rs.t : '🔒 先學完文中的成語') + '</small>' : '<small>📖 素養閱讀準備中</small>') +
@@ -182,14 +187,14 @@
   function idiomView(it) {
     if (!it) { locked('找不到這個成語', '可能還在準備中。'); return; }
     document.title = it.word + '｜成語故事｜小朋友學習站';
-    if (!PREVIEW && !CY.unlocked(it.lv, IDS, isDone)) { locked(lvName(it.lv) + ' 還沒打開', '先完成 ' + ZR.need(it.lv, IDS) + ' 個 L' + (it.lv - 1) + ' 成語，這一級就會打開喔！'); return; }
+    if (!PREVIEW && !CY.unlocked(it.lv, PUB, isDone)) { locked(lvName(it.lv) + ' 還沒打開', '先完成 ' + ZR.need(it.lv, PUB) + ' 個 L' + (it.lv - 1) + ' 成語，這一級就會打開喔！'); return; }
     R = { kind: 'idiom', id: it.id, owner: it, items: [], nR: it.rq.length, started: false };
     pageShell(lvName(it.lv), '<span class="zr-tag">' + esc(it.word) + '</span><span class="zr-tag d">' + esc(it.src) + '</span><span class="zr-tag d">故事 ' + ZR.wordCount({ body: it.story }) + ' 字</span>', idiomArt(it));
   }
   function readView(a) {
     if (!a) { locked('找不到這篇文章', '可能還在準備中。'); return; }
     document.title = a.title + '｜成語素養閱讀｜小朋友學習站';
-    if (!PREVIEW && !CY.readingOpen(a, IDS, isDone)) { locked('〈' + esc(a.title) + '〉還沒打開', '先學完文章裡用到的成語：' + a.uses.map(function (id) { var c = find(CAT.idioms, id); return c ? c.word : id; }).join('、') + '。'); return; }
+    if (!PREVIEW && !CY.readingOpen(a, PUB, isDone)) { locked('〈' + esc(a.title) + '〉還沒打開', '先學完文章裡用到的成語：' + a.uses.map(function (id) { var c = find(CAT.idioms, id); return c ? c.word : id; }).join('、') + '。'); return; }
     R = { kind: 'read', id: a.id, owner: a, items: [], started: false };
     pageShell('📖 成語素養閱讀', '<span class="zr-tag">' + esc(a.genre) + '</span>' + a.domain.map(function (d) { return '<span class="zr-tag d">' + esc(d) + '</span>'; }).join('') + '<span class="zr-tag d">' + ZR.wordCount(a) + ' 字</span>', readArt(a));
   }
@@ -234,7 +239,7 @@
   }
   function nextBtn(g) {
     if (!g.pass || R.kind !== 'idiom') return '';
-    var nx = IDS.filter(function (it) { return it.id > R.id && !isDone(it.id) && CY.unlocked(it.lv, IDS, isDone); })[0];
+    var nx = PUB.filter(function (it) { return it.id > R.id && !isDone(it.id) && CY.unlocked(it.lv, PUB, isDone); })[0];
     return nx ? '<a class="btn primary" href="' + q2('i', nx.id) + '">下一個：' + esc(nx.word) + ' ▶</a>' : '';
   }
   function finishIfDone() {
@@ -262,11 +267,11 @@
   // ---------- 單元測驗／總測驗 ----------
   function testView(u) {
     var all = u === 'all', k = +u;
-    if (!all && !(k >= 1 && k <= 10)) { locked('找不到這份測驗', '單元是 1～10。'); return; }
+    if (!all && !(k >= 1 && k <= NU)) { locked('找不到這份測驗', '單元是 1～' + NU + '。'); return; }
     var title = all ? '🏆 成語總測驗' : '📝 第 ' + k + ' 單元測驗';
     document.title = title.replace(/^\S+ /, '') + '｜小朋友學習站';
     var id = all ? 'cyall' : 'cyu' + ('0' + k).slice(-2);
-    if (!PREVIEW && !all && !CY.unitOpen(k, CAT, IDS, isDone)) { locked(title.replace(/^\S+ /, '') + '還沒打開', '先學完這個單元已經上架的成語：' + CY.unitIdioms(k, CAT, IDS).map(function (it) { return it.word; }).join('、') + '。'); return; }
+    if (!PREVIEW && !all && !CY.unitOpen(k, CAT, PUB, isDone)) { locked(title.replace(/^\S+ /, '') + '還沒打開', '先學完這個單元已經上架的成語：' + CY.unitIdioms(k, CAT, PUB).map(function (it) { return it.word; }).join('、') + '。'); return; }
     var list = all ? CY.finalTest(IDS, CY.FINAL, null, learnedQ) : CY.unitTest(k, CAT, IDS);
     if (!list.length) { locked(title.replace(/^\S+ /, ''), '題目準備中。'); return; }
     R = { kind: 'test', id: id, items: [], started: false };
@@ -318,5 +323,7 @@
   window.addEventListener('load', onSynced);   // ../../kids-lock.js 載入後補畫 ✓1／✓2 🔒
 
   window.CYPage = { state: function () { return R; }, idioms: IDS, reads: READS };
-  if (IID) idiomView(find(IDS, IID)); else if (RID) readView(find(READS, RID)); else if (UID) testView(UID); else listView();
+  // 先載要用的資料檔再畫：?i／?r 那一則、?u=k 那一單元、?u=all 全部已上架；列表不用載
+  var want = IID || RID ? [IID || RID] : UID === 'all' ? PUB.map(function (c) { return c.id; }) : UID ? CY.unitIdioms(+UID, CAT, PUB).map(function (c) { return c.id; }) : [];
+  CY.need(want, function () { loaded(); if (IID) idiomView(find(IDS, IID)); else if (RID) readView(find(READS, RID)); else if (UID) testView(UID); else listView(); }, PREVIEW);
 })();

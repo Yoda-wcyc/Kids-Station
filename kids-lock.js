@@ -42,7 +42,7 @@
     if ((m = /^ai:([a-z-]+)$/.exec(key)) && AIS.indexOf(m[1]) >= 0) return ['ai', AIS.indexOf(m[1])];
     if ((m = /^zh([1-4])-(\d\d)$/.exec(key))) return ['z' + m[1], +m[2] - 1];
     if (key === 'cyall') return ['cy', 0];
-    if ((m = /^cy(\d{3})$/.exec(key))) return ['cy', +m[1]];
+    if ((m = /^cy(\d{3})$/.exec(key))) return +m[1] < 128 ? ['cy', +m[1]] : ['cy' + (+m[1] >> 7), +m[1] % 128];   // 一組最多 128 字（N_STR）：cy128～255→'cy1'、cy256～→'cy2'（2026-12-03 成語第二批，'cy' 格式不動）
     if ((m = /^cyr(\d\d)$/.exec(key))) return ['cr', +m[1] - 1];
     if ((m = /^cyu(\d\d)$/.exec(key))) return ['cu', +m[1] - 1];
     if ((m = /^v(\d)e(\d)$/.exec(key))) return ['v' + m[1], +m[2] - 1];
@@ -63,6 +63,7 @@
     if (g === 'ai') return AIS[i] ? 'ai:' + AIS[i] : null;
     if ((m = /^z([1-4])$/.exec(g))) return 'zh' + m[1] + '-' + pad(i + 1, 2);
     if (g === 'cy') return i ? 'cy' + pad(i, 3) : 'cyall';
+    if ((m = /^cy([12])$/.exec(g))) return 'cy' + pad(m[1] * 128 + i, 3);
     if (g === 'cr') return 'cyr' + pad(i + 1, 2);
     if (g === 'cu') return 'cyu' + pad(i + 1, 2);
     if (/^v\d$/.test(g)) return g + 'e' + (i + 1);
@@ -154,14 +155,17 @@
   function paths(data) {
     data = data || {}; const out = [], KC = KCx();
     if (KC) KC.catalog(data).forEach(s => { const b = BACK[s.k]; if (b && s.units.length) out.push({ id: s.k, back: back(b[0], b[1]), items: s.units.map(u => ({ key: u.key, title: (/^[五六][上下]$/.test(u.group || '') && u.title.indexOf(u.group) !== 0 ? u.group + ' ' : '') + u.title, href: u.href })) }); });   // 「五下 單元二」：冊別也寫出來，小孩才知道是哪一個
-    const zh = ((data.zhArts && data.zhArts.length ? data.zhArts : data.zhCatalog) || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
+    // 國語閱讀路徑＝上線篇的目錄（chinese/data/catalog.js 有標題；2026-12-03 起內文按需載入，window.DATA_ZH 只有一部分，不能拿來排路徑）
+    const zh = (data.zhCatalog || []).slice().sort((a, b) => (a.id < b.id ? -1 : 1));
     const zb = back('index.html#s/chinese', '← 回國語');
     if (zh.length) out.push({ id: 'zh', back: zb, items: zh.map(a => ({ key: a.id, title: 'L' + a.lv + '・' + (a.title || a.topic || a.id), href: 'chinese/reading.html?a=' + a.id })) });
     const cy = data.cyCatalog, ci = 'chinese/idioms/idioms.html?';
     if (cy && cy.idioms) {
-      out.push({ id: 'cy', back: zb, items: cy.idioms.map(c => ({ key: c.id, title: c.n + '．' + c.word, href: ci + 'i=' + c.id })) });
-      out.push({ id: 'cyr', back: zb, items: (cy.readings || []).map(r => ({ key: r.id, title: '第 ' + r.unit + ' 單元素養閱讀', href: ci + 'r=' + r.id })) });
-      out.push({ id: 'cyu', back: zb, items: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(k => ({ key: 'cyu' + pad(k, 2), title: '成語第 ' + k + ' 單元測驗', href: ci + 'u=' + k })) });
+      // 只排已上線的（catalog ready；2026-12-03 第二批還沒寫完的不算）；單元＝已上線的素養閱讀那幾個單元
+      const rd = x => x.ready !== false, cr = (cy.readings || []).filter(rd);
+      out.push({ id: 'cy', back: zb, items: cy.idioms.filter(rd).map(c => ({ key: c.id, title: c.n + '．' + c.word, href: ci + 'i=' + c.id })) });
+      out.push({ id: 'cyr', back: zb, items: cr.map(r => ({ key: r.id, title: '第 ' + r.unit + ' 單元素養閱讀', href: ci + 'r=' + r.id })) });
+      out.push({ id: 'cyu', back: zb, items: cr.map(r => r.unit).map(k => ({ key: 'cyu' + pad(k, 2), title: '成語第 ' + k + ' 單元測驗', href: ci + 'u=' + k })) });
       out.push({ id: 'cyall', back: zb, items: [{ key: 'cyall', title: '成語總測驗', href: ci + 'u=all' }] });   // 只有一份＝最後一個，不鎖
     }
     const cm = data.comics;
@@ -249,7 +253,7 @@
   function snap() {
     if (snapC && snapC.raw === rawDone()) return snapC;   // 同一輪裡 kids_done 變了（剛記一筆）就重讀
     const W = window, KD = W.KidsDone, base = KD ? KD.data() : {};
-    const data = Object.assign({}, base, { zhArts: W.DATA_ZH || null, zhCatalog: base.zhCatalog && base.zhCatalog.length ? base.zhCatalog : (W.DATA_ZH_CATALOG || []), cyCatalog: base.cyCatalog || W.DATA_CY_CATALOG || null, comics: W.COMIC_CATALOG || null, gept: W.GEPT_CATALOG || null });
+    const data = Object.assign({}, base, { zhCatalog: base.zhCatalog && base.zhCatalog.length ? base.zhCatalog : (W.DATA_ZH_CATALOG || []), cyCatalog: base.cyCatalog || W.DATA_CY_CATALOG || null, comics: W.COMIC_CATALOG || null, gept: W.GEPT_CATALOG || null });
     const ctx = Object.assign(KD ? KD.ctx() : { done: ld('kids_done', {}) }, { comic: ld('kids_comic', {}), gept: ld('kids_gept', {}) });
     snapC = Object.assign(lookup(data, ctx), { data, ctx, raw: rawDone() });
     setTimeout(() => { snapC = null; }, 0);

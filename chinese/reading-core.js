@@ -1,4 +1,4 @@
-/* chinese/reading-core.js — 國語〈閱讀素養 100 篇〉的規則（純函式：不碰 DOM／localStorage；瀏覽器 window.ZhReading 與 Node 共用）。
+/* chinese/reading-core.js — 國語〈閱讀素養 300 篇〉的規則（純函式：不碰 DOM／localStorage；瀏覽器 window.ZhReading 與 Node 共用）。
    規格正本：G:\Yoda x Claude\_deploy\kids-member\docs\CHINESE_READING_SPEC.md（資料格式、四級、PIRLS 四層次、內容鐵則）。
    - LV：四級的字數範圍與題數規定；GENRES／DOMAINS：文體、領域（只能用這些字）；PIRLS：題目層次 p 1–4。
    - wordCount(art)：字數＝中文字＋英數字元（標點、空白、SVG 圖不算）。

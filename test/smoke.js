@@ -891,7 +891,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   （＝每個單元都做滿 2 次、而且解鎖過 20 輪）；一格一個字，所以整個 n 只有 1KB 多
   { const KLk = require(path.join(root, 'kids-lock.js')), Wn = { window: {} }; vm.createContext(Wn);
     ['data/textbook.js', 'comics/catalog.js', 'gept/data/catalog.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), Wn));
-    const Dn = { textbook: Wn.window.DATA_TEXTBOOK, zhCatalog: require(path.join(root, 'chinese', 'data', 'catalog.js')), cyCatalog: require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), comics: Wn.window.COMIC_CATALOG, gept: Wn.window.GEPT_CATALOG };
+    const Dn = { textbook: Wn.window.DATA_TEXTBOOK, zhCatalog: require(path.join(root, 'chinese', 'data', 'catalog.js')).ALL /* 2026-12-03 國語閱讀照全部 300 篇（含還沒上線的第二批）算最壞 */, cyCatalog: require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), comics: Wn.window.COMIC_CATALOG, gept: Wn.window.GEPT_CATALOG };
     const nk = [...new Set(KLk.paths(Dn).flatMap(p => p.items.map(u => u.key)).concat(['mx:d22t']))].filter(k => KLk.slot(k));
     let nd = {}; nk.forEach(k => { nd = KLk.setV(nd, k, 61); });
     // 2026-12-02 財商 20 單元做過幾次（kids-daily.js finAdd：done.n f1～f4，一格一字封頂 2）
@@ -905,8 +905,8 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const CYd = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), first = a => a.map(x => x[0]);
     const full = { tb: all(Wt.window.DATA_TEXTBOOK.map(u => u.id), { best: 100, last: 100, at: t }), mm: all(Object.keys(projDoc.mm), { cz: 100, czFirst: 100, qz: 100 }),
       bal: all(KC.BAL.map((q, i) => 'b' + (i + 1)), t), sd: all(first(KC.SD_LV), 100), gw: all(first(KC.GW_LV), 100), ai: all(first(KC.AI), t),
-      mp: all(SM.MP_K, 100), mx: all(SM.MX_K, { acc: 100, sp: 36000, ok: t }), fr: all(SM.FR_K, 100), zh: all(require(path.join(root, 'chinese', 'data', 'catalog.js')).map(c => c.id), t),
-      cy: all(CYd.idioms.map(c => c.id).concat((CYd.readings || []).map(r => r.id), Array.from({ length: 10 }, (_, i) => 'cyu' + String(i + 1).padStart(2, '0')), ['cyall']), t) };
+      mp: all(SM.MP_K, 100), mx: all(SM.MX_K, { acc: 100, sp: 36000, ok: t }), fr: all(SM.FR_K, 100), zh: all(require(path.join(root, 'chinese', 'data', 'catalog.js')).ALL.map(c => c.id), t),
+      cy: all(CYd.idioms.map(c => c.id).concat((CYd.readings || []).map(r => r.id), (CYd.readings || []).map(r => 'cyu' + String(r.unit).padStart(2, '0')), ['cyall']), t) };   // 2026-12-03 成語 300 則／30 單元（第二批還沒寫的也算）
     projDoc.done = Object.assign({}, projDoc.done, full); const nd2 = SM.normDone(projDoc.done);
     ok(Object.keys(full).every(k => Object.keys(nd2[k]).length === Object.keys(full[k]).length && Object.keys(full[k]).length > 0), 'done 11 sections at real catalog size, every key kept: ' + Object.keys(full).map(k => k + ' ' + Object.keys(full[k]).length).join('、')); }
   // 2026-11-19 pg（只在各頁本機存的進度，syncmerge.js pgFromLocal）最壞情況：照真的目錄全部做過、分數 100、次數封頂、模擬考 8 筆三位數，
@@ -933,17 +933,26 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       Object.keys(D.lit || {}).forEach(u => (Array.isArray(D.lit[u]) ? D.lit[u] : []).forEach(s => { L.lit[k + ':' + s.id] = { best: 100, n: 9 }; }));
       Object.keys(D.cards || {}).forEach(u => D.cards[u].forEach(c => { L.cards[k + ':' + c.id] = t; })); });
     ['gw', 'mul', 'frc', 'mx', 'bal'].forEach(u => { L.wordLv[u] = { 1: 999, 2: 999, 3: 999 }; });
-    require(path.join(root, 'chinese', 'data', 'catalog.js')).forEach(c => { L.zhRead[c.id] = { best: 100, n: 99 }; });
+    const ZCAT = require(path.join(root, 'chinese', 'data', 'catalog.js')).ALL, ZCAT_READY = require(path.join(root, 'chinese', 'data', 'catalog.js')).READY;   // 2026-12-03 國語閱讀 300 篇（第二批 200 篇還沒寫的也算進最壞）
+    ZCAT.forEach(c => { L.zhRead[c.id] = { best: 100, n: 99 }; });
     const CY = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js'));
-    CY.idioms.map(c => c.id).concat((CY.readings || []).map(r => r.id), Array.from({ length: 10 }, (_, i) => 'cyu' + String(i + 1).padStart(2, '0')), ['cyall']).forEach(id => { L.zhIdiom[id] = { best: 100, n: 99 }; });
+    CY.idioms.map(c => c.id).concat((CY.readings || []).map(r => r.id), (CY.readings || []).map(r => 'cyu' + String(r.unit).padStart(2, '0')), ['cyall']).forEach(id => { L.zhIdiom[id] = { best: 100, n: 99 }; });   // 2026-12-03 成語 300 則＋30 篇＋30 單元測驗（第二批還沒寫的也算進最壞）
     // 2026-12-03 ⭐ 學會了（第 5 階段）：國語每一題都答對 2 次（<篇>.ok → f 旗標 Nz／Nc／Nr 兩層）＋AI 小課堂 3 課每一題都答對 2 次（kids_lab_ok '<課>|<題>' → Ya1／Ya2）；實驗室關卡次數（數字 key）只留本機
     let zokN = 0, aiN = 0;
     { const Wz = { window: {} }; vm.createContext(Wz);
-      [['chinese', 'data'], ['chinese', 'idioms', 'data']].forEach(d => fs.readdirSync(path.join(root, ...d)).filter(f => /^set\d+\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, ...d, f), 'utf8'), Wz)));
-      const okAll = (o, id, qs) => { const r = o[id] = o[id] || {}; r.ok = {}; qs.forEach(q => { r.ok[q.id] = 2; zokN++; }); };
+      // 國語閱讀只載已上線（READY）的檔：第二批作者寫到一半的檔不會弄壞 smoke；沒上線的篇下面當成 8 題算
+      [['chinese', 'data'], ['chinese', 'idioms', 'data']].forEach(d => fs.readdirSync(path.join(root, ...d)).filter(f => /^set\d+\.js$/.test(f) && (d.length > 2 ? CY.ready.includes(+f.slice(3, -3)) : ZCAT_READY.includes(+f.slice(3, -3)))).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, ...d, f), 'utf8'), Wz)));
+      // 成語 cy161～300、cyr21～30 的每題次數只留本機（syncmerge.js zokSlot 格子外），不算進「回得來」的題數
+      const cyLocal = id => (/^cy\d{3}$/.test(id) && +id.slice(2) > 160) || (/^cyr\d\d$/.test(id) && +id.slice(3) > 20);
+      const okAll = (o, id, qs) => { const r = o[id] = o[id] || {}; r.ok = {}; qs.forEach(q => { r.ok[q.id] = 2; if (!cyLocal(id)) zokN++; }); };
       Wz.window.DATA_ZH.forEach(a => okAll(L.zhRead, a.id, a.qs));
+      ZCAT.filter(c => !L.zhRead[c.id].ok).forEach(c => okAll(L.zhRead, c.id, Array.from({ length: 8 }, (_, i) => ({ id: 'q' + (i + 1) }))));   // 還沒寫的篇：當成 8 題全部答對 2 次（每篇最多 8 題）
       Wz.window.DATA_CY.forEach(c => okAll(L.zhIdiom, c.id, [].concat(c.rq || [], c.pq || [], c.xq || [])));
       Wz.window.DATA_CY_READ.forEach(r => okAll(L.zhIdiom, r.id, r.qs));
+      // 2026-12-03 成語第二批還沒上線的（作者寫到一半的檔不載）：每則當成題數上限 r1～5／p1～6／x1～2 全部答對 2 次、每篇素養閱讀 8 題
+      const qn = (p, n) => Array.from({ length: n }, (_, i) => ({ id: p + (i + 1) }));
+      CY.idioms.filter(c => !(L.zhIdiom[c.id] || {}).ok).forEach(c => okAll(L.zhIdiom, c.id, [].concat(qn('r', 5), qn('p', 6), qn('x', 2))));
+      CY.readings.filter(r => !(L.zhIdiom[r.id] || {}).ok).forEach(r => okAll(L.zhIdiom, r.id, qn('q', 8)));
       L.labOk = {}; for (let i = 1; i <= 100; i++) L.labOk[i] = 9;
       ['hallucinate', 'ask-well', 'secrets'].forEach(p => { const G = JSON.parse(/const GAME = (\{.*\});/.exec(fs.readFileSync(path.join(root, 'ai', p + '.html'), 'utf8'))[1]); G.rounds.forEach((r, i) => { L.labOk[p + '|' + (r.id || i)] = 2; aiN++; }); G.practice.forEach(r => { L.labOk[p + '|' + r.id] = 2; aiN++; }); }); }
     // 2026-11-21 地理每題答對次數 geoQ（學過 2 次就不算）：18 單元 × 40 題全部答對 2 次（720 題，f 旗標兩層）
@@ -966,16 +975,16 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       exam: Object.keys(back.exam).length, lit: Object.keys(back.lit).length, cards: Object.keys(back.cards).length, zh: Object.keys(back.zhRead).length, cy: Object.keys(back.zhIdiom).length, geoQ: Object.values(back.geoQ).filter(v => v === 2).length, mg: Object.values(back.mg.c).filter(v => v === 2).length, er: back.er && back.er.p, lab: back.lab && Object.values(back.lab.s).filter(v => v === 3).length };
     const labGroups = (pg.f.match(/(^|,)Bs[123]=/g) || []).length, nGroups = (pg.f + ',' + pg.v).split(',').filter(Boolean).length;
     ok(cnt.lab === 100 && labGroups === 3 && !back.lab.best && !back.lab.t && nGroups <= 120 && !('lab' in SM.pgApply(pg, { lab: L.lab })), 'pg lab (機器人實驗室) worst case: 100 levels × 3 stars → Bs1～Bs3 (' + labGroups + ' groups, ' + nGroups + '/120 total), best/t stay local, own pg applied to own local → nothing rewritten');
-    ok(cnt.comic === 42 && cnt.writing === 172 && cnt.best === Object.keys(L.gept.best).length && cnt.best >= 120 && cnt.task === Object.keys(L.gept.task).length && cnt.task >= 75 && cnt.mock === SM.PG_MOCK && cnt.exam === Object.keys(L.exam).length && mockN >= 10 && cnt.exam === allUnits.length + mockN && cnt.lit === Object.keys(L.lit).length && cnt.lit >= 160 && cnt.cards === Object.keys(L.cards).length && cnt.cards >= 1000 && cnt.zh === 100 && cnt.cy === 121 && cnt.geoQ === 720 && cnt.mg === 46 && cnt.er === 200,
+    ok(cnt.comic === 42 && cnt.writing === 172 && cnt.best === Object.keys(L.gept.best).length && cnt.best >= 120 && cnt.task === Object.keys(L.gept.task).length && cnt.task >= 75 && cnt.mock === SM.PG_MOCK && cnt.exam === Object.keys(L.exam).length && mockN >= 10 && cnt.exam === allUnits.length + mockN && cnt.lit === Object.keys(L.lit).length && cnt.lit >= 160 && cnt.cards === Object.keys(L.cards).length && cnt.cards >= 1000 && cnt.zh === ZCAT.length && ZCAT.length === 300 && cnt.cy === CY.idioms.length + 2 * CY.readings.length + 1 && cnt.cy === 361 && cnt.geoQ === 720 && cnt.mg === 46 && cnt.er === 200,
       'pg worst case keeps every item (only the newest ' + SM.PG_MOCK + ' mock exams): ' + JSON.stringify(cnt));
     ok(same(SM.pgFromLocal(back), pg), 'pg worst case: local → doc → local → doc is stable');
-    { const okc = o => Object.values(o || {}).reduce((n, r) => n + Object.values((r && r.ok) || {}).filter(v => v === 2).length, 0), zG = (pg.f.match(/(^|,)N[zcr]\d*=/g) || []).length;
+    { const okc = o => Object.values(o || {}).reduce((n, r) => n + Object.values((r && r.ok) || {}).filter(v => v === 2).length, 0), zG = (pg.f.match(/(^|,)N[zcr]\d*=/g) || []).length;   // 2026-12-03 成語第二批 cy101～160 用到 Nc7～Nc9 → 最多 30 組
       const aiBack = Object.keys(back.labOk || {}).filter(k => back.labOk[k] === 2);
-      ok(zokN > 1700 && okc(back.zhRead) + okc(back.zhIdiom) === zokN && aiN >= 108 && aiBack.length === aiN && aiBack.every(k => /\|/.test(k)) && zG <= 26 && (pg.f.match(/(^|,)Ya[12]=/g) || []).length === 2,
+      ok(zokN > 1700 && okc(back.zhRead) + okc(back.zhIdiom) === zokN && aiN >= 108 && aiBack.length === aiN && aiBack.every(k => /\|/.test(k)) && zG <= 30 && (pg.f.match(/(^|,)Ya[12]=/g) || []).length === 2,
         'pg ⭐ 國語每題 ' + zokN + ' 題、AI 小課堂 ' + aiN + ' 題全部答對 2 次 → 一題不少回來（國語 ' + zG + ' 組、AI 2 組；實驗室關卡次數不進 pg）');
-      // 舊版裝置（11-26 凍結版）不認得 Nz／Nc／Nr／Ya：合併照樣留著（旗標聯集），新版再收到時一題不少；格子外的題（第 41 篇、x5）不進 pg
+      // 舊版裝置（11-26 凍結版）不認得 Nz／Nc／Nr／Ya：合併照樣留著（旗標聯集），新版再收到時一題不少；格子外的題（第 81 篇、q9、x5）不進 pg；2026-12-03 第 41～80 篇走新群組 Ny（Nz 不動）
       const OLD = require(path.join(root, 'test', 'fixtures', 'syncmerge-old-1126.js')), viaOld = OLD.mergePg({ f: 'C=1' }, pg), b2 = SM.pgApply(viaOld, {});
-      ok(okc(b2.zhRead) + okc(b2.zhIdiom) === zokN && Object.keys(b2.labOk || {}).length === aiN && !SM.pgFromLocal({ zhRead: { 'zh1-41': { ok: { q1: 2 } } }, zhIdiom: { cy001: { ok: { x5: 2 } } } }).f,
+      ok(okc(b2.zhRead) + okc(b2.zhIdiom) === zokN && Object.keys(b2.labOk || {}).length === aiN && !SM.pgFromLocal({ zhRead: { 'zh1-81': { ok: { q1: 2 } }, 'zh1-41': { ok: { q9: 2 } } }, zhIdiom: { cy001: { ok: { x5: 2 } } } }).f && /(^|,)Ny12=/.test(pg.f),
         'pg ⭐ 舊版裝置合併過一輪：國語、AI 每題次數都還在；格子外的題只留本機'); }
     projDoc.pg = pg; }
   // 2026-12-02 財商錯題（mk.finance，FINANCE_SPEC §5-1）：題目固定 300 題（20 單元 × 15）→ 最壞＝未畢業 60 題（MAX_FIN，挑題目最長的、w 999）＋其餘 240 題墓碑，算進這份最壞情況
@@ -986,6 +995,31 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     projDoc.mk = { finance: fin };
     ok(qs.length === 300 && KMf.MAX_FIN === 60 && Object.keys(SM.normalize(projDoc).mk.finance).length === 300, 'mk.finance worst case in the doc: 60 live + 240 tombstones = ' + SM.bytes({ mk: SM.normalize(projDoc).mk }) + ' B'); }
   ok(SM.bytes(SM.normDg(dg6)) <= SM.DG_MAX_BYTES && SM.bytes(SM.normalize(Object.assign({}, projDoc, { dd: {} }))) + SM.DD_MAX <= SM.MAX_BYTES / 4, 'daily stats + goals at their caps fit the budget: ' + (SM.bytes(SM.normalize(Object.assign({}, projDoc, { dd: {} }))) + SM.DD_MAX));
+  // 2026-12-03 國語閱讀第二批 200 篇（zhL-26～75）：最佳 %／次數（pg Z）、每題答對次數（pg Nz／Ny）照全部 300 篇算進最壞；
+  //   第二批的完成時間 done.zh 只留本機（200 筆約 4.6KB，原寫法最壞會到 130,421 B > 128,000 B），別台靠 pg 最佳 % ≥ 70 補回（zhDoneBack）
+  //   → 上傳的樣子 88,963 → 90,251 B（餘裕 37,749 B ≥ 700 B）、原寫法 124,533 → 125,821 B（≤ 128,000 B），上限都沒動
+  { const nd = SM.normalize(projDoc).done.zh, Z3 = require(path.join(root, 'chinese', 'data', 'catalog.js')).ALL;
+    const back = SM.zhDoneBack(SM.normalize(projDoc).done, projDoc.done, SM.pgApply(projDoc.pg, {}).zhRead).zh;
+    ok(Object.keys(nd).length === 100 && Object.keys(nd).every(k => +k.slice(4) <= 25) && Object.keys(SM.normDone(projDoc.done).zh).length === 300 && Z3.every(c => back[c.id]) && Z3.every(c => back[c.id] === projDoc.done.zh[c.id]),
+      'zh second batch: done.zh times stay local (doc keeps 100 first-batch ids), writeLocal keeps local times');
+    const other = SM.zhDoneBack(SM.normalize(projDoc).done, {}, SM.pgApply(projDoc.pg, {}).zhRead).zh, low = SM.zhDoneBack({}, {}, { 'zh1-30': { best: 69, n: 3 }, 'zh1-31': { best: 70, n: 1 }, 'zh1-05': { best: 100, n: 1 } }).zh;
+    ok(Z3.every(c => other[c.id]) && Z3.filter(c => +c.id.slice(4) >= 26).every(c => other[c.id] === 1) && !low['zh1-30'] && low['zh1-31'] === 1 && !low['zh1-05'],
+      'zh second batch on another device: pg best ≥ 70 → done (time 1 = unknown); best 69 not done; first batch only from done.zh');
+    ok(fs.readFileSync(path.join(root, 'sync.js'), 'utf8').includes('SM.zhDoneBack(d.done || {}, ld(K_DONE, {})'), 'sync.js writeLocal restores second-batch done (zhDoneBack)'); }
+  // 2026-12-03 成語第二批 200 則（cy101～cy300、cyr11～cyr30、cyu11～cyu30）：同上，done.cy 只帶第一批＋cyall，第二批時間只留本機、別台靠 pg 最佳 % ≥ 70 補回；
+  //   pg 只多一個新群組 Ib（cy201～300 最佳 %／次數）；每題次數 cy101～160／cyr11～20 走原本的 Nc／Nr，cy161～300／cyr21～30 只留本機（群組數不夠，見 syncmerge.js zokSlot）；Nc／Nr／I 格式不動
+  { const nc = SM.normalize(projDoc).done.cy, C3 = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), ids = C3.idioms.map(c => c.id).concat(C3.readings.map(r => r.id), C3.readings.map(r => 'cyu' + String(r.unit).padStart(2, '0')));
+    const pgI = SM.pgApply(projDoc.pg, {}).zhIdiom, back = SM.zhDoneBack(SM.normalize(projDoc).done, projDoc.done, {}, pgI).cy, other = SM.zhDoneBack(SM.normalize(projDoc).done, {}, {}, pgI).cy;
+    ok(Object.keys(nc).length === 121 && nc.cyall && !nc.cy101 && !nc.cyr11 && !nc.cyu11 && nc.cy100 && nc.cyr10 && nc.cyu10 && ids.every(k => back[k] === projDoc.done.cy[k]) && ids.every(k => other[k]) && ids.filter(k => !/^(cy(0\d\d|100)|cy[ru](0[1-9]|10))$/.test(k)).every(k => other[k] === 1),
+      'idioms second batch: done.cy times stay local (doc keeps 121 first-batch ids), writeLocal keeps local times, another device gets them back from pg best ≥ 70');
+    const low = SM.zhDoneBack({}, {}, {}, { cy150: { best: 69, n: 3 }, cy250: { best: 70, n: 1 }, cyu12: { best: 90, n: 1 }, cy005: { best: 100, n: 1 } }).cy;
+    ok(!low.cy150 && low.cy250 === 1 && low.cyu12 === 1 && !low.cy005, 'idioms second batch: best 69 not done; first batch only from done.cy');
+    const one = SM.pgFromLocal({ zhIdiom: { cy101: { ok: { r1: 2, p6: 1 } }, cy160: { ok: { x2: 2 } }, cy161: { ok: { r1: 2 } }, cy300: { best: 88, n: 2, ok: { x2: 2 } }, cyr20: { ok: { q6: 2 } }, cyr21: { best: 90, n: 1, ok: { q1: 2 } }, cyu30: { best: 80, n: 1 }, cy201: { best: 75, n: 1 }, cy200: { best: 60, n: 1 }, cy301: { best: 99, n: 1 } } }), b1 = SM.pgApply(one, {}).zhIdiom;
+    ok(/(^|,)Ib=/.test(one.v) && /(^|,)I=/.test(one.v) && !/(^|,)N[ds]/.test(one.f) && b1.cy101.ok.r1 === 2 && b1.cy101.ok.p6 === 1 && b1.cy160.ok.x2 === 2 && b1.cyr20.ok.q6 === 2 && !b1.cy161 && !b1.cy300.ok && b1.cy300.best === 88 && b1.cy300.n === 2 && b1.cyr21.best === 90 && !b1.cyr21.ok && b1.cyu30.best === 80 && b1.cy201.best === 75 && b1.cy200.best === 60 && !b1.cy301,
+      'pg 成語第二批：cy201～300 最佳 %（Ib）、cyr／cyu 11～30（Ir／Iu）來回不少；每題次數 cy101～160／cyr～20 照 Nc／Nr，cy161～、cyr21～ 只留本機');
+    const OLD = require(path.join(root, 'test', 'fixtures', 'syncmerge-old-1126.js')), b2 = SM.pgApply(OLD.mergePg({ f: 'C=1' }, one), {}).zhIdiom;
+    ok(b2.cy101.ok.r1 === 2 && b2.cy300.best === 88 && b2.cy201.best === 75 && b2.cyu30.best === 80, 'pg 成語第二批：舊版裝置（11-26 凍結版）合併過一輪，Ib 照樣留著');
+    ok(fs.readFileSync(path.join(root, 'sync.js'), 'utf8').includes('pgB.zhIdiom'), 'sync.js writeLocal restores idiom second-batch done (zhDoneBack 第 4 個參數)'); }
   const projBytes = SM.bytes(SM.normalize(projDoc));
   ok(projBytes <= SM.MAX_BYTES / 4, 'v9 worst case (with daily stats, ' + allUnits.length + ' 個心智圖單元照真目錄) ≤ 1/4 of the 500KB doc: ' + projBytes + ' bytes');
   // 2026-11-17 瘦身（背架構節點 id 省掉單元名、天平刪除墓碑 100 → 50；上限一個都沒放寬）：dd 用上限 DD_MAX 算，最壞情況 127,544 → 124,016 B，空出約 4KB 給以後的新功能
@@ -1003,6 +1037,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 2026-11-26 mmBlanks.q、lastShown 不同步（只留本機；上面 fillUnit 照樣塞，確認 normalize 會丟掉）：123,494 → 95,807 B，餘裕 4,506 → 32,193 B
   ok(worstCap - pgBytes <= 124100 && worstCap <= SM.MAX_BYTES / 4 - 700, 'worst case at caps (2026-11-17 trim + 2026-11-19 pg + 2026-11-21 geoQ + 2026-11-24 g5a7 mg + english-reading p, pg ' + pgBytes + ' B): ' + worstCap + ' B, headroom ' + (SM.MAX_BYTES / 4 - worstCap) + ' B (126,883 B / 1,117 B before geoQ)');
   // 2026-12-03 pg 多了 ⭐ 財商每題答對次數（kids_fin_step.ok → Yf<級>1／2，300 題兩層全滿）：88,795 → 88,963 B（+168 B），餘裕 39,205 → 39,037 B，仍 ≥ 700 B
+  // 2026-12-03 成語第二批 200 則（cy101～300、cyr／cyu 11～30，全部 300 則照最壞算、還沒寫的也算）：done.cy 第二批時間只留本機（docDone，文件 done.cy 仍 121 筆 2,663 B）、
+  //   pg 多 Ib 一組＋I／Ir／Iu 多的格子＋cy101～160 每題次數（Nc6～Nc9）；cy161～300／cyr21～30 每題次數只留本機（pg f＋v 群組 116／120）
+  //   → 上傳的樣子（含國語第二批）90,251 → 91,315 B（餘裕 36,685 B ≥ 700 B）、原寫法 125,821 → 126,624 B（≤ 128,000 B），上限都沒動
   // 2026-12-02 pg 多了機器人實驗室 kids_lab.s（Bs1～Bs3，100 關全 3 星）：60,237 → 60,312 B（+75 B），餘裕 67,763 → 67,688 B，仍 ≥ 700 B
   // 2026-11-26 pk（上傳壓縮）：95,807 → 60,237 B，餘裕 32,193 → 67,763 B。最壞情況整份 packDoc → JSON → normalize 逐值相同；
   //   過渡期（14 天內看到舊版寫過）原寫法也寫一份＝兩種加起來（只在整份 ≤ MAX_BYTES 時才寫，放不下就只寫壓縮的）
@@ -1402,12 +1439,15 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   const zcat = require(path.join(root, 'chinese', 'data', 'catalog.js')), D2 = { zhCatalog: zcat };
   const r1 = KC2.evaluate('zh:L1', D2, { done: {} }), r2 = KC2.evaluate('zh:L1', D2, { done: { zh: { 'zh1-01': 1 } } });
   const r3 = KC2.evaluate('zh:L1', D2, { done: { zh: Object.fromEntries(zcat.filter(c => c.lv === 1).map(c => [c.id, 1])) } });
-  ok(r1.status === 'todo' && r2.status === 'doing' && r2.pct === 4 && r3.status === 'done', 'completion zh:L1 todo → doing 1/25 → done 25/25');
+  const nL1 = zcat.filter(c => c.lv === 1).length;   // 2026-12-03 第二批上線：L1 75 篇
+  ok(nL1 === 75 && r1.status === 'todo' && r2.status === 'doing' && r2.pct === Math.round(100 / nL1) && r3.status === 'done', 'completion zh:L1 todo → doing 1/' + nL1 + ' → done ' + nL1 + '/' + nL1);
   const cat2 = KC2.catalog(D2), zs = cat2.find(s => s.k === 'chinese');
   ok(zs && zs.units.map(u => u.key).join() === 'zh:L1,zh:L2,zh:L3,zh:L4' && !KC2.catalog({}).some(s => s.k === 'chinese'), 'map: 國語閱讀 L1–L4 units (only when the catalog is loaded)');
   const rh = fs.readFileSync(path.join(root, 'chinese', 'reading.html'), 'utf8'), rj = fs.readFileSync(path.join(root, 'chinese', 'reading.js'), 'utf8');
-  ['../kids-auth.js', '../kids-coins.js', '../kids-mistakes.js', '../syncmerge.js', '../completion.js', '../kids-done.js', '../sync.js', '../quizkit.js', 'reading-core.js', 'data/catalog.js', 'data/set0.js', 'data/set5.js', 'reading.js']
+  ['../kids-auth.js', '../kids-coins.js', '../kids-mistakes.js', '../syncmerge.js', '../completion.js', '../kids-done.js', '../sync.js', '../quizkit.js', 'reading-core.js', 'data/catalog.js', 'reading.js']
     .forEach(s => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(rh), 'chinese/reading.html loads ' + s));
+  // 2026-12-03 按需載入：頁面不直接載任何文章檔（進某篇才由 reading.js 載 data/setN.js）
+  ok(!/<script src="data\/set\d+\.js/.test(rh) && !/<script src="idioms\/data\/set\d+\.js/.test(rh) && rj.includes("'data/set' + c.set + '.js'") && rj.includes('function artOpen(id)') && rj.includes('loadJs(setSrc(id)).then') && /Promise\.all\(\[loadAll\(Object\.keys\(src\)\), [^\n]*ZhIdiom\.need\(cyIds, [^\n]*\]\)\s*\.then\(function \(\) \{ mkPaint\(/.test(rj), 'chinese/reading.html loads only the catalog; reading.js loads data/setN.js on demand; mistakes mode waits for both reading sets and idiom sets');   // 錯題模式：閱讀檔＋成語檔一起等完才畫
   ok(rj.includes("KidsCoins.answer(!!ok, 'chinese')") && rj.includes("coinRound('chinese:reading'") && rj.includes("coinRound('chinese:mistakes'") && rj.includes("KidsMistakes.record('chinese'") && rj.includes("KidsDone.record('zh'") && rj.includes("A.startActivity('chinese'"), 'reading.js: coins, mistakes, done, activity wired');
   const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), mh = fs.readFileSync(path.join(root, 'map.html'), 'utf8'), kc = require(path.join(root, 'kids-coins.js'))._core;
   ok(sj.includes("src: 'chinese/reading.html'") && !sj.includes('國語準備中') && mh.indexOf('chinese/data/catalog.js') > 0 && mh.indexOf('chinese/data/catalog.js') < mh.indexOf('kids-done.js'), 'subjects.js 國語卡、map.html 載入目錄');
@@ -1421,20 +1461,23 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   const a = { cy: { cy001: 300, cyu01: 500 } }, b = { cy: { cy001: 200, cyr01: 250, cyall: 400, 'bad key!': 1 } }, m = SM.mergeDone(a, b);
   ok(C(m.cy) === C({ cy001: 200, cyall: 400, cyr01: 250, cyu01: 500 }) && C(SM.mergeDone(m, a)) === C(m) && C(SM.mergeDone(b, a)) === C(m), 'done.cy: union, earliest time, commutative, idempotent');
   ok(C(KC2.record({}, 'cy', 'cy001', 83, 1000).cy) === C({ cy001: 1000 }) && KC2.record({ cy: { cy001: 5 } }, 'cy', 'cy001', 90, 9000).cy.cy001 === 5, 'record cy: first completion time kept');
-  const ccat = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), D3 = { cyCatalog: ccat }, L1 = ccat.idioms.filter(c => c.lv === 1).map(c => c.id);
-  const all = { cy: Object.fromEntries(ccat.idioms.map(c => c.id).concat(ccat.readings.map(r => r.id), Array.from({ length: 10 }, (_, i) => 'cyu' + String(i + 1).padStart(2, '0')), ['cyall']).map(id => [id, 1.8e12])) };
-  ok(SM.bytes(SM.normDone(all)) < 8 * 1024 && Object.keys(SM.normDone(all).cy).length === 121, 'done.cy at maximum (121 ids) stays small: ' + SM.bytes(SM.normDone(all)) + ' B');
+  const ccat = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), D3 = { cyCatalog: ccat }, L1 = ccat.idioms.filter(c => c.lv === 1 && c.ready).map(c => c.id);   // 2026-12-03 只算已上線的（第二批還沒上線的不擋 L1 完成）
+  const all = { cy: Object.fromEntries(ccat.idioms.map(c => c.id).concat(ccat.readings.map(r => r.id), ccat.readings.map(r => 'cyu' + String(r.unit).padStart(2, '0')), ['cyall']).map(id => [id, 1.8e12])) };
+  ok(SM.bytes(SM.normDone(all)) < 12 * 1024 && Object.keys(SM.normDone(all).cy).length === 361 && Object.keys(SM.docDone(all).cy).length === 121, 'done.cy at maximum (361 ids local, 121 first-batch ids in the doc): ' + SM.bytes(SM.normDone(all)) + ' B local, ' + SM.bytes(SM.docDone(all)) + ' B in the doc');
   const e1 = KC2.evaluate('cy:L1', D3, { done: {} }), e2 = KC2.evaluate('cy:L1', D3, { done: { cy: { cy001: 1 } } }), e3 = KC2.evaluate('cy:L1', D3, { done: { cy: Object.fromEntries(L1.map(id => [id, 1])) } });
   ok(L1.length === 25 && e1.status === 'todo' && e2.status === 'doing' && e2.pct === 4 && e3.status === 'done', 'completion cy:L1 todo → doing 1/25 → done 25/25');
-  ok(KC2.evaluate('cy:U1', D3, { done: {} }).status === 'todo' && KC2.evaluate('cy:U1', D3, { done: { cy: { cyu01: 1 } } }).status === 'done' && KC2.evaluate('cy:U10', D3, { done: { cy: { cyu10: 1 } } }).status === 'done', 'completion cy:U1～U10 = 單元測驗通過（done.cy.cyu01…）');
+  ok(KC2.evaluate('cy:U1', D3, { done: {} }).status === 'todo' && KC2.evaluate('cy:U1', D3, { done: { cy: { cyu01: 1 } } }).status === 'done' && KC2.evaluate('cy:U10', D3, { done: { cy: { cyu10: 1 } } }).status === 'done' && KC2.evaluate('cy:U30', D3, { done: { cy: { cyu30: 1 } } }).status === 'done' && !KC2.evaluate('cy:U31', D3, { done: { cy: { cyu31: 1 } } }), 'completion cy:U1～U30 = 單元測驗通過（done.cy.cyu01…；2026-12-03 第二批到 30 單元）');
   const cys = KC2.catalog(D3).find(s => s.k === 'idioms');
-  ok(cys && cys.name === '成語故事' && cys.icon === '📜' && cys.units.map(u => u.key).join() === 'cy:L1,cy:L2,cy:L3,cy:L4,cy:U1,cy:U2,cy:U3,cy:U4,cy:U5,cy:U6,cy:U7,cy:U8,cy:U9,cy:U10' && !KC2.catalog({}).some(s => s.k === 'idioms'), 'map: 📜 成語故事 L1–L4 + 10 單元測驗 (only when the catalog is loaded)');
+  ok(cys && cys.name === '成語故事' && cys.icon === '📜' && cys.units.map(u => u.key).join() === 'cy:L1,cy:L2,cy:L3,cy:L4,' + [...new Set(ccat.idioms.filter(c => c.ready).map(c => c.unit))].map(k => 'cy:U' + k).join() && cys.units.length === 4 + ccat.idioms.filter(c => c.ready).length / 10 && !KC2.catalog({}).some(s => s.k === 'idioms'), 'map: 📜 成語故事 L1–L4 + 已上線單元的單元測驗 (only when the catalog is loaded)');
   const ih = fs.readFileSync(path.join(root, 'chinese', 'idioms', 'idioms.html'), 'utf8'), ij = fs.readFileSync(path.join(root, 'chinese', 'idioms', 'idioms.js'), 'utf8');
-  ['../../kids-auth.js', '../../kids-coins.js', '../../kids-mistakes.js', '../../syncmerge.js', '../../completion.js', '../../kids-done.js', '../../sync.js', '../../quizkit.js', '../reading-core.js', 'idiom-core.js', 'data/catalog.js', 'data/set0.js', 'data/set1.js', 'data/set2.js', 'data/set3.js', 'idioms.js']
+  ['../../kids-auth.js', '../../kids-coins.js', '../../kids-mistakes.js', '../../syncmerge.js', '../../completion.js', '../../kids-done.js', '../../sync.js', '../../quizkit.js', '../reading-core.js', 'idiom-core.js', 'data/catalog.js', 'idioms.js']
     .forEach(s => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(ih), 'chinese/idioms/idioms.html loads ' + s));
+  // 2026-12-03 按需載入：頁面不直接載 set 檔（列表只用目錄），idioms.js 用 ZhIdiom.need 載用到的那幾檔
+  ok(!/<script src="data\/set\d+\.js/.test(ih) && ij.includes('CY.need(want') && ij.indexOf('CY.need(want') < ij.lastIndexOf('listView()'), 'chinese/idioms/idioms.html: set files loaded on demand (ZhIdiom.need), not by <script>');
   ok(/var WIRE = true;/.test(ij) && ij.includes("KidsCoins.answer(!!ok, 'chinese')") && ij.includes("'chinese:idioms-test' : 'chinese:idioms'") && ij.includes("KidsMistakes.record('chinese'") && ij.includes("KidsDone.record('cy'") && ij.includes("A.startActivity('chinese'"), 'idioms.js: WIRE on — coins, mistakes, done, activity wired');
   const rh2 = fs.readFileSync(path.join(root, 'chinese', 'reading.html'), 'utf8'), rj2 = fs.readFileSync(path.join(root, 'chinese', 'reading.js'), 'utf8');
-  ['idioms/idiom-core.js', 'idioms/data/set0.js', 'idioms/data/set3.js'].forEach(s => ok(rh2.indexOf(s) > rh2.indexOf('../quizkit.js') && rh2.indexOf(s) < rh2.search(/src="reading[.]js/) && rh2.includes('<script src="' + s), 'chinese/reading.html loads ' + s + ' (只練錯題也出成語題)'));
+  ['idioms/idiom-core.js'].forEach(s => ok(rh2.indexOf(s) > rh2.indexOf('../quizkit.js') && rh2.indexOf(s) < rh2.search(/src="reading[.]js/) && rh2.includes('<script src="' + s), 'chinese/reading.html loads ' + s + ' (只練錯題也出成語題)'));
+  ok(rj2.includes("loadJs('idioms/data/catalog.js')") && rj2.includes('ZhIdiom.need(cyIds'), 'reading.js: 有成語錯題才載成語目錄，再用 ZhIdiom.need 載那幾題所在的檔（2026-12-03 按需載入）');
   ok(rj2.includes('function cyArt(id)') && rj2.includes("/^cy/.test(e.p.a) ? cyArt(e.p.a)"), 'reading.js: 只練錯題 finds idiom questions (cy…／cyr…)');
   const sj3 = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), mh3 = fs.readFileSync(path.join(root, 'map.html'), 'utf8'), kc3 = require(path.join(root, 'kids-coins.js'))._core;
   ok(sj3.includes("src: 'chinese/idioms/idioms.html'") && sj3.includes("icon: '📜'") && mh3.indexOf('chinese/idioms/data/catalog.js') > 0 && mh3.indexOf('chinese/idioms/data/catalog.js') < mh3.indexOf('kids-done.js'), 'subjects.js 成語卡、map.html 載入成語目錄');

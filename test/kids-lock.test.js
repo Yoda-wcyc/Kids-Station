@@ -22,10 +22,14 @@ const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u
   keys.forEach(k => { const s = KL.slot(k); if (!s) return; const id = s.join('#'); if (seen.has(id)) dup.push(k + '=' + seen.get(id)); seen.set(id, k); });
   ok(!bad.length && !dup.length, 'slot()／keyOf() round-trip, one cell per unit: bad ' + bad.slice(0, 5) + ' dup ' + dup.slice(0, 5));
   ok(keys.every(k => KL.slot(k)[1] < 128), 'every cell index < 128');
+  // 2026-12-03 成語第二批：目錄 300 則全部上線也有格子（cy128～→'cy1'、cy256～→'cy2'），一格一個、< 128；路徑只排 ready 的
+  { const all = cyCat.idioms.map(c => c.id).concat(cyCat.readings.map(r => r.id), cyCat.readings.map(r => 'cyu' + String(r.unit).padStart(2, '0'))), sl = all.map(k => KL.slot(k));
+    ok(all.length === 360 && all.every((k, i) => sl[i] && sl[i][1] < 128 && KL.keyOf(...sl[i]) === k) && new Set(sl.map(s => s.join('#'))).size === 360 && KL.slot('cy127')[0] === 'cy' && KL.slot('cy128').join() === 'cy1,0' && KL.slot('cy300').join() === 'cy2,44',
+      'kids-lock: 成語 300 則／30 篇／30 單元測驗都有自己的格子（cy／cy1／cy2）'); }
   const ids = p => (PS.find(x => x.id === p) || { items: [] }).items.map(u => u.key);
   ok(ids('english').length === W.window.DATA_TEXTBOOK.length && ids('social').length === KC.MM_UNITS.social.length && ids('science').length === KC.MM_UNITS.science.length && ids('geo').length === 18 && ids('ai').length === 3, 'paths: 課本／社會／自然／地理／AI 照課程地圖');
   ok(ids('math')[0] === 'math:balance' && ids('math').indexOf('mg:g5b1') > ids('math').indexOf('math:frc') && ids('math').slice(-1)[0] === 'mg:g6bR', 'paths: 數學 五上 → 五下 → 六上 → 六下（照課程地圖）');
-  ok(ids('zh').length === 100 && ids('zh')[0] === 'zh1-01' && ids('zh')[99] === 'zh4-25' && ids('cy').length === 100 && ids('cyu').length === 10 && ids('comic').length === comics.vols.reduce((n, v) => n + v.eps.filter(e => e.ready).length, 0), 'paths: 國語篇目、成語、單元測驗、漫畫照目錄順序');
+  ok(ids('zh').length === 300 && ids('zh')[0] === 'zh1-01' && ids('zh')[299] === 'zh4-75' && ids('cy').length === 100 && ids('cyu').length === 10 && ids('comic').length === comics.vols.reduce((n, v) => n + v.eps.filter(e => e.ready).length, 0), 'paths: 國語篇目、成語、單元測驗、漫畫照目錄順序');
   ok(PS.filter(p => /^gp:/.test(p.id)).length === Object.keys(gept).filter(lv => lv !== 'u').reduce((n, lv) => n + Object.keys(gept[lv]).length, 0) && !PS.some(p => /^gp:u/.test(p.id)) && ids('gp:eL1')[0] === 'e-L1-01' && /gept\/mock\.html\?set=e-M-01$/.test(PS.find(p => p.id === 'gp:eM').items[0].href) && /task\.html/.test(PS.find(p => p.id === 'gp:eW1').items[0].href), 'paths: 英檢每個級別×部分一條（練習／模擬考／寫作口說各自的頁面）');
   ok(ids('mx').join() === 'mx:nn,mx:d21,mx:d22t,mx:d22,mx:d31,mx:d32' && ids('pat').join() === 'pat:1,pat:2,pat:3' && ids('ph').join() === 'ph:1,ph:2,ph:3', 'paths: 乘法快算 九九 → 二位×一位 → 二位×整十 → 二位×二位 → 三位×一位 → 三位×二位（12/01）；句型／片語 1 → 3');
   const MXJ = fs.readFileSync(path.join(root, 'math', 'multiply.js'), 'utf8');
@@ -108,7 +112,7 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   const pat = PS.find(p => p.id === 'pat'), PV = (done, k) => KL.view(pat, k, kk => T(done, kk));
   let p = KL.setV({}, 'pat:1', 2); ok(PV(p, 'pat:1').locked && PV(p, 'pat:1').next.key === 'pat:2' && !PV(KL.setV({}, 'pat:3', 2), 'pat:3').locked, '句型隨機 10 題：簡單 2 回 → 鎖、帶去基本；進階（最高階）不鎖');
   const zp = PS.find(x => x.id === 'zh'), ZV = (done, k) => KL.view(zp, k, kk => T(done, kk));
-  ok(ZV(KL.setV({}, 'zh1-01', 2), 'zh1-01').next.key === 'zh1-02' && !ZV(KL.setV({}, 'zh4-25', 2), 'zh4-25').locked && ZV(KL.setV({}, 'zh1-25', 2), 'zh1-25').next.key === 'zh2-01', '國語：下一篇；L1 最後一篇帶到 L2 第一篇；全部最後一篇不鎖');
+  ok(ZV(KL.setV({}, 'zh1-01', 2), 'zh1-01').next.key === 'zh1-02' && ZV(KL.setV({}, 'zh1-25', 2), 'zh1-25').next.key === 'zh1-26' && !ZV(KL.setV({}, 'zh4-75', 2), 'zh4-75').locked && ZV(KL.setV({}, 'zh1-75', 2), 'zh1-75').next.key === 'zh2-01', '國語：下一篇（第一批最後一篇接第二批）；L1 最後一篇帶到 L2 第一篇；全部最後一篇不鎖');
   ok(KL.badgeText({ n: 0 }) === '' && KL.badgeText({ n: 1, locked: false }) === '✓1' && KL.badgeText({ n: 2, locked: true }) === '✓2 🔒' && KL.badgeText({ n: 2, locked: false }) === '✓2', '標示：沒做＝空、✓1、✓2 🔒（不會鎖的 ✓2）');
   ok(KL.alias('cy:U3') === 'cyu03' && KL.slot('cy:U3').join() === KL.slot('cyu03').join() && KL.slot('zh:L1') === null, '課程地圖的成語單元＝單元測驗那一格；國語 L1～L4（一級很多篇）不另外記');
 }
