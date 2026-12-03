@@ -29,7 +29,25 @@ const full = (subj, ids) => {
   }));
 };
 full('math', mathIds); full('english', enIds);
-['chinese', 'science', 'social'].forEach(s => ok(KV.get(s) && !Object.keys(KV.get(s)).length && KV.label(s, 'x', 'k') === '', s + ' 先留空結構'));
+// 自然（G7_SCIENCE_SPEC §3-3，照登記檔 41 節）、社會（G7_SOCIAL_SPEC §3-2，照登記檔 37 單元）
+const units = f => require(path.join(root, 'grades', f)).books.flatMap(b => b.units.map(u => u[0]));
+const sciIds = units('j1-science.js'), socIds = units('j1-social.js');
+ok(sciIds.length === 41 && socIds.length === 37, '國一自然 41 節、社會 37 單元 ' + sciIds.length + '/' + socIds.length);
+full('science', sciIds); full('social', socIds);
+ok(KV.label('science', 'g7a3', 'h') === '翰林 2-1、2-2' && KV.label('science', 'g7a12', 'n') === '南一 3-1（推定）' && KV.label('science', 'g7a18', 'n') === '南一沒列（延伸）' && KV.label('science', 'g7b20', 'k') === '康軒 跨科', '自然：V(康軒, 翰林, 南一) 順序、推定放括號、沒列＝延伸');
+ok(KV.label('social', 'g7ag1', 'k') === '康軒 第1課' && KV.label('social', 'g7ah1', 'n') === '南一 第1章（待核對）' && KV.label('social', 'g7ah0', 'h') === '翰林 導言', '社會：康軒課、翰林章、南一（只有七上地理核對過）');
+ok(!(KV.EXT.science), '自然 EXT 先留空');
+// 國文（JH_CHINESE_SPEC §1-3 三版重疊表，每列都要在；冊是版本專屬 → 標「別版也有這課」）
+const ZH = KV.get('chinese'), zhIds = ['hl-g7a-u1', 'hl-g7a-u4', 'hl-g7a-u5', 'hl-g7a-u7', 'hl-g7b-u3', 'hl-g7b-u9', 'hl-g7b-u1', 'hl-g7a-u9', 'hl-g7b-u5', 'hl-g7b-u4', 'kh-g8a-u1', 'hl-g7b-u7', 'kh-g8a-u4', 'kh-g8a-u3', 'kh-g8a-u7', 'kh-g8a-u8', 'kh-g8a-u5', 'kh-g8b-u1', 'kh-g8b-u2', 'kh-g8b-u4', 'kh-g8b-u5', 'kh-g8b-u7', 'kh-g8b-z1', 'kh-g8b-z3'];
+ok(Object.keys(ZH).sort().join() === zhIds.slice().sort().join(), '國文：§1-3 每一列都在（共用課兩個單元各一列）');
+const ZC = require(path.join(root, 'chinese', 'jh', 'data', 'catalog.js'));
+const zcIds = JSON.stringify(ZC);
+zhIds.forEach(id => { ok(zcIds.indexOf('"' + id + '"') >= 0, '國文 ' + id + ' 在 catalog.js 裡'); ok(['k', 'h', 'n'].every(v => typeof ZH[id][v] === 'string') && ZH[id][KV.OWN.chinese(id)], '國文 ' + id + ' 三版都有值、自己那一版不是空的'); });
+ok(ZH['hl-g7a-u4'].h === '1上 L4' && ZH['hl-g7a-u4'].k === '1上 L5' && ZH['hl-g7a-u4'].n === '1上 L8' && ZH['kh-g8a-u3'].h === '' && ZH['kh-g8b-z1'].k === '4下 自學一', '國文：V(康軒, 翰林, 南一) 順序沒放錯（論語、土芭樂、運動家）');
+ok(KV.OWN.chinese('hl-g7a-u1') === 'h' && KV.OWN.chinese('kh-g8a-u1') === 'k' && KV.OWN.chinese('ny-g7a-u1') === 'n' && KV.OWN.chinese('x') === '', '國文單元屬於哪一版看 id 開頭');
+ok(KV.label('chinese', 'hl-g7a-u5', 'h') === '康軒 1下 L4、南一 1下 L2 也有這課', '國文：選的就是這一版 → 列別版課次 ' + KV.label('chinese', 'hl-g7a-u5', 'h'));
+ok(KV.label('chinese', 'hl-g7a-u5', 'k') === '康軒 1下 L4 也有這課' && KV.label('chinese', 'hl-g7a-u9', 'n') === '', '國文：選別版 → 標那一版課次；那一版沒有＝不標');
+ok(KV.label('chinese', 'hl-g7a-u2', 'h') === '' && KV.label('chinese', 'hl-g7a-u1') === '' && KV.label('chinese', 'x', 'k') === '', '國文：不在重疊表、不指定、認不得＝不標');
 ok(KV.label('math', 'g7a2', 'k') === '康軒 1-2' && KV.label('math', 'g7b12', 'h') === '翰林 第6章' && KV.label('math', 'g7b11', 'n') === '南一 5-1', '數學標籤長相（康軒 1-2）');
 ok(KV.label('english', 'en-g7a-u3', 'k') === '康軒 L3（前半）' && KV.label('english', 'en-g7a-u4', 'k') === "康軒 L3（後半）｜Let's、受格代名詞：康軒沒列（延伸）" && /康軒沒列（延伸）$/.test(KV.label('english', 'en-g7b-u2', 'k')) && /康軒沒列（延伸）$/.test(KV.label('english', 'en-g7b-u3', 'k')), '英文：康軒 L3＝u3＋u4；康軒沒列的延伸部分標「康軒沒列（延伸）」');
 ok(KV.label('english', 'en-g7b-u1', 'k') === '康軒 L1' && KV.label('english', 'en-g7b-u2', 'k').indexOf('康軒 L1（三單）') === 0, '英文：七下康軒 L1＝b-u1＋b-u2');

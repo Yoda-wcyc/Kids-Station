@@ -14,12 +14,11 @@ const SM = require(path.join(root, 'syncmerge.js')), KC = require(path.join(root
   const r = KC._.tbUnit('en-g7a-u1', [], { done: d }), r0 = KC._.tbUnit('en-g7a-u1', [], { done: {} });
   const exam = x => x.checklist.find(c => /考試/.test(c.label));
   ok(exam(r).ok && /最高 85 分/.test(exam(r).detail) && !exam(r0).ok, 'completion.js: tb:en-g7a-u1 exam check reads kids_done.tb');
-  ok(KL.evOf('tb', 'en-g7a-u1', 85).unit === 'tb:en-g7a-u1', 'kids-lock.js: evOf 認得國一 tb 考試');
+  ok(KL.evOf('tb', 'en-g7a-u1', 85) === null, 'kids-lock.js: 國一 tb 考試＝單元測驗，不算做過幾次（12-03 新規則）');
   const L = KL.lookup({}, { done: d }), s = L.state('tb:en-g7a-u1');
   ok(s && !s.locked, 'kids-lock.js: lookup 讀含國一 tb 的 kids_done 不出錯');
-  // 2026-12-03：kids-lock.js slot() 只認 tb:hanlin-*，國一 tb 沒有格子 → 做過幾次不計、不會上鎖（kids-lock.js 補格子後改成 ok 斷言）
-  if (!KL.slot('tb:en-g7a-u1')) console.log('提醒 j1-done-jh: kids-lock.js 還沒有國一 tb 的格子（slot null）→ 國一單元做過幾次不計、不上鎖');
-  else ok(KL.times(KL.onRecord({}, d, 'tb', 'en-g7a-u1', 85, { textbook: [{ id: 'en-g7a-u1' }] }, {}), 'tb:en-g7a-u1') === 1, 'kids-lock.js: onRecord 國一 tb → 做過 1 次');
+  // 2026-12-03：國一 tb 有格子（en7a，只走 jen）；考試不算，練習一輪（app.js KidsLock.bump('tb:en-g7a-u1')）才算
+  ok(!!KL.slot('tb:en-g7a-u1') && KL.times(KL.onRecord({}, d, 'tb', 'en-g7a-u1', 85, { textbook: [{ id: 'en-g7a-u1' }] }, {}), 'tb:en-g7a-u1') === 0 && KL.times(KL.onRecord({}, SM.normDone({}), 'n', 'tb:en-g7a-u1', 1, {}, { done: {} }), 'tb:en-g7a-u1') === 1, 'kids-lock.js: 國一 tb 考試不算、練習一輪 → 做過 1 次');
 }
 
 // ---------- app.js 這段實際跑：有 KidsJH 走分區、沒有退回 ke_settings.j1done、載入時搬家 ----------

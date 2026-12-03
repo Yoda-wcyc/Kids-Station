@@ -27,6 +27,10 @@
    - 國語〈成語故事〉（2026-11-01；目錄 chinese/idioms/data/catalog.js，data.cyCatalog）：cy:L1～cy:L4＝該級 25 個成語都完成（kids_done.cy 有那個成語 id）；
      cy:U1～cy:U30＝該單元的單元測驗通過（kids_done.cy 有 cyu01～cyu30；2026-12-03 第二批起只算／只列 catalog ready 的成語與單元；答對 ≥ 70%，由 chinese/idioms/idioms.js 判、KidsDone.record('cy', id)）。
    - Scratch 七堂（scratch:<1–7>）：各有「我完成了」（kids_scratch_done，只讀）。
+   - 📙 國中國文（jc:<單元>，2026-12-03 JH_CHINESE_SPEC §6）：JC.unitDone＝✏️ 練習一輪 ≥ 80%＋📝 單元測驗 ≥ 80（自學 z 只看練習）；讀 kids_jh_zh（ctx.jhzh），不讀 kids_done。
+     冊別從登記檔 grades/j1-chinese.js、j2-chinese.js 讀（ready 的冊才進課程地圖，k＝'jc'）；每冊完成度 jcBook()＝已完成單元 ÷ 15。
+   - 🌏 國一社會（s7:<單元>，G7_SOCIAL_SPEC §0-5）：S7.unitDone＝練習 3 組各 ≥ 80%＋單元測驗 ≥ 80；讀 kids_jh_so.done（ctx.jhso）。登記檔 grades/j1-social.js ready 才進課程地圖（k＝'social'）。
+   - 🔬 國一自然（mm:science:g7a3，G7_SCIENCE_SPEC §0-4）：同社會／自然心智圖的規則，讀 kids_jh_sc.u[單元]（ctx.jhsc：lv 背架構過關數、cz、qz）。登記檔 grades/j1-science.js ready 才進課程地圖。
    - 英文題庫（課本以外）：只算學會百分比（依類別、等級），不判完成。
 
    新補存的紀錄 kids_done（統一一個 key；格式與合併規則在 syncmerge.js 的 normDone／mergeDone，跟著同步文件 v5 的 done 欄位）：
@@ -80,7 +84,8 @@
   // ---------- 小工具 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   // 🎓 年級（grades.js；沒載入＝跟以前一樣只有國小內容）：呼叫時才讀 root.KidsGrades（載入順序不限）
-  const KG = () => (root.KidsGrades && root.KidsGrades.entries ? root.KidsGrades : null);
+  //   iframe 裡的單元頁（math/grade.html、mindmap/science7.html）沒載 grades.js：借首頁那份（同 grade.html KG()；跨網域讀不到＝沒有）
+  const KG = () => { let G = root.KidsGrades; try { if (!(G && G.entries) && root.top && root.top !== root) G = root.top.KidsGrades; } catch (e) { G = null; } return G && G.entries ? G : null; };
   // 數學全部的冊：五下～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名]]）
   const mgBooks = () => { const G = KG(); return MG_BOOKS.concat(G ? G.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []); };
   // 英文課本單元：國小以外年級的冊（七上…）要等登記檔 ready 才列（ready:false＝還沒上線，頁面不列；同 subjects.js）
@@ -172,6 +177,13 @@
     const any = passed.length > 0 || Object.keys(obj(p.best)).length > 0 || d.cz != null || d.czFirst != null || d.qz != null || (+b.sess > 0) || Object.keys(obj(b.w)).length > 0 || Object.keys(obj(b.a)).length > 0;
     return result(checks, any);
   }
+  // 🔬 國一自然（mm:science:g7a3，G7_SCIENCE_SPEC §0-4、§7-3）：規則同上，紀錄改讀 kids_jh_sc.u[單元]（ctx.jhsc；lv＝背架構過了幾關、cz＝考考自己第一次答對 %、qz＝練習題 %；同 mindmap.js jDone）
+  function jsUnit(uid, ctx) {
+    const r = obj(obj(obj(ctx.jhsc).u)[uid]), lv = Math.min(4, Math.max(0, Math.floor(+r.lv || 0)));
+    const checks = [{ label: '背架構第 1～4 關都過關', ok: lv >= 4, p: lv / 4, detail: lv >= 4 ? '4 關都過了' : `已過 ${lv}/4 關` },
+      scoreCheck(CZ_LABEL, r.cz, '考考自己（全部空格都作答完）'), scoreCheck('練習題一輪答對 80% 以上', r.qz, '練習題')];
+    return result(checks, lv > 0 || r.cz != null || r.qz != null || r.test != null || Object.keys(obj(r.ok)).length > 0);
+  }
 
   // ---------- 數學 ----------
   function balance(ctx) {
@@ -247,6 +259,47 @@
     const at = SM.normDone(ctx.done).cy['cyu' + String(k).padStart(2, '0')];
     return result([{ label: `第 ${k} 單元測驗通過`, ok: !!at, p: at ? 1 : 0, detail: at ? '已通過（答對 70% 以上）' : '單元的 10 個成語都完成後，做單元測驗答對 70% 以上' }], !!at);
   }
+  // ---------- 📙 國中國文（jc:<單元>，JH_CHINESE_SPEC §6；紀錄在 kids_jh_zh，不在 kids_done）----------
+  // 完成＝JC.unitDone（chinese/jh/jh-core.js）：練習一輪 ≥ 80%＋單元測驗 ≥ 80；自學（z）只看練習。首頁沒載 jh-core.js → 同一條規則（test/completion.test.js 對過一致）
+  const JCx = () => root.JC || (typeof require === 'function' ? (() => { try { return require('./chinese/jh/jh-core.js'); } catch (e) { return null; } })() : null);
+  const jcDone = (r, kind) => { const J = JCx(); return J ? J.unitDone(r, kind) : (+r.best || 0) >= PASS && (kind === 'z' || (+r.test || 0) >= PASS); };
+  const jhzh = ctx => obj(ctx.jhzh);   // kids_jh_zh（kids-done.js ctx() 帶進來）
+  const JC_NO = { y: '語文常識', z: '自學' };
+  const jcNo = uid => { const m = /-([uyz])(\d{1,2})$/.exec(uid) || []; return m[1] === 'u' ? `第 ${m[2]} 課` : (JC_NO[m[1]] || '') + (NUMS[m[2] - 1] || ''); };
+  function jcUnit(uid, kind, ctx) {
+    const r = obj(obj(jhzh(ctx).u)[uid]), t = num(r.test), label = `📝 單元測驗 ${PASS} 分以上`;
+    const checks = [scoreCheck(`✏️ 練習一輪答對 ${PASS}% 以上`, r.best, kind === 'z' ? '練習（10 題）' : '練習（15 題）')];
+    if (kind !== 'z') checks.push(t == null ? { label, ok: false, p: 0, detail: '還沒有測驗紀錄：到 📝 單元測驗考一次（20 題）' } : t >= PASS ? { label, ok: true, p: 1, detail: `最高 ${t} 分` } : { label, ok: false, p: 0, detail: `最高 ${t} 分，要考到 ${PASS} 分以上` });
+    const res = result(checks, r.best != null || t != null || +r.n > 0 || Object.keys(obj(r.ok)).length > 0);
+    if (jcDone(r, kind)) { res.status = 'done'; res.pct = 100; }   // 完成以 JC.unitDone 為準（checks 只是給孩子看的說明）
+    return res;
+  }
+  // 每冊完成度＝已完成單元數 ÷ 15（一冊 15 個單元；book＝登記檔的冊 {units:[[單元id, 課名]]}）
+  function jcBook(book, ctx) {
+    const us = (obj(book).units || []).map(u => u[0]), done = us.filter(id => jcDone(obj(obj(jhzh(ctx || {}).u)[id]), (/-([uyz])\d/.exec(id) || [])[1])).length, total = us.length || 15;
+    return { done, total, pct: Math.round(done / total * 100) };
+  }
+  // 登記檔 ready 的冊（grades/j1-chinese.js、j2-chinese.js；books[].ready 沒寫＝跟著登記檔）：[{e, b}]
+  const jcBooks = () => { const G = KG(); return G ? G.entries('chinese').flatMap(e => (e.books || []).filter(b => (G.bookReady ? G.bookReady(e, b) : e.ready)).map(b => ({ e, b }))) : []; };
+  const JC_PUB = { hl: '翰林', kh: '康軒', ny: '南一' };
+
+  // ---------- 🌏 國一社會（s7:<單元>，G7_SOCIAL_SPEC §0-5；紀錄在 kids_jh_so.done（ctx.jhso），不在 kids_done）----------
+  // 完成＝S7.unitDone（social7/s7-core.js）：練習 3 組各 ≥ 80%＋單元測驗 ≥ 80。首頁沒載 s7-core.js → 同一條規則（test/completion.test.js 對過一致）
+  const S7x = () => root.S7 || (typeof require === 'function' ? (() => { try { return require('./social7/s7-core.js'); } catch (e) { return null; } })() : null);
+  const s7Done = (d, uid) => { const S = S7x(); return S ? S.unitDone(d, uid) : ['p1', 'p2', 'p3', 't'].every(k => (+d[uid + k] || 0) >= PASS); };
+  function s7Unit(uid, ctx) {
+    const d = obj(obj(ctx.jhso).done), t = num(d[uid + 't']), label = `📝 單元測驗 ${PASS} 分以上`;
+    const checks = [1, 2, 3].map(g => scoreCheck(`✏️ 練習第 ${g} 組一輪答對 ${PASS}% 以上`, d[uid + 'p' + g], `第 ${g} 組練習（10 題）`));
+    checks.push(t == null ? { label, ok: false, p: 0, detail: '還沒有測驗紀錄：到 📝 單元測驗考一次（15 題）' } : t >= PASS ? { label, ok: true, p: 1, detail: `最高 ${t} 分` } : { label, ok: false, p: 0, detail: `最高 ${t} 分，要考到 ${PASS} 分以上` });
+    const res = result(checks, ['p1', 'p2', 'p3', 't'].some(k => d[uid + k] != null));
+    if (s7Done(d, uid)) { res.status = 'done'; res.pct = 100; }
+    return res;
+  }
+  // 國一社會、自然的冊（登記檔 ready 才進課程地圖；GRADE_SWITCH_SPEC §1-3）
+  const jhBooks = subj => { const G = KG(); return G ? G.entries(subj).flatMap(e => (e.books || []).filter(b => (G.bookReady ? G.bookReady(e, b) : e.ready))) : []; };   // 一冊一冊開（同國文 jcBooks、subjects.js）
+  const s7Cells = () => jhBooks('social').flatMap(b => (b.units || []).map(u => ({ key: 's7:' + u[0], group: b.name, title: u[1], href: `index.html#s/social/s7-${u[0]}/learn` })));
+  const sc7Cells = () => jhBooks('science').flatMap(b => (b.units || []).map(u => ({ key: 'mm:science:' + u[0], group: b.name, title: `${u[2] || b.name}　${u[1]}`, href: `index.html#s/science/${u[0]}` })));
+
   // ---------- AI ----------
   function aiPage(pg, ctx) {
     const at = SM.normDone(ctx.done).ai[pg];
@@ -260,12 +313,14 @@
   }
 
   // ---------- 單一單元（key）----------
-  // data＝{textbook, words, phrases, patterns, KE}（只有英文課本單元要）；ctx＝{learned, log, agg, done, mm, mmBlanks, scratch}
+  // data＝{textbook, words, phrases, patterns, KE}（只有英文課本單元要）；ctx＝{learned, log, agg, done, mm, mmBlanks, scratch, jhzh, jhso, jhsc}
   function evaluate(key, data, ctx) {
     data = data || {}; ctx = ctx || {};
     let m;
     if ((m = /^tb:(.+)$/.exec(key))) return tbUnit(m[1], tbItems(data, m[1], data.KE), ctx);
+    if ((m = /^mm:science:(g[7-9][ab]\d{1,2})$/.exec(key))) return jsUnit(m[1], ctx);
     if ((m = /^mm:(social|science):(.+)$/.exec(key))) return mmUnit(m[1], m[2], ctx);
+    if ((m = /^s7:(g[7-9][ab][ghc]\d)$/.exec(key))) return s7Unit(m[1], ctx);
     if (key === 'math:balance') return balance(ctx);
     if (key === 'math:sd') return shortDiv(ctx);
     if (key === 'math:gw') return gcdWord(ctx);
@@ -280,6 +335,7 @@
     if ((m = /^cy:L([1-4])$/.exec(key))) return cyLevel(+m[1], data, ctx);
     if ((m = /^cy:U([1-9]|[12]\d|30)$/.exec(key))) return cyUnit(+m[1], ctx);
     if ((m = /^scratch:(\d)$/.exec(key))) return scratchLesson(+m[1], ctx);
+    if ((m = /^jc:((?:hl|kh|ny)-g[7-9][ab]-([uyz])\d{1,2})$/.exec(key))) return jcUnit(m[1], m[2], ctx);
     return null;
   }
 
@@ -295,10 +351,10 @@
     const tb = ((data && data.textbook) || []).filter(tbShown), zh = (data && data.zhCatalog) || [], cy = (((data && data.cyCatalog) || {}).idioms || []).filter(c => c.ready !== false), cyU = [...new Set(cy.map(c => c.unit))];
     return (zh.length ? [{ k: 'chinese', name: '國語閱讀', icon: '📚', units: [1, 2, 3, 4].map(lv => ({ key: 'zh:L' + lv, title: `L${lv}　${ZH_LV[lv]}`, sub: `${zh.filter(c => c.lv === lv).length} 篇`, href: 'index.html#s/chinese/reading' })) }] : []).concat(cy.length ? [{ k: 'idioms', name: '成語故事', icon: '📜',
       units: [1, 2, 3, 4].map(lv => ({ key: 'cy:L' + lv, title: `L${lv}　${CY_LV[lv]}`, sub: `${cy.filter(c => c.lv === lv).length} 個成語`, href: 'index.html#s/chinese/idioms' }))
-        .concat(cyU.map(k => ({ key: 'cy:U' + k, title: `第 ${k} 單元　${cy.filter(c => c.unit === k).map(c => c.word).slice(0, 2).join('、')}…`, href: 'index.html#s/chinese/idioms' }))) }] : []).concat([
+        .concat(cyU.map(k => ({ key: 'cy:U' + k, title: `第 ${k} 單元　${cy.filter(c => c.unit === k).map(c => c.word).slice(0, 2).join('、')}…`, href: 'index.html#s/chinese/idioms' }))) }] : []).concat(jcCat()).concat([
       { k: 'english', name: '英文課本', icon: '📘', units: tb.map(u => ({ key: 'tb:' + u.id, group: u.book || '', title: u.title.replace(/^[五六七八九][上下] /, ''), sub: u.theme || '', href: `index.html#tb/${u.id}/learn` })) },
-      { k: 'social', name: '社會', icon: '🌏', units: mmCells('social') },
-      { k: 'science', name: '自然', icon: '🔬', units: mmCells('science') },
+      { k: 'social', name: '社會', icon: '🌏', units: mmCells('social').concat(s7Cells()) },
+      { k: 'science', name: '自然', icon: '🔬', units: mmCells('science').concat(sc7Cells()) },
       { k: 'math', name: '數學', icon: '🔢', units: [
         { key: 'math:balance', group: '五上', title: '天平解方程式', href: 'index.html#s/math/balance' },
         { key: 'math:sd', group: '五上', title: '短除法：換你算', href: 'index.html#s/math/short-division' },
@@ -313,6 +369,8 @@
       { k: 'scratch', name: 'Scratch 塔防', icon: '🏰', units: SCRATCH.map((t, i) => ({ key: 'scratch:' + (i + 1), title: `第 ${i + 1} 堂　${t}`, href: `game/scratch-td/web/lesson${i + 1}.html` })) }
     ]);
   }
+  // 📙 國文：登記檔 ready 的冊才列（k＝'jc'，跟國語閱讀的 'chinese' 分開，課程地圖 id 不撞）；group＝「七上（翰林）」
+  const jcCat = () => { const bs = jcBooks(); return bs.length ? [{ k: 'jc', name: '國文', icon: '📙', units: bs.flatMap(({ b }) => (b.units || []).map(u => ({ key: 'jc:' + u[0], group: `${b.name}（${JC_PUB[b.pub] || b.pub}）`, title: `${jcNo(u[0])}　${u[1]}`, href: `index.html#s/chinese/jc-${u[0]}/learn` }))) }] : []; };
   // 英文題庫（課本以外）：學會百分比，依類別、等級
   function bank(data, ctx) {
     const KE = data.KE, L = obj(ctx.learned), mk = (k, label, icon, href, xs, idOf, lvOf, lvName) => {
@@ -340,7 +398,7 @@
   const STATUS_TEXT = { done: '✅ 已完成', doing: '🟡 進行中', todo: '⚪ 還沒開始' };
   const statusText = r => (r.status === 'doing' ? `${STATUS_TEXT.doing} ${r.pct}%` : STATUS_TEXT[r.status]);
 
-  const KC = { PASS, MM_UNITS, MG_BOOKS, mgBooks, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, statusText, STATUS_TEXT, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result } };
+  const KC = { PASS, MM_UNITS, MG_BOOKS, mgBooks, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, statusText, STATUS_TEXT, jcBook, jcBooks, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result, s7Unit, jsUnit } };
   if (typeof module !== 'undefined' && module.exports) module.exports = KC;
   root.KidsCompletion = KC;
 })(typeof window !== 'undefined' ? window : globalThis);

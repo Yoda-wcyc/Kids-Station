@@ -157,7 +157,7 @@ async function run() {
     await go(url); await ev(`localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); return 1`);
     const rounds = [];
     for (let k = 1; k <= 3; k++) {
-      if (k === 3) await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.unlock(JSON.parse(localStorage.getItem('kids_done') || '{}'), '${key}'))); return 1`);   // 家長解鎖（v＝4：做滿 2 次、解鎖過 1 次）
+      if (k === 3) await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.unlock(JSON.parse(localStorage.getItem('kids_done') || '{}'), '${key}'))); return 1`);   // 家長解鎖（v＝3：下一輪從 0 算，12-03 起解鎖＝再 2 次）
       await go(url); await ev(HOOK);
       const b = await ev(DAYC + `return [(D.c || [0])[0] + (D.o || [0])[0], (D.r || [0])[0], KidsLock.getV(JSON.parse(localStorage.getItem('kids_done') || '{}'), '${key}'), !!document.getElementById('kl-gate')]`);
       await ev(`document.getElementById('zr-start').click(); return 1`); await sleep(200);
@@ -167,7 +167,7 @@ async function run() {
     }
     assert(rounds.every(r => r.pass === '1' && r.n > 0), name + ': 3 rounds all passed ' + JSON.stringify(rounds));
     assert(rounds[0].dc === rounds[0].n && rounds[0].dr === 0 && rounds[1].dc === rounds[1].n && rounds[1].dr === 0, name + '：第 1、2 次（完成 0、1 次之後再讀）每題照算 ' + JSON.stringify(rounds.slice(0, 2)));
-    assert(rounds[1].vAfter === 2 && rounds[2].vBefore === 4 && !rounds[2].gate && rounds[2].dc === 0 && rounds[2].dr === rounds[2].n, name + '：做滿 2 次、家長解鎖後的第 3 次，每題記成舊題（不算國語） ' + JSON.stringify(rounds[2]));
+    assert(rounds[1].vAfter === 2 && rounds[2].vBefore === 3 && !rounds[2].gate && rounds[2].dc === 0 && rounds[2].dr === rounds[2].n, name + '：做滿 2 次、家長解鎖後的第 3 次，每題記成舊題（不算國語） ' + JSON.stringify(rounds[2]));
     await shot('9-' + key + '-3rd-round');
   }
 }

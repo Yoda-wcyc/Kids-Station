@@ -89,7 +89,7 @@ body{background:var(--bg)}
 </main>
 <script src="fracadd.js?v=3a1ef5ef41"></script>
 <script src="fracadd-word.js?v=86d5424ca8"></script>
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
 <script>
 (function () {
 'use strict';
@@ -109,7 +109,7 @@ function startAct(retry) { try { return !(window.KidsAuth && KidsAuth.startActiv
 function mkPrev(q) { try { var e = (KidsMistakes.loadAll().math || {})[FA.mkEntry(q).id]; return e && !e.d ? +e.c || 0 : 0; } catch (e) { return 0; } }
 function rec(q, ok) {
   try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'math'); } catch (e) { }
-  if (window.KidsDaily) q.old = KidsDaily.rec('math', ok, 'fracadd', R && R.mk ? mkPrev(q) : null) === false;   // 每日清單：數學「異分母加減」
+  if (window.KidsDaily) q.old = KidsDaily.rec('math', ok, 'fracadd', R && R.mk ? mkPrev(q) : null, null, { id: 'math:fa', name: '異分母分數加減' }) === false;   // 每日清單：數學「異分母加減」
   try { if (!window.KidsMistakes) return null; var m = FA.mkEntry(q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; }
 }
 function coinReport(item, c, n) { try { if (window.KidsCoins && n) KidsCoins.report({ type: 'practice_round', item: item, correct: c, total: n }); } catch (e) { } }
@@ -139,7 +139,7 @@ function wMark(k) { try { var s = JSON.parse(localStorage.getItem(WKEY)) || {}; 
 function wRec(q, ok) {
   var prev = +wLoad()[q.k] || 0;
   try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'math'); } catch (e) { }
-  if (window.KidsDaily) q.old = KidsDaily.rec('math', ok, 'fracadd', prev) === false;   // 每日清單：數學「異分母加減」
+  if (window.KidsDaily) q.old = KidsDaily.rec('math', ok, 'fracadd', prev, null, { id: 'math:fa', name: '異分母分數加減' }) === false;   // 每日清單：數學「異分母加減」
   if (ok) wMark(q.k);
 }
 function wOne() {
@@ -251,9 +251,9 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
 </body>
 </html>

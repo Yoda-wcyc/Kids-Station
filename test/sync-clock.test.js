@@ -36,7 +36,7 @@ function fakeDate(now) { class D extends Date { constructor(...a) { if (a.length
 // 英文錯題：mistake(S, qid, ok, now)
 const mistake = (S, id, okk, now) => { const Q = { graduated: 0 }; new Function('S', 'SM', 'Date', 'q', 'ok', 'Q', 'save', mkSrc)(S, SM, fakeDate(now), { id }, okk, Q, () => { }); return Q; };
 // 心智圖過關：recordResult 用真的原始碼（prog／lsSet 換成記憶體）
-const rrSrc = (/function uprog\(p, uid\)\{.*\}/.exec(MMJ) || [''])[0] + '\n' + (/function stampAt\(prev, t\)\{.*\}\nfunction recordResult\(uid, level, pct, isReview\)\{[\s\S]*?\n\}/.exec(MMJ) || [''])[0];
+const rrSrc = (/function uprog\(p, uid\)\{.*\}/.exec(MMJ) || [''])[0] + '\n' + (/function stampAt\(prev, t\)\{.*\}\r?\nfunction recordResult\(uid, level, pct, isReview\)\{[\s\S]*?\r?\n\}/.exec(MMJ) || [''])[0];
 ok(rrSrc, 'mindmap.js: stampAt + recordResult found');
 function mmPass(P, uid, level, pct, isReview, now) {
   const store = { p: P };

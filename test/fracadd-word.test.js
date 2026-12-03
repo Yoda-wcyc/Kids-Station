@@ -60,7 +60,7 @@ FW.T.forEach(t => {
 // 頁面接線：同一頁的按鈕、學習幣＋每日清單「異分母加減」、次數只存本機（不同步、不進錯題庫）、prev 傳學過幾次
 { const h = fs.readFileSync(path.join(root, 'math', 'fracadd.html'), 'utf8'), sm = fs.readFileSync(path.join(root, 'syncmerge.js'), 'utf8') + fs.readFileSync(path.join(root, 'sync.js'), 'utf8');
   ok(h.includes('id="go-word"') && /<script src="fracadd-word\.js(\?v=[0-9a-f]+)?"><\/script>/.test(h) && h.indexOf('fracadd.js') < h.indexOf('fracadd-word.js'), 'fracadd.html: 🧭 button, loads fracadd-word.js after fracadd.js');
-  ok(h.includes("KidsDaily.rec('math', ok, 'fracadd', prev)") && h.includes("KidsCoins.answer(!!ok, 'math')") && h.includes('FW.round(10, null, wLoad())') && h.includes('FW.grade(q, R.v, R.tidy > 0)'), 'word mode: coins + daily 異分母加減 with prev, order by local counts, same tidy check');
+  ok(h.includes("KidsDaily.rec('math', ok, 'fracadd', prev, null, { id: 'math:fa'") && h.includes("KidsCoins.answer(!!ok, 'math')") && h.includes('FW.round(10, null, wLoad())') && h.includes('FW.grade(q, R.v, R.tidy > 0)'), 'word mode: coins + daily 異分母加減 with prev, order by local counts, same tidy check');
   ok(h.includes("WKEY = 'kids_fa_word'") && !sm.includes('kids_fa_word') && !/wRec[^\n]*KidsMistakes/.test(h), 'counts only in this device (kids_fa_word not synced, no mistake book)'); }
 
 console.log(`fracadd-word: ${pass} passed, ${fail} failed`);

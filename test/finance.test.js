@@ -53,7 +53,7 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
   ok(at('../syncmerge.js') > 0 && at('../syncmerge.js') < at('</head>') && at('finance.js"') < at('../kids-auth.js') && at('../kids-auth.js') < at('../kids-coins.js') && at('../kids-coins.js') < at('../kids-daily.js') && at('../kids-daily.js') < at('../sync.js'), 'unit.html loads syncmerge, kids-auth, kids-coins, kids-daily, sync');
   ok(/\.fi-back\{[^}]*min-height:44px/.test(h), 'back link ≥44px (QA #14)');
   const js = fs.readFileSync(path.join(F, 'finance.js'), 'utf8');
-  ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);") && js.includes('if (ok && q) okBump(q.id);') && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
+  ok(js.includes("root.KidsCoins.answer(!!ok, 'finance')") && js.includes("KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0, null, q && unitOfQ(q.id) ? { id: 'fin:' + unitOfQ(q.id)") && js.includes('if (ok && q) okBump(q.id);') && js.includes("finStep(u.id, 'c')") && js.includes("finStep(u.id, 'p')") && js.includes('root.KidsDaily.finUnit(id)'), 'finance.js: each answer → coins tick + daily rec; comic end + quiz pass → finUnit');
   ok(/Date\.now\(\) < hold/.test(js) && /hold = Date\.now\(\) \+ 350/.test(js), 'double tap guard 350ms after a question change (QA #2)');
   ok(js.includes('esc(u.passMsg'), 'pass message reads u.passMsg (QA #7)'); }
 // 📕 錯題本（2026-12-02，FINANCE_SPEC §6）：id＝單元＋題號、300 題不重複；p＝{u, s≤60}；重練用 id 找回原題；未畢業最多 60 題

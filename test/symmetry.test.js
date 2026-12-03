@@ -62,7 +62,9 @@ ok(String(KL.slot('mg:g5a7')) === 'g5a,7' && KL.keyFromUrl('math/grade.html', '?
 const two = KL.setV(d, 'mg:g5a7', 2), st = KL.lookup({}, { done: two }).state('mg:g5a7'), st1 = KL.lookup({}, { done: KL.setV(d, 'mg:g5a7', 1) }).state('mg:g5a7');
 ok(st.locked && st.next && st.next.key !== 'mg:g5a7' && !st1.locked && KL.badgeText(st) === '✓2 🔒' && KL.badgeText(st1) === '✓1', 'kids-lock: done twice → locked, points to the next unit (' + (st.next && st.next.key) + '); once → ✓1');
 let n1 = KL.onRecord(d, KC.record(d, 'mg', 'g5a7t', 90, 3), 'mg', 'g5a7t', 90, {}, {});
-ok(KL.getV(n1, 'mg:g5a7') % 3 === 2, 'kids-lock: another unit test ≥80 after done → 2 times');
+ok(KL.getV(n1, 'mg:g5a7') === 0 && KL.times(n1, 'mg:g5a7', true) === 1, 'kids-lock (12-03): another unit test after done → not counted (still 1 time from the done floor)');
+n1 = KL.onRecord(n1, KC.record(n1, 'mg', 'g5a7q', 40, 4), 'mg', 'g5a7q', 40, {}, {});
+ok(KL.getV(n1, 'mg:g5a7') % 3 === 2, 'kids-lock (12-03): another practice round after done, any score → 2 times');
 
 // ---------- 答對 2 次的題跨裝置同步：pg f 旗標 'Ms2'（2026-11-26 拿掉 'Ms1'：答對 1 次只影響抽題順序，用本機的）----------
 const OLD = require(path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js'));   // 凍結的舊版（線上 11-21；不認得 Ms 群組）

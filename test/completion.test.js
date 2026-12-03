@@ -337,6 +337,72 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
   ok(KC.catalog(D7).find(s => s.k === 'english').units.some(u => u.key === 'tb:en-g7a-u1'), 'g7: 沒有 KidsGrades → 課本照資料全部列（跟以前一樣）');
 }
 
+// ---------- 📙 國中國文 jc:<單元>（JH_CHINESE_SPEC §6，讀 kids_jh_zh；JC-W） ----------
+{
+  const JC = require(path.join(root, 'chinese', 'jh', 'jh-core.js'));
+  const zh = u => ({ jhzh: { u } });
+  const recs = [{}, { best: 80 }, { best: 79, test: 100 }, { best: 80, test: 79 }, { best: 80, test: 80 }, { best: 100, test: 95, n: 3 }, { best: '85', test: '90' }];
+  ['hl-g7a-u1', 'hl-g7a-y1', 'kh-g8b-z1'].forEach(id => {
+    const kind = /-([uyz])\d/.exec(id)[1];
+    recs.forEach(r => { const e = ev('jc:' + id, zh({ [id]: r })); ok((e.status === 'done') === JC.unitDone(r, kind) && (e.status !== 'done' || e.pct === 100), `jc: ${id} ${JSON.stringify(r)} 跟 JC.unitDone 一致 → ${e.status}`); });
+  });
+  ok(ev('jc:kh-g8b-z1', zh({ 'kh-g8b-z1': { best: 90 } })).status === 'done' && ev('jc:hl-g7a-u1', zh({ 'hl-g7a-u1': { best: 90 } })).status !== 'done', 'jc: 自學只看練習；正課要單元測驗');
+  ok(ev('jc:hl-g7a-u1', {}).status === 'todo' && ev('jc:hl-g7a-u1', { done: { tb: { 'hl-g7a-u1': { best: 100 } } } }).status === 'todo', 'jc: 沒紀錄＝todo；不讀 kids_done');
+  ok(ev('jc:xx-g7a-u1', {}) == null || ev('jc:xx-g7a-u1', {}).status !== 'done', 'jc: 認不得的出版社碼不當國文');
+  const b = { id: 'g7a', name: '七上', pub: 'hl', units: Array.from({ length: 15 }, (_, i) => ['hl-g7a-u' + (i + 1), 'x']) };
+  const u = {}; ['hl-g7a-u1', 'hl-g7a-u2', 'hl-g7a-u3'].forEach(id => { u[id] = { best: 90, test: 90 }; }); u['hl-g7a-u4'] = { best: 90 };
+  const bk = KC.jcBook(b, zh(u));
+  ok(bk.done === 3 && bk.total === 15 && bk.pct === 20, 'jcBook: 完成 3 單元 ÷ 15 = 20% ' + JSON.stringify(bk));
+  // 課程地圖：國文登記檔 ready 的冊才列（k＝'jc'）
+  const had = global.KidsGrades, gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp];   // 用完還原 require 快取（smoke 同程序的 island 不能看到國文登記）
+  delete require.cache[gp];
+  const KG = require(path.join(root, 'grades.js'));
+  global.KidsGrades = KG;
+  try {
+    const z1 =require(path.join(root, 'grades', 'j1-chinese.js')), z2 = require(path.join(root, 'grades', 'j2-chinese.js'));
+    KG.add(z1); KG.add(z2);
+    const r0 = z1.books[0].ready;   // 12-04 登記檔七上已 ready:true；先假裝全關測「不列」，再照檔案測只列七上
+    z1.books[0].ready = false;
+    ok(!KC.catalog(DATA).some(s => s.k === 'jc') && KC.jcBooks().length === 0, 'jc: 國文全 ready:false → 課程地圖不列國文');
+    z1.books[0].ready = true;
+    const s = KC.catalog(DATA).find(x => x.k === 'jc');
+    ok(s && s.name === '國文' && s.units.length === z1.books[0].units.length && s.units[0].key === 'jc:hl-g7a-u1' && s.units[0].group === '七上（翰林）' && s.units[0].title === '第 1 課　夏夜' && s.units[0].href === 'index.html#s/chinese/jc-hl-g7a-u1/learn', 'jc: 七上 ready → 只列七上 15 單元（group 七上（翰林）、href 開單元頁）' + JSON.stringify(s && s.units[0]));
+    ok(s.units.some(x => x.key === 'jc:hl-g7a-y1' && /語文常識一/.test(x.title)) && s.units.some(x => x.key === 'jc:hl-g7a-z3' && /自學三/.test(x.title)), 'jc: 語文常識、自學的標題');
+    ok(KC.jcBooks().length === 1, 'jcBooks 只回 ready 的冊');
+    if (r0 == null) delete z1.books[0].ready; else z1.books[0].ready = r0;   // 還原成登記檔原樣
+  } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
+}
+
+// ---------- 🌏 國一社會 s7:<單元>（G7_SOCIAL_SPEC §0-5，讀 kids_jh_so.done）、🔬 國一自然 mm:science:g7a3（G7_SCIENCE_SPEC §0-4，讀 kids_jh_sc.u） ----------
+{
+  const S7 = require(path.join(root, 'social7', 's7-core.js'));
+  const so = done => ({ jhso: { done } }), id = 'g7ag1';
+  const recs = [{}, { p1: 80, p2: 80, p3: 80 }, { p1: 80, p2: 80, p3: 80, t: 79 }, { p1: 80, p2: 79, p3: 80, t: 100 }, { p1: 80, p2: 80, p3: 80, t: 80 }, { p1: '90', p2: '85', p3: '100', t: '95' }];
+  recs.forEach(r => { const d = {}; Object.keys(r).forEach(k => { d[id + k] = r[k]; }); const e = ev('s7:' + id, so(d)); ok((e.status === 'done') === S7.unitDone(d, id) && (e.status !== 'done' || e.pct === 100) && e.checklist.length === 4, `s7: ${JSON.stringify(r)} 跟 S7.unitDone 一致 → ${e.status}`); });
+  ok(ev('s7:g7ag1', {}).status === 'todo' && ev('s7:g7ag1', so({ g7ag1p1: 50 })).status === 'doing' && ev('s7:g7ag1', { done: { geo: { g7ag1p1: 100 } } }).status === 'todo', 's7: 沒紀錄＝todo、有一組＝doing；不讀 kids_done');
+  ok(ev('s7:g7ax1', {}) == null && ev('s7:g7bh6', {}).status === 'todo', 's7: 認不得的單元碼不算；七下歷史認得');
+  const sc = u => ({ jhsc: { u } });
+  ok(ev('mm:science:g7a3', sc({ g7a3: { lv: 4, cz: 80, qz: 80 } })).status === 'done' && ev('mm:science:g7a3', sc({ g7a3: { lv: 3, cz: 100, qz: 100 } })).status === 'doing'
+    && ev('mm:science:g7a3', sc({ g7a3: { lv: 4, cz: 79, qz: 100 } })).status === 'doing' && ev('mm:science:g7a3', {}).status === 'todo', 'mm:science:g7a3: 背架構 4 關＋考考自己 ≥80＋練習題 ≥80（同 mindmap.js jDone）、讀 kids_jh_sc');
+  ok(ev('mm:science:g7a3', { mm: { 'science:g7a3': { passedAt: { 1: 1, 2: 1, 3: 1, 4: 1 } } }, done: { mm: { 'science:g7a3': { czFirst: 100, qz: 100 } } } }).status === 'todo' && ev('mm:science:n3', {}).status === 'todo', '國一自然不讀 kids_mm_*／kids_done.mm；五六年級 n3 照舊');
+  // 課程地圖：登記檔 ready 才列
+  const had = global.KidsGrades, gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp];   // 用完把 require 快取還回去：smoke 同一個程序裡後面的測試（island）不能看到社會／自然登記
+  delete require.cache[gp];
+  const KG = require(path.join(root, 'grades.js'));
+  global.KidsGrades = KG;
+  try {
+    const es = require(path.join(root, 'grades', 'j1-social.js')), en = require(path.join(root, 'grades', 'j1-science.js'));
+    KG.add(es); KG.add(en);
+    es.ready = false; en.ready = false;   // 匯出版登記檔是 ready:true；這裡先關掉驗「沒上線不列」
+    const cat = () => KC.catalog(DATA), keys = k => cat().find(s => s.k === k).units.map(u => u.key);
+    ok(!keys('social').some(x => /^s7:/.test(x)) && !keys('science').some(x => /g7/.test(x)), 's7／國一自然：登記檔 ready:false → 課程地圖不列');
+    es.ready = true; en.ready = true;
+    const s = cat().find(x => x.k === 'social'), n = cat().find(x => x.k === 'science'), s7 = s.units.filter(u => /^s7:/.test(u.key)), n7 = n.units.filter(u => /g7/.test(u.key));
+    ok(s7.length === 37 && s7[0].key === 's7:g7ag1' && s7[0].group === '七上' && s7[0].href === 'index.html#s/social/s7-g7ag1/learn', 's7: ready → 37 單元接在五六年級後面 ' + JSON.stringify(s7[0]));
+    ok(n7.length === 41 && n7[0].key === 'mm:science:g7a1' && n7[0].title === '七上 緒論　科學方法與進入實驗室' && n7[0].href === 'index.html#s/science/g7a1', '國一自然: ready → 41 節 ' + JSON.stringify(n7[0]));
+  } finally { const es = require(path.join(root, 'grades', 'j1-social.js')), en = require(path.join(root, 'grades', 'j1-science.js')); es.ready = false; en.ready = false; if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
+}
+
 let finished = false;
 function done() {
   if (finished) return; finished = true;

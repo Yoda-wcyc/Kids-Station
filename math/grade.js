@@ -474,7 +474,7 @@
     var ld = function () { try { return JSON.parse(LS.getItem('kids_mg')) || {}; } catch (x) { return {}; } };
     try { n = Math.min(2, +((ld().c || {})[Q.id]) || 0); } catch (x) { }
     try { if (W.KidsCoins) W.KidsCoins.answer(!!ok, 'math'); } catch (x) { }
-    try { if (W.KidsDaily) res.old = W.KidsDaily.rec('math', !!ok, null, n, tk) === false; } catch (x) { }
+    try { if (W.KidsDaily) res.old = W.KidsDaily.rec('math', !!ok, null, n, tk, { id: 'mg:' + Q.u, name: label(Q.u) }) === false; } catch (x) { }
     try {
       if (W.KidsMistakes) {
         var m = mkEntry(Q, ok ? null : e);

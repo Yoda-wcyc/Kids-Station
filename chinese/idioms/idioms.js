@@ -49,7 +49,7 @@
   function okN(id) { var p = String(id).split(':'), r = store()[p[0]]; return Math.min(2, +((r && r.ok) || {})[p[1]] || 0); }
   function okBump(id) { var p = String(id).split(':'), s = store(), r = s[p[0]] = s[p[0]] || {}, o = r.ok = r.ok || {}; if (!p[1] || (+o[p[1]] || 0) >= 2) return; o[p[1]] = (+o[p[1]] || 0) + 1; save(s); }
   function rePrev(id) { return Math.max(R && R.old ? 2 : 0, id ? okN(id) : 0); }
-  function coinAnswer(ok, id) { if (!WIRE) return; try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id); }
+  function coinAnswer(ok, id) { if (!WIRE) return; try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id); }
   function coinRound(item, c, n) { if (!WIRE) return; try { if (window.KidsCoins && n > 0) KidsCoins.report({ type: 'practice_round', item: item, correct: c, total: n }); } catch (e) { } }
   function mkRec(id, ok, p) { if (!WIRE) return null; try { return window.KidsMistakes ? KidsMistakes.record('chinese', id, ok, p) : null; } catch (e) { return null; } }
   function doneRec(id, pct) { if (!WIRE) return; try { if (window.KidsDone) KidsDone.record('cy', id, pct); } catch (e) { } }
@@ -203,6 +203,7 @@
   // 總測驗隨機抽題：還沒 ⭐ 學會的先抽（CY.finalTest 第 4 個參數）
   function learnedQ(it, q) { return okN(CY.mkId(it, q)) >= 2; }
   function startRound(again) {
+    if (window.KidsLock && KidsLock.gate(R.id, { retry: function () { startRound(again); } })) return;   // 「再做一次」也問（kids-lock.js：第 3 輪不開；單元測驗／總測驗走 startTest，不鎖）
     if (!gate(function () { startRound(again); })) return;
     var old = prog(R.id).open || {};
     R.items = qsOf().map(function (q) { var it = newItem(q, R.owner); if (CY.isOpen(q) && old[q.id]) it.text = old[q.id]; return it; });
@@ -252,6 +253,7 @@
     s[R.id] = p; save(s);
     coinRound(R.kind === 'test' ? 'chinese:idioms-test' : 'chinese:idioms', g.ok, g.n);
     if (g.pass) doneRec(R.id, g.pct);
+    else try { if (window.KidsLock) KidsLock.bump(R.id); } catch (e) { }   // 沒過關也算做完一輪（kids-lock 12-03：不看分數；測驗 bump 不算）；不寫 done.cy（那是「完成」）
     var st = document.getElementById('zr-st'); if (st) st.textContent = statusOf(R.id).t;
     paintResult();
   }
@@ -308,7 +310,7 @@
       var cc = z.closest('.zr-q'), n = +cc.getAttribute('data-i'), item = R.items[n], ta = cc.querySelector('textarea');
       item.text = ta ? ta.value : item.text;
       if (ZR.countText(item.text) < ZR.OPEN_MIN) { setMsg(n, '再多寫一點：至少 ' + ZR.OPEN_MIN + ' 個字，說出你的想法和理由。'); return; }
-      var oid = item.owner ? CY.mkId(item.owner, item.q) : ''; item.done = true; if (WIRE && window.KidsDaily) KidsDaily.rec('chinese', null, null, rePrev(oid)); if (WIRE && oid) okBump(oid); onAnswerOpen(n);   // 開放題：算一題、不計答對率
+      var oid = item.owner ? CY.mkId(item.owner, item.q) : ''; item.done = true; if (WIRE && window.KidsDaily) KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (WIRE && oid) okBump(oid); onAnswerOpen(n);   // 開放題：算一題、不計答對率
     }
   });
   function onAnswerOpen(n) {

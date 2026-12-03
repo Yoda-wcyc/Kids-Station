@@ -40,12 +40,18 @@ const noScroll = () => ev(`return document.documentElement.scrollWidth <= innerW
 // 後端 setTracks 假回應（其他外連照樣擋掉）：記下每次送的 tracks
 const GAS_CALLS = [];
 let READY_MATH = false;   // 國一數學登記檔假裝 ready:true（測 mathCat 的冊別、段考模擬、先修拆區）
+let READY_ZH = false;     // 國文登記檔假裝 ready:true（7 段：入口、完成度、J2 線、版本、錯題）
+let ZH_FILE = false;      // 國文登記檔照檔案原樣（最後一段：12-04 只開七上）
 function fetchHook(p) {
   const u = p.request.url;
   // 國一登記檔照這支測試的情境改 ready（12-03 兩科都上線 ready:true；1～5 段測「還沒上線」的畫面 → 假裝 false，6 段數學假裝 true）
-  const reg = ['j1-math.js', 'j1-english.js'].find(f => u.startsWith(ORIGIN + '/grades/' + f));
+  // 7 段（JC-W）：國文登記檔假裝 ready:true（檔案本身維持 false）；國一數學英文照檔案（已上線）
+  // 12-04 國文登記檔七上已 ready:true：1～6 段照舊假裝國文全 false（那幾段的斷言假設沒有國文）；ZH_FILE＝最後一段照檔案原樣
+  const reg = (READY_ZH ? ['j1-chinese.js', 'j2-chinese.js'] : ['j1-math.js', 'j1-english.js'].concat(ZH_FILE ? [] : ['j1-chinese.js', 'j2-chinese.js'])).concat('j2-english.js', 'j1-social.js', 'j1-science.js').find(f => u.startsWith(ORIGIN + '/grades/' + f));
   if (reg) {
-    const js = fs.readFileSync(path.join(SITE, 'grades', reg), 'utf8').replace(/ready:\s*(true|false)/g, 'ready: ' + (READY_MATH && reg === 'j1-math.js'));
+    // 國二英文、國一社會、國一自然（上線包 ready:true）這支一律假裝 false；社會自然另測 j1-social-browser／g7-lock-browser
+    // 國二英文（12-03 E8-0 上線 ready:true）這支一律假裝 false：這裡的 J2 線只測「國文開線」；國二英文另測 test/j2-english-browser.js
+    const js = fs.readFileSync(path.join(SITE, 'grades', reg), 'utf8').replace(/ready:\s*(true|false)/g, 'ready: ' + (!['j2-english.js', 'j1-social.js', 'j1-science.js'].includes(reg) && (READY_ZH || (READY_MATH && reg === 'j1-math.js'))));
     cdp('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200, responseHeaders: [{ name: 'Content-Type', value: 'text/javascript; charset=utf-8' }], body: Buffer.from(js).toString('base64') }).catch(() => { });
     return true;
   }
@@ -160,6 +166,62 @@ async function run() {
     await shot('11-math-prep-ready-ipad-portrait');
     READY_MATH = false;
   }
+
+  // ---- 7. 國文（JC-W）：登記檔假裝 ready:true → 國一入口＋每冊完成度、單元開 jh.html、版本標記、J2 線、國文錯題 ----
+  READY_ZH = true; await cdp('Network.enable'); await cdp('Network.setCacheDisabled', { cacheDisabled: true });
+  const BK = `return { books: [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent), open: [...document.querySelectorAll('#tab-body details.book[open] summary')].map(e => e.textContent), wip: (document.getElementById('grade-wip') || {}).textContent || '', note: (document.getElementById('jc-note') || {}).textContent || '', tbv: [...document.querySelectorAll('#tab-body small.tbv')].map(e => e.textContent) }`;
+  await go('/index.html'); await ev(`localStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' }));
+    localStorage.setItem('kids_jh_zh', JSON.stringify({ u: { 'hl-g7a-u1': { ok: 15, best: 90, test: 85, n: 1, at: 1 }, 'hl-g7a-u2': { best: 90, n: 1 } }, m: {} })); return 1`);
+  await go('/index.html?zh=1#home'); await sleep(500);
+  s = await ev(ST);
+  assert(s.tile === '國文・數學・英文・探索' && s.sw === 3 && s.main === 'J1', '國文 ready：首頁小字加「國文」、頂列多出國二（任一科國二 ready 就開線） ' + JSON.stringify(s));
+  await shot('12-home-zh-ipad-portrait');
+  await hash('#s/chinese/practice'); let z = await ev(BK);
+  assert(z.books[0] === '📙 國文 七上（翰林）完成 1/15' && /^📙 國文 七下（翰林）完成 0\/15/.test(z.books[1]) && /^📙 國文 八上（康軒）/.test(z.books[2]) && z.open[0] === z.books[0] && z.books.some(b => /閱讀素養（國小）/.test(b)) && !z.wip && !z.tbv.length,
+    '國一・國文：七上、七下（翰林）排最前、七上展開、每冊「完成 d/15」（只算 JC.unitDone）；國二冊、國小國語收合在後；不指定版本＝不標 ' + JSON.stringify(z));
+  await shot('13-zh-j1-ipad-portrait');
+  assert((await ev(TOUCH('#tab-body details.book[open]'))).length === 0 && await noScroll(), '國文冊：觸控目標 ≥ 44px、沒有左右捲動');
+  await ev(`document.querySelector('#tab-body a[href="#s/chinese/jc-hl-g7a-u3/prac"]').click(); return 1`); await sleep(500);
+  let v = await ev(VIEW);
+  assert(/^chinese\/jh\/jh\.html\?u=hl-g7a-u3&tab=prac/.test(v.frame), '點單元「練習」→ iframe 開 chinese/jh/jh.html?u=hl-g7a-u3&tab=prac ' + JSON.stringify(v));
+  // 版本：選翰林 → 單元旁標「別版也有這課」
+  await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1', tbv: 'h0000' })); return 1`);
+  await go('/index.html?tbv=h#s/chinese/learn'); z = await ev(BK);
+  assert(z.tbv.includes('康軒 1下 L4、南一 1下 L2 也有這課') && !z.note, '選翰林：〈背影〉旁標「康軒 1下 L4、南一 1下 L2 也有這課」 ' + JSON.stringify(z.tbv.slice(0, 4)));
+  // J2 線：主年級國二 → 國文給康軒八上八下、數學英文先給國一
+  await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J2', gview: 'J2', tbv: 'h0000' })); return 1`);
+  await go('/index.html?j2=1#s/chinese/practice'); await sleep(300); z = await ev(BK); s = await ev(ST);
+  assert(s.main === 'J2' && s.view === 'J2' && /國二/.test(s.on) && /^📙 國文 八上（康軒）/.test(z.books[0]) && /^📙 國文 八下（康軒）/.test(z.books[1]) && z.open[0] === z.books[0] && z.note === '翰林版國二國文還沒做，先給你康軒版。',
+    '國二・國文：八上、八下（康軒）在前；選翰林但國二沒有翰林 → 頂端說明 ' + JSON.stringify({ z, on: s.on }));
+  await shot('14-zh-j2-ipad-portrait');
+  await hash('#s/math/practice'); z = await ev(BK);
+  assert(z.wip === '國二數學製作中，先給你國一的數學。' && /^📗 七上/.test(z.books[0]), '國二・數學：「國二數學製作中，先給你國一的數學。」七上排最前 ' + JSON.stringify(z));
+  await hash('#s/english/practice'); z = await ev(BK);
+  assert(z.wip === '國二英文製作中，先給你國一的英文。', '國二・英文：先給國一 ' + JSON.stringify(z.wip));
+  await hash('#home'); s = await ev(ST);
+  assert(s.tile === '國文・數學・英文・探索', '國二首頁小字 ' + s.tile);
+  // 國文錯題：國語錯題庫列出、「📙 練國文錯題」開 jh.html?mistakes=1；錯題本（mistakes.html）國文組照年級
+  await go('/index.html'); await ev(`const t = Date.now(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' }));
+    localStorage.setItem('kids_mistakes', JSON.stringify({ chinese: { 'jc:hl-g7a-u1:p01': { c: 0, w: 1, t, u: t, p: { s: '夏夜題' } }, 'jc:kh-g8a-u7:p02': { c: 0, w: 1, t: t - 1, u: t - 1, p: { s: '愛蓮說題' } } } })); return 1`);
+  await go('/index.html?mk=1#s/chinese/mistakes'); await ev(HOOK); await sleep(300);
+  const mk = await ev(`return { go: (document.getElementById('mk-go') || {}).disabled, jc: (document.getElementById('mk-go-jc') || {}).textContent || '', n: document.querySelectorAll('#mk-list li').length }`);
+  assert(mk.go === true && /練國文錯題（2 題）/.test(mk.jc) && mk.n === 2, '國語錯題庫：國文 2 題列出；「只練錯題」（閱讀・成語）沒題停用、另有「📙 練國文錯題（2 題）」 ' + JSON.stringify(mk));
+  await ev(`document.getElementById('mk-go-jc').click(); return 1`); await sleep(500);
+  v = await ev(VIEW);
+  assert(v.h === '#s/chinese/mistakes-go-jc' && v.frame === 'chinese/jh/jh.html?mistakes=1', '練國文錯題 → iframe chinese/jh/jh.html?mistakes=1 ' + JSON.stringify(v));
+  await go('/mistakes.html');
+  const mh = await ev(`const a = [...document.querySelectorAll('a[href*="jh.html?mistakes=1"]')].map(a => a.getAttribute('href')); return { a, txt: document.body.textContent.includes('國文・國一') }`);
+  assert(mh.txt && mh.a.some(h => /jh\.html\?mistakes=1&t=J1/.test(h)), '錯題本：國語分頁有「國文・國一」組、重練連 jh.html?mistakes=1&t=J1 ' + JSON.stringify(mh));
+  READY_ZH = false; ZH_FILE = true;
+  // 國文檔案現況（12-04 只開七上）：國一只有七上一冊、沒有國二鈕；選康軒也看不到八上八下；本機 ?preview=1 照舊開得了四冊
+  await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
+  await go('/index.html?zh=0#s/chinese/practice'); z = await ev(BK); await hash('#home'); s = await ev(ST);
+  assert(z.books.filter(b => /📙/.test(b)).length === 1 && /^📙 國文 七上（翰林）/.test(z.books[0]) && !z.wip && s.sw === 2 && s.tile === '國文・數學・英文・探索', '國文只開七上：只有七上一冊、沒有國二鈕、首頁小字加國文 ' + JSON.stringify({ z, s }));
+  await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1', tbv: 'k0000' })); return 1`);
+  await go('/index.html?zh=k#s/chinese/practice'); z = await ev(BK);
+  assert(z.books.filter(b => /📙/.test(b)).length === 1 && /^📙 國文 七上（翰林）/.test(z.books.find(b => /📙/.test(b))) && !z.books.some(b => /八上|八下|七下/.test(b)), '選康軒：國文還是只有七上，看不到七下、八上、八下 ' + JSON.stringify(z));
+  await go('/chinese/jh/jh.html?preview=1'); await sleep(400);
+  assert(await ev(`return /七上/.test(document.body.textContent) && /八下/.test(document.body.textContent)`), '本機 chinese/jh/jh.html?preview=1 照舊列出四冊');
 }
 (async () => {
   await new Promise(r => srv.listen(PS, '127.0.0.1', r));

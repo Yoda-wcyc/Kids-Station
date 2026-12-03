@@ -1,6 +1,6 @@
 /* mistakes-hub.js — 📕 我的錯題本（全科合一頁 mistakes.html，2026-12-02）的「讀取轉接層」。只讀、不寫、不搬資料、不加同步欄位。
    讀兩份既有存檔：
-   - kids_mistakes（kids-mistakes.js）：chinese、math（含紙本 p.type 'paper'）、social、science、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）、finance（探索分頁；重練 finance/unit.html?mistakes=1）
+   - kids_mistakes（kids-mistakes.js）：chinese（國語閱讀・成語；jc: 開頭＝國中國文，照單元年級另成「國文・國一／國二」組 → chinese/jh/jh.html?mistakes=1&t=<年級>）、math（含紙本 p.type 'paper'）、social（s7: 開頭＝國一社會 → social7/unit.html?mistakes=1&t=<年級>）、science（g7a3|… 開頭＝國一自然 → mindmap/science7.html?mistakes=1&t=<年級>）、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）、finance（探索分頁；重練 finance/unit.html?mistakes=1）
    - ke_mistakes（app.js 英文）：{id:{c,w,t,u}}，墓碑 {d:1}；題目文字在 engine.js 的 byId[id].title（沒在題庫的、裝置不能錄音時的 🎤 題不算，同 app.js mistakeIds）
    畢業＝墓碑，一律不列（kids-mistakes liveList 已排除）；畢業規則各科照舊（連對 3 次／社會自然 1→3→7 天）。
    今天要複習＝只有社會、自然有排程（kids-mistakes SPACED、dueList）；其他科沒有排程不算。
@@ -34,7 +34,8 @@
     if (k === 'gept') return p.pt || '英檢';
     return KLABEL[p.k] || '題目';
   }
-  function item(k, e) { return { id: e.id, badge: badgeOf(k, e.p), text: textOf(k, e.p), c: e.c || 0, w: e.w || 1, t: e.t || 0 }; }
+  var KGN = null;   // 這一輪 build 的 KidsGrades（國一社會錯題沒有題目文字，用登記檔的課名）
+  function item(k, e) { var s7 = e.p.ty === 's7'; return { id: e.id, badge: s7 ? KM.s7Badge(e.p) : badgeOf(k, e.p), text: s7 ? KM.s7Text(e.id, KGN) : textOf(k, e.p), c: e.c || 0, w: e.w || 1, t: e.t || 0 }; }
   // 一組：live＝未畢業（新的在前）；go＝重練網址；gate＝要先過登入＋練習額度（kind＝額度種類，同 kids-mistakes page()）；all＝看全部的清單頁
   function grp(key, label, k, live, go, gate, all, extra) {
     var g = { key: key, label: label, n: live.length, round: Math.min(live.length, ROUND), items: live.slice(0, RECENT).map(function (e) { return item(k, e); }), go: go, gate: gate || '', all: all || '' };
@@ -52,6 +53,7 @@
     raw = obj(raw); opt = obj(opt);
     var now = +opt.now || Date.now(), en = obj(opt.en), byId = obj(en.byId), types = obj(en.types);
     var KG = opt.grades && opt.grades.trackOf ? opt.grades : null, T = KG && KG.TRACKS.indexOf(opt.track) >= 0 ? opt.track : '', seen = {};
+    KGN = KG;
     var tk = function (t) { return KG ? { track: t } : null; };
     var trOf = function (k, id) { try { return KG ? KG.trackOf(TSUBJ[k] || k, id) || '' : ''; } catch (e) { return ''; } };
     // cnt：這份清單要不要算進篩選列的各年級題數（同一題只算一次）
@@ -67,9 +69,18 @@
       var m = obj(ke[id]), q = byId[id]; return { id: id, badge: types[q.type] || '英文', text: String(q.title || id), c: Math.min(+m.c || 0, 2), w: +m.w || 1, t: +m.t || 0 };
     });
     var gept = live('gept'), math = live('math');
-    var soc = KM.dueList(kids.social, now).filter(keep('social')), sci = KM.dueList(kids.science, now).filter(keep('science'));
     // 國小以外的年級（國一…）：數學（math/grade.html 錯題頁）、英文課本（app.js #mistakes）各自一組；冊別名從登記檔讀
-    var up = (KG ? KG.TRACKS : []).filter(function (t) { return t !== 'G5'; });
+    var up = (KG ? KG.TRACKS : []).filter(function (t) { return t !== 'G5'; }), lo = function (k) { return function (e) { return up.indexOf(trOf(k, e.id)) < 0; }; };
+    // 🔁 今天要複習＝五六年級心智圖的排程（國一社會、自然的錯題在各自的國中頁練，不算）
+    var soc = KM.dueList(kids.social, now).filter(keep('social')).filter(lo('social')), sci = KM.dueList(kids.science, now).filter(keep('science')).filter(lo('science'));
+    // 國一社會（s7:，G7_SOCIAL_SPEC §1-2 → social7/unit.html）、國一自然（g7a3|X|…，G7_SCIENCE_SPEC §1-3 → 登記檔 page，mindmap/science7.html）：照年級另成一組（同國文）
+    var pageOf = function (k, t) { var p = ''; try { KG.entries(k, t).forEach(function (e) { p = p || e.page || ''; }); } catch (e) { } return p; };
+    var JHGO = { social: function (t) { return 'social7/unit.html?mistakes=1&t=' + t; }, science: function (t) { return (pageOf('science', t) || 'mindmap/science7.html') + '?mistakes=1&t=' + t; } };
+    var mmG = function (k, n, due) {
+      var all = live(k);
+      return [grp(k, n, k, all.filter(lo(k)), hub + k + '/mistakes-go', k, hub + k + '/mistakes', Object.assign({ due: due.length, review: hub + k + '/review' }, tk('G5')))]
+        .concat(up.map(function (t) { return grp(k + '-' + t, n + '・' + KG.NAMES[t], k, all.filter(function (e) { return trOf(k, e.id) === t; }), JHGO[k](t), k, hub + k + '/mistakes', tk(t)); }).filter(function (g) { return g.n; }));
+    };
     var books = function (t) { var b = []; try { KG.entries('math', t).forEach(function (e) { (e.books || []).forEach(function (x) { b.push(x.name); }); }); } catch (e) { } return b.length ? '（' + b.join('・') + '）' : ''; };
     var mathUp = up.map(function (t) {
       return grp('math-' + t, '數學・' + KG.NAMES[t] + books(t), 'math', math.filter(function (e) { return e.p.type !== 'paper' && trOf('math', e.id) === t; }), 'math/grade.html?mistakes=1&t=' + t, 'math', hub + 'math/mistakes', tk(t));
@@ -77,15 +88,23 @@
     var enG = function (key, label, xs, go, t) { var g = { key: key, label: label, n: xs.length, round: Math.min(xs.length, ROUND), items: xs.slice(0, RECENT), go: go, gate: '', all: 'index.html#mistakes' }; if (KG) g.track = t; return g; };
     var enUp = up.map(function (t) { return enG('english-' + t, KG.NAMES[t] + '英文課本', enLive.filter(function (x) { return trOf('english', x.id) === t; }), 'index.html#mistakes/go&t=' + t, t); }).filter(function (g) { return g.n; });
     var enRest = enLive.filter(function (x) { return up.indexOf(trOf('english', x.id)) < 0; });
+    // 📙 國中國文（jc:<單元>:<碼>，JH_CHINESE_SPEC §6）：照單元的年級各一組（看 id 裡的 -g7a- 等，不看年級線開了沒）→ chinese/jh/jh.html?mistakes=1&t=<年級>
+    // 還沒開放的冊（登記檔 bookReady 為 false）的錯題不列；沒給登記檔（KG）就不濾
+    var jcOn = KG && KG.bookReady ? KG.entries('chinese').reduce(function (a, e) { (e.books || []).forEach(function (b) { if (KG.bookReady(e, b)) a.push(b.pub + '-' + b.id + '-'); }); return a; }, []) : null;
+    var zhAll = live('chinese').filter(function (e) { return !jcOn || !/^jc:/.test(e.id) || jcOn.some(function (p) { return e.id.indexOf('jc:' + p) === 0; }); }), isJc = function (e) { return /^jc:/.test(e.id); }, JN = { 7: ['J1', '國一'], 8: ['J2', '國二'], 9: ['J3', '國三'] };
+    var jcG = [7, 8, 9].map(function (g) {
+      var t = JN[g][0], xs = zhAll.filter(function (e) { return isJc(e) && e.id.indexOf('-g' + g) > 0; });
+      return grp('jc-' + t, '國文・' + JN[g][1], 'chinese', xs, 'chinese/jh/jh.html?mistakes=1&t=' + t, 'chinese', hub + 'chinese/mistakes', tk(t));
+    }).filter(function (g) { return g.n; });
     var G_ = {
-      chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', live('chinese'), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))],
+      chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', zhAll.filter(function (e) { return !isJc(e); }), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))].concat(jcG),
       math: [grp('math', mathUp.length ? '數學・五六年級' : '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper' && up.indexOf(trOf('math', e.id)) < 0; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes', tk('G5'))]
         .concat(mathUp, [grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes', tk('G5'))]),
       english: [enG('english', '英文（單字・片語・文法・句型・課本）', enRest, 'index.html#mistakes/go', '')]   // #mistakes/go：一鍵直接開始（2026-12-02，app.js）
         .concat(enUp, GEPT_LV.map(function (l) { return grp('gept-' + l[0], l[1], 'gept', gept.filter(function (e) { return e.p.u === l[0]; }), 'gept/practice.html?mistakes=1&lv=' + l[0], '', 'gept/index.html?lv=' + l[0]); }))
         .concat([grp('reading', '英文閱讀', 'gept', gept.filter(function (e) { return e.p.u === 'r'; }), 'english-reading/index.html?mistakes=1', '', 'english-reading/index.html')]),
-      social: [grp('social', '社會', 'social', live('social'), hub + 'social/mistakes-go', 'social', hub + 'social/mistakes', Object.assign({ due: soc.length, review: hub + 'social/review' }, tk('G5')))],
-      science: [grp('science', '自然', 'science', live('science'), hub + 'science/mistakes-go', 'science', hub + 'science/mistakes', Object.assign({ due: sci.length, review: hub + 'science/review' }, tk('G5')))],
+      social: mmG('social', '社會', soc),
+      science: mmG('science', '自然', sci),
       explore: [grp('geo', '🌐 世界地理', 'geo', live('geo'), hub + 'geo/mistakes-go', 'social', hub + 'geo/mistakes'),   // 地理的練習額度算社會（同 kids-mistakes page()）
         grp('ai', '🤖 AI 小課堂', 'ai', live('ai'), hub + 'ai/mistakes-go', 'ai', hub + 'ai/mistakes'),
         grp('finance', '💰 小小巴菲特', 'finance', live('finance'), 'finance/unit.html?mistakes=1', '', '')]   // 財商（2026-12-02）：單元頁自己的錯題重練，不擋額度（單元頁本來就不擋）

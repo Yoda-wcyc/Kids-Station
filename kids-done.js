@@ -11,13 +11,13 @@
   const KC = window.KidsCompletion, SM = window.KESyncMerge;
   if (!KC || !SM) return;
   const K = 'kids_done';
-  const WATCH = [K, 'ke_learned', 'ke_log', 'ke_agg', 'kids_mm_progress', 'kids_mm_blanks', 'kids_scratch_done'];
+  const WATCH = [K, 'ke_learned', 'ke_log', 'ke_agg', 'kids_mm_progress', 'kids_mm_blanks', 'kids_scratch_done', 'kids_jh_zh', 'kids_jh_so', 'kids_jh_sc'];   // 國中國文、社會、自然進度（國中分區）
   const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function ctx() {
     const a = ld('ke_agg', {}) || {};
-    return { learned: ld('ke_learned', {}), log: ld('ke_log', []), agg: (a && a.agg) || {}, done: ld(K, {}), mm: ld('kids_mm_progress', {}), mmBlanks: ld('kids_mm_blanks', {}), scratch: ld('kids_scratch_done', {}) };
+    return { learned: ld('ke_learned', {}), log: ld('ke_log', []), agg: (a && a.agg) || {}, done: ld(K, {}), mm: ld('kids_mm_progress', {}), mmBlanks: ld('kids_mm_blanks', {}), scratch: ld('kids_scratch_done', {}), jhzh: ld('kids_jh_zh', {}), jhso: ld('kids_jh_so', {}), jhsc: ld('kids_jh_sc', {}) };
   }
   function data() {
     const W = window;

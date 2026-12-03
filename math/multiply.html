@@ -79,7 +79,7 @@ body{background:var(--bg)}
   </section>
 </main>
 
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
 <script src="multiply.js?v=9a5727705a"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
@@ -122,7 +122,7 @@ function isOld(q) { return okOf(q) >= 2; }
 function oldNote() { return R && R.Q && R.Q.old && window.KidsDaily ? KidsDaily.oldNote(null, '這組數字你已經算對 2 次了，不算今天的題數；接下來會先出新的組合') : ''; }
 function mkRec(q, ok) {
   var prev = q.c != null ? null : okOf(q); if (ok && q.c == null) okBump(q);
-  if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev) === false;   // 每日學習紀錄：兩位數×兩位數以上才記（2026-11-09）；今日清單「乘法」2026-12-01 起只算三位×二位（1 題算 1 題）；學過 2 次的組合不算
+  if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev, null, { id: 'mx:' + (q.lv || R.lv), name: '乘法快算 ' + ((X.LV_NAME || {})[q.lv || R.lv] || '') }) === false;   // 每日學習紀錄：兩位數×兩位數以上才記（2026-11-09）；今日清單「乘法」2026-12-01 起只算三位×二位（1 題算 1 題）；學過 2 次的組合不算
   try {
     if (!window.KidsMistakes) return null;
     if (q.c != null) return KidsMistakes.record('math', 'mxw:' + q.c + ':' + q.a + 'x' + q.b, ok, { type: 'multiply', a: q.a, b: q.b, lv: 'word', c: q.c, q: X.wordText(q) });   // 應用題：c＝故事，原題重做
@@ -389,13 +389,13 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
-<script src="../completion.js?v=5529c6a99a"></script>
-<script src="../kids-done.js?v=625ecaedf6"></script>
-<script src="../kids-lock.js?v=e176648f64"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
+<script src="../completion.js?v=876139e998"></script>
+<script src="../kids-done.js?v=524e1e8a93"></script>
+<script src="../kids-lock.js?v=383404c0a0"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
 <script>if (window.MXPage && MXPage.paintDone) MXPage.paintDone();</script>
 </body>
 </html>

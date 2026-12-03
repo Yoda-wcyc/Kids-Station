@@ -95,13 +95,54 @@ ok(/data-gmain="G5"/.test(G.parentHtml()) && /data-gmain="J1"/.test(G.parentHtml
 
 // 宿主頁 script 標籤（WP0）：grades.js＋登記檔在 subjects.js 前；國一英文 10 支依序在 data/textbook.js 之後、data/oral.js 之前
 const G7 = ['textbook-g7', 'textbook-g7-words-a', 'textbook-g7-words-b', 'textbook-g7-a1', 'textbook-g7-a2', 'textbook-g7-a3', 'textbook-g7-b1', 'textbook-g7-b2', 'textbook-g7-b3', 'textbook-g7-listen'].map(f => `data/${f}.js`);
+const G8 = G7.map(f => f.replace('-g7', '-g8'));
 ['index.html', 'mistakes.html', 'map.html'].forEach(f => {
   const h = fs.readFileSync(path.join(root, f), 'utf8'), at = s => { const m = new RegExp(`src="${s.replace(/[.\/]/g, '\\$&')}(\\?v=[0-9a-f]+)?"`).exec(h); return m ? m.index : -1; };   // 部署版有 ?v=
-  const seq = ['data/textbook.js'].concat(G7).map(at);
-  ok(seq.every((x, i) => x > 0 && (!i || x > seq[i - 1])) && (at('data/oral.js') < 0 || at('data/oral.js') > seq[seq.length - 1]), f + ': 國一英文 10 支依序載入');
+  const seq = ['data/textbook.js'].concat(G7, G8).map(at);   // 國二英文 10 支接在國一之後（E8-P）
+  ok(seq.every((x, i) => x > 0 && (!i || x > seq[i - 1])) && (at('data/oral.js') < 0 || at('data/oral.js') > seq[seq.length - 1]), f + ': 國一、國二英文 20 支依序載入');
   ok(at('grades.js') > 0 && at('grades/j1-math.js') > at('grades.js') && at('grades/j1-english.js') > at('grades.js') && (at('subjects.js') < 0 || at('subjects.js') > at('grades/j1-english.js')), f + ': grades.js＋登記檔');
-  G7.forEach(s => ok(fs.existsSync(path.join(root, s)), s + ' 存在（空殼也要有，免得 404）'));
+  G7.concat(G8).forEach(s => ok(fs.existsSync(path.join(root, s)), s + ' 存在（空殼也要有，免得 404）'));
+  ok(at('grades/j2-english.js') > at('grades.js') && (at('subjects.js') < 0 || at('subjects.js') > at('grades/j2-english.js')), f + ': 國二英文登記檔（grades.js 後、subjects.js 前）');
 });
+
+// 國文登記檔（JC-W）＋J2 線：要放最後——上面的斷言假設沒有 J2
+const zh1 = require(path.join(root, 'grades', 'j1-chinese.js')), zh2 = require(path.join(root, 'grades', 'j2-chinese.js'));
+ok(zh1.track === 'J1' && zh1.subj === 'chinese' && zh2.track === 'J2' && zh2.subj === 'chinese' && zh1.ready === false && zh2.ready === false && zh1.books.concat(zh2.books).filter(b => G.bookReady(b.id === 'g7a' ? zh1 : zh2, b)).map(b => b.id).join() === 'g7a', '國文登記檔：J1／J2 各一支、12-04 只開七上');
+const zr0 = zh1.books.concat(zh2.books).map(b => b.ready);   // 測完照這份還原
+G.add(zh1); G.add(zh2);
+reset(); G.setView('J1');
+ok(G.TRACKS.join() === 'G5,J1' && G.ready('chinese', 'J1') && !G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '國文只開七上：國一有國文（首頁小字加國文）、國二沒有、不開 J2 線');
+ok(G.bookReady({ ready: false }, { ready: true }) && !G.bookReady({ ready: true }, { ready: false }) && G.bookReady({ ready: true }, {}) && !G.bookReady({}, {}), 'bookReady：冊有寫照冊、沒寫跟登記檔');
+// 模擬國文上線（測完還原）：J1 只開七上、J2 只開八上。線是 add 時決定的 → 改完 ready 再 add 一支探針登記
+ok(G.entries('chinese').length === 2, '國文兩支登記');
+zh1.books.forEach(b => { b.ready = b.id === 'g7a'; });
+zh2.books.forEach(b => { b.ready = b.id === 'g8a'; });
+G.add({ track: 'J2', subj: 'probe-none', ready: false, books: [{ id: 'g8a' }] });
+ok(G.TRACKS.indexOf('J2') < 0, '沒有 ready 冊的登記不開 J2 線');
+G.add({ track: 'J2', subj: 'probe', ready: false, books: [{ id: 'g8a', ready: true }] });
+ok(G.TRACKS.join() === 'G5,J1,J2', '任一科國二有 ready 的冊 → 開 J2 線（排在 J1 後）');
+ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '國文一冊 ready 就算這年級有國文；首頁小字加「國文」');
+ok(G.viewFor('math', 'J2') === 'J1' && G.viewFor('english', 'J2') === 'J1' && G.viewFor('chinese', 'J2') === 'J2' && G.viewFor('math', 'J1') === 'J1' && G.viewFor('math', 'G5') === 'G5', 'viewFor：國二數學英文退回國一、國文用國二');
+reset();
+store.kids_member = JSON.stringify({ exp: 9, grade: 'J2' });
+global.KidsAuth = { configured: () => true, isLoggedIn: () => true, member: () => JSON.parse(store.kids_member), token: () => 't', api: () => ({ then: (f, r) => r(new Error('network')) }) };
+ok(G.main() === 'J2' && G.view() === 'J2' && G.madeNote() === '', '註冊國二（舊後端沒 tracks）＋J2 線開了 → 主年級 J2、不再顯示製作中');
+store.kids_member = JSON.stringify({ exp: 9, grade: 'J3' });
+ok(G.main() === 'J2' && /國三內容製作中，先給你國二/.test(G.madeNote()), '註冊國三 → J2＋「國三內容製作中」');
+ok(G.setView('J2') && /data-grade="J2" aria-pressed="true">國二</.test(G.barHtml()), '頂列出現國二');
+reset(); G.setMain('J1');
+ok(G.isPrep('J2') && /🚀 國二先修/.test(G.barHtml()), '主年級 J1 看 J2＝先修');
+zh1.books.concat(zh2.books).forEach((b, i) => { if (zr0[i] == null) delete b.ready; else b.ready = zr0[i]; });   // 還原成登記檔原樣
+ok(G.ready('chinese', 'J1') && !G.ready('chinese', 'J2'), '測完還原：只有七上 ready');
+// 國二英文登記檔（E8-P）：ready 跟著登記檔；ready 後 J2 檢視英文用國二、數學照樣退回國一
+const en2 = require(path.join(root, 'grades', 'j2-english.js'));
+G.add(en2);
+ok(en2.track === 'J2' && en2.subj === 'english' && en2.books.map(b => b.id).join() === 'g8a,g8b' && G.ready('english', 'J2') === !!en2.ready && G.viewFor('english', 'J2') === (en2.ready ? 'J2' : 'J1') && G.viewFor('math', 'J2') === 'J1' && G.trackOf('english', 'tb:en-g8b-u6:x') === 'J2' && G.bookTrack('八上') === 'J2', '國二英文登記檔：ready:' + en2.ready + '、J2 英文 → ' + G.viewFor('english', 'J2') + '、數學 → J1');
+// 宿主頁：index.html 載入兩支國文登記檔（grades.js 之後、subjects.js 之前）
+{
+  const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = s => h.indexOf(`src="${s}`);
+  ok(at('grades/j1-chinese.js') > at('grades.js') && at('grades/j2-chinese.js') > at('grades.js') && at('subjects.js') > at('grades/j2-chinese.js') && at('completion.js') > at('grades/j2-chinese.js'), 'index.html 載入國文登記檔（grades.js 後、subjects.js／completion.js 前）');
+}
 
 console.log(`grade-switch: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

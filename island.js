@@ -32,7 +32,7 @@
     return { days, streak };
   }
   // KidsCompletion.build(...).subjects → 各島平均完成度（%）；國語閱讀＋成語都算書院、Scratch 塔防算遊樂園
-  const CAT = { chinese: 'chinese', idioms: 'chinese', english: 'english', social: 'social', science: 'science', math: 'math', geo: 'geo', ai: 'ai', scratch: 'game' };
+  const CAT = { chinese: 'chinese', idioms: 'chinese', jc: 'chinese', english: 'english', social: 'social', science: 'science', math: 'math', geo: 'geo', ai: 'ai', scratch: 'game' };
   // 年級（GRADE_SWITCH_SPEC WP6；KG＝window.KidsGrades，v＝目前檢視）：給了就只算這個年級＋不分年級的（trackOf '' ），沒給＝全部（舊頁面、沒載 grades.js）
   const inView = (KG, v, k, id) => { if (!KG || !v) return true; const t = KG.trackOf(k, id); return !t || t === v; };
   function pctOf(subjects, KG, v) {

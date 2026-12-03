@@ -178,7 +178,18 @@
     return KG.order(out, function (x) { return KG.bookTrack((x[2] || '五上').split(' ')[0]); }, v);
   }
 
-  var core = { gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
+  /* 🌏 國一社會錯題（id 's7:<題目id>'，p 只有 {ty:'s7', b, k}、沒有題目文字，G7_SOCIAL_SPEC §1）：清單上用登記檔的課名＋第幾題（KG＝window.KidsGrades，沒有就只寫第幾題） */
+  var S7K = { g: '地理', h: '歷史', c: '公民', m: '段考模擬' };
+  function s7Badge(p) { return (p.b || '國一') + ' ' + (S7K[p.k] || '社會'); }
+  function s7Text(id, KG) {
+    var m = /^s7:(g[7-9][ab][ghc]\d)-([ptx])(\d\d)$/.exec(id || ''), mm = /^s7:g[7-9][ab]m([1-3])-s/.exec(id || ''), nm = '';
+    if (mm) return '第 ' + mm[1] + ' 次段考模擬・題組題';
+    if (!m) return '';
+    try { KG.entries('social').forEach(function (e) { (e.books || []).forEach(function (b) { (b.units || []).forEach(function (u) { if (u[0] === m[1]) nm = u[1]; }); }); }); } catch (e) { }
+    return (nm ? nm + '・' : '') + { p: '練習', t: '單元測驗', x: '補充題' }[m[2]] + '第 ' + (+m[3]) + ' 題';
+  }
+
+  var core = { s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { _core: core }; return; }
 
   // ================= 瀏覽器：存取 =================
@@ -220,8 +231,9 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var KLABEL = { w: '考考自己', a: '背架構', q: '練習題', L: '素養題組', X: '單元測驗', F: '閃卡', I: '互動題' };
   var GEO_LAB = { tap: '📍 點地圖', drag: '🏷️ 拖地名', mc: '🗺️ 看圖選答', puzzle: '🧩 地圖拼圖' };   // 同 geo.js LAB
-  function badgeOf(subj, p) { if (subj === 'geo') return GEO_LAB[p.ty] || '地理'; if (subj === 'chinese') return p.t || '閱讀'; if (subj === 'math') return p.type === 'paper' ? (p.src || '紙本') : p.type === 'gcd' ? '短除法' : p.type === 'gcdword' ? '應用題' : p.type === 'multiples' ? '倍數' : p.type === 'multiply' ? '乘法' : p.type === 'fraction' ? '分數' : p.type === 'fracadd' ? '異分母加減' : p.type === 'grade' ? (p.b || '數學') : '換你算'; if (subj === 'ai') return p.tag ? plain(p.tag).split('·')[0].trim() || 'AI 挑戰' : 'AI 挑戰'; return KLABEL[p.k] || '題目'; }
-  function textOf(subj, p) {
+  function badgeOf(subj, p) { if (p.ty === 's7') return s7Badge(p); if (subj === 'geo') return GEO_LAB[p.ty] || '地理'; if (subj === 'chinese') return p.t || '閱讀'; if (subj === 'math') return p.type === 'paper' ? (p.src || '紙本') : p.type === 'gcd' ? '短除法' : p.type === 'gcdword' ? '應用題' : p.type === 'multiples' ? '倍數' : p.type === 'multiply' ? '乘法' : p.type === 'fraction' ? '分數' : p.type === 'fracadd' ? '異分母加減' : p.type === 'grade' ? (p.b || '數學') : '換你算'; if (subj === 'ai') return p.tag ? plain(p.tag).split('·')[0].trim() || 'AI 挑戰' : 'AI 挑戰'; return KLABEL[p.k] || '題目'; }
+  function textOf(subj, p, id) {
+    if (p.ty === 's7') return s7Text(id, G.KidsGrades);
     if (subj === 'math') return p.q || '';
     if (subj === 'ai') return (p.q || '') + (p.opts && p.opts[p.c] != null ? '　→ ' + p.opts[p.c] : '');
     if (subj === 'chinese') return (p.s || '') + (p.ans ? '　→ ' + p.ans : '');
@@ -298,15 +310,20 @@
         var head = !prev || (prev[2] ? prev[2].split(' ')[0] : '五上') !== bk ? '<b class="mk-bk">📗 ' + bk + '</b>' : '';
         return head + '<a class="btn sm' + (unit === x[0] ? ' primary' : '') + '" href="#s/' + k + '/mistakes-' + x[0] + '" title="' + esc(x[1]) + '">' + ulab[x[0]] + '（' + n + '）</a>';
       })).join('') + '</div>' : '';
+    // 📙 國中國文（jc:，JH_CHINESE_SPEC §6）：清單照列；「只練錯題」只算閱讀・成語（reading.html 練），國文另一顆鈕 → #s/chinese/mistakes-go-jc（chinese/jh/jh.html?mistakes=1）
+    //   國一社會（s7:）→ #s/social/mistakes-go-s7（social7/unit.html?mistakes=1）、國一自然（g7a3|X|…）→ #s/science/mistakes-go-g7（mindmap/science7.html?mistakes=1）同一套
+    var JH = { chinese: [/^jc:/, '📙 練國文錯題', 'jc'], social: [/^s7:/, '🌏 練國一社會錯題', 's7'], science: [/^g[7-9][ab]\d+\|/, '🔬 練國一自然錯題', 'g7'] }[k];
+    var isJc = function (e) { return !!JH && JH[0].test(e.id); }, jcN = items.filter(isJc).length, goN = items.length - jcN;
     var sp = spaced(k), today = dayIdx(now());
     function dueText(e) { var d = (e.due || today) - today; return d <= 0 ? '🔁 今天複習' : d === 1 ? '明天複習' : d + ' 天後複習'; }
     var li = function (e) {
       var u = e.p.u && ulab[e.p.u] ? '<small class="muted">' + ulab[e.p.u] + '</small> ' : '';
-      return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small></li>';
+      return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p, e.id))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small></li>';
     }, ulist = k === 'math' ? gradeUlist(o.ulist || o.units, G.KidsGrades) : o.ulist || o.units;
     box.innerHTML = '<header class="top"><a class="btn" href="#s/' + k + '">← 回' + esc(o.n) + '</a><h1>📕 ' + esc(o.n) + '錯題庫</h1></header>' +
       '<div class="card"><p>' + (sp ? '答錯的題目（還有閃卡按「再想想」的）會來這裡，隔 <b>1 天、3 天、7 天</b>各複習一次；到期都答對就畢業離開 🎓' : '答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓') + '</p>' + filt +
-      '<button class="btn primary big" id="mk-go" type="button"' + (items.length ? '' : ' disabled') + '>只練錯題（' + Math.min(items.length, ROUND) + ' 題）</button>' +
+      '<button class="btn primary big" id="mk-go" type="button"' + (goN ? '' : ' disabled') + '>只練錯題（' + Math.min(goN, ROUND) + ' 題）</button>' +
+      (jcN ? ' <button class="btn primary big" id="mk-go-' + JH[2] + '" type="button">' + JH[1] + '（' + Math.min(jcN, ROUND) + ' 題）</button>' : '') +
       (items.length > ROUND ? '<p class="muted">一輪最多 ' + ROUND + ' 題，先練最近答錯的。</p>' : '') + '</div>' +
       paperBox(paper, ulist) + (items.length ? '<div id="mk-list">' + groups(k, items, ulist, li, 'card') + '</div>' : '<p class="center muted" id="mk-empty">目前沒有錯題 🎉</p>');
     var go = box.querySelector('#mk-go');
@@ -315,6 +332,8 @@
       if (!quotaOK(k === 'geo' ? 'social' : k, start)) return;   // 地理的練習額度、學習幣都算社會（同 geo.js）
       location.hash = '#s/' + k + '/mistakes-go' + (unit ? '-' + unit : '');
     };
+    var goJc = JH && box.querySelector('#mk-go-' + JH[2]);
+    if (goJc) goJc.onclick = function start() { if (!authOK('練錯題')) return; if (!quotaOK(k, start)) return; location.hash = '#s/' + k + '/mistakes-go-' + JH[2]; };
     [['mk-paper-go', 'paper-mk'], ['mk-paper-30', 'paper-30'], ['mk-paper-15', 'paper-15'], ['mk-paper-20', 'paper-20'], ['mk-paper-1517', 'paper-1517']].forEach(function (b) {
       var el = box.querySelector('#' + b[0]); if (!el) return;
       el.onclick = function start() { if (!authOK('練紙本錯題')) return; if (!quotaOK(k, start)) return; location.hash = '#s/math/' + b[1]; };

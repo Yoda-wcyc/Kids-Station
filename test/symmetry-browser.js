@@ -108,9 +108,13 @@ async function run() {
   assert(E.score === '0 / 2' && E.bk['mg:g5a7-pp1'].w === 2 && E.bk['mg:g5a7-pp2'].w === 2 && !E.bk['mg:g5a7-pp1'].d, 'replay end: 0 / 2, both still in 錯題庫 (w=2)');
   // 做過 2 次就鎖：課程地圖不是最後一個 → 單元頁擋住、首頁卡片 ✓2 🔒
   await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV(JSON.parse(localStorage.getItem('kids_done') || '{}'), 'mg:g5a7', 2))); return 1`);
-  await go('/math/grade.html?u=g5a7'); await sleep(300);
-  assert(await ev(`return !!document.getElementById('kl-gate')`), 'kids-lock: done twice → the unit page is gated');
+  await go('/math/grade.html?u=g5a7'); await ev(HOOK); await sleep(300);
+  assert(await ev(`return !document.getElementById('kl-gate')`), 'kids-lock: done twice → opening the unit page is not gated (12-03：只在開始練習時問)');
+  await ev(`document.getElementById('tab-prac').click(); await new Promise(r => setTimeout(r, 150)); document.getElementById('p-go').click(); return 1`); await sleep(300);
+  assert(await ev(`return !!document.getElementById('kl-gate') && [...document.querySelectorAll('#kl-gate [data-kl-alt]')].some(b => /單元測驗/.test(b.textContent))`), 'kids-lock: done twice → starting practice is gated (with 📝 去做單元測驗)');
   await shot('sym-locked.png');
+  await ev(`[...document.querySelectorAll('#kl-gate [data-kl-alt]')].find(b => /單元測驗/.test(b.textContent)).click(); return 1`); await sleep(300);
+  assert(await ev(`return !document.getElementById('kl-gate') && document.getElementById('tab-exam').getAttribute('aria-selected') === 'true'`), 'kids-lock: unit test stays reachable while locked');
   await go('/index.html?reload=2#s/math'); await sleep(500);
   const card = await ev(`const a = [...document.querySelectorAll('a,button,.tile,.card,.unit')].find(x => /線對稱圖形/.test(x.textContent) && x.textContent.length < 200); return a ? a.textContent : ''`);
   assert(/線對稱圖形/.test(card) && /✓2 🔒/.test(card), 'math 科目頁（練）: 線對稱圖形單元 shows ✓2 🔒: ' + card.slice(0, 120));

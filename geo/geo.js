@@ -56,6 +56,13 @@
     return { w: W, h: h, box: b, k: k, P: function (lon, lat) { return [r1((lon - b[0]) * k * s), r1((b[3] - lat) * s)]; } };
   }
   function inView(V, x, y) { return x >= -2 && y >= -2 && x <= V.w + 2 && y <= V.h + 2; }
+  // 圓圈超出圖邊最多 SLOP（點的寬限）；tap 的號碼小圓（半徑 br）放右下角，放不下就換左下、右上、左上；四個角都放不下回 null
+  function pinIn(V, s) { return s.x - s.r >= -SLOP && s.y - s.r >= -SLOP && s.x + s.r <= V.w + SLOP && s.y + s.r <= V.h + SLOP; }
+  function badgeXY(s, V, br) {
+    var o = r1(s.r * 0.72), c = [[o, o], [-o, o], [o, -o], [-o, -o]];
+    for (var i = 0; i < 4; i++) { var x = r1(s.x + c[i][0]), y = r1(s.y + c[i][1]); if (x - br >= 0 && y - br >= 0 && x + br <= V.w && y + br <= V.h) return [x, y]; }
+    return null;
+  }
 
   /* ---------- 地點、圓圈 ---------- */
   // pin：places.js 的 id，或 {id, n, lon, lat}（經緯度），或 {id, n, x, y}（示意圖座標）；area 1＝大圈
@@ -183,7 +190,7 @@
       if (q.type === 'tap' || q.type === 'drag') {
         var sp = pinsOf(q, V);
         if (sp.length < 2 || sp.length > 6) err(tag + ' pins 要 2～6 個');
-        sp.forEach(function (s, k) { if (!s) err(tag + ' pins[' + k + '] 找不到（places.js 沒有這個 id？）'); else if (!inView(V, s.x, s.y)) err(tag + ' pins ' + s.id + ' 在圖外'); });
+        sp.forEach(function (s, k) { if (!s) err(tag + ' pins[' + k + '] 找不到（places.js 沒有這個 id？）'); else if (!inView(V, s.x, s.y)) err(tag + ' pins ' + s.id + ' 在圖外'); else if (!pinIn(V, s)) err(tag + ' pins ' + s.id + ' 的圓圈超出圖邊太多（放大範圍 fig.box）'); else if (q.type === 'tap' && !badgeXY(s, V, 11)) err(tag + ' pins ' + s.id + ' 的號碼會被圖邊切掉（放大範圍 fig.box）'); });
         if (sp.every(Boolean)) { if (!noOverlap(sp)) err(tag + ' 圓圈太近會重疊（換地點或放大範圍 fig.box）'); var ids = sp.map(function (s) { return s.id; }); if (new Set(ids).size !== ids.length) err(tag + ' pins id 重複'); }
         if (q.type === 'tap' && !sp.some(function (s) { return s && s.id === q.a; })) err(tag + ' a 要是 pins 裡的一個');
       }
@@ -229,38 +236,45 @@
   function bbOverlap(a, b) { return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }
   // 字的寬度（粗體）：中文一個字＝字級，英數約 0.6 個字級
   function textW(t, fs) { return Array.from(String(t)).reduce(function (a, c) { return a + (c.charCodeAt(0) > 255 ? fs : fs * 0.6); }, 0); }
+  // 畫一張圖的當下設定（figSVG 的 opt；同步畫完就還原）：Z＝字放大倍數（窄螢幕圖縮小，字要放大才看得清楚）、SHORT＝地名去掉括號（「板橋（新北市政府）」→「板橋」，完整的寫在 aria-label）
+  var Z = 1, SHORT = false;
+  function F(fs) { return r1(fs * Z); }
+  function shortN(n) { return SHORT && String(n).replace(/[（(][^（）()]*[）)]/g, '').trim() || n; }
   // names：地點旁寫名字（不建圓圈、不算答案）。可以是 places.js 的 id，或 {n, lon, lat}／{n, x, y}（參考標字，例 海洋中間的「太平洋」），fs＝字級
   // 字靠圖邊時往內推，太靠上就改寫在點的下面，不會被切掉。回傳 {svg, box:[外框…]}（指北針要避開）
+  // 跟前面的地名疊到，改寫在點的下面（下面也疊到就照原位）
   function namesSVG(fig, V) {
     var o = [], box = [];
     (fig.names || []).forEach(function (id) {
       var s = pinXY(id, V); if (!s) return;
-      var fs = (typeof id === 'object' && id.fs) || 15, w = textW(s.n, fs), x = r1(Math.max(w / 2 + 3, Math.min(V.w - w / 2 - 3, s.x))), y = s.y - 8;
-      if (y - fs < 2) y = s.y + fs + 6;
-      y = Math.min(y, V.h - 4);
-      o.push('<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#263445" stroke="#fff" stroke-width="4" paint-order="stroke">' + esc(s.n) + '</text>');
-      box.push({ x0: x - w / 2, y0: y - fs, x1: x + w / 2, y1: y + 4, r: 0 });
+      var fs = F((typeof id === 'object' && id.fs) || 15), t = shortN(s.n), w = textW(t, fs), x = r1(Math.max(w / 2 + 3, Math.min(V.w - w / 2 - 3, s.x))), below = s.y + fs + 6;
+      var at = function (y) { y = Math.min(y, V.h - 4); return { x0: x - w / 2, y0: y - fs, x1: x + w / 2, y1: y + 4, r: 0, y: y }; };
+      var hit = function (b) { return box.some(function (c) { return b.x0 < c.x1 && b.x1 > c.x0 && b.y0 < c.y1 && b.y1 > c.y0; }); };
+      var b = at(s.y - 8 - fs < 2 ? below : s.y - 8);
+      if (hit(b)) { var b2 = at(below); if (!hit(b2)) b = b2; }
+      o.push('<text x="' + x + '" y="' + b.y + '" text-anchor="middle" font-size="' + fs + '" font-weight="800" fill="#263445" stroke="#fff" stroke-width="4" paint-order="stroke"' + (t !== s.n ? ' aria-label="' + esc(s.n) + '"' : '') + '>' + esc(t) + '</text>');
+      box.push(b);
     });
     return { svg: o.join(''), box: box };
   }
   function marksSVG(fig, V) {
-    return (fig.marks || []).map(function (m) { var s = pinXY(m.p, V); return s ? '<g><circle cx="' + s.x + '" cy="' + s.y + '" r="16" fill="' + C.mark + '" stroke="#fff" stroke-width="3"/><text x="' + s.x + '" y="' + (s.y + 6) + '" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">' + esc(m.t) + '</text></g>' : ''; }).join('');
+    return (fig.marks || []).map(function (m) { var s = pinXY(m.p, V); return s ? '<g><circle cx="' + s.x + '" cy="' + s.y + '" r="' + F(16) + '" fill="' + C.mark + '" stroke="#fff" stroke-width="3"/><text x="' + s.x + '" y="' + r1(s.y + 6 * Z) + '" text-anchor="middle" font-size="' + F(17) + '" font-weight="800" fill="#fff">' + esc(m.t) + '</text></g>' : ''; }).join('');
   }
   // 指北針：右下、右上、左下、左上，挑第一個不會壓到圓圈、標記、地名、拼圖位置、線的名字的角；都會壓到就挑最空的那個
   function compassSVG(fig, V, obs) {
     if (fig.compass === false || V.polar || V.schem) return '';
-    var lx = fig.grid && fig.grid.lab !== false ? 90 : 34;   // 有經緯度數字時，左邊的位置讓開緯度數字
-    var R = 27, cand = [[V.w - 34, V.h - 40], [V.w - 34, 50], [lx, V.h - 40], [lx, 50]], best = null, bc = -1e9;
+    var lx = r1((fig.grid && fig.grid.lab !== false ? 90 : 34) * Z);   // 有經緯度數字時，左邊的位置讓開緯度數字
+    var R = 27 * Z, ex = r1(34 * Z), bot = r1(40 * Z), top = r1(50 * Z), cand = [[V.w - ex, V.h - bot], [V.w - ex, top], [lx, V.h - bot], [lx, top]], best = null, bc = -1e9;
     for (var i = 0; i < cand.length; i++) {
-      var cx = cand[i][0], cy = cand[i][1] - 5, c = 1e9;   // 圓＋上面的「北」字，圓心往上 5
+      var cx = cand[i][0], cy = cand[i][1] - 5 * Z, c = 1e9;   // 圓＋上面的「北」字，圓心往上 5
       obs.forEach(function (b) { var dx = Math.max(b.x0 - cx, 0, cx - b.x1), dy = Math.max(b.y0 - cy, 0, cy - b.y1); c = Math.min(c, Math.hypot(dx, dy) - b.r - R); });
       if (c >= 0) { best = cand[i]; break; }
       if (c > bc) { bc = c; best = cand[i]; }
     }
-    return '<g class="geo-compass" transform="translate(' + best[0] + ',' + best[1] + ')"><circle r="20" fill="#fff" stroke="#888" stroke-width="2"/><path d="M0 -15 L6 5 L0 1 L-6 5Z" fill="' + C.no + '"/><text y="-23" text-anchor="middle" font-size="14" font-weight="800" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">北</text></g>';
+    return '<g class="geo-compass" transform="translate(' + best[0] + ',' + best[1] + ')"><circle r="' + F(20) + '" fill="#fff" stroke="#888" stroke-width="2"/><path d="M0 -15 L6 5 L0 1 L-6 5Z" fill="' + C.no + '"' + (Z !== 1 ? ' transform="scale(' + Z + ')"' : '') + '/><text y="' + F(-23) + '" text-anchor="middle" font-size="' + F(14) + '" font-weight="800" fill="#333" stroke="#fff" stroke-width="3" paint-order="stroke">北</text></g>';
   }
   function circ(x, y, r) { return { x0: x, y0: y, x1: x, y1: y, r: r }; }
-  function baseSVG(fig, V) {
+  function baseSVG(fig, V, avoid) {
     var o = [], M = maps(), hl = fig.hl || [];
     if (V.schem) return fig.svg + namesSVG(fig, V).svg + marksSVG(fig, V);   // 示意圖也能寫 names、標 marks
     o.push(V.polar ? '<rect width="' + V.w + '" height="' + V.h + '" fill="#fff"/><circle cx="' + W / 2 + '" cy="' + W / 2 + '" r="' + (W / 2 - 14) + '" fill="' + C.sea + '"/>' : '<rect width="' + V.w + '" height="' + V.h + '" fill="' + C.sea + '"/>');
@@ -282,7 +296,7 @@
     }
     hl.forEach(function (s) { var d = shapePath(s, V); if (d) o.push('<path d="' + d + '" fill="' + C.hl + '" stroke="#c2410c" stroke-width="2" fill-rule="evenodd" opacity=".95"/>'); });
     if (fig.grid) o.push(gridSVG(fig.grid, V));
-    (fig.lines || []).forEach(function (l) { o.push(lineSVG(l, V)); });
+    (fig.lines || []).forEach(function (l) { o.push(lineSVG(l, V, fig, avoid)); });
     if (fig.svg) o.push(fig.svg);   // 地圖上再疊一層示意（座標＝圖上座標）
     o.push(namesSVG(fig, V).svg, marksSVG(fig, V));
     return o.join('');
@@ -291,13 +305,9 @@
   function figObstacles(q, V) {
     var fig = q.fig || {}, obs = namesSVG(fig, V).box.slice();
     (fig.marks || []).forEach(function (m) { var s = pinXY(m.p, V); if (s) obs.push(circ(s.x, s.y, 18)); });
-    if (q.type === 'tap' || q.type === 'drag') pinsOf(q, V).forEach(function (s) { if (s) obs.push(circ(s.x, s.y, s.r + 14)); });   // 號碼小圓凸出圓圈，再留一點空
+    if (q.type === 'tap' || q.type === 'drag') pinsOf(q, V).forEach(function (s) { if (s) obs.push(circ(s.x, s.y, s.r + 14 * Z)); });   // 號碼小圓凸出圓圈，再留一點空
     if (q.type === 'puzzle') slotsOf(q, V).forEach(function (s) { obs.push(q.outline === false ? circ(s.x, s.y, 30) : { x0: s.b.x0, y0: s.b.y0, x1: s.b.x1, y1: s.b.y1, r: 0 }); });
-    (fig.lines || []).forEach(function (l) {   // 線的名字：緯線寫在右端、經線寫在上面
-      var w = textW(l.t || '', 14);
-      if (l.lat != null) { var a = V.P(V.box ? V.box[2] : 180, l.lat); obs.push({ x0: a[0] - 6 - w, y0: a[1] - 19, x1: a[0], y1: a[1] - 2, r: 0 }); }
-      else { var b = V.P(l.lon, 0); obs.push({ x0: b[0] + 5, y0: 2, x1: b[0] + 5 + w, y1: 20, r: 0 }); }
-    });
+    var po = pinObs(q, V); (fig.lines || []).forEach(function (l) { obs.push(lineLab(l, V, fig, po).box); });   // 線的名字（位置跟 lineSVG 一樣算）
     return obs;
   }
   function degTxt(v, pos, neg) { return v === 0 ? '0°' : (v > 0 ? pos : neg) + Math.abs(v) + '°'; }
@@ -310,26 +320,41 @@
       for (var lo = -180; lo < 180; lo += s) { var q1 = V.P(lo, V.edge); o.push('<line x1="' + W / 2 + '" y1="' + W / 2 + '" x2="' + q1[0] + '" y2="' + q1[1] + '" stroke="#5b8db8" stroke-width=".8" opacity=".7"/>'); }
       return o.join('');
     }
-    var b = V.box, px = V.P(b[0] + s, b[3])[0] - V.P(b[0], b[3])[0], every = Math.max(1, Math.ceil(66 / px));   // 經度的字至少隔 66：太密就隔幾條才標
-    var lab = function (x, y, t, anchor) { if (!showLab) return ''; return '<text x="' + x + '" y="' + y + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + ' font-size="12" font-weight="700" fill="#24527a" stroke="#fff" stroke-width="3" paint-order="stroke">' + t + '</text>'; };
-    for (var y = Math.ceil(b[1] / s) * s; y <= b[3]; y += s) { var a = V.P(b[0], y), c = V.P(b[2], y); o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + c[0] + '" y2="' + c[1] + '" stroke="#5b8db8" stroke-width="' + (y === 0 ? 2 : .8) + '" opacity=".75"/>' + (a[1] > 14 && a[1] < V.h - 18 ? lab(4, a[1] - 3, degTxt(y, '北緯', '南緯')) : '')); }
-    for (var x = Math.ceil(b[0] / s) * s, n = 0; x <= b[2]; x += s, n++) { var d = V.P(x, b[3]), e = V.P(x, b[1]), lon = ((x + 540) % 360) - 180; o.push('<line x1="' + d[0] + '" y1="' + d[1] + '" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#5b8db8" stroke-width="' + (x === 0 ? 2 : .8) + '" opacity=".75"/>' + ((lon % (s * every) === 0) && d[0] > 20 && d[0] < V.w - 66 ? lab(d[0], V.h - 4, degTxt(lon === -180 ? 180 : lon, '東經', '西經'), 'middle') : '')); }
+    var b = V.box, px = V.P(b[0] + s, b[3])[0] - V.P(b[0], b[3])[0], every = Math.max(1, Math.ceil(66 * Z / px));   // 經度的字至少隔 66：太密就隔幾條才標
+    var lab = function (x, y, t, anchor) { if (!showLab) return ''; return '<text x="' + x + '" y="' + y + '"' + (anchor ? ' text-anchor="' + anchor + '"' : '') + ' font-size="' + F(12) + '" font-weight="700" fill="#24527a" stroke="#fff" stroke-width="3" paint-order="stroke">' + t + '</text>'; };
+    for (var y = Math.ceil(b[1] / s) * s; y <= b[3]; y += s) { var a = V.P(b[0], y), c = V.P(b[2], y); o.push('<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + c[0] + '" y2="' + c[1] + '" stroke="#5b8db8" stroke-width="' + (y === 0 ? 2 : .8) + '" opacity=".75"/>' + (a[1] > 14 * Z && a[1] < V.h - 18 * Z ? lab(4, a[1] - 3, degTxt(y, '北緯', '南緯')) : '')); }
+    for (var x = Math.ceil(b[0] / s) * s, n = 0; x <= b[2]; x += s, n++) { var d = V.P(x, b[3]), e = V.P(x, b[1]), lon = ((x + 540) % 360) - 180; o.push('<line x1="' + d[0] + '" y1="' + d[1] + '" x2="' + e[0] + '" y2="' + e[1] + '" stroke="#5b8db8" stroke-width="' + (x === 0 ? 2 : .8) + '" opacity=".75"/>' + ((lon % (s * every) === 0) && d[0] > 20 * Z && d[0] < V.w - 66 * Z ? lab(d[0], V.h - 4, degTxt(lon === -180 ? 180 : lon, '東經', '西經'), 'middle') : '')); }
     return o.join('');
   }
   // 特別的線：{lat: 23.44, t: '北回歸線'} 或 {lon: 121, t: '東經121°'}；c＝顏色
-  function lineSVG(l, V) {
-    var col = l.c || C.no, a, b, tx;
-    if (l.lat != null) { a = V.P(V.box ? V.box[0] : -180, l.lat); b = V.P(V.box ? V.box[2] : 180, l.lat); tx = '<text x="' + (b[0] - 6) + '" y="' + (a[1] - 5) + '" text-anchor="end" font-size="14" font-weight="800" fill="' + col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(l.t || '') + '</text>'; }
-    else { a = V.P(l.lon, V.box ? V.box[3] : 90); b = V.P(l.lon, V.box ? V.box[1] : -90); tx = '<text x="' + (a[0] + 5) + '" y="16" font-size="14" font-weight="800" fill="' + col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(l.t || '') + '</text>'; }
-    return '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="8 6"/>' + tx;
+  function lineEnds(l, V) { return l.lat != null ? [V.P(V.box ? V.box[0] : -180, l.lat), V.P(V.box ? V.box[2] : 180, l.lat)] : [V.P(l.lon, V.box ? V.box[3] : 90), V.P(l.lon, V.box ? V.box[1] : -90)]; }
+  // 線的名字放哪：緯線先寫右端線上方，壓到圓圈（avoid）就換右端下方、左端上方、左端下方；經線先寫上端右邊，再換上端左邊。都壓到就照第一個
+  function lineLab(l, V, fig, avoid) {
+    var fs = F(14), w = textW(l.t || '', fs), e = lineEnds(l, V), a = e[0], b = e[1], c;
+    if (l.lat != null) { var lx = a[0] + (fig.grid && fig.grid.lab !== false ? 70 * Z : 6);
+      c = [[b[0] - 6, a[1] - 5, 'end'], [b[0] - 6, a[1] + 4 + fs, 'end'], [lx, a[1] - 5, 'start'], [lx, a[1] + 4 + fs, 'start']]; }
+    else c = [[a[0] + 5, r1(16 * Z), 'start'], [a[0] - 5, r1(16 * Z), 'end']];
+    var all = c.map(function (p) { var x0 = p[2] === 'end' ? p[0] - w : p[0]; return { x: r1(p[0]), y: r1(p[1]), an: p[2], box: { x0: x0, y0: p[1] - fs, x1: x0 + w, y1: p[1] + 3, r: 0 } }; });
+    return all.filter(function (p) { return !(avoid || []).some(function (o) { var dx = Math.max(o.x0 - p.box.x1, 0, p.box.x0 - o.x1), dy = Math.max(o.y0 - p.box.y1, 0, p.box.y0 - o.y1); return Math.hypot(dx, dy) < o.r; }); })[0] || all[0];
   }
+  function lineSVG(l, V, fig, avoid) {
+    var col = l.c || C.no, e = lineEnds(l, V), p = lineLab(l, V, fig, avoid);
+    return '<line x1="' + e[0][0] + '" y1="' + e[0][1] + '" x2="' + e[1][0] + '" y2="' + e[1][1] + '" stroke="' + col + '" stroke-width="2.5" stroke-dasharray="8 6"/><text x="' + p.x + '" y="' + p.y + '"' + (p.an === 'end' ? ' text-anchor="end"' : '') + ' font-size="' + F(14) + '" font-weight="800" fill="' + col + '" stroke="#fff" stroke-width="3" paint-order="stroke">' + esc(l.t || '') + '</text>';
+  }
+  // 圓圈（含號碼小圓）佔的地方：線的名字要避開
+  function pinObs(q, V) { return q.type === 'tap' || q.type === 'drag' ? pinsOf(q, V).filter(Boolean).map(function (s) { return circ(s.x, s.y, s.r + 14 * Z); }) : []; }
   // 題目要的那一層：圓圈（tap、drag）、拼圖位置
-  function figSVG(q, st, done) {
-    var fig = q.fig || {}, V = view(fig), o = [baseSVG(fig, V), compassSVG(fig, V, figObstacles(q, V))];
+  // opt（可省）＝{ fz: 字放大倍數（> 1 才有用）, short: 地名去掉括號 }；國小地理頁不給 opt，畫出來跟以前一樣
+  function figSVG(q, st, done, opt) {
+    Z = opt && opt.fz > 1 ? opt.fz : 1; SHORT = !!(opt && opt.short);
+    try { return figSVG0(q, st, done); } finally { Z = 1; SHORT = false; }
+  }
+  function figSVG0(q, st, done) {
+    var fig = q.fig || {}, V = view(fig), o = [baseSVG(fig, V, pinObs(q, V)), compassSVG(fig, V, figObstacles(q, V))];
     if (q.type === 'tap') pinsOf(q, V).forEach(function (s, i) {
-      var col = C.pin, fill = 'rgba(43,143,214,.12)', w = 3, bx = r1(s.x + s.r * 0.72), by = r1(s.y + s.r * 0.72);   // 號碼放在圓圈右下角，圓圈中間的東西（符號、圖示）才看得到
+      var col = C.pin, fill = 'rgba(43,143,214,.12)', w = 3, br = F(11), bxy = badgeXY(s, V, br) || [r1(s.x + s.r * 0.72), r1(s.y + s.r * 0.72)], bx = bxy[0], by = bxy[1];   // 號碼放在圓圈右下角（圖邊放不下換別的角），圓圈中間的東西（符號、圖示）才看得到
       if (done && s.id === q.a) { col = C.ok; fill = 'rgba(34,165,101,.35)'; w = 5; } else if (done && s.id === st.pick) { col = C.no; fill = 'rgba(229,72,77,.3)'; w = 5; } else if (s.id === st.pick) { col = C.sel; fill = 'rgba(255,138,61,.35)'; w = 5; }
-      o.push('<g data-spot="' + esc(s.id) + '"><circle cx="' + s.x + '" cy="' + s.y + '" r="' + s.r + '" fill="' + fill + '" stroke="' + col + '" stroke-width="' + w + '" stroke-dasharray="' + (s.r === R_AREA ? '7 5' : '') + '"/><circle cx="' + bx + '" cy="' + by + '" r="11" fill="' + col + '" stroke="#fff" stroke-width="2"/><text x="' + bx + '" y="' + (by + 5) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#fff">' + (i + 1) + '</text></g>');
+      o.push('<g data-spot="' + esc(s.id) + '"><circle cx="' + s.x + '" cy="' + s.y + '" r="' + s.r + '" fill="' + fill + '" stroke="' + col + '" stroke-width="' + w + '" stroke-dasharray="' + (s.r === R_AREA ? '7 5' : '') + '"/><circle cx="' + bx + '" cy="' + by + '" r="' + br + '" fill="' + col + '" stroke="#fff" stroke-width="2"/><text x="' + bx + '" y="' + r1(by + 5 * Z) + '" text-anchor="middle" font-size="' + F(14) + '" font-weight="800" fill="#fff">' + (i + 1) + '</text></g>');
     });
     if (q.type === 'drag') {
       var sp = pinsOf(q, V);
@@ -339,9 +364,9 @@
       });
       sp.forEach(function (s) {   // 地名標籤畫在最上面（不被別的圓圈蓋住）
         var k = st.at.indexOf(s.id); if (k < 0) return;
-        var t = q.items[k].t, wd = len(t) * 15 + 16, col = done ? (q.items[k].to === s.id ? C.ok : C.no) : C.sel, y = s.y - 16, lx = r1(Math.max(2, Math.min(V.w - wd - 2, s.x - wd / 2)));   // 標籤不超出圖邊
-        o.push('<g data-placed="' + k + '"><rect x="' + lx + '" y="' + (y - 18) + '" width="' + wd + '" height="30" rx="10" fill="#fff" stroke="' + col + '" stroke-width="3"/><text x="' + r1(lx + wd / 2) + '" y="' + (y + 3) + '" text-anchor="middle" font-size="17" font-weight="800" fill="#263445">' + esc(t) + '</text></g>');
-        if (done && q.items[k].to !== s.id) { var right = q.items.filter(function (it) { return it.to === s.id; })[0]; o.push('<text x="' + s.x + '" y="' + (s.y + s.r + 18) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + C.ok + '" stroke="#fff" stroke-width="4" paint-order="stroke">正解：' + esc(right ? right.t : '（空著）') + '</text>'); }
+        var t = q.items[k].t, wd = r1(len(t) * F(15) + 16), col = done ? (q.items[k].to === s.id ? C.ok : C.no) : C.sel, y = s.y - 16, lx = r1(Math.max(2, Math.min(V.w - wd - 2, s.x - wd / 2)));   // 標籤不超出圖邊
+        o.push('<g data-placed="' + k + '"><rect x="' + lx + '" y="' + r1(y - 18 * Z) + '" width="' + wd + '" height="' + F(30) + '" rx="10" fill="#fff" stroke="' + col + '" stroke-width="3"/><text x="' + r1(lx + wd / 2) + '" y="' + r1(y + 3 * Z) + '" text-anchor="middle" font-size="' + F(17) + '" font-weight="800" fill="#263445">' + esc(t) + '</text></g>');
+        if (done && q.items[k].to !== s.id) { var right = q.items.filter(function (it) { return it.to === s.id; })[0]; o.push('<text x="' + s.x + '" y="' + r1(s.y + s.r + 18 * Z) + '" text-anchor="middle" font-size="' + F(15) + '" font-weight="800" fill="' + C.ok + '" stroke="#fff" stroke-width="4" paint-order="stroke">正解：' + esc(right ? right.t : '（空著）') + '</text>'); }
       });
     }
     if (q.type === 'puzzle') {
@@ -351,9 +376,9 @@
       q.pieces.forEach(function (p, i) {
         var at = st.at[i]; if (at == null) return;
         var home = sl[i], to = sl.filter(function (s) { return s.id === at; })[0], dx = r1(to.x - home.x), dy = r1(to.y - home.y), col = done ? (at === p.id ? C.ok : C.no) : '#f08c3a';
-        o.push('<g data-placed="' + i + '" transform="translate(' + dx + ',' + dy + ')"><path d="' + home.d + '" fill="' + col + '" fill-opacity=".85" stroke="#7a3d0c" stroke-width="1.5" fill-rule="evenodd"/>' + (q.names === false && !done ? '' : '<text x="' + home.x + '" y="' + (home.y + 6) + '" text-anchor="middle" font-size="15" font-weight="800" fill="#263445" stroke="#fff" stroke-width="4" paint-order="stroke">' + esc(p.t) + '</text>') + '</g>');   // names:false 作答時不露名字
+        o.push('<g data-placed="' + i + '" transform="translate(' + dx + ',' + dy + ')"><path d="' + home.d + '" fill="' + col + '" fill-opacity=".85" stroke="#7a3d0c" stroke-width="1.5" fill-rule="evenodd"/>' + (q.names === false && !done ? '' : '<text x="' + home.x + '" y="' + r1(home.y + 6 * Z) + '" text-anchor="middle" font-size="' + F(15) + '" font-weight="800" fill="#263445" stroke="#fff" stroke-width="4" paint-order="stroke">' + esc(p.t) + '</text>') + '</g>');   // names:false 作答時不露名字
       });
-      if (done) q.pieces.forEach(function (p, i) { if (st.at[i] !== p.id) o.push('<text x="' + sl[i].x + '" y="' + (sl[i].y + sl[i].b.h / 2 + 18) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + C.ok + '" stroke="#fff" stroke-width="4" paint-order="stroke">這裡是 ' + esc(p.t) + '</text>'); });
+      if (done) q.pieces.forEach(function (p, i) { if (st.at[i] !== p.id) o.push('<text x="' + sl[i].x + '" y="' + (sl[i].y + sl[i].b.h / 2 + 18 * Z) + '" text-anchor="middle" font-size="' + F(15) + '" font-weight="800" fill="' + C.ok + '" stroke="#fff" stroke-width="4" paint-order="stroke">這裡是 ' + esc(p.t) + '</text>'); });
     }
     return '<svg class="geo-svg" viewBox="0 0 ' + V.w + ' ' + V.h + '" role="img" aria-label="' + esc(fig.alt || '地圖') + '">' + o.join('') + '</svg>';
   }
@@ -382,7 +407,7 @@
   function css() { if (typeof document === 'undefined' || document.getElementById('geo-css')) return; var s = document.createElement('style'); s.id = 'geo-css'; s.textContent = CSS; document.head.appendChild(s); }
   function bt(attrs, text, cls, dis) { return '<button type="button" class="geo-b' + (cls ? ' ' + cls : '') + '" ' + attrs + (dis ? ' disabled' : '') + '>' + text + '</button>'; }
   function qHTML(q, st, o) {
-    var done = !!o.done, fig = q.fig ? '<div class="geo-fig">' + figSVG(q, st, o.reveal) + '</div>' : '', act = '';
+    var done = !!o.done, fig = q.fig ? '<div class="geo-fig">' + figSVG(q, st, o.reveal, o) + '</div>' : '', act = '';
     if (q.type === 'tap') {
       var V = view(q.fig), sp = pinsOf(q, V);
       act = '<div class="geo-ctl"><span class="lab">點地圖上的圓圈，或按號碼：</span>' + sp.map(function (s, i) { var c = o.reveal ? (s.id === q.a ? 'r-ok' : s.id === st.pick ? 'r-no' : '') : st.pick === s.id ? 'on' : ''; return bt('data-g="pin" data-v="' + esc(s.id) + '" aria-label="' + (i + 1) + ' 號圓圈"', (i + 1) + ' 號', c, done); }).join('') + '</div>';
@@ -483,7 +508,7 @@
     safe(function () { if (window.KidsCoins) KidsCoins.answer(!!ok, 'social'); });
     var K = window.KidsDaily, prev = q && K && K.geoQ ? +K.geoQ()[q.id] || 0 : null, c = null;
     if (q && ok && K && K.geoBump) safe(function () { K.geoBump(q.id); });
-    safe(function () { if (K) c = KidsDaily.rec('geo', !!ok, null, prev); });
+    safe(function () { if (K) c = KidsDaily.rec('geo', !!ok, null, prev, null, q ? { id: 'geo:' + String(q.id).split('-')[0], name: String(q.id).split('-')[0] } : null); });
     return { prev: prev, old: c === false };
   }
   // 有新題的地方（../ 開頭，給 unit.html 用）：第一個還有學過不到 2 次的題的組
@@ -521,6 +546,7 @@
       }).join('') + '</div></div>';
     }
     function start(mode, g) {
+      if (mode !== 'test' && window.KidsLock && KidsLock.gate('geo:' + uid, { retry: function () { start(mode, g); }, alt: [{ label: '📝 去做單元測驗', fn: function () { setTab('exam'); } }] })) return;   // 練滿 2 次就鎖（kids-lock.js MANUAL）：只擋練習；單元測驗照樣
       if (!authOK() || !startAct(function () { start(mode, g); })) return;
       (mode === 'test' ? $('prac') : $('exam')).innerHTML = '';   // 另一個分頁清空：同一時間只有一輪，元素 id（g-card、g-q…）才不會重複
       run = { mode: mode, g: g, qs: mode === 'test' ? U.test : groupOf(U, g), i: 0, ok: 0, res: [] };

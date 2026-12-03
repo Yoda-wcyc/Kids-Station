@@ -1,12 +1,13 @@
 /* grades.js — 🎓 年級切換平台核心（GRADE_SWITCH_SPEC WP0，kids-member/docs/GRADE_SWITCH_SPEC.md；後端 API docs/GRADE_API.md）
-   年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）；J2／J3 先留代碼。
+   年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）、J2＝國二（八上 g8a、八下 g8b；任何一科的國二登記檔有 ready 的冊才開線，12-03 JC-W）；J3 先留代碼。
+   國二線開了：註冊國二／國三的主年級＝J2；國二沒有的科（數學、國二英文做好前的英文）經 viewFor(科) 退回國一。
    Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）；年級不隱藏任何內容，只決定「預設展開哪一冊、哪一冊排前面、首頁先推什麼」。
    存哪：登入＝後端 member.tracks（第一個＝主年級，setTracks 改）；沒登入／離線＝ke_settings.gtrack（主年級）。
          目前檢視（頂列切換）＝ke_settings.gview（只在這台）。不新增 localStorage key。
    給其他工作包的介面（window.KidsGrades）：
      trackOf(科, 題目id|完成碼) → 'G5'|'J1'|''（''＝不分年級）　bookTrack('g7a'|'七上') → 'J1'
      tracks() main() view() setView(t) setMain(t) can(t) chosen() isPrep(t)
-     add(登記檔) entries(科, 年級) ready(科, 年級) order(陣列, 取年級函式) wipText(科名) madeNote() tileText()
+     add(登記檔) entries(科, 年級) ready(科, 年級) bookReady(登記檔, 冊) viewFor(科) order(陣列, 取年級函式) wipText(科名) madeNote() tileText()
      mountBar(el) pick() parentHtml() bindParent(root, rerender)
      事件 'kids-grade-changed'（年級或檢視改了；首頁、科目頁聽這個重畫） */
 (function (root) {
@@ -35,10 +36,27 @@
   }
 
   // ---------- 登記檔（grades/<年級>-<科>.js 呼叫 add） ----------
+  // 一冊一冊開（JH_CHINESE_SPEC §5-1）：books[].ready 沒寫＝跟著登記檔的 ready
   var REG = [];
-  function add(e) { if (e && e.track && e.subj && !REG.some(function (x) { return x.track === e.track && x.subj === e.subj; })) REG.push(e); return e; }
+  var bookReady = function (e, b) { return b && b.ready != null ? !!b.ready : !!(e && e.ready); };
+  var anyReady = function (e) { return e.books && e.books.length ? e.books.some(function (b) { return bookReady(e, b); }) : !!e.ready; };
+  function add(e) {
+    if (e && e.track && e.subj && !REG.some(function (x) { return x.track === e.track && x.subj === e.subj; })) {
+      REG.push(e);
+      // 年級線：任何一科這個年級有 ready 的冊就開（JH_CHINESE_SPEC §5-2：國二國文可能比國二英文先好）；在那之前頂列不出現
+      if (NAMES[e.track] && TRACKS.indexOf(e.track) < 0 && anyReady(e)) { TRACKS.push(e.track); TRACKS.sort(); }
+    }
+    return e;
+  }
   function entries(subj, track) { return REG.filter(function (e) { return (!subj || e.subj === subj) && (!track || e.track === track); }); }
-  function ready(subj, track) { return entries(subj, track).some(function (e) { return e.ready; }); }
+  function ready(subj, track) { return entries(subj, track).some(anyReady); }
+  // 這一科在目前檢視要用哪個年級的內容：檢視年級沒有 ready 的登記檔 → 往下找最近一個有的（J2 數學 → J1；G8_ENGLISH_SPEC §3-2 ②）；都沒有＝檢視年級（顯示製作中）
+  function viewFor(subj, v) {
+    v = v || view();
+    if (v === 'G5' || ready(subj, v)) return v;
+    for (var i = TRACKS.indexOf(v) - 1; i > 0; i--) if (ready(subj, TRACKS[i])) return TRACKS[i];
+    return v;
+  }
 
   // ---------- 設定 ----------
   var LS = function () { try { return root.localStorage || null; } catch (e) { return null; } };
@@ -53,7 +71,8 @@
     if (t.length) return t;
     var g = ld('ke_settings').gtrack;
     if (ok(g)) return [g];
-    return m && /^J[123]$/.test(String(m.grade || '')) ? ['J1'] : ['G5'];
+    var rg = String((m && m.grade) || '');   // 註冊國二、國三 → J2（J2 線開了才給，沒開照舊 J1；G8_ENGLISH_SPEC §3-2 ③）
+    return rg === 'J1' ? ['J1'] : /^J[23]$/.test(rg) ? [ok('J2') ? 'J2' : 'J1'] : ['G5'];
   }
   function main() { return tracks()[0]; }
   function view() { var v = ld('ke_settings').gview; return ok(v) ? v : main(); }
@@ -96,10 +115,12 @@
     (list || []).forEach(function (x) { var t = trOf(x); (!t || t === v ? a : b).push(x); });
     return a.concat(b);
   }
-  function madeNote() { var m = member(), g = String((m && m.grade) || ''); return g === 'J2' || g === 'J3' ? NAMES[g] + '內容製作中，先給你國一的內容。' : ''; }
+  // 註冊年級比主年級高（國二線還沒開、國三）→「國二內容製作中，先給你國一的內容。」
+  function madeNote() { var m = member(), g = String((m && m.grade) || ''), t = main(); return (g === 'J2' || g === 'J3') && g !== t && /^J/.test(t) ? NAMES[g] + '內容製作中，先給你' + NAMES[t] + '的內容。' : ''; }
   function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。下面的國小內容照樣可以複習。'; }
-  function tileText() { return view() === 'J1' ? '數學・英文・探索' : '國語・數學・英文<br>社會・自然・探索'; }
-  var label = function (t) { return t === 'J1' && main() === 'G5' ? '🚀 國一先修' : NAMES[t]; };
+  // 首頁「全部科目」磚的小字：國中檢視；國文 ready 後加「國文」（JH_CHINESE_SPEC §5-2）、社會／自然 ready 後加（G7_SOCIAL_SPEC §1、G7_SCIENCE_SPEC §1-3）
+  function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : (ready('chinese', v) ? '國文・' : '') + '數學・英文・' + (ready('social', v) ? '社會・' : '') + (ready('science', v) ? '自然・' : '') + '探索'; }
+  var label = function (t) { return isPrep(t) ? '🚀 ' + NAMES[t] + '先修' : NAMES[t]; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   // ---------- 畫面（瀏覽器才有） ----------
@@ -134,7 +155,7 @@
     css();
     var d = document.createElement('div'); d.className = 'g-pick'; d.id = 'g-pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '你讀幾年級？');
     d.innerHTML = '<div class="card"><h2>🎓 你讀幾年級？</h2><p class="muted">選了之後，首頁和科目會先放你這個年級的內容；其他年級照樣看得到，頂端隨時可以切換。</p>'
-      + '<div class="row"><button type="button" class="btn primary big" data-pick="G5">五年級</button><button type="button" class="btn primary big" data-pick="J1">國一</button></div>'
+      + '<div class="row">' + TRACKS.map(function (t) { return '<button type="button" class="btn primary big" data-pick="' + t + '">' + NAMES[t] + '</button>'; }).join('') + '</div>'
       + '<p class="muted"><small>其他年級先選五年級，登入後家長可以改。</small></p></div>';
     d.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; d.remove(); setMain(b.getAttribute('data-pick')); };
     document.body.appendChild(d);
@@ -157,7 +178,7 @@
     root.addEventListener('storage', function (e) { if (!e.key || e.key === 'ke_settings' || e.key === 'kids_member') fire(); });   // 別的分頁改了
   }
 
-  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready,
+  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, viewFor: viewFor,
     tracks: tracks, main: main, view: view, chosen: chosen, isPrep: isPrep, can: can, setView: setView, setMain: setMain,
     order: order, madeNote: madeNote, wipText: wipText, tileText: tileText, barHtml: barHtml, mountBar: mountBar, pick: pick, parentHtml: parentHtml, bindParent: bindParent };
   root.KidsGrades = G;

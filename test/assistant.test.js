@@ -352,7 +352,7 @@ const MANY = snap({
   // 「去做 ▶」的 ④ 完成到一半：短除法做一半但已經鎖了 → 挑戰應用題
   const f0 = math(KA.analyze(snap({ ctx: { done: { sd: { l20: 100 } } } }))), f1 = math(KA.analyze(snap({ ctx: { done: withN({ sd: { l20: 100 } }, ['math:sd']) } })));
   ok(f0 && f0.kind === 'finish' && f0.href === 'index.html#s/math/short-division', 'lock: control — finish sd ' + JSON.stringify(f0));
-  ok(f1 && f1.kind === 'finish' && f1.href === 'index.html#s/math/short-division-word' && f1.title === '挑戰〈五上 短除法：應用題〉', 'lock: finish on a locked unit → next harder ' + JSON.stringify(f1));
+  ok(f1 && f1.kind === 'finish' && f1.href === 'index.html#s/math/balance' && f1.title === '挑戰〈五上 天平解方程式〉' && routeOk(f1.href), 'lock: finish on a locked unit → first unit of the same book not yet at 2 rounds (12-03 rule: balance) ' + JSON.stringify(f1));
   // ⑤ 還沒開始、🧭 下一步：指到的單元被鎖（例如舊紀錄判不出完成）也換成下一個
   const n1 = KA.analyze(snap({ ctx: { done: withN({}, ['math:balance']) } }));
   ok((n1.next.find(x => x.k === 'math') || {}).href === 'index.html#s/math/short-division' && (n1._.cand.find(t => t.k === 'math') || {}).href === 'index.html#s/math/short-division', 'lock: start task + next list skip locked first unit ' + JSON.stringify(n1.next.find(x => x.k === 'math')));

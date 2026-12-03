@@ -1,7 +1,7 @@
 // node test/j1-english.test.js [--unit <單元id> | --words | --listen] [-v] — 國一英文驗收（G7_ENGLISH_SPEC §11-2）
 // 不帶參數＝全部：EN0 ①～⑧（下面）＋15 個單元的 --unit 檢查＋--words＋--listen。全部用真資料（data/textbook-g7*.js），不再塞 FORMAT.md 範例。
 //   EN0：①國一題 id 以 tb:en-g7[ab]-u 開頭、唯一　②15 單元、book、登記檔 books 跟資料一致、ready:false　③每單元 G7.count＝engine、在 §10-2 ±15%、總數 ≤ 13,000
-//        ④預算：照 smoke「英文全部學會的最壞情況」同一套算法（有國一 vs 沒國一），增量 ≤ 45,000 B、做完餘裕 ≥ 19,000 B；done.tb（15 單元＋6 份段考模擬）≤ 1,500 B、只存本機不進同步
+//        ④預算：照 smoke「英文全部學會的最壞情況」同一套算法（有國一 vs 沒國一），增量 ≤ 45,000 B、做完餘裕 ≥ 19,000 B；done.tb（15 單元＋6 份段考模擬）≤ 1,500 B、存進 jen 分區（KidsJH.put('en','tb',…)）不佔主文件
 //        ⑤pic／talk／rd／ed 的 id、card、dailyKind=''　⑥練習一輪、單元測驗 20、會考小考 25（聽力 9＋閱讀 16）、段考模擬 30（只抽範圍內單元）
 //        ⑦單字複習到期日（1／3／7／14／30 天、台北日期、假時間）　⑧app.js：rec 第 5 參數帶年級、組卷接線、國一 done.tb 走 j1DoneRecord
 //   --unit（EN2～EN7）：①題數＝engine、在表內、id 唯一　②用字 ⊂ 2000 字＋names.js＋該句 gloss；句長七上 ≤ 14、七下 ≤ 16　③時態（七上無過去式、g7b-u6 前無過去式、全冊無未來式）
@@ -189,13 +189,13 @@ function checkAll() {
   };
   const allIds = E.meta.map(m => m.id), w0 = enWorst(allIds.filter(q => !/-g7[ab]-/.test(q))), w1 = enWorst(allIds), LIM = SM.MAX_BYTES * 0.8, room = LIM - SM.MAX_BYTES / 4 - w1.B, dB = w1.B - w0.B;
   ok(dB <= 45000 && room >= 19000, `④ 英文最壞情況：沒國一 ${w0.B} B → 有國一 ${w1.B} B（+${dB} B ≤ 45,000）、做完餘裕 ${room} B（≥ 19,000）`);
-  // done.tb：15 單元＋6 份段考模擬全部 100 分；現在只存本機 ke_settings.j1done（app.js j1DoneRecord，ke_settings 不同步），同步文件增量 0 B；量的是之後接國中分區要用的大小
+  // done.tb：15 單元＋6 份段考模擬全部 100 分；app.js j1DoneRecord 用 KidsJH.put('en','tb',…) 存進 jen 分區（同步時搬到分區、不佔主文件），主文件增量 0 B；量的是 jen 分區裡這一節的大小
   const KC = require(path.join(root, 'completion.js'));
   let J = {}; G7.UNITS.map(u => u.id).concat(G7.MOCKS.map(m => m.id)).forEach((k, i) => { J = { tb: KC.record(J, 'tb', k, 100, 1.8e12 + i).tb }; });
   const jB = SM.bytes(SM.normDone(J)) - SM.bytes(SM.normDone({}));
   ok(Object.keys(SM.normDone(J).tb).length === 21 && jB <= 1500, `④ 國一 done.tb（15 單元＋6 份段考模擬）${jB} B ≤ 1,500、21 筆 normDone 都留著`);
-  ok(G7.UNITS.concat(G7.MOCKS).every(x => KG.trackOf('english', 'tb:' + x.id) === 'J1'), '④ 國一單元、段考模擬的 key 都判成 J1（走 j1DoneRecord、不進同步的 kids_done）');
-  console.log(`④ 預算：英文最壞 ${w0.B} → ${w1.B} B（+${dB}；ke ${SM.bytes(w0.ke)} → ${SM.bytes(w1.ke)}）、做完餘裕 ${room} B；國一 done.tb 只存本機 ${jB} B（同步 +0 B）`);
+  ok(G7.UNITS.concat(G7.MOCKS).every(x => KG.trackOf('english', 'tb:' + x.id) === 'J1'), '④ 國一單元、段考模擬的 key 都判成 J1（走 j1DoneRecord、存進 jen 分區、不佔主文件）');
+  console.log(`④ 預算：英文最壞 ${w0.B} → ${w1.B} B（+${dB}；ke ${SM.bytes(w0.ke)} → ${SM.bytes(w1.ke)}）、做完餘裕 ${room} B；國一 done.tb 存進 jen 分區 ${jB} B（主文件 +0 B）`);
 
   // ⑤ 新家族（用真資料；某家族還沒有資料就跳過、記一筆）
   const units = G7.units(), find = f => { for (const u of units) { const x = f(u); if (x) return [u, x]; } return [null, null]; };
@@ -271,7 +271,7 @@ function checkAll() {
 
   // ⑧ app.js／subjects.js 接線
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
-  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑧ KidsDaily.rec 第 5 參數＝年級（國一題 J1）');
+  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\)\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑧ KidsDaily.rec 第 5 參數＝年級（國一題 J1）');
   ok(/G7\.MOCKS/.test(app) && /tbKaokao\(/.test(app) && /tbMock\(/.test(app) && /kind !== 'kaokao'/.test(app), '⑧ app.js 接 tbKaokao／tbMock（G7.MOCKS）、會考小考不記完成');
   ok(/tbTrack\(Q\.cfg\.tb\) === 'G5' \? \(window\.KidsDone && KidsDone\.record\('tb'/.test(app) && /function j1DoneRecord\(key, pct\)[\s\S]{0,300}cur\.j1done = [\s\S]{0,120}save\('ke_settings', cur\)/.test(app) && /'tbv'\]\.concat\('j1done'\)/.test(app) && /function j1DoneRecord\(key, pct\) \{\s*try \{ const JH = window\.KidsJH; if \(JH && JH\.put && JH\.put\('en', 'tb', key, pct\)\) return;/.test(app) && !/kids_done_j1/.test(app),
     '⑧ 國一 done.tb 走 j1DoneRecord（有 KidsJH → kids_done.tb、同步進國中分區；舊版 sync.js 才退回本機 ke_settings.j1done、saveSettings 不蓋掉），五年級照舊 KidsDone.record');

@@ -199,7 +199,7 @@ body{background:var(--bg)}
   </section>
 </main>
 
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
 <script src="fraction.js?v=0ae3275327"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
@@ -230,7 +230,7 @@ function coinReport(item, c, n) { try { if (window.KidsCoins && n) KidsCoins.rep
 function authOK() { try { return !window.KidsAuth || KidsAuth.requireLogin('math'); } catch (e) { return true; } }
 function startAct(retry) { try { return !(window.KidsAuth && KidsAuth.startActivity) || KidsAuth.startActivity('math', retry); } catch (e) { return true; } }
 function doneRec(sec, key, v) { try { if (window.KidsDone) KidsDone.record(sec, key, v); } catch (e) { } }
-function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok); try { if (!window.KidsMistakes) return null; var m = F.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
+function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:frc', name: '分數比較大小' }); try { if (!window.KidsMistakes) return null; var m = F.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
 function mkMore() { try { return window.KidsMistakes && KidsMistakes.mathMore ? KidsMistakes.mathMore(['eq', 'gcd', 'gcdword', 'multiples', 'multiply']) : ''; } catch (e) { return ''; } }
 function inp(f, lab, ml) { return '<input class="num-in" data-f="' + f + '" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="' + (ml || 3) + '" aria-label="' + esc(lab) + '">'; }
 function frIn(fn, fd, d) { return '<span class="fr fr-in"><span class="fr-n">' + inp(fn, '分子') + '</span><span class="fr-d">' + (d ? '<span class="fixd">' + d + '</span>' : inp(fd, '分母')) + '</span></span>'; }
@@ -314,6 +314,7 @@ function pStartHTML() {
 }
 function pHome() { P = null; $('p-start').hidden = false; $('p-q').hidden = true; $('p-end').hidden = true; $('p-start').className = 'card center'; $('p-start').innerHTML = pStartHTML(); }
 function pStart() {
+  if (window.KidsLock && KidsLock.gate('math:frc', { retry: pStart, alt: [{ label: '📝 去做單元測驗', fn: function () { setTab('exam'); } }] })) return;   // 練滿 2 次就鎖（kids-lock.js MANUAL）：只擋練習（含「再來一輪」）；單元測驗、錯題照樣
   if (!authOK()) return;
   if (!startAct(pStart)) return;
   P = { items: S.group === 'word' ? F.wordRound(ROUND, null, wlLevel()) : F.round(S.group, ROUND), idx: 0, ok: 0, grad: 0, sent: false, mk: false, group: S.group };
@@ -539,13 +540,13 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
-<script src="../completion.js?v=5529c6a99a"></script>
-<script src="../kids-done.js?v=625ecaedf6"></script>
-<script src="../kids-lock.js?v=e176648f64"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
+<script src="../completion.js?v=876139e998"></script>
+<script src="../kids-done.js?v=524e1e8a93"></script>
+<script src="../kids-lock.js?v=383404c0a0"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
 <script>if (window.FRCPage && FRCPage.paintDone) FRCPage.paintDone();</script>
 </body>
 </html>

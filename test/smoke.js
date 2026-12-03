@@ -357,7 +357,7 @@ ok(E.check(E.get('w:shop:type'), 'store').ok && E.check(E.get('w:store:type'), '
   ok(E.list({ modules: ['textbook'] }).length === 0 && E.buildQuiz({ count: 300, allowSpeak: true }).every(q => q.module !== 'textbook') && E.list({ ids: ['tb:hanlin-5-u2:zh:you:math:monday'] }).length === 1, 'textbook questions only in textbook pages (but redo by id works)');
   { const CK = require(path.join(root, 'kids-coins.js'))._core, ev = it => ({ event_id: 'e-1', type: 'practice_round', item: it, correct: 4, total: 5 });
     ok(CK.validEvent(ev('english:textbook')) && CK.validEvent(ev('english:test')) && !CK.validEvent(ev('english:textbooks')) && !CK.validEvent(ev('math:test')), 'kids-coins: english:textbook / english:test valid'); }
-  ok(['learn', 'practice', 'test'].every(k => fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>(\s*<script src="data\/textbook-g7[a-z0-9-]*\.js(\?v=[0-9a-f]+)?"><\/script>)*\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'app tabs + index loads textbook.js (＋國一英文 textbook-g7*.js) then oral.js');
+  ok(['learn', 'practice', 'test'].every(k => fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>(\s*<script src="data\/textbook-g[78][a-z0-9-]*\.js(\?v=[0-9a-f]+)?"><\/script>)*\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'app tabs + index loads textbook.js (＋國一、國二英文 textbook-g7*／g8*.js) then oral.js');
 }
 
 // ---- 學會紀錄 ----
@@ -1066,24 +1066,45 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     'worst case wire (pk) round trip: every value back; nothing left in the old fields; transition (both forms) ' + dualCap + ' B ≤ MAX_BYTES');
   console.log('sync worst case (non-English): ' + worstCap + ' B, headroom ' + (SM.MAX_BYTES / 4 - worstCap) + ' B (must stay ≥ 700 B)；原寫法 ' + worstPlain + ' B（剩 ' + (SM.MAX_BYTES / 4 - worstPlain) + ' B）；過渡期兩種都寫 ' + dualCap + ' B；其中國一數學 +' + j1Wire + ' B（原寫法 +' + j1Plain + ' B，上限 1,500 B）');
   // 2026-12-03 國中分區（JH_CHINESE_SPEC §4-6、§7-5；JH-S）：原寫法上限 MAX_BYTES/4 硬斷言（不放寬）；主文件 +0 B（國中項目進分區時一筆都不留在主文件）；
-  //   每份分區最壞 ≤ 38,000 B（餘裕 ≥ 10,000 B）且 ≤ JH_PART_MAX 48,000 B。jen 用國一真單元＋段考模擬、國二照國一 id 換 g8 估（G8 資料還沒有）；
-  //   jzh／jso 的 mk 用真的上限（normPart 擠到 mkLive／mkDel）量，d 還沒有 codec → 用規格估的 2,300／3,000 B（shortcut：codec 交件後改成 codec.worst(catalog) 實算）
+  //   每份分區最壞 ≤ 38,000 B（餘裕 ≥ 10,000 B）且 ≤ JH_PART_MAX 48,000 B。jen 用國一真單元＋段考模擬、國二 tb 照國一 id 換 g8 估；
+  //   錯題用真的上限（normPart 擠到 mkLive／mkDel）量；d 一律用正式 codec 實算：jzh＝JC.worst(catalog)、jso＝SO.worst()（1,719 題全 2＋154 完成）、jsc＝SC.worst()（41 節全滿）、
+  //   jen＝國二題目 ke（EN，主對話 12-03 定）：國一真題 id（載 textbook-g7*）照 j2-english.test.js 的投影換成國二 12 單元 × 421 題，亂數狀態（比全 2 難壓＝更大）
+  //   過渡期：各分區的 d 舊版看不到、絕不進主文件；舊版寫回主文件的＝它本機的國中錯題、tb（下面 zhMk／soMk／scMk、tb）＋國二 ke（照壓縮的 ke 算，所有舊版都壓 ke）
   ok(worstPlain <= SM.MAX_BYTES / 4, 'non-English 原寫法 ≤ MAX_BYTES/4 (128,000 B, not loosened): ' + worstPlain + ' B');
   { const G7 = require(path.join(root, 'data', 'textbook-g7.js')), REC = { best: 100, last: 100, at: 1.8e12 }, tb = {};
     G7.UNITS.map(u => u.id).concat(G7.MOCKS.map(m => m.id)).forEach(id => { tb[id] = REC; tb[id.replace('-g7', '-g8')] = REC; });
     const zh30 = '題'.repeat(30), ans10 = '答'.repeat(10), mkW = (n, pre, d0, p) => { const o = {}; for (let i = 0; i < n; i++) o[pre + String(i).padStart(3, '0')] = d0 ? { d: 1, w: 99, t: 1.8e12 + i, u: 1.8e12 + i } : { c: 2, w: 99, t: 1.8e12 + i, u: 1.8e12 + i, p }; return o; };
     const zhMk = Object.assign(mkW(100, 'jc:hl-g7a-u10:c', 0, { s: zh30, a: ans10, ty: 'mc' }), mkW(300, 'jc:kh-g8b-z3:d', 1));
     const soMk = Object.assign(mkW(260, 's9:u12-q', 0, { s: '社'.repeat(12), a: '答'.repeat(4) }), mkW(300, 's8:u12-d', 1));
-    const all = SM.normalize(Object.assign({}, worstDoc, { done: Object.assign({}, worstDoc.done, { tb: Object.assign({}, worstDoc.done.tb, tb) }), mk: Object.assign({}, worstDoc.mk, { chinese: Object.assign({}, worstDoc.mk.chinese, zhMk), social: Object.assign({}, worstDoc.mk.social, soMk) }) }));
-    const sp = SM.splitJH(all, ['jzh', 'jen', 'jso']), D_EST = { jzh: 2300, jso: 3000 }, sz = {};
-    ['jzh', 'jen', 'jso'].forEach(P => { sz[P] = SM.bytes(sp.parts[P]) + (D_EST[P] || 0); });
-    ok(SM.bytes(sp.main) === SM.bytes(worstDoc) && SM.bytes(SM.packDoc(sp.main, null, 0)) === SM.bytes(worstWire), 'main doc +0 B once 國中 items move to their parts (原寫法 ' + SM.bytes(sp.main) + ' B、上傳的樣子 ' + SM.bytes(SM.packDoc(sp.main, null, 0)) + ' B, same as before)');
-    ok(Object.keys(sp.parts.jen.done.tb).length === 2 * (G7.UNITS.length + G7.MOCKS.length) && Object.values(sp.parts.jzh.mk.chinese).filter(e => !e.d).length === 60 && Object.values(sp.parts.jzh.mk.chinese).filter(e => e.d).length === 150 && Object.values(sp.parts.jso.mk.social).filter(e => !e.d).length === SM.JH_PARTS.jso.mkLive && Object.values(sp.parts.jso.mk.social).filter(e => e.d).length === 150,
-      'part worst cases at caps: jen ' + Object.keys(sp.parts.jen.done.tb).length + ' tb；jzh 60 live＋150 tombstones；jso ' + SM.JH_PARTS.jso.mkLive + '＋150（mkLive 200 → 150：200 筆實算 39,388 B 超過 38,000）');
+    const scMk = Object.assign(mkW(SM.JH_PARTS.jsc.mkLive, 'g7a21|q|g7a21-q', 0, { u: 'g7a21', k: 'q', s: '自'.repeat(40), a: '答'.repeat(10), e: 'read', b: '七上' }), mkW(SM.JH_PARTS.jsc.mkDel, 'g7b20|w|n', 1));   // G7_SCIENCE_SPEC §7-3：題幹 40 字、正解 10 字；筆數直接讀 JH_PARTS.jsc（規格 60＋150），模擬與程式不會分家
+    const all = SM.normalize(Object.assign({}, worstDoc, { done: Object.assign({}, worstDoc.done, { tb: Object.assign({}, worstDoc.done.tb, tb) }), mk: Object.assign({}, worstDoc.mk, { chinese: Object.assign({}, worstDoc.mk.chinese, zhMk), social: Object.assign({}, worstDoc.mk.social, soMk), science: Object.assign({}, worstDoc.mk.science, scMk) }) }));
+    // 國二題目 ke：國一真題 id → 國二單元（同 j2-english.test.js ④ 的投影）
+    const g7w = { DATA_WORDS: W, DATA_TEXTBOOK: [] }; g7w.window = g7w; vm.createContext(g7w);
+    ['textbook-g7', 'textbook-g7-words-a', 'textbook-g7-words-b', 'textbook-g7-a1', 'textbook-g7-a2', 'textbook-g7-a3', 'textbook-g7-b1', 'textbook-g7-b2', 'textbook-g7-b3', 'textbook-g7-listen'].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), g7w, { filename: n + '.js' }));
+    const g7ids = new KE.Engine({ words: [], phrases: [], roots: [], grammar: [], patterns: [], textbook: g7w.DATA_TEXTBOOK }).meta.map(m => m.id).filter(q => /^tb:en-g7[ab]-/.test(q)), g7u = g7w.G7.UNITS.filter(u => /^en-g7[ab]-u\d$/.test(u.id));
+    const g8u = ['a', 'b'].flatMap(b => [1, 2, 3, 4, 5, 6].map(n => 'en-g8' + b + '-u' + n)), proj = g8u.flatMap((u, j) => { const src = g7ids.filter(q => q.startsWith('tb:' + g7u[j + 1].id + ':')), st = src.length / 421; return Array.from({ length: 421 }, (_, i) => src[Math.floor(i * st)].replace(g7u[j + 1].id, u)); });
+    let sd = 20261203; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }, g8agg = {}, g8l = {};
+    proj.forEach(q => { const c = Math.floor(rnd() * 3); g8agg[q] = c === 2 ? { n: 99, k: 99, fc: 1.8e12 } : c === 1 ? { n: 9, k: 1, fc: 1.8e12 } : { n: 5, k: 0 }; });
+    g8u.forEach(u => { g8l['tb:' + u] = { at: new Date(1.77e12 + Math.floor(rnd() * 6e10)).toISOString(), score: (1 + Math.floor(rnd() * 15)) + '/15' }; });
+    const ZC = SM.JH_PARTS.jzh.codec, ZCAT = require(path.join(root, 'chinese', 'jh', 'data', 'catalog.js')), zhD = ZC.worst(ZCAT), soD = SM.JH_PARTS.jso.codec.worst(), scD = SM.JH_PARTS.jsc.codec.worst();
+    const sp = SM.splitJH(SM.normalize(Object.assign({}, all, { agg: g8agg, learned: g8l })), ['jzh', 'jen', 'jso', 'jsc']), sz = {};
+    sp.parts.jzh = SM.normPart({ mk: all.mk, d: zhD }, 'jzh');   // 跟 sync.js readJH 一樣：錯題照 id 切＋kids_jh_<科碼> 經 codec（d 只在分區）
+    sp.parts.jso = SM.normPart({ mk: all.mk, d: soD }, 'jso'); sp.parts.jsc = SM.normPart({ mk: all.mk, d: scD }, 'jsc');
+    ['jzh', 'jen', 'jso', 'jsc'].forEach(P => { sz[P] = SM.bytes(sp.parts[P]); });
+    const g8B = SM.bytes(sp.parts.jen.d), g8back = SM.JH_PARTS.jen.codec.unpack(sp.parts.jen.d).agg;
+    ok(SM.JH_PARTS.jzh.on && SM.canon(sp.parts.jzh.d) === SM.canon(zhD) && Object.keys(zhD).length === ZCAT.books.length && !('d' in SM.normalize(Object.assign({}, all, { d: zhD }))) && sz.jzh <= 38000 && sz.jzh <= SM.JH_PART_MAX,
+      'jzh (on) worst with the real codec: d ' + SM.bytes(zhD) + ' B（' + Object.keys(zhD).length + ' 冊，規格估 2,300）＋mk 60＋150 ＝ ' + sz.jzh + ' B ≤ 38,000 B；d never in main');
+    ok(SM.JH_PARTS.jso.on && SM.canon(sp.parts.jso.d) === SM.canon(soD) && Object.keys(soD.done).length === 154 + 74 && sz.jso <= 38000 && sz.jso <= SM.JH_PART_MAX, 'jso (on) worst with the real codec SO: d ' + SM.bytes(soD) + ' B（154 完成＋37 單元 kids-lock n／b 各 99＋1,719 題全 2；規格估 3,000）＋mk 150＋150 ＝ ' + sz.jso + ' B ≤ 38,000 B（S0 估 32,738）');
+    ok(SM.JH_PARTS.jsc.on && SM.canon(sp.parts.jsc.d) === SM.canon(scD) && scD.s7a.split('|').length === 21 && scD.s7b.split('|').length === 20 && sz.jsc <= 38000 && sz.jsc <= SM.JH_PART_MAX, 'jsc (on) worst with the real codec SC: d ' + SM.bytes(scD) + ' B（41 節全滿；規格估 2,285）＋mk 60＋150 ＝ ' + sz.jsc + ' B ≤ 38,000 B（規格估 29,295）');
+    ok(proj.length === 5052 && Object.keys(g8back).length === 5052 && Object.keys(g8back).every(q => Math.min(2, g8agg[q].k) === g8back[q].k) && sz.jen <= 38000 && sz.jen <= SM.JH_PART_MAX, 'jen worst: tb ' + Object.keys(sp.parts.jen.done.tb).length + ' 筆＋國二目標 ' + proj.length + ' 題 ke（d ' + g8B + ' B，每題狀態一題不少）＝ ' + sz.jen + ' B ≤ 38,000 B（G8 brief 估 19,100）');
+    ok(SM.bytes(sp.main) === SM.bytes(worstDoc) && SM.bytes(SM.packDoc(sp.main, null, 0)) === SM.bytes(worstWire) && !Object.keys(sp.main.agg).length && !Object.keys(sp.main.learned).length, 'main doc +0 B once 國中 items move to their parts, G8 ke main +0 B (原寫法 ' + SM.bytes(sp.main) + ' B、上傳的樣子 ' + SM.bytes(SM.packDoc(sp.main, null, 0)) + ' B, same as before)');
+    const cnt = (P, s) => [Object.values(sp.parts[P].mk[s]).filter(e => !e.d).length, Object.values(sp.parts[P].mk[s]).filter(e => e.d).length].join('+');
+    ok(Object.keys(sp.parts.jen.done.tb).length === 2 * (G7.UNITS.length + G7.MOCKS.length) && cnt('jzh', 'chinese') === '60+150' && cnt('jso', 'social') === SM.JH_PARTS.jso.mkLive + '+150' && cnt('jsc', 'science') === '60+150',
+      'part worst cases at caps: jen ' + Object.keys(sp.parts.jen.done.tb).length + ' tb；jzh 60＋150；jso ' + SM.JH_PARTS.jso.mkLive + '＋150（mkLive 200 → 150：200 筆實算 39,388 B 超過 38,000）；jsc 60＋150');
     ok(Object.keys(sz).every(P => sz[P] <= 38000 && sz[P] <= SM.JH_PART_MAX), 'each JH part worst ≤ 38,000 B (and ≤ JH_PART_MAX ' + SM.JH_PART_MAX + '): ' + Object.keys(sz).map(P => P + ' ' + sz[P] + ' B').join('、'));
-    // 過渡期（舊版裝置把全部國中項目寫回主文件）：主文件原寫法含全部分區的錯題與 tb；英文最壞在下一段加上去後硬斷言 ≤ MAX_BYTES
-    var JH_TRANS_MAIN = SM.bytes(all) + SM.DD_MAX;   // var：下一段（英文最壞）要用
-    console.log('JH parts worst: ' + Object.keys(sz).map(P => P + ' ' + sz[P] + ' B').join('、') + '（jzh／jso 含 d 估計值）；過渡期主文件原寫法 ' + JH_TRANS_MAIN + ' B'); }
+    // 過渡期（舊版裝置把全部國中項目寫回主文件）：主文件原寫法含全部分區的錯題與 tb＋國二 ke（壓縮的）；英文最壞在下一段加上去後硬斷言 ≤ MAX_BYTES
+    var JH_TRANS_MAIN = SM.bytes(all) + SM.DD_MAX + g8B;   // var：下一段（英文最壞）要用
+    console.log('JH parts worst: ' + Object.keys(sz).map(P => P + ' ' + sz[P] + ' B').join('、') + '（d 全部用正式 codec 實算）；過渡期主文件原寫法 ' + JH_TRANS_MAIN + ' B（含國二 ke ' + g8B + ' B）'); }
   const sec = SM.normalize(maxDoc), secBytes = SM.bytes(sec);
   // 2026-11-02 五下上線塞滿約 156KB 超過 1/4 → v7 壓成字串（114,868 B，六下必超）→ v8 只同步答過的、封頂、熟練旗標
   ok(secBytes <= SM.MAX_BYTES / 4 && Object.keys(sec.eq.del).length === SM.MAX_EQ_DEL && SM.MAX_EQ_DEL === 50 && Object.values(sec.mmBlanks).every(u => !Object.keys(u.a).some(k => /^rel:/.test(k)) && Object.values(u.w).every(r => r === '99,99,0,')), 'v3 sections at maximum leave ≥3/4 of the 500KB doc for English answers: ' + secBytes + ' bytes');
@@ -1333,7 +1354,8 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-11-24：數學五上單元七「線對稱圖形」1 張卡（math/grade.html?u=g5a7）→ 22 個 src
 // 2026-12-02：🗺️ 歷史地圖搬到歷史漫畫（history map 卡）；地理的舊入口留著當 hidden（舊網址 #s/geo/history）→ 23 個 src、hidden 9 個
 // 2026-12-03：數學段考模擬 hidden 入口（math/grade.html?mock=…，樣板字串、1 處 hidden: true）→ hidden 10 個
-ok(srcs.length === 23 &&(sj.match(/hidden: true/g) || []).length === 10 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
+// 2026-12-03：國中國文入口 chinese/jh/jh.html（有冊 ready 才推）→ 24 個 src；國文各課 jc-、國一自然段考模擬、國一社會段考模擬 3 個 hidden（樣板字串）→ hidden 13 個
+ok(srcs.length === 24 && (sj.match(/hidden: true/g) || []).length === 13 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
 srcs.forEach(s => ok(nonEmpty(s.split('?')[0]), 'activity src exists: ' + s));
 
 // ---- 社會、自然：心智圖（mindmap/），每單元一張卡，src＝mindmap/<科>.html?u=<單元id> ----
@@ -1689,6 +1711,31 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 { const CH = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', f = path.join(root, 'test', 'g7-ui-browser.js');
   if (fs.existsSync(f) && fs.existsSync(CH)) { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root, timeout: 600000 }); ok(r.status === 0, 'test/g7-ui-browser.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); } }
 ['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+// 2026-12-03 國中國文／社會／自然接平台（平台 B）：內容測試、首頁載入順序（登記檔在 grades.js 之後、subjects.js 之前）、完成判定讀 KidsDone.ctx
+['j1-social.test.js', 'j1-science.test.js', 'jh-chinese.test.js', 'jh-copyright.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+{ const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');
+  const regs = ['grades/j1-chinese.js', 'grades/j2-chinese.js', 'grades/j1-social.js', 'grades/j1-science.js', 'social7/catalog.js'];
+  ok(g > 0 && s > g && regs.every(f => at(f) > g && at(f) < s), '首頁：國文／社會／自然登記檔與 social7/catalog.js 在 grades.js 之後、subjects.js 之前: ' + regs.map(f => f + '@' + at(f)).join(' '));
+  ['map.html', 'mistakes.html'].forEach(p => { const x = fs.readFileSync(path.join(root, p), 'utf8'); ok(regs.slice(0, 4).every(f => x.includes('<script src="' + f + '"></script>')), p + ' 載入國文／社會／自然登記檔（課程地圖、錯題中心才認得國中單元）'); });
+  ok(/<script src="\.\.\/\.\.\/kids-lock\.js"><\/script>/.test(fs.readFileSync(path.join(root, 'chinese', 'jh', 'jh.html'), 'utf8')), 'chinese/jh/jh.html 載 kids-lock.js');
+  const kd = fs.readFileSync(path.join(root, 'kids-done.js'), 'utf8'), cp = fs.readFileSync(path.join(root, 'completion.js'), 'utf8');
+  ok(['kids_jh_zh', 'kids_jh_so', 'kids_jh_sc'].every(k => kd.includes("'" + k + "'") && new RegExp('jh(zh|so|sc): ld\\(\'' + k + "'").test(kd)) && !/localStorage\./.test(cp), 'kids-done ctx 帶 jhzh／jhso／jhsc、WATCH 看三個國中 key；completion.js 不自己讀 localStorage');
+  ok(/'jc'/.test(fs.readFileSync(path.join(root, 'island.js'), 'utf8')) || /jc:\s*'chinese'/.test(fs.readFileSync(path.join(root, 'island.js'), 'utf8')), 'island.js CAT 認得國文 jc 代碼'); }
+// G7_SCIENCE_SPEC §7-3 三條（自然分區 jsc）：①主文件 +0 B ②jsc 最壞（SC.worst＋最長 60 題錯題＋150 墓碑）≤ 38,000 且 ≤ JH_PART_MAX ③過渡期：kids_jh_sc 絕不進主文件、舊版寫回的 g7 錯題照原本自然的上限 → 主文件不變
+{ const P = SM.JH_PARTS.jsc;
+  if (!P || !P.codec || !P.codec.worst) console.log('§7-3 jsc：等 codec SC（syncmerge JH 區）');
+  else {
+    const p = { s: '題'.repeat(40), a: '答'.repeat(10), b: '選'.repeat(4), e: '解'.repeat(20) }, mk = {};
+    for (let i = 0; i < 260; i++) mk['g7' + 'ab'[i % 2] + (1 + i % 20) + '|Q|q' + String(i).padStart(3, '0')] = { c: 2, w: 99, t: 1.8e12 + i, u: 1.8e12 + i, p };
+    for (let i = 0; i < 300; i++) mk['g7a' + (1 + i % 21) + '|X|d' + String(i).padStart(3, '0')] = { d: 1, w: 99, t: 1.8e12 + i, u: 1.8e12 + i };
+    const n56 = { 'n3|X|q1': { c: 1, w: 1, t: 1.8e12, u: 1.8e12, p: { s: '五年級', a: 'A' } } }, base = SM.normalize({ mk: { science: n56 } });
+    const doc = SM.normalize({ mk: { science: Object.assign({}, n56, mk) } }), sp = SM.splitJH(doc, ['jsc']), w = P.codec.worst();
+    ok(SM.canon(sp.main.mk) === SM.canon(base.mk) && !('d' in SM.normalize(Object.assign({}, doc, { d: w }))), '§7-3①：g7 自然錯題切進 jsc、五六年級 n3|… 留主文件；kids_jh_sc（d）絕不進主文件 → 主文件 +0 B');
+    const part = SM.normPart({ mk: doc.mk, d: w }, 'jsc'), B = SM.bytes(part), live = Object.values(part.mk.science).filter(e => !e.d).length, del = Object.values(part.mk.science).filter(e => e.d).length;
+    ok(P.on && live === P.mkLive && del === P.mkDel && SM.canon(part.d) === SM.canon(w) && B <= 38000 && B <= SM.JH_PART_MAX, '§7-3②：jsc 最壞 d ' + SM.bytes(w) + ' B＋mk ' + live + '＋' + del + ' ＝ ' + B + ' B ≤ 38,000 B（規格估 29,295）');
+    const mkN = {}; Object.keys(mk).forEach((k, i) => { mkN['n' + (1 + i % 15) + k.slice(k.indexOf('|'))] = mk[k]; });
+    const cntG7 = Object.keys(SM.normalize({ mk: { science: mk } }).mk.science || {}).length, cntN = Object.keys(SM.normalize({ mk: { science: mkN } }).mk.science || {}).length;
+    ok(cntG7 === cntN, '§7-3③：舊版把 g7 自然錯題寫回主文件時跟五六年級同一個上限（' + cntG7 + ' 筆），過渡期主文件最壞不變（JH 過渡期硬斷言在上面的分區預算段）'); } }
 [path.join(root, 'test', 'gametime.test.js'), path.join(root, 'game', 'hero-island', 'test.js')].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 [['hero-island', 'game.js'], ['hero-world', 'assets/hw.js'], ['kids-town', 'assets/kt.js']].forEach(([g, js]) => {
   const h = fs.readFileSync(path.join(root, 'game', g, 'index.html'), 'utf8'), ia = h.indexOf('../../kids-auth.js'), ij = h.indexOf(js), ig = h.indexOf('<script src="../../gametime.js" data-game="' + g + '"></script>');

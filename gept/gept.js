@@ -38,7 +38,8 @@
   function okN(id) { var n = +((ld().ok || {})[id]) || 0; return lockN(setOf(id)) >= 2 ? Math.max(n, 2) : n; }
   function okBump(id) { var x = ld(); x.ok = x.ok || {}; var n = +x.ok[id] || 0; if (n < 2) { x.ok[id] = n + 1; sv(x); } }
   var lastOld = false;   // 最近一題是不是學過 2 次的舊題（rec 之後看，畫面上給小提示）
-  function dailyRec(id, ok, kind) { var prev = okN(id); if (ok) okBump(id); var c = W.KidsDaily ? KidsDaily.rec('english', !!ok, kind || null, prev) : null; lastOld = c === false; return lastOld; }
+  function gpUnit() { try { var s = arg('set'); return /^[eiau]-([LRSW]\d|M)-\d\d$/.test(s || '') ? { id: s, name: s } : null; } catch (e) { return null; } }   // 家長頁練習範圍：一組＝一章（網址的 set；錯題練習沒有）
+  function dailyRec(id, ok, kind) { var prev = okN(id); if (ok) okBump(id); var c = W.KidsDaily ? KidsDaily.rec('english', !!ok, kind || null, prev, null, gpUnit()) : null; lastOld = c === false; return lastOld; }
   function oldNote(text) { return W.KidsDaily && KidsDaily.oldNote ? KidsDaily.oldNote('index.html?lv=' + lvOf(arg('set')) , text, '去挑一組還沒做過的 →') : ''; }
   function rec(Q, ok) {
     try { if (W.KidsCoins) KidsCoins.answer(!!ok, 'english'); } catch (e) { }
@@ -48,7 +49,7 @@
   function coinRound(c, n) { try { if (W.KidsCoins && n) KidsCoins.report({ type: 'practice_round', item: 'english:gept', correct: c, total: n }); } catch (e) { } }
   // 寫作、口說：一組做過幾次＝done.n（kids-lock，已同步）；第一次評分前沒有紀錄＝看 kids_gept.task 有沒有這組。prev 在進頁時算好（評分會 +1）
   function taskPrev(setId) { var v = lockN(setId); return v >= 2 ? 2 : Math.max(v, (ld().task || {})[setId] ? 1 : 0); }
-  function recOpen(prev) { try { if (W.KidsCoins) KidsCoins.activity('english'); } catch (e) { } var c = W.KidsDaily ? KidsDaily.rec('english', null, null, prev) : null; lastOld = c === false; }
+  function recOpen(prev) { try { if (W.KidsCoins) KidsCoins.activity('english'); } catch (e) { } var c = W.KidsDaily ? KidsDaily.rec('english', null, null, prev, null, gpUnit()) : null; lastOld = c === false; }
 
   // ---------- 載入題目 ----------
   function catEntry(id) { var c = W.GEPT_CATALOG || {}, m = G.ID_RE.exec(id || ''); return m && ((c[m[1]] || {})[m[2]] || []).filter(function (x) { return x.id === id; })[0]; }
@@ -249,7 +250,7 @@
     function end() {
       TTS.stop();
       // 做過幾次（../kids-lock.js）：一組答對 ≥80% 算做完 1 次；要在 saveBest 之前記（才分得出第一次）
-      if (R.setId) { if (R.n && R.ok / R.n >= 0.8 && W.KidsLock) KidsLock.bump(R.setId); saveBest(R.setId, R.ok, R.n); coinRound(R.ok, R.n); }
+      if (R.setId) { if (R.n && W.KidsLock) KidsLock.bump(R.setId);   /* 做過幾次：做完一組就算（12-03 起不看分數） */ saveBest(R.setId, R.ok, R.n); coinRound(R.ok, R.n); }
       var p = R.n ? Math.round(R.ok / R.n * 100) : 0;
       root.innerHTML = head(esc(R.title), R.back) + '<section class="card center"><p class="gp-big">' + (p >= 80 ? '🏆' : '💪') + '</p><p class="gp-big" id="gp-res">' + R.ok + ' / ' + R.n + '</p>' +
         (MK ? '<p>' + (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p>' : '<p>' + (p >= 80 ? '很棒！' : '再練一次會更好！') + (R.wrong.length ? '答錯的題收進 📕 錯題了。' : '') + '</p>') +
@@ -359,7 +360,7 @@
       var all = G.questions(R.set).filter(G.auto), lq = all.filter(function (Q) { return M.L.indexOf(Q.part) >= 0; }), rq = all.filter(function (Q) { return M.L.indexOf(Q.part) < 0; });
       var res = {}, nOld = 0; all.forEach(function (Q) { res[Q.id] = G.gradeQ(Q, R.ans[Q.id]); rec(Q, res[Q.id]); if (lastOld) nOld++; });
       var lc = lq.filter(function (Q) { return res[Q.id]; }).length, rc = rq.filter(function (Q) { return res[Q.id]; }).length, Ls = G.scale(lc, lq.length), Rs = G.scale(rc, rq.length), pass = G.passLR(lv, Ls, Rs), L = G.LV[lv];
-      if (W.KidsLock) KidsLock.bump(R.set.id); saveMock({ id: R.set.id, t: Date.now(), lc: lc, ln: lq.length, rc: rc, rn: rq.length, L: Ls, R: Rs, pass: pass }); coinRound(lc + rc, all.length);
+      saveMock({ id: R.set.id, t: Date.now(), lc: lc, ln: lq.length, rc: rc, rn: rq.length, L: Ls, R: Rs, pass: pass }); coinRound(lc + rc, all.length);
       var parts = M.L.concat.apply(M.L, M.R.map(function (r) { return r.parts; }));
       var rev = parts.map(function (p) {
         var qs = all.filter(function (Q) { return Q.part === p; }), c = qs.filter(function (Q) { return res[Q.id]; }).length, isL = M.L.indexOf(p) >= 0;

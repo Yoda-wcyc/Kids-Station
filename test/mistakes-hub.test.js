@@ -154,5 +154,66 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   ok(K.gradeUlist(UL, null).length === 2 && K.gradeUlist(UL.concat([['g7a1', 'x', '七上 單元一']]), KG, 'G5').filter(x => x[0] === 'g7a1').length === 1, 'gradeUlist: 沒有 KidsGrades＝原樣；已經在清單的單元不重複');
 }
 
+// ---- 🎓 國二英文課本（E8-D）：J2 線開了（國二英文登記檔 ready）→ 錯題另成「國二英文課本」組、篩選列多「國二」；寫法照國一 ----
+{
+  const had = global.KidsGrades, en2 = require(path.join(root, 'grades', 'j2-english.js')), r2 = en2.ready;   // 登記檔 require 時會自己 add（同年級同科只收第一次）→ 先拿到物件、改 ready 再 add 進新的一份
+  delete require.cache[require.resolve(path.join(root, 'grades.js'))];
+  const KG = require(path.join(root, 'grades.js'));
+  try {
+    en2.ready = true;   // 測試用：當作已上線（finally 還原）
+    KG.add(require(path.join(root, 'grades', 'j1-english.js'))); KG.add(en2);
+    const k2 = Object.assign({}, ke, { 'tb:en-g8a-u1:sn:3': { c: 0, w: 1, t: 995, u: 995 }, 'tb:en-g7a-u1:fill:3': { c: 0, w: 1, t: 990, u: 990 } });
+    const b2 = Object.assign({}, byId, { 'tb:en-g8a-u1:sn:3': { type: 'fill', title: 'It rained yesterday.' }, 'tb:en-g7a-u1:fill:3': { type: 'fill', title: 'I ___ a student.' } });
+    const B2 = o => H.build({ kids: {}, ke: k2 }, Object.assign({ now: NOW, en: { byId: b2, types, canSpeak: false }, grades: KG }, o));
+    const d2 = B2({ view: 'J2' }), e2 = grp(d2, 'english', 'english-J2');
+    ok(KG.TRACKS.join() === 'G5,J1,J2' && e2 && e2.n === 1 && e2.label === '國二英文課本' && e2.go === 'index.html#mistakes/go&t=J2' && tab(d2, 'english').groups[0].key === 'english-J2' && grp(d2, 'english', 'english-J1').n === 1, 'J2: 國二英文課本另成一組、J2 檢視排最前 → #mistakes/go&t=J2');
+    ok(d2.grades.show && d2.grades.list.map(x => x.t + ':' + x.c).join().includes('J2:1') && !grp(B2({ view: 'J2', track: 'J1' }), 'english', 'english-J2'), 'J2: 篩選列多「國二」；篩國一不列國二組 ' + JSON.stringify(d2.grades.list));
+  } finally { en2.ready = r2; if (had) global.KidsGrades = had; else delete global.KidsGrades; }
+}
+
+// ---- 📙 國中國文（jc: 開頭，JC-W）：國語分頁另成「國文・國一／國二」組、照年級篩、重練連 jh.html?mistakes=1 ----
+{
+  const zk = { chinese: { 'r01:q1': live(100, { a: 'r01', q: 'q1', s: '國語題' }), 'jc:hl-g7a-u1:p01': live(300, { s: '夏夜題' }), 'jc:hl-g7b-u9:t02': live(200, { s: '謝天題' }), 'jc:kh-g8a-u7:p03': live(250, { s: '愛蓮說題' }), 'jc:kh-g8a-u8:p04': dead(260) } };
+  let d = H.build({ kids: zk }, { now: NOW });
+  const zt = tab(d, 'chinese');
+  ok(zt.groups.map(g => g.key).join() === 'chinese,jc-J1,jc-J2' && grp(d, 'chinese', 'chinese').n === 1 && grp(d, 'chinese', 'jc-J1').n === 2 && grp(d, 'chinese', 'jc-J2').n === 1 && zt.total === 4, 'jc: 國語 1 題、國文國一 2 題、國二 1 題（畢業的不列）' + zt.groups.map(g => g.key + ':' + g.n));
+  ok(grp(d, 'chinese', 'jc-J1').label === '國文・國一' && grp(d, 'chinese', 'jc-J1').go === 'chinese/jh/jh.html?mistakes=1&t=J1' && grp(d, 'chinese', 'jc-J2').go === 'chinese/jh/jh.html?mistakes=1&t=J2', 'jc: 組名、重練連到 chinese/jh/jh.html?mistakes=1&t=<年級>');
+  ok(H.build({ kids: { chinese: { 'r01:q1': live(1, {}) } } }, { now: NOW }).tabs.find(t => t.k === 'chinese').groups.length === 1, 'jc: 沒有國文錯題 → 不多出空組');
+  // 照年級篩：國一檢視只留國一國文（國語是 G5 → 濾掉）
+  const had = global.KidsGrades;
+  delete require.cache[require.resolve(path.join(root, 'grades.js'))];
+  const KG = require(path.join(root, 'grades.js'));
+  try {
+    global.KidsGrades = KG; KG.add(require(path.join(root, 'grades', 'j1-chinese.js'))); KG.add(require(path.join(root, 'grades', 'j2-chinese.js')));
+    // 12-04 只開七上：七下（hl-g7b）、國二（kh-g8a）的錯題不列
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'J1' });
+    ok(grp(d, 'chinese', 'chinese').n === 0 && grp(d, 'chinese', 'jc-J1').n === 1 && grp(d, 'chinese', 'jc-J1').items[0].id === 'jc:hl-g7a-u1:p01' && !grp(d, 'chinese', 'jc-J2'), 'jc: 篩國一 → 只剩國一國文七上（七下沒開、國二的、國語的濾掉）');
+    ok(!grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J2'), 'jc: 有登記檔時，沒開的冊（國二）不成組');
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'G5' });
+    ok(grp(d, 'chinese', 'chinese').n === 1 && !grp(d, 'chinese', 'jc-J1'), 'jc: 篩五年級 → 只剩國語');
+    ok(grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J1').track === 'J1', 'jc: 組上標年級（篩選列計數用）');
+  } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
+}
+
+// ---- 🌏 國一社會（s7:，p 沒有題目文字）、🔬 國一自然（g7a3|X|…）：各自另成「社會・國一」「自然・國一」組，重練開國中頁；不算 🔁 今天要複習 ----
+{
+  const had = global.KidsGrades, gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp];   // 用完還原 require 快取：smoke 同程序後面的測試看不到社會／自然登記
+  delete require.cache[gp];
+  const KG = require(path.join(root, 'grades.js'));
+  global.KidsGrades = KG;   // 登記檔第一次 require 會自己登記到 global.KidsGrades：先指到這份新的，免得登記進共用那份
+  KG.add(require(path.join(root, 'grades', 'j1-social.js'))); KG.add(require(path.join(root, 'grades', 'j1-science.js')));
+  try {
+    const sk = { social: { 'u1|q|a1': live(100, { k: 'q', s: '五年級社會題', u: 'u1' }), 's7:g7ag1-p03': live(300, { ty: 's7', b: '七上', k: 'g' }), 's7:g7bh2-t11': live(200, { ty: 's7', b: '七下', k: 'h' }), 's7:g7am1-s1a': live(150, { ty: 's7', b: '七上', k: 'm' }) },
+      science: { 'n3|X|q1': live(100, { k: 'X', s: '五年級自然題', u: 'n3' }), 'g7a3|X|q2': live(300, { k: 'X', s: '細胞題', u: 'g7a3' }) } };
+    const d = H.build({ kids: sk }, { now: NOW, grades: KG, view: 'G5' });
+    ok(tab(d, 'social').groups.map(g => g.key).join() === 'social,social-J1' && grp(d, 'social', 'social').n === 1 && grp(d, 'social', 'social-J1').n === 3, 's7: 社會 1 題、國一社會 3 題另成一組 ' + tab(d, 'social').groups.map(g => g.key + ':' + g.n));
+    const g7 = grp(d, 'social', 'social-J1'), it = g7.items.find(x => x.id === 's7:g7ag1-p03');
+    ok(g7.label === '社會・國一' && g7.go === 'social7/unit.html?mistakes=1&t=J1' && g7.track === 'J1', 's7: 組名、重練連 social7/unit.html?mistakes=1');
+    ok(it.badge === '七上 地理' && it.text === '認識位置與地圖・練習第 3 題' && g7.items.find(x => x.id === 's7:g7am1-s1a').text === '第 1 次段考模擬・題組題', 's7: p 沒題目文字 → 用登記檔課名＋第幾題 ' + JSON.stringify(it));
+    ok(grp(d, 'science', 'science-J1').n === 1 && grp(d, 'science', 'science').n === 1 && grp(d, 'science', 'science-J1').go === 'mindmap/science7.html?mistakes=1&t=J1', '國一自然：另成一組，重練開登記檔 page（science7.html）');
+    ok(K.s7Text('s7:g7ag1-p03', null) === '練習第 3 題' && K.s7Text('nope', KG) === '', 's7Text: 沒有 KidsGrades 只寫第幾題、認不得＝空');
+  } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
+}
+
 console.log('mistakes-hub: ' + pass + ' passed, ' + fail + ' failed');
 if (fail) process.exit(1);

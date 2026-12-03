@@ -1,6 +1,7 @@
 /* syncmerge.js — 裝置同步的合併規則（純函式，不碰 DOM／網路以外的東西；瀏覽器與 Node 共用）
    2026-12-03 國中分區（JH_CHINESE_SPEC §4；主文件格式、上限都沒動）：國中科目的項目另存 kids-sync/v1/<碼>.<part>.json（JH_PARTS／normPart／stripJH／splitJH／joinJH／syncPart，在檔尾 normCode 前）。
-    這版只開 jen（國一、國二英文 done.tb）；主文件在該分區成功寫過一次後才拿掉它的項目（sync.js ke_sync_jh）。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js。
+    開 jzh（國文：kids_jh_zh 經國文 codec JC＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目的 ke 經 EN）、jso（社會：kids_jh_so 經 SO＋s7: 錯題）、jsc（自然：kids_jh_sc 經 SC＋g7a3|… 錯題）；
+    主文件在該分區成功寫過一次後才拿掉它的項目（sync.js ke_sync_jh；jen 要 rev 1 以後寫的）。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js、只有 jzh／jen tb 那版＝syncmerge-old-1203b.js。
    2026-11-26 非英文欄位上傳時壓縮（跟 ke 同一套作法；不升版、上限都沒動）：
     pk:{bl:{單元:'…'}, mm:{單元:'…'}, eq:'…', sc:'…', mg:'…', geo:'…', o:舊版最後出現的時間}   ← 只在 PUT 出去的文件裡（packDoc）；normalize 解開併回 mmBlanks／mm／eq／scratch／done.mg／done.geo，程式裡、本機照舊是完整物件。
     - bl：每單元 'sess|w|a'（數字 36 進位）；w、a＝'詞=紀錄;…'，a 的 key 前綴共用（第一個字＝跟上一個 key 一樣的前幾個字）；紀錄 'ok,wrong,st,' → (ok×100＋wrong)×3＋st，旗標 'm<n>,' → '+n'。
@@ -343,7 +344,8 @@
   const CY_DOC = /^(cy(0\d\d|100)|cy[ru](0[1-9]|10)|cyall)$/, CY_ID = /^(cy\d{3}|cy[ru]\d\d|cyall)$/;
   // done.n（做過幾次）的成語格子照同一條線：第二批（'cy' 第 101 格以後＝cy101～127、'cy1'／'cy2'＝cy128～300、'cr'／'cu' 第 10 格以後＝cyr／cyu 11～30）只留本機，
   //   文件裡的 n 最壞 1,694 → 1,500 B 以內（上限不放寬）；別台這些成語的次數從 0 算（kids-lock 上鎖只看本機，同第二批每題答對次數只留本機）；writeLocal 由 zhDoneBack 把本機的格子併回
-  const N_DOC = { cy: 101, cy1: 0, cy2: 0, cr: 10, cu: 10 };
+  //   國一、國二英文課本（kids-lock en7a／en7b／en8a／en8b，2026-12-03）：主文件一格都不帶（剩約 400 B），只走國中分區 jen（JH_PARTS.jen.done.n）
+  const N_DOC = { cy: 101, cy1: 0, cy2: 0, cr: 10, cu: 10, en7a: 0, en7b: 0, en8a: 0, en8b: 0 };
   function docN(n) { const o = {}; Object.keys(n).forEach(g => { o[g] = g in N_DOC ? n[g].slice(0, N_DOC[g]) : n[g]; }); return normN(o); }
   function docDone(x) { const d = normDone(x), z = {}, c = {}; Object.keys(d.zh).forEach(k => { if (ZH_DOC.test(k)) z[k] = d.zh[k]; }); Object.keys(d.cy).forEach(k => { if (CY_DOC.test(k)) c[k] = d.cy[k]; }); d.zh = z; d.cy = c; if (d.n) { d.n = docN(d.n); if (!Object.keys(d.n).length) delete d.n; } return d; }
   // sync.js writeLocal 用：合併結果（文件裡沒有第二批的完成時間）＋本機原本的第二批完成時間＋別台 pg 最佳 % ≥ 70 的篇 → 寫回本機的 kids_done
@@ -880,15 +882,258 @@
   // ---- 國中分區（2026-12-03，kids-member/docs/JH_CHINESE_SPEC.md §4；後端 kids-sync ?part=，已部署）----
   // 一科一份文件 kids-sync/v1/<碼>.<part>.json：{ v:1, part, d?, mk?:{科:{id:…}}, done?:{節:{id:…}} }。只放聯集型合併的東西（文件少一筆≠刪除，刪除靠墓碑）。
   // 錯題、課本考試不開新 key：本機照舊在 kids_mistakes／kids_done，上傳前照 id 切到分區；主文件只在「這份分區在這個同步碼成功寫過一次」之後才拿掉（sync.js ke_sync_jh[P].ok）。
-  // on：這版真的會 GET／PUT 的分區——目前只有 jen（國一、國二英文 done.tb）。其他先只留合約：項目照舊留在主文件、不碰分區（國文 jzh、社會 jso 要先交 codec 才開）。
-  // d（各科自己的 kids_jh_<科碼> 經 codec 壓縮）：codec 介面 pack(local)→d、unpack(d)→local、merge(a,b)→d、worst(catalog)→d；這版沒有 codec，遠端有 d 就原樣帶著（不洗掉新版寫的）。
+  // on：這版真的會 GET／PUT 的分區——jzh（國文）、jen（國一、國二英文 done.tb＋國二題目的 ke）、jso（社會）、jsc（自然）。jma 先只留合約：項目照舊留在主文件、不碰分區。
+  // d（各科自己的 kids_jh_<科碼> 經 codec 壓縮）：codec 介面 pack(local)→d、unpack(d, base)→local、merge(a,b)→d、worst(catalog)→d、add(local, 節, id, 值)→local|null（KidsJH.put）、secs（KidsJH 收的節）；
+  //   有 codec 的分區合併 d；沒有 codec 的分區遠端有 d 就原樣帶著（不洗掉新版寫的）。jen 沒有自己的 key：d＝主文件 agg／learned 裡國二的題（EN、ke）。
   // 本機 C 類（只在本機、絕不同步）kids_jh_<科碼>_<用途>（例：家長貼上的課文 kids_jh_zh_text）：這裡只認 JH_PARTS 寫明的 key，從不用前綴掃 localStorage。
   const JH_V = 1, JH_PART_MAX = 48000, JH_PART_RE = /^j(zh|en|so|sc|ma)[7-9]?$/;
+  // 國文 codec（jzh 的 d，JH_CHINESE_SPEC §4-5）：本機 kids_jh_zh { u:{單元:{ok:{碼:次數≤2}, best, test, n, at}}, m:{段考模擬:分數} } ⇄ d { 冊 key:'u1|…|u10|y1|y2|z1|z2|z3|M' }
+  //   單元欄＝q.best.test.n.day.b（q 每格 2 bit、3 格一字 base64url、結尾 A 省略；其他 36 進位；day＝台北 2026-01-01 起第幾天；後面空的段省略）；M＝m1.m2.m3
+  //   b（2026-12-04）＝kids-lock 家長解鎖／這冊重來那時的 n（u[單元].b，取大）：這一輪次數＝n − b；沒解鎖過不寫（舊版看到第 6 段＝extra，整欄跟 n 大的走）
+  //   merge：逐格、best／test／n 取大，day 取最早的非 0，M 各項取大；看不懂的冊 key、欄數不是 16 的冊、多出段的欄：整份取「較長／n 大」那份（不洗掉新版寫的）
+  //   家長貼上的課文（C 類，只在本機）不經過這裡：codec 只認 u／m 的 id 與數字
+  const JC = (function () {
+    const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', DAY0 = Date.UTC(2025, 11, 31, 16), DAY = 864e5;   // 台北 2026-01-01 00:00
+    const RANGE = { y: [8, 0], x: [8, 8], c: [12, 16], r: [6, 28], m: [10, 34], k: [8, 44], d: [8, 52], p: [10, 60], t: [6, 70], o: [2, 76], s: [30, 0] };   // 同 chinese/jh/jh-core.js（§2-1，日後不准改）
+    const COLS = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8', 'u9', 'u10', 'y1', 'y2', 'z1', 'z2', 'z3'], NC = COLS.length + 1;
+    const BOOK_RE = /^(hl|kh|ny)([7-9])([ab])$/, UNIT_RE = /^(hl|kh|ny)-g([7-9])([ab])-([uyz]\d{1,2})$/, MOCK_RE = /^(hl|kh|ny)-g([7-9])([ab])-m([1-3])$/;
+    const CODE = { u: [], y: [] };   // 格子 → 題型碼（語文常識 y 單元只有 s；正課、自學沒有 s）
+    Object.keys(RANGE).forEach(t => { for (let n = 1; n <= RANGE[t][0]; n++) CODE[t === 's' ? 'y' : 'u'][RANGE[t][1] + n - 1] = t + n; });
+    const kindOf = i => (i < 10 ? 'u' : i < 12 ? 'y' : 'u');
+    const cap = (x, hi) => Math.max(0, Math.min(hi, Math.floor(num(x, 0))));
+    const b36 = x => x.toString(36), i36 = s => (/^[0-9a-z]{1,6}$/.test(s) ? parseInt(s, 36) : 0);   // 空的、看不懂的段＝0
+    const dayOf = at => (num(at, 0) > 0 ? Math.max(1, Math.floor((at - DAY0) / DAY) + 1) : 0);
+    const trim = a => { while (a.length && (a[a.length - 1] === '0' || a[a.length - 1] === '')) a.pop(); return a.join('.'); };
+    const longer = (x, y) => (!x ? y : !y ? x : x.length !== y.length ? (x.length > y.length ? x : y) : x >= y ? x : y);
+    function col(s) {
+      const p = String(s || '').split('.'), g = [];
+      [...(p[0] || '')].forEach((ch, i) => { const v = Math.max(0, B64.indexOf(ch)); g[3 * i] = Math.min(2, v >> 4); g[3 * i + 1] = Math.min(2, v >> 2 & 3); g[3 * i + 2] = Math.min(2, v & 3); });
+      return { g, best: Math.min(100, i36(p[1])), test: Math.min(100, i36(p[2])), n: Math.min(99, i36(p[3])), day: i36(p[4]), b: Math.min(99, i36(p[5])), extra: p.length > 6 };
+    }
+    function colStr(c) {
+      let q = ''; for (let i = 0; i < c.g.length; i += 3) q += B64[((c.g[i] || 0) << 4) | ((c.g[i + 1] || 0) << 2) | (c.g[i + 2] || 0)];
+      return trim([q.replace(/A+$/, ''), b36(c.best), b36(c.test), b36(c.n), b36(c.day), b36(c.b || 0)]);
+    }
+    function mergeCol(a, b) {
+      const x = col(a), y = col(b), g = [];
+      if (x.extra || y.extra) return x.n !== y.n ? (x.n > y.n ? a : b) : longer(a, b);   // 之後加的段：整欄跟著 n 大的走
+      for (let i = 0; i < Math.max(x.g.length, y.g.length); i++) g[i] = Math.max(x.g[i] || 0, y.g[i] || 0);
+      return colStr({ g, best: Math.max(x.best, y.best), test: Math.max(x.test, y.test), n: Math.max(x.n, y.n), day: x.day && y.day ? Math.min(x.day, y.day) : x.day || y.day, b: Math.max(x.b, y.b) });
+    }
+    function mergeM(a, b) { const x = String(a || '').split('.'), y = String(b || '').split('.'), o = []; for (let i = 0; i < Math.max(x.length, y.length); i++) o[i] = b36(Math.min(100, Math.max(i36(x[i]), i36(y[i])))); return trim(o); }
+    function mergeBook(a, b) {
+      const A = a.split('|'), B = b.split('|');
+      if ((a && A.length !== NC) || (b && B.length !== NC)) return longer(a, b);   // 欄數看不懂（之後加欄）：不拆
+      const v = COLS.map((c, i) => mergeCol(A[i], B[i])).concat(mergeM(A[NC - 1], B[NC - 1])).join('|');
+      return /[^|]/.test(v) ? v : '';
+    }
+    // merge(a, b) → d（交換、結合、冪等；merge(a) 就是整理過的 a）
+    function merge(a, b) {
+      a = obj(a); b = obj(b); const o = {};
+      Object.keys(Object.assign({}, a, b)).sort().forEach(k => {
+        const x = typeof a[k] === 'string' ? a[k] : '', y = typeof b[k] === 'string' ? b[k] : '', v = BOOK_RE.test(k) ? mergeBook(x, y) : longer(x, y);   // 看不懂的冊 key：照留
+        if (v) o[k] = v;
+      });
+      return o;
+    }
+    function slot(code, kind) { const m = /^([yxcrmkdptos])(\d{1,2})$/.exec(code), R = m && RANGE[m[1]], n = m ? +m[2] : 0; return R && (m[1] === 's') === (kind === 'y') && n >= 1 && n <= R[0] ? R[1] + n - 1 : -1; }
+    function unitStr(r, kind) {
+      r = obj(r); const g = [], ok = obj(r.ok);
+      Object.keys(ok).forEach(c => { const i = slot(c, kind); if (i >= 0) g[i] = Math.max(g[i] || 0, cap(ok[c], 2)); });
+      return colStr({ g, best: cap(r.best, 100), test: cap(r.test, 100), n: cap(r.n, 99), day: dayOf(r.at), b: cap(r.b, 99) });
+    }
+    function pack(s) {
+      s = obj(s); const u = obj(s.u), m = obj(s.m), d = {}, row = k => (d[k] = d[k] || Array(NC).fill(''));
+      Object.keys(u).forEach(id => { const r = UNIT_RE.exec(id), i = r ? COLS.indexOf(r[4]) : -1; if (i < 0) return; const v = unitStr(u[id], kindOf(i)); if (v) row(r[1] + r[2] + r[3])[i] = v; });
+      Object.keys(m).forEach(id => { const r = MOCK_RE.exec(id), v = r ? cap(m[id], 100) : 0; if (!v) return; const R = row(r[1] + r[2] + r[3]), M = R[NC - 1] ? R[NC - 1].split('.') : []; M[r[4] - 1] = b36(v); R[NC - 1] = mergeM(Array.from(M, x => x || '0').join('.'), ''); });
+      Object.keys(d).forEach(k => { d[k] = d[k].join('|'); });
+      return merge(d);
+    }
+    // unpack(d, base) → 本機 kids_jh_zh：結果＝d ∪ base（base 有的不會少）；壓起來跟 d 一樣的單元留 base 那筆（at 精確到毫秒），同一天的 at 也留 base 的
+    function unpack(d, base) {
+      base = obj(base); const bu = obj(base.u), bm = obj(base.m), o = { u: Object.assign({}, bu), m: Object.assign({}, bm) };
+      d = merge(d, pack(base));
+      Object.keys(d).forEach(k => {
+        const r = BOOK_RE.exec(k), A = d[k].split('|'); if (!r || A.length !== NC) return;
+        const pre = r[1] + '-g' + r[2] + r[3] + '-';
+        COLS.forEach((c, i) => {
+          const id = pre + c, kind = kindOf(i); if (!A[i] || (bu[id] && unitStr(bu[id], kind) === A[i])) return;
+          const x = col(A[i]), rec = {}, ok = {};
+          x.g.forEach((v, j) => { if (v && CODE[kind][j]) ok[CODE[kind][j]] = v; });
+          if (!empty(ok)) rec.ok = ok; ['best', 'test', 'n', 'b'].forEach(f => { if (x[f]) rec[f] = x[f]; });
+          if (x.day) rec.at = bu[id] && dayOf(bu[id].at) === x.day ? bu[id].at : DAY0 + (x.day - 1) * DAY;
+          o.u[id] = rec;
+        });
+        A[NC - 1].split('.').forEach((v, j) => { const id = pre + 'm' + (j + 1), n = i36(v); if (j < 3 && n && n > num(bm[id], 0)) o.m[id] = n; });
+      });
+      return o;
+    }
+    // worst(catalog) → d：每冊每欄全部格子答對 2 次（正課 78 格、語常 30、自學 60）、best／test 100、n 99、day 3 位、M 三份 100（smoke 算最壞用）
+    function worst(cat) {
+      const full = n => colStr({ g: Array(n).fill(2), best: 100, test: 100, n: 99, day: 36 * 36 * 36 - 1, b: 99 }), d = {};
+      const row = COLS.map((c, i) => full(i < 10 ? 78 : i < 12 ? 30 : 60)).concat(['2s.2s.2s']).join('|');
+      ((cat && cat.books) || []).forEach(b => { if (BOOK_RE.test(b && b.key)) d[b.key] = row; });
+      return d;
+    }
+    // add(本機, 節, id, 值) → 新的本機｜null（KidsJH.put 用；國文照舊整筆蓋上去，頁面自己先合併好）
+    function add(s, sec, id, val) {
+      if (sec !== 'u' && sec !== 'm') return null; const one = { u: {}, m: {} }; one[sec][id] = val; if (empty(pack(one))) return null;
+      s = obj(s); const nx = { u: Object.assign({}, obj(s.u)), m: Object.assign({}, obj(s.m)) }; nx[sec][id] = val; return nx;
+    }
+    return { pack, unpack, merge, worst, add, secs: ['u', 'm'], DAY0 };
+  })();
+  // ---- 社會、自然、國二英文 codec 共用（2026-12-03）----
+  const JB64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', JDAY0 = Date.UTC(2025, 11, 31, 16), JDAY = 864e5;   // 台北 2026-01-01 00:00（同國文 codec）
+  const jDayOf = at => (num(at, 0) > 0 ? Math.max(1, Math.floor((at - JDAY0) / JDAY) + 1) : 0);
+  const strLonger = (x, y) => (!x ? y : !y ? x : x.length !== y.length ? (x.length > y.length ? x : y) : x >= y ? x : y);
+  const strOf = x => (typeof x === 'string' ? x : '');
+  // 每格 0～2 的格子 ⇄ 字串：3 格一字 base64url、結尾 A 省略（同國文 codec 的 q）
+  const gridStr = g => { let q = ''; for (let i = 0; i < g.length; i += 3) q += JB64[((g[i] || 0) << 4) | ((g[i + 1] || 0) << 2) | (g[i + 2] || 0)]; return q.replace(/A+$/, ''); };
+  const gridOf = s => { const g = []; [...strOf(s)].forEach((ch, i) => { const v = Math.max(0, JB64.indexOf(ch)); g[3 * i] = Math.min(2, v >> 4); g[3 * i + 1] = Math.min(2, v >> 2 & 3); g[3 * i + 2] = Math.min(2, v & 3); }); return g; };
+  const gridMax = (a, b) => { const x = gridOf(a), y = gridOf(b), g = []; for (let i = 0; i < Math.max(x.length, y.length); i++) g[i] = Math.max(x[i] || 0, y[i] || 0); return gridStr(g); };
+  // 看不懂的 key（之後的版本加的）照留：字串取長的
+  const keepUnknown = (a, b, known, o) => { Object.keys(Object.assign({}, a, b)).sort().forEach(k => { if (known.indexOf(k) >= 0) return; const v = strLonger(strOf(a[k]), strOf(b[k])); if (v) o[k] = v; }); return o; };
+
+  // 社會 codec（jso 的 d，G7_SOCIAL_SPEC §8-2）：本機 kids_jh_so { done:{'g7ag1p1'|'g7ag1t'|'g7aM1'…: 最佳 %}, q:{<題目 id>: 答對次數 ≤2} }（social7/s7-core.js 檔頭）
+  //   ⇄ d { done:{同 key: 0～100}, q:'每題 2 bit、3 題一字 base64url、結尾 A 省略' }（不用 {id:n} 物件：1,719 題約 27 KB；旗標約 0.6 KB）
+  //   題號＝S7.slot：單元照 catalog 順序每個 45 格（p01～p30、t01～t15），再接 2 冊 × 3 份段考模擬 × 9 格（g7am1-s1a…）；順序寫死在 U／B（日後只准往後加），sync-jh 逐題對 S7.slot
+  //   merge：done 逐 key 取大、q 逐格取大（同 S7.merge）；看不懂的 key 照留；補充包 x01 不是題目格 → 只留本機
+  //   kids-lock（2026-12-04）也放在 done：'<單元>n'＝練習一組做完幾輪（封頂 99）、'<單元>b'＝家長解鎖／這冊重來那時的 n（這一輪次數＝n − b）；舊版照 done 取大，不用改格式
+  const SO = (function () {
+    const B = ['g7a', 'g7b'], U = [];
+    B.forEach(b => [['g', 1], ['h', b === 'g7a' ? 0 : 1], ['c', 1]].forEach(([s, n0]) => { for (let n = n0; n <= 6; n++) U.push(b + s + n); }));   // = social7/catalog.js 順序（37 單元）
+    const NU = U.length * 45, NQ = NU + B.length * 27, QID = /^(g7[ab][ghc]\d)-([pt])(\d\d)$/, MQID = /^(g7[ab])m([1-3])-s([1-3])([abc])$/, DK = /^g[7-9][ab][0-9a-zA-Z]{1,8}$/;
+    const ld2 = n => (n < 10 ? '0' : '') + n;
+    function slot(id) {
+      let m = QID.exec(String(id || '')), i;
+      if (m) { i = U.indexOf(m[1]); const n = +m[3]; return i < 0 || n < 1 || n > (m[2] === 'p' ? 30 : 15) ? -1 : i * 45 + (m[2] === 'p' ? n - 1 : 29 + n); }
+      m = MQID.exec(String(id || '')); i = m ? B.indexOf(m[1]) : -1;
+      return i < 0 ? -1 : NU + (i * 3 + +m[2] - 1) * 9 + (+m[3] - 1) * 3 + 'abc'.indexOf(m[4]);
+    }
+    function idOf(k) {
+      if (k < NU) { const u = U[Math.floor(k / 45)], r = k % 45; return u ? u + (r < 30 ? '-p' + ld2(r + 1) : '-t' + ld2(r - 29)) : null; }
+      const j = k - NU, b = B[Math.floor(j / 27)], r = j % 27; return b ? b + 'm' + (Math.floor(r / 9) + 1) + '-s' + (Math.floor(r % 9 / 3) + 1) + 'abc'[r % 3] : null;
+    }
+    const nDone = x => { const o = {}; Object.keys(obj(x)).forEach(k => { const v = num(x[k], -1); if (DK.test(k) && v >= 0) o[k] = Math.min(100, Math.floor(v)); }); return o; };
+    function merge(a, b) {
+      a = obj(a); b = obj(b); const x = nDone(a.done), y = nDone(b.done), dn = {}, o = keepUnknown(a, b, ['done', 'q'], {});
+      Object.keys(Object.assign({}, x, y)).sort().forEach(k => { dn[k] = Math.max(k in x ? x[k] : 0, k in y ? y[k] : 0); });
+      const q = gridMax(a.q, b.q); if (!empty(dn)) o.done = dn; if (q) o.q = q;
+      return o;
+    }
+    function pack(s) {
+      s = obj(s); const g = [];
+      Object.keys(obj(s.q)).forEach(id => { const i = slot(id), v = Math.min(2, Math.floor(num(s.q[id], 0))); if (i >= 0 && v > 0) g[i] = Math.max(g[i] || 0, v); });
+      return merge({ done: s.done, q: gridStr(g) });
+    }
+    // unpack(d, base) → 本機 kids_jh_so：base ∪ d（各項取大；base 有的不會少、補充包 x01 照留）
+    function unpack(d, base) {
+      base = obj(base); const o = { done: Object.assign({}, obj(base.done)), q: Object.assign({}, obj(base.q)) }; d = merge(d, pack(base));
+      Object.keys(obj(d.done)).forEach(k => { if (!(num(o.done[k], -1) >= d.done[k])) o.done[k] = d.done[k]; });
+      gridOf(d.q).forEach((v, i) => { const id = v && idOf(i); if (id && !(Math.min(2, num(o.q[id], 0)) >= v)) o.q[id] = v; });
+      return o;
+    }
+    // KidsJH.put('so', 'done'|'q', id, 值)：取大寫進本機；壓不進 d 的（補充包 x01、亂的 key）回 null → 頁面自己存
+    function add(s, sec, id, val) { if (sec !== 'done' && sec !== 'q') return null; const one = { done: {}, q: {} }; one[sec][id] = val; const d = pack(one); return empty(d) ? null : unpack(d, s); }
+    // worst() → d：37 單元×4＋6 份段考模擬全 100、1,719 題全部答對 2 次（smoke 算最壞用）
+    function worst() { const done = {}; U.forEach(u => { ['p1', 'p2', 'p3', 't'].forEach(x => { done[u + x] = 100; }); done[u + 'n'] = done[u + 'b'] = 99; }); B.forEach(b => [1, 2, 3].forEach(n => { done[b + 'M' + n] = 100; })); return merge({ done, q: gridStr(Array(NQ).fill(2)) }); }
+    return { pack, unpack, merge, worst, add, slot, idOf, NQ, secs: ['done', 'q'] };
+  })();
+
+  // 自然 codec（jsc 的 d，G7_SCIENCE_SPEC §7-3）：本機 kids_jh_sc { u:{'g7a3':{ok:{格號 0～71: 答對次數 ≤2}, cz, qz, test, lv, n, l:[2], f:[閃卡 0～19], at}} }（mindmap/mindmap.js JHP 段）
+  //   ⇄ d { 's7a':'第 1 節|第 2 節|…' }（冊 key s<年級><a|b>；第幾欄＝單元 id 的節號，不靠資料檔順序）
+  //   每節＝q.cz.qz.test.lv.n.l1.l2.F.day：q 72 格 2 bit（同上）；cz／qz／test／l1／l2 0～100、lv／n 0～99，36 進位；F＝20 張閃卡 1 bit、6 張一字 base64url；day＝台北 2026-01-01 起第幾天；0＝空，後面空的段省略
+  //   merge：逐格、各數取大，F 逐位 OR，day 取最早的非 0；看不懂的冊 key 照留、多出段的那節跟 n 大的走（同國文 codec）。kids_jh_sc_loc（C 類）不經過這裡
+  //   第 11 段 b（2026-12-04）＝kids-lock 家長解鎖／這冊重來那時的 n（u[單元].b，取大，0～99）；沒解鎖過不寫
+  const SC = (function () {
+    const BOOK = /^s([7-9])([ab])$/, UNIT = /^g([7-9])([ab])(\d{1,2})$/, NS = 72, NF = 20, NCOL = 40, F = ['cz', 'qz', 'test', 'lv', 'n', 'l1', 'l2'], HI = { lv: 99, n: 99 };
+    const z36 = v => (v ? v.toString(36) : ''), i36 = s => (/^[0-9a-z]{1,6}$/.test(s || '') ? parseInt(s, 36) : 0), capN = (x, hi) => Math.max(0, Math.min(hi, Math.floor(num(x, 0))));
+    const fStr = f => { let s = ''; for (let i = 0; i < f.length; i += 6) { let v = 0; for (let j = 0; j < 6; j++) if (f[i + j]) v |= 1 << j; s += JB64[v]; } return s.replace(/A+$/, ''); };
+    const fOf = s => { const f = []; [...strOf(s)].forEach((ch, i) => { const v = Math.max(0, JB64.indexOf(ch)); for (let j = 0; j < 6; j++) f[6 * i + j] = v >> j & 1; }); return f; };
+    function col(s) { const p = strOf(s).split('.'), o = { g: gridOf(p[0]), f: fOf(p[8]), day: i36(p[9]), b: Math.min(99, i36(p[10])), extra: p.length > 11 }; F.forEach((k, i) => { o[k] = Math.min(HI[k] || 100, i36(p[i + 1])); }); return o; }
+    function colStr(c) { const a = [gridStr(c.g)].concat(F.map(k => z36(c[k])), fStr(c.f), z36(c.day), z36(c.b)); while (a.length && !a[a.length - 1]) a.pop(); return a.join('.'); }
+    function mergeCol(a, b) {
+      const x = col(a), y = col(b); if (x.extra || y.extra) return x.n !== y.n ? (x.n > y.n ? a : b) : strLonger(strOf(a), strOf(b));   // 之後加的段：整欄跟著 n 大的走
+      const o = { g: [], f: [], day: x.day && y.day ? Math.min(x.day, y.day) : x.day || y.day, b: Math.max(x.b, y.b) };
+      for (let i = 0; i < Math.max(x.g.length, y.g.length); i++) o.g[i] = Math.max(x.g[i] || 0, y.g[i] || 0);
+      for (let i = 0; i < Math.max(x.f.length, y.f.length); i++) o.f[i] = x.f[i] || y.f[i] ? 1 : 0;
+      F.forEach(k => { o[k] = Math.max(x[k], y[k]); }); return colStr(o);
+    }
+    function mergeBook(a, b) { const A = a.split('|'), Bk = b.split('|'), o = []; for (let i = 0; i < Math.max(A.length, Bk.length); i++) o[i] = mergeCol(A[i], Bk[i]); while (o.length && !o[o.length - 1]) o.pop(); return o.join('|'); }
+    function merge(a, b) { a = obj(a); b = obj(b); const o = {}; Object.keys(Object.assign({}, a, b)).sort().forEach(k => { const x = strOf(a[k]), y = strOf(b[k]), v = BOOK.test(k) ? mergeBook(x, y) : strLonger(x, y); if (v) o[k] = v; }); return o; }
+    function recStr(r) {
+      r = obj(r); const g = [], f = [], ok = obj(r.ok), l = Array.isArray(r.l) ? r.l : [];
+      Object.keys(ok).forEach(s => { const i = /^\d{1,2}$/.test(s) ? +s : -1; if (i >= 0 && i < NS) g[i] = Math.max(g[i] || 0, capN(ok[s], 2)); });
+      (Array.isArray(r.f) ? r.f : []).forEach(x => { if (Number.isInteger(x) && x >= 0 && x < NF) f[x] = 1; });
+      const c = { g, f, day: jDayOf(r.at), l1: capN(l[0], 100), l2: capN(l[1], 100), b: capN(r.b, 99) }; ['cz', 'qz', 'test', 'lv', 'n'].forEach(k => { c[k] = capN(r[k], HI[k] || 100); });
+      return colStr(c);
+    }
+    function pack(s) {
+      const u = obj(obj(s).u), rows = {}, d = {};
+      Object.keys(u).forEach(id => { const m = UNIT.exec(id), n = m ? +m[3] : 0, v = n >= 1 && n <= NCOL ? recStr(u[id]) : ''; if (v) (rows['s' + m[1] + m[2]] = rows['s' + m[1] + m[2]] || [])[n - 1] = v; });
+      Object.keys(rows).forEach(k => { d[k] = Array.from(rows[k], x => x || '').join('|'); });
+      return merge(d);
+    }
+    // unpack(d, base) → 本機 kids_jh_sc：base ∪ d；壓起來跟 d 一樣的單元留 base 那筆（at 精確到毫秒），同一天的 at 也留 base 的
+    function unpack(d, base) {
+      base = obj(base); const bu = obj(base.u), o = Object.assign({}, base, { u: Object.assign({}, bu) }); d = merge(d, pack(base));
+      Object.keys(d).forEach(k => { const r = BOOK.exec(k); if (r) d[k].split('|').forEach((s, i) => {
+        const id = 'g' + r[1] + r[2] + (i + 1); if (!s || i >= NCOL || (bu[id] && recStr(bu[id]) === s)) return;
+        const x = col(s), rec = {}, ok = {}, fl = [];
+        x.g.forEach((v, j) => { if (v && j < NS) ok[j] = v; }); if (!empty(ok)) rec.ok = ok;
+        ['cz', 'qz', 'test', 'lv', 'n', 'b'].forEach(f => { if (x[f]) rec[f] = x[f]; }); if (x.l1 || x.l2) rec.l = [x.l1, x.l2];
+        x.f.forEach((v, j) => { if (v && j < NF) fl.push(j); }); if (fl.length) rec.f = fl;
+        if (x.day) rec.at = bu[id] && jDayOf(bu[id].at) === x.day ? bu[id].at : JDAY0 + (x.day - 1) * JDAY;
+        o.u[id] = rec;
+      }); });
+      return o;
+    }
+    // KidsJH.put('sc', 'u', 單元, 那一筆)（mindmap.js jPut 傳合併好的整筆）：本機那筆蓋上傳來的欄位，比原本大或一樣 → 原樣存（at 留毫秒）；不然逐項取大；id／值壓不進 d → null
+    function add(s, sec, id, val) {
+      if (sec !== 'u') return null; const one = { u: {} }; one.u[id] = val; if (empty(pack(one))) return null;
+      s = obj(s); const u = Object.assign({}, obj(s.u)); u[id] = unpack(pack({ u: { [id]: u[id] } }), { u: { [id]: Object.assign({}, obj(u[id]), obj(val)) } }).u[id]; return Object.assign({}, s, { u });
+    }
+    // worst(單元 id 陣列＝國一 41 節) → d：每格 2、分數 100、lv／n 99、閃卡全記住、day 3 位（smoke 算最壞用）
+    function worst(ids) {
+      const full = colStr({ g: Array(NS).fill(2), f: Array(NF).fill(1), cz: 100, qz: 100, test: 100, lv: 99, n: 99, l1: 100, l2: 100, day: 36 * 36 * 36 - 1, b: 99 }), u = {};
+      (ids || Array.from({ length: 41 }, (_, i) => (i < 21 ? 'g7a' + (i + 1) : 'g7b' + (i - 20)))).forEach(id => { u[id] = 1; });
+      const rows = {}; Object.keys(u).forEach(id => { const m = UNIT.exec(id); if (m) (rows['s' + m[1] + m[2]] = rows['s' + m[1] + m[2]] || [])[+m[3] - 1] = full; });
+      const d = {}; Object.keys(rows).forEach(k => { d[k] = Array.from(rows[k], x => x || '').join('|'); }); return merge(d);
+    }
+    return { pack, unpack, merge, worst, add, secs: ['u'] };
+  })();
+
+  // 國二英文 ke（jen 的 d；G8_ENGLISH_SPEC §11、2026-12-03 主對話定「國二題目的 ke 進 jen、主文件國二 +0 B」）：
+  //   本機照舊 ke_agg／ke_learned（不開新 key）；題號（agg）、項目（learned）開頭 tb:en-g8a-／tb:en-g8b- 的上傳時切到 jen 的 d，寫法同主文件的 ke：
+  //   d { a: zip(aggPack 每題答對過幾次), l: zip(lPack 學會時間), L?: 壓不進去的 learned 原樣 }；五年級、國一、單字 w:…（不分年級）、英文錯題照舊在主文件
+  //   主文件在 jen 用這版寫過一次（ke_sync_jh.jen.r ≥ rev）之後才拿掉它們（同 jc: 錯題）。舊版裝置不認得：主文件照舊合併（它寫回來＝過渡期）；
+  //   12-03 那版（有 jen、沒有這個 codec）把 jen 的 d 原樣帶著（syncPart：沒有 codec 的分區），不會洗掉
+  const EN = (function () {
+    const has = id => /^tb:en-g8[ab]-/.test(id), pick = x => keepK(x, has);
+    function open(d) {   // d → { agg, learned }（只有國二的）
+      d = obj(d); const L = lUnpack(unzip(d.l)); Object.keys(obj(d.L)).forEach(k => { if (has(k)) L[k] = newest(L[k], d.L[k], evL); });
+      return { agg: pick(aggUnpack(unzip(d.a), KE_TMAX)), learned: pick(L) };
+    }
+    function close(agg, learned, o) { const A = aggPack(pick(obj(agg))), L = lPack(pick(obj(learned))); if (A.s) o.a = zip(A.s); if (L.s) o.l = zip(L.s); if (!empty(L.rest)) o.L = L.rest; return o; }   // shortcut: 不合 KE_ID 的國二題號（大寫等）不進 d、只留本機，題號格式改了再升級
+    const merge = (a, b) => { a = obj(a); b = obj(b); const x = open(a), y = open(b); return close(mergeAgg(x.agg, y.agg), mergeMap(x.learned, y.learned, evL), keepUnknown(a, b, ['a', 'l', 'L'], {})); };
+    const pack = doc => close(obj(doc).agg, obj(doc).learned, {});   // doc＝主文件或 { agg: ke_agg.agg, learned: ke_learned }
+    // unpack(d, base) → { agg, learned }：base（本機 ke_agg.agg、ke_learned）照留，只把 d 的國二題併進去（n／k 取大、fc 取早；learned 新的勝）
+    function unpack(d, base) {
+      base = obj(base); const x = open(d), agg = Object.assign({}, obj(base.agg)), learned = Object.assign({}, obj(base.learned));
+      Object.keys(x.agg).forEach(q => { agg[q] = agg[q] ? Object.assign({}, agg[q], mergeAgg({ q: agg[q] }, { q: x.agg[q] }).q) : x.agg[q]; });
+      Object.keys(x.learned).forEach(k => { learned[k] = newest(learned[k], x.learned[k], evL); });
+      return { agg, learned };
+    }
+    return { pack, unpack, merge, has };
+  })();
   const JH_PARTS = {
-    jzh: { subj: 'chinese', key: 'kids_jh_zh', mk: { chinese: id => /^jc:/.test(id) }, mkLive: 60, mkDel: 150 },   // 國語 zh*／cy* 錯題留主文件
-    jen: { on: true, subj: 'english', done: { tb: id => /-g[7-9][ab]-/.test(id) } },                              // 國一、國二英文課本考試＋段考模擬（en-g7a-u1、en-g7a-m1；五年級 hanlin-5-u1 不含）
-    jso: { subj: 'social', key: 'kids_jh_so', mk: { social: id => /^s[7-9]:/.test(id) }, mkLive: 150, mkDel: 150 },   // mkLive 200 → 150（2026-12-03 smoke 實算 200 筆＝39,388 B 超過 38,000；150 筆＝32,738 B）；本機照舊全留
-    jsc: { subj: 'science', key: 'kids_jh_sc' },                                                                   // 預留：自然規格定錯題前綴後填 mk
+    jzh: { on: true, subj: 'chinese', key: 'kids_jh_zh', codec: JC, mk: { chinese: id => /^jc:/.test(id) }, mkLive: 60, mkDel: 150 },   // 國文（d＝kids_jh_zh 經 JC）；國語 zh*／cy* 錯題留主文件
+    // 國一、國二英文課本考試＋段考模擬（en-g7a-u1、en-g7a-m1；五年級 hanlin-5-u1 不含）＋國二題目的 ke（d＝EN；ke＝主文件要切走的題號）
+    //   rev 1（2026-12-03 加國二 ke）：ke_sync_jh.jen 的 ok 要是這版寫的（r ≥ 1）才從主文件拿掉，之前版本記的 ok 不算
+    //   done.n en7a…en8b（kids-lock：國一、國二課本練習做過幾次，主文件不帶，見 N_DOC）
+    jen: { on: true, subj: 'english', done: { tb: id => /-g[7-9][ab]-/.test(id), n: g => /^en[78][ab]$/.test(g) }, codec: EN, ke: EN.has, rev: 1 },
+    jso: { on: true, subj: 'social', key: 'kids_jh_so', codec: SO, mk: { social: id => /^s[7-9]:/.test(id) }, mkLive: 150, mkDel: 150 },   // 社會（d＝kids_jh_so 經 SO）＋s7: 錯題；mkLive 200 → 150（200 筆實算 39,388 B 超過 38,000）；本機照舊全留
+    jsc: { on: true, subj: 'science', key: 'kids_jh_sc', codec: SC, mk: { science: id => /^g[7-9][ab]\d{1,2}\|/.test(id) }, mkLive: 60, mkDel: 150 },   // 自然（d＝kids_jh_sc 經 SC）＋g7a3|… 錯題；五六年級 n3|… 留主文件
     jma: { subj: 'math', done: { mg: id => /^g[89][ab]/.test(id) }, mk: { math: id => /^g[89][ab]/.test(id) } }  // 預留：國二起；國一 g7* 已在主文件、不搬
   };
   const jhOn = () => Object.keys(JH_PARTS).filter(P => JH_PARTS[P].on);
@@ -905,22 +1150,29 @@
     const s = JH_PARTS[P] || {}, d = obj(doc), o = { v: JH_V, part: P }, mk = {}, done = {}, m = normMk(d.mk), dn = normDone(d.done);
     Object.keys(s.mk || {}).forEach(sub => { const b = keepK(m[sub], s.mk[sub]); if (!empty(b)) mk[sub] = jhCapMk(b, s); });
     Object.keys(s.done || {}).forEach(sec => { const b = keepK(dn[sec], s.done[sec]); if (!empty(b)) done[sec] = b; });
+    // 有 codec 的分區：d 整理過才帶（沒有 codec 的分區不帶，syncPart 原樣轉交遠端的 d）；jen（ke）另外從 doc 的 agg／learned 切國二題進 d
+    if (s.codec && (d.d || s.ke)) { const x = s.codec.merge(d.d, s.ke ? s.codec.pack(d) : null); if (!empty(x)) o.d = x; }
     if (!empty(mk)) o.mk = mk; if (!empty(done)) o.done = done;
     return o;
   }
-  const mergePart = (a, b, P) => normPart({ mk: mergeMk(obj(a).mk, obj(b).mk), done: mergeDone(obj(a).done, obj(b).done) }, P);
+  const mergePart = (a, b, P) => { const c = (JH_PARTS[P] || {}).codec; return normPart({ d: c ? c.merge(obj(a).d, obj(b).d) : null, mk: mergeMk(obj(a).mk, obj(b).mk), done: mergeDone(obj(a).done, obj(b).done) }, P); };
   // 主文件拿掉分區 names 的項目（sync.js：只拿掉 ok 的分區；本機不動）
   function stripJH(doc, names) {
     const o = Object.assign({}, doc), mk = Object.assign({}, obj(doc.mk)), done = Object.assign({}, obj(doc.done));
     (names || []).forEach(P => { const s = JH_PARTS[P]; if (!s) return;
       Object.keys(s.mk || {}).forEach(sub => { if (!mk[sub]) return; mk[sub] = keepK(mk[sub], id => !s.mk[sub](id)); if (empty(mk[sub])) delete mk[sub]; });
-      Object.keys(s.done || {}).forEach(sec => { if (done[sec]) done[sec] = keepK(done[sec], id => !s.done[sec](id)); }); });
+      Object.keys(s.done || {}).forEach(sec => { if (done[sec]) done[sec] = keepK(done[sec], id => !s.done[sec](id)); });
+      if (s.ke) ['agg', 'learned'].forEach(k => { if (o[k]) o[k] = keepK(o[k], id => !s.ke(id)); }); });   // jen：國二題的 ke
     o.mk = mk; o.done = done;
     return o;
   }
-  // splitJH(doc, names＝全部) → { main, parts:{P:分區文件} }；joinJH(main, parts) → 合回一份（mk、done 聯集）
+  // splitJH(doc, names＝全部) → { main, parts:{P:分區文件} }；joinJH(main, parts) → 合回一份（mk、done、國二 ke 聯集）
   function splitJH(doc, names) { names = names || Object.keys(JH_PARTS); const parts = {}; names.forEach(P => { parts[P] = normPart(doc, P); }); return { main: stripJH(doc, names), parts }; }
-  function joinJH(main, parts) { let mk = obj(main.mk), done = obj(main.done); Object.keys(obj(parts)).forEach(P => { mk = mergeMk(mk, parts[P].mk); done = mergeDone(done, parts[P].done); }); return Object.assign({}, main, { mk, done }); }
+  function joinJH(main, parts) {
+    let mk = obj(main.mk), done = obj(main.done), ke = null;
+    Object.keys(obj(parts)).forEach(P => { const s = JH_PARTS[P] || {}; mk = mergeMk(mk, parts[P].mk); done = mergeDone(done, parts[P].done); if (s.ke && parts[P].d) ke = s.codec.unpack(parts[P].d, ke || main); });
+    return Object.assign({}, main, { mk, done }, ke || {});
+  }
   // 同步一份分區（主文件成功之後，sync.js 照 jhOn() 順序一份一份叫；一份失敗不影響其他份）
   // io = { get(code, P) → {doc, etag}|null(404＝空文件), put(code, P, doc, etag|null) → {conflict?}, readLocal() → {mk, done}, writeLocal(分區文件) }
   // 回傳 { ok, puts, same?, empty?, readOnly?, off?, conflict? }：off＝後端是舊版（GET ?part= 回了主文件）→ 這次不寫任何東西
@@ -932,8 +1184,8 @@
       const remote = rd ? normPart(rd, P) : normPart(null, P), merged = mergePart(remote, normPart(io.readLocal(), P), P);
       io.writeLocal(merged);   // 分區有、本機沒有的聯集補回本機
       if (rd && num(rd.v, 0) > JH_V) return { ok: true, readOnly: true, puts };   // 新版格式：只讀不寫（不洗掉看不懂的欄位）
-      if (rd ? canon(merged) === canon(remote) : !merged.mk && !merged.done) return rd ? { ok: true, same: true, puts } : { ok: true, empty: true, puts };
-      const w = await io.put(code, P, rd && 'd' in rd ? Object.assign({ d: rd.d }, merged) : merged, r ? r.etag : null);
+      if (rd ? canon(merged) === canon(remote) : !merged.mk && !merged.done && !merged.d) return rd ? { ok: true, same: true, puts } : { ok: true, empty: true, puts };
+      const w = await io.put(code, P, rd && 'd' in rd && !(JH_PARTS[P] || {}).codec ? Object.assign({ d: rd.d }, merged) : merged, r ? r.etag : null);
       if (w && w.conflict) continue;   // 412／409：重讀重合併
       puts++; return { ok: true, puts };
     }

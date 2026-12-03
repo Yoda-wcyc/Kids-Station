@@ -135,6 +135,11 @@ async function run() {
       const bad = await ev(TOUCH('#subjects .subj-in, #home, #all-row, #subject .tabs4, #subject #tab-body > .acts, #subject .unit, #subject .today-strip, #subject .mk-top'));
       assert(!bad.length, `${w}×${hh} ${hsh} 觸控目標都 ≥ 44px ` + JSON.stringify(bad));
     }
+    if (nm !== 'landscape') {   // 今日清單項目名（國一英文、國一數學）不斷行、不溢出（JC-W：assistant-ui.js 寫死 72px，index.html 蓋成 4.3em＋nowrap）
+      await hash('#home'); await sleep(300);
+      const tn = await ev(`const e = document.querySelector('#assist .td-n'); if (!e) return null; const keep = e.textContent, out = ['國一英文', '國一數學', '國二國文'].map(t => { e.textContent = t; const r = e.getBoundingClientRect(), lh = parseFloat(getComputedStyle(e).fontSize) * 1.7; return r.height <= lh && e.scrollWidth <= e.clientWidth + 1; }); e.textContent = keep; return out`);
+      assert(tn && tn.every(Boolean), `${w}×${hh} 今日清單「國一英文」等四字項目名一行放得下 ` + JSON.stringify(tn));
+    }
     if (nm === 'portrait') { await hash('#home'); await sleep(300); await shot('home-portrait'); await hash('#s/math/practice'); await sleep(300); await shot('subject-math-portrait'); }
   }
 }

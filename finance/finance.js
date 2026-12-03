@@ -75,7 +75,7 @@
   // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起；帶 prev＝這題答對過幾次，⭐ 學會了〔≥ 2〕不算今天的題數）＋錯題本（答錯收進、在錯題本裡的連對 3 次畢業）；回錯題本的結果（'graduated'…）
   const tick = (ok, q) => {
     try { if (root.KidsCoins) root.KidsCoins.answer(!!ok, 'finance'); } catch (e) { }
-    if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);
+    if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0, null, q && unitOfQ(q.id) ? { id: 'fin:' + unitOfQ(q.id), name: unitOfQ(q.id) } : null);
     if (ok && q) okBump(q.id);
     try { return root.KidsMistakes && q ? root.KidsMistakes.record('finance', q.id, !!ok, ok ? null : mkP(q)) : null; } catch (e) { return null; }
   };

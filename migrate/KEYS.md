@@ -17,10 +17,10 @@
 
 | 類別 | key 數 | 說明 |
 |---|---|---|
-| A 有同步 | 18 | 英文作答／學會／錯題、心智圖、天平、Scratch、各科錯題庫、單元完成、每日統計、漫畫、動畫、閃卡、應用題分級、地理每題次數 |
+| A 有同步 | 21 | 英文作答／學會／錯題、心智圖、天平、Scratch、各科錯題庫、單元完成、每日統計、漫畫、動畫、閃卡、應用題分級、地理每題次數、國中國文／社會／自然進度（經國中分區） |
 | A＋B（部分） | 10 | 作文、國語閱讀、成語、素養題組、單元測驗、英檢、英文閱讀、機器人實驗室進度、數學年級單元、英文 agg |
-| B 只在本機 | 41 個 key（白名單 37 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋35 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
-| C 不能搬 | 22 | 登入、同步、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode` |
+| B 只在本機 | 43 個 key（白名單 39 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋37 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
+| C 不能搬 | 25 | 登入、同步（含國中分區狀態）、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode`、國一自然本機附屬、家長貼上的國文課文（不進黑名單 json，見 C 表） |
 | sessionStorage | 0 | 全站沒用到 |
 | IndexedDB | 3 個資料庫 | `hw_world`、`hw_creative`（方塊世界）、`kids_town`（小朋友鎮）——不是 localStorage，見文末 |
 
@@ -47,7 +47,7 @@
 
 ---
 
-## A：有同步，不用搬（18）
+## A：有同步，不用搬（21）
 
 | key | 來源檔（主要寫入） | 用途 | 大小 典型／最壞 | 個資 |
 |---|---|---|---|---|
@@ -69,6 +69,9 @@
 | `kids_mm_cards` | mindmap/mindmap.js | 閃卡看過哪幾張（翻卡時間只在本機，同步後記 1） | 3 KB／估 20 KB | 否 |
 | `kids_word_lv` | math/word-level.js | 應用題各難度答對題數（同步封頂 99，只影響出題順序） | 200 字／約 1 KB | 否 |
 | `kids_geo_q` | kids-daily.js（geoBump） | 地理每題答對幾次（1／2） | 2 KB／約 10 KB | 否 |
+| `kids_jh_zh` | chinese/jh/jh-core.js、jh.js | 國中國文進度（12-03，JH_CHINESE_SPEC §4-5）：各單元每題答對次數、練習／測驗最佳、做過幾次；**只經國中分區 `jzh` 同步**（主文件 readLocal 不讀） | 1 KB／估 20 KB | 否 |
+| `kids_jh_so` | social7/s7.js、s7-core.js | 國一社會進度（12-03，G7_SOCIAL_SPEC 的 `kids_s7` 改名）：done 物件＋q1／q2 旗標；**只經國中分區 `jso` 同步** | 1 KB／估 10 KB | 否 |
+| `kids_jh_sc` | mindmap/mindmap.js（g7 單元） | 國一自然進度（12-03，G7_SCIENCE_SPEC §7）：各單元 ok／cz／qz／test…；**只經國中分區 `jsc` 同步** | 1 KB／估 10 KB | 否 |
 
 ## A＋B（部分）：進度有同步、有一塊只在本機（10）
 
@@ -88,7 +91,7 @@
 > A＋B 怎麼搬：同步合併規則對這 10 個 key 都是「只補上、取大、聯集」（`pgApply` 不刪本機任何東西），所以**整份照抄**到新網域是安全的。
 > 但建議 migrate 在新網域「該 key 還不存在」時才寫；若已存在（已經先登入同步過），要嘛跳過、要嘛先寫入再觸發一次完整同步讓 merge 補回，不要拿舊值直接蓋掉新值。
 
-## B：只在本機，要搬（41 個 key）
+## B：只在本機，要搬（43 個 key）
 
 > 12-03 更正：`kids_fin_step`、`kids_lab_ok` 其實是**部分同步**（哪個欄位有同步寫在表裡）。搬家程式照樣整份搬（新網址已有同名 key 時新網址為準），有同步的那塊換台後也會從同步拉回來，所以兩個 key 留在 B 白名單、清單不動。
 
@@ -99,6 +102,8 @@
 | `kids_mm_ia` | mindmap/mindmap.js | 互動圖題／實驗模擬每題 n、ok、at（不同步） | 2 KB／無上限，估 300 題 × 55 字 ≈ 16,500 字 | 否 |
 | `kids_coin_seen` | kids-coins.js | 學習小助理用的「各科最後練習時間＋最近 21 天」（不同步） | 1 KB／約 2,200 字 | 否 |
 | `kids_daily_party` | kids-daily.js | 今天的「全部完成」慶祝放過了沒（YYMMDD） | 6 字／6 字 | 否 |
+| `kids_daily_range` | kids-daily.js（2026-12-03） | 家長頁「📖 各科練習範圍」：每天各科各章幾題、答對幾題、練習時段 `{d:{YYMMDD:{科:{單元id:[題數,有對錯題數,答對,[[開始,結束,題數]…≤20]]}}}, u:{單元id:名稱≤30字}, c}`；留 60 天；**不同步**（主文件沒空間），不存題目內容 | 3 KB／估 60 天 × 4 科 × 3 章 × 120 字 ≈ 90,000 字 | 否 |
+| `kids_lock_jc` | kids-lock.js（2026-12-03） | 📙 國文、🔬 國一自然的家長解鎖／這冊重來（12-03 舊格式）`{'jc:<單元>'｜'mm:science:<單元>': 那時的 n}`。2026-12-04 起解鎖改記在各科紀錄的 b（kids_jh_zh／kids_jh_sc 的 u[單元].b、kids_jh_so.done['<單元>b']，跟著國中分區同步）；這個 key 只剩舊資料，kids-lock.js 進頁搬過去後就刪 | 50 字／60 單元 × 30 字 ≈ 1,800 字 | 否 |
 | `kids_mx_ok` | math/multiply.html | 乘法快算每組數字答對次數（≥2＝舊題） | 3 KB／無上限（隨機出題，理論 3 位×2 位 81,000 組），估 2,000 組 × 12 字 ≈ 24,000 字 | 否 |
 | `kids_mx_ui` | math/multiply.html | 乘法頁等級、九九表格開關 | 30 字／50 字 | 否 |
 | `kids_fa_word` | math/fracadd.html | 異分母應用題每個模板答對次數（31 個模板） | 200 字／約 500 字 | 否 |
@@ -134,7 +139,7 @@
 
 > 三個 `kids_social_*` 若還在，代表那台很久沒開心智圖、裡面的進度**還沒進同步**，搬過去後新網域開心智圖會自動併進 `kids_mm_*` 再同步出去。
 
-## C：不能搬／不用搬（22）
+## C：不能搬／不用搬（25）
 
 | key | 來源檔 | 用途 | 為什麼不搬 | 大小 | 個資 |
 |---|---|---|---|---|---|
@@ -160,6 +165,9 @@
 | `kids_gt_bonus` | gametime.js | 今天問過每日清單送時間了沒（member id＋日期） | **不同步**；伺服器只守每天一次 | < 100 字 | 否 |
 | `kids_daily_left` | app.js | 英文還剩幾題新題（快取，從已同步紀錄算） | 可重算快取，開英文頁就重建 | < 100 字 | 否 |
 | `hw_mode` | game/hero-world/src/main.js | 方塊世界生存／創造模式 | 方塊世界自己的「世界備份」也刻意排除它；創造模式要家長密碼才能進，而密碼不搬，搬了等於繞過 | 9 字 | 否 |
+| `ke_sync_jh` | sync.js | 國中分區同步狀態 `{<part>:{c,etag,ok,off}}`（12-03，JH_CHINESE_SPEC §4-2） | **不同步**；同步中繼資料，新網域同步時重建 | < 1 KB | 否 |
+| `kids_jh_sc_loc` | mindmap/mindmap.js（g7 單元） | 國一自然本機附屬：挖空加權、互動題、段考避題（12-03，G7_SCIENCE_SPEC §7-3） | **不同步**；只影響出題順序，照規格不搬 | 估 < 30 KB | 否 |
+| `kids_jh_zh_text` | chinese/jh/paste.js（全站只有這支讀寫） | 家長貼上的有版權課文（12-03，JH_CHINESE_SPEC §3） | **不同步、不上傳、不搬家**（著作權：只存這台）；**故意不列進下面的 C 類黑名單 json**——§3-5／§7-3 規定這個字串不准出現在 `migrate/` 程式（`migrate.js` 的 C 陣列要跟 json 一致），搬家只收 B／A＋B 白名單，本來就不會帶到 | 上限 200,000 字（約 400 KB UTF-16） | 否（課文，非小孩寫的字） |
 
 ---
 
@@ -220,7 +228,7 @@
 - **故意不用**這些前綴（會誤吃 A／C）：`hw_*`（會吃到 C 的 `hw_mode`）、`kids_coin_*`（會吃到 C 的四個學習幣 key）、`kids_lab*`（會吃到 A＋B 的 `kids_lab`）、`kids_mm_*`、`kids_daily*`、`kids_gept*`、`kids_comic*`、`kids_m*`、`ke_*`——一律寫精確 key。
 
 ```json
-["ke_settings","kids_mm_ui","kids_mm_ia","kids_coin_seen","kids_daily_party","kids_mx_ok","kids_mx_ui","kids_fa_word","kids_fin_step","stocktown_cur","fin_boss_v1:*","kids_island_ui","kids_assist_ui","kids_comic_cat","kids_gept_ui","kids_lab_ws","kids_lab_ok","kids_lab_speed","kids_bot_lib","kids_bot_lang","kids_bot_demo","hi_*","hw_dim","hw_gfx","hw_btn","hw_lefty","hw_invert","hw_rd","hw_minimap","hw_weather","hw_daily_goal","hw_coin_source","hw_portal_rewards","kt_zh","kids_social_progress","kids_social_blanks","kids_social_ui"]
+["ke_settings","kids_mm_ui","kids_mm_ia","kids_coin_seen","kids_daily_party","kids_daily_range","kids_lock_jc","kids_mx_ok","kids_mx_ui","kids_fa_word","kids_fin_step","stocktown_cur","fin_boss_v1:*","kids_island_ui","kids_assist_ui","kids_comic_cat","kids_gept_ui","kids_lab_ws","kids_lab_ok","kids_lab_speed","kids_bot_lib","kids_bot_lang","kids_bot_demo","hi_*","hw_dim","hw_gfx","hw_btn","hw_lefty","hw_invert","hw_rd","hw_minimap","hw_weather","hw_daily_goal","hw_coin_source","hw_portal_rewards","kt_zh","kids_social_progress","kids_social_blanks","kids_social_ui"]
 ```
 
 A＋B（部分）另列，跟白名單、黑名單都不重疊；要保住作文／開放題內容就一起搬（整份照抄，條件見 A＋B 段末）：
@@ -231,16 +239,16 @@ A＋B（部分）另列，跟白名單、黑名單都不重疊；要保住作文
 
 ## C 類黑名單（給程式用）
 
-全部精確 key（不用 `kids_coin_*`，因為 `kids_coin_seen` 在白名單）：
+全部精確 key（不用 `kids_coin_*`，因為 `kids_coin_seen` 在白名單；不用 `kids_jh_*`，會吃到 A 的國中進度）。`kids_jh_zh_text` 故意不在這裡（見 C 表那一列）：
 
 ```json
-["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_gt_status","kids_gt_queue","kids_gt_bonus","kids_daily_left","hw_mode"]
+["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_gt_status","kids_gt_queue","kids_gt_bonus","kids_daily_left","hw_mode","ke_sync_jh","kids_jh_sc_loc"]
 ```
 
 A 類（有同步、不用搬，列出來給程式做「三表互斥」自我檢查）：
 
 ```json
-["ke_log","ke_learned","ke_mistakes","ke_progress","ke_correct","kids_mm_progress","kids_mm_blanks","tianping-eq-list-v2","kids_scratch_done","kids_mistakes","kids_done","kids_daily","kids_daily_goal","kids_comic","kids_anim","kids_mm_cards","kids_word_lv","kids_geo_q"]
+["ke_log","ke_learned","ke_mistakes","ke_progress","ke_correct","kids_mm_progress","kids_mm_blanks","tianping-eq-list-v2","kids_scratch_done","kids_mistakes","kids_done","kids_daily","kids_daily_goal","kids_comic","kids_anim","kids_mm_cards","kids_word_lv","kids_geo_q","kids_jh_zh","kids_jh_so","kids_jh_sc"]
 ```
 
 ---

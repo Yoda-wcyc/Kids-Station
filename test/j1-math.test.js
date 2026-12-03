@@ -286,7 +286,7 @@ formatChecks(MG, 'g7a1', '範例 g7a1', false);
 }
 
 // ---------- grade.html 接線（靜態） ----------
-ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id))") && html.includes("M.answer(Q, ok, e, window)") && html.includes("if (M.track(Q.u) === 'G5')"), 'grade.html：五六年級照舊 mkRec，國一走 MG.answer');
+ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u") && html.includes("M.answer(Q, ok, e, window)") && html.includes("if (M.track(Q.u) === 'G5')"), 'grade.html：五六年級照舊 mkRec，國一走 MG.answer');
 ok(html.includes("coinReport('math:grade', P.ok, n)") && html.includes("coinReport('math:grade-test', right, items.length)") && /if \(G7\) coinReport\('math:grade-test'/.test(html), 'grade.html：國一一輪送 practice_round math:grade／math:grade-test（五六年級不送）');
 ok(!/localStorage\.setItem\((?!'kids_mg')/.test(html) && !/localStorage\.setItem\((?!'kids_mg')/.test(fs.readFileSync(path.join(root, 'math', 'grade.js'), 'utf8')), 'grade.html／grade.js 只寫 kids_mg（沒有新 key）');
 ok(html.includes('?mock=') && html.includes('M.mock(sel, Math.random)') && /if \(!E\.mock\) doneRec/.test(html), 'grade.html：段考模擬不存分數');

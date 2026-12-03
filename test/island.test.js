@@ -91,7 +91,7 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
 
 // ---------- 年級切換 WP6（GRADE_SWITCH_SPEC；真的 grades.js＋登記檔）：非本年級的島標記、成長只算本年級、任務旗照清單 ----------
 {
-  const KG = require(path.join(root, 'grades.js'));
+  const KG = (() => { const p = require.resolve(path.join(root, 'grades.js')), m = require.cache[p], had = global.KidsGrades; delete require.cache[p]; const g = require(p); if (m) require.cache[p] = m; if (had) global.KidsGrades = had; else delete global.KidsGrades; return g; })();   // 新的一份登記表：smoke 同程序裡別支測試登記的國文／社會／自然不算進來
   KG.add(require(path.join(root, 'grades', 'j1-math.js'))); KG.add(require(path.join(root, 'grades', 'j1-english.js')));
   ok(['history', 'geo', 'ai', 'game', 'finance'].every(k => I.islTracks(k, KG) === null) && I.islTracks('chinese', KG).join() === 'G5' && I.islTracks('social', KG).join() === 'G5' && I.islTracks('science', KG).join() === 'G5'
     && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('english', KG).join() === 'G5,J1', 'island tracks: shared=null, 國語社會自然 G5, 數學英文 G5+J1');

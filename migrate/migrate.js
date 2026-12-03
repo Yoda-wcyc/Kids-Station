@@ -9,13 +9,13 @@
 (function (root) {
   'use strict';
   // B：只在本機（KEYS.md「B 類白名單」）；* 結尾＝前綴
-  const B = ['ke_settings', 'kids_mm_ui', 'kids_mm_ia', 'kids_coin_seen', 'kids_daily_party', 'kids_mx_ok', 'kids_mx_ui', 'kids_fa_word', 'kids_fin_step', 'stocktown_cur', 'fin_boss_v1:*', 'kids_island_ui', 'kids_assist_ui', 'kids_comic_cat', 'kids_gept_ui', 'kids_lab_ws', 'kids_lab_ok', 'kids_lab_speed', 'kids_bot_lib', 'kids_bot_lang', 'kids_bot_demo', 'hi_*', 'hw_dim', 'hw_gfx', 'hw_btn', 'hw_lefty', 'hw_invert', 'hw_rd', 'hw_minimap', 'hw_weather', 'hw_daily_goal', 'hw_coin_source', 'hw_portal_rewards', 'kt_zh', 'kids_social_progress', 'kids_social_blanks', 'kids_social_ui'];
+  const B = ['ke_settings', 'kids_mm_ui', 'kids_mm_ia', 'kids_coin_seen', 'kids_daily_party', 'kids_daily_range', 'kids_lock_jc', 'kids_mx_ok', 'kids_mx_ui', 'kids_fa_word', 'kids_fin_step', 'stocktown_cur', 'fin_boss_v1:*', 'kids_island_ui', 'kids_assist_ui', 'kids_comic_cat', 'kids_gept_ui', 'kids_lab_ws', 'kids_lab_ok', 'kids_lab_speed', 'kids_bot_lib', 'kids_bot_lang', 'kids_bot_demo', 'hi_*', 'hw_dim', 'hw_gfx', 'hw_btn', 'hw_lefty', 'hw_invert', 'hw_rd', 'hw_minimap', 'hw_weather', 'hw_daily_goal', 'hw_coin_source', 'hw_portal_rewards', 'kt_zh', 'kids_social_progress', 'kids_social_blanks', 'kids_social_ui'];
   // AB：進度有同步、有一塊只在本機（KEYS.md「A＋B」）
   const AB = ['kids_writing', 'kids_zh_reading', 'kids_zh_idioms', 'kids_mm_lit', 'kids_mm_exam', 'kids_gept', 'kids_en_reading', 'kids_lab', 'kids_mg', 'ke_agg'];
   // A：整個有同步（不搬，只拿來做互斥檢查）
-  const A = ['ke_log', 'ke_learned', 'ke_mistakes', 'ke_progress', 'ke_correct', 'kids_mm_progress', 'kids_mm_blanks', 'tianping-eq-list-v2', 'kids_scratch_done', 'kids_mistakes', 'kids_done', 'kids_daily', 'kids_daily_goal', 'kids_comic', 'kids_anim', 'kids_mm_cards', 'kids_word_lv', 'kids_geo_q'];
+  const A = ['ke_log', 'ke_learned', 'ke_mistakes', 'ke_progress', 'ke_correct', 'kids_mm_progress', 'kids_mm_blanks', 'tianping-eq-list-v2', 'kids_scratch_done', 'kids_mistakes', 'kids_done', 'kids_daily', 'kids_daily_goal', 'kids_comic', 'kids_anim', 'kids_mm_cards', 'kids_word_lv', 'kids_geo_q', 'kids_jh_zh', 'kids_jh_so', 'kids_jh_sc'];
   // C：不能搬
-  const C = ['kids_jwt', 'kids_member', 'kids_quota', 'kids_vchk', 'kids_vid', 'kids_hit', 'ke_sync', 'ke_sync_ctr', 'ke_sync_eq', 'ks_parent_pin', 'kids_pg_jobs', 'kids_pg_results', 'kids_pg_mock', 'kids_coin_queue', 'kids_coin_balance', 'kids_coin_capnote', 'kids_coin_min', 'kids_gt_status', 'kids_gt_queue', 'kids_gt_bonus', 'kids_daily_left', 'hw_mode'];
+  const C = ['kids_jwt', 'kids_member', 'kids_quota', 'kids_vchk', 'kids_vid', 'kids_hit', 'ke_sync', 'ke_sync_ctr', 'ke_sync_eq', 'ks_parent_pin', 'kids_pg_jobs', 'kids_pg_results', 'kids_pg_mock', 'kids_coin_queue', 'kids_coin_balance', 'kids_coin_capnote', 'kids_coin_min', 'kids_gt_status', 'kids_gt_queue', 'kids_gt_bonus', 'kids_daily_left', 'hw_mode', 'ke_sync_jh', 'kids_jh_sc_loc'];
   // 進行中的遊戲局：兩份混在一起會壞 → 新網址已經有就整份留新網址的
   const WHOLE = ['hi_*', 'stocktown_cur', 'fin_boss_v1:*'];
   // 合併深度：2＝補到第二層（作文 t.<題>、開放題、程式庫 progs）；其他 1＝只補第一層沒有的
@@ -25,7 +25,7 @@
   // AB 裡在 syncmerge pg 的（本機 key → pg 名稱；同 sync.js PG_KEYS）
   const PG = { kids_writing: 'writing', kids_gept: 'gept', kids_mm_exam: 'exam', kids_mm_lit: 'lit', kids_zh_reading: 'zhRead', kids_zh_idioms: 'zhIdiom', kids_mg: 'mg', kids_en_reading: 'er', kids_lab: 'lab' };
   const LABEL = {
-    ke_settings: '英文設定（語速、口音、科目）', kids_mm_ui: '心智圖畫面設定', kids_mm_ia: '心智圖互動題次數', kids_coin_seen: '小助理的練習時間紀錄', kids_daily_party: '今日慶祝',
+    ke_settings: '英文設定（語速、口音、科目）', kids_mm_ui: '心智圖畫面設定', kids_mm_ia: '心智圖互動題次數', kids_coin_seen: '小助理的練習時間紀錄', kids_daily_party: '今日慶祝', kids_daily_range: '各科練習範圍（每天練了哪幾章）', kids_lock_jc: '國文單元的家長解鎖',
     kids_mx_ok: '乘法快算答對紀錄', kids_mx_ui: '乘法快算設定', kids_fa_word: '異分母應用題紀錄', kids_fin_step: '財商單元進度', stocktown_cur: '股票小鎮進行中的一局', 'fin_boss_v1:*': '小小老闆進行中的一局',
     kids_island_ui: '學習島設定', kids_assist_ui: '小助理設定', kids_comic_cat: '漫畫目錄展開狀態', kids_gept_ui: '英檢頁級別', kids_lab_ws: '機器人實驗室草稿', kids_lab_ok: '機器人實驗室過關次數',
     kids_lab_speed: '機器人速度', kids_bot_lib: '機器人程式庫', kids_bot_lang: '積木語言', kids_bot_demo: '機器人示範', 'hi_*': '勇者島遊戲存檔', hw_portal_rewards: '方塊世界傳送門獎勵', kt_zh: '小朋友鎮字幕',

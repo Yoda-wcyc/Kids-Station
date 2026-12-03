@@ -183,7 +183,7 @@ body{background:var(--bg)}
   </section>
 </main>
 
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
 <script src="short-division.js?v=17afc65cb7"></script>
 <script src="gcd-word.js?v=1adbfc61d9"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
@@ -392,7 +392,7 @@ $('see-alt').addEventListener('click', function (e) {
 function qText(nums, mode) { return nums.join('、') + ' 的' + (mode === 'both' ? '最大公因數・最小公倍數' : nameOf(mode)); }   // 錯題庫清單前面已有「短除法」標籤
 function mkId(Q) { return 'gcd:' + Q.nums.join(',') + (Q.nums.length === 3 ? ':' + Q.mode : ''); }
 function mkRec(Q, ok) {
-  if (window.KidsDaily) KidsDaily.rec('math', ok);   // 每日學習紀錄：一題記一次（第一次答錯，或一路沒錯做完）
+  if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:sd', name: '短除法：換你算' });   // 每日學習紀錄：一題記一次（第一次答錯，或一路沒錯做完）
   try { return window.KidsMistakes ? KidsMistakes.record('math', mkId(Q), ok, { type: 'gcd', nums: Q.nums.slice(), mode: Q.mode, q: qText(Q.nums, Q.mode) }) : null; } catch (e) { return null; }
 }
 function msg(t, kind) { var m = $('try-msg'); m.innerHTML = t || ''; m.className = 'sd-msg' + (kind ? ' ' + kind : ''); }
@@ -405,6 +405,7 @@ function startHTML() {
 }
 function tryHome() { T = null; $('try-start').hidden = false; $('try-q').hidden = true; $('try-end').hidden = true; $('try-start').innerHTML = startHTML(); }
 function tryStart(mode) {
+  if (window.KidsLock && KidsLock.gate('math:sd', { retry: function () { tryStart(mode); } })) return;   // 「再來一輪」回首頁後再開始也要問（kids-lock.js）
   if (!authOK()) return;
   if (window.KidsAuth && KidsAuth.startActivity && !KidsAuth.startActivity('math', function () { tryStart(mode); })) return;
   var items = [], seen = {}, guard = 0;
@@ -595,7 +596,7 @@ function wAuth() {   // 作答要登入；這一輪第一次作答時 startActiv
 function wlLevel() { try { return window.WL ? WL.level('gw') : 3; } catch (e) { return 3; } }
 function wlNote() { try { return window.WL ? WL.note('gw') : ''; } catch (e) { return ''; } }
 function wRec(Q, ok) {
-  if (window.KidsDaily) KidsDaily.rec('math', ok);
+  if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:gw', name: '短除法：應用題' });
   var p = Q.p;
   try { return window.KidsMistakes ? KidsMistakes.record('math', p.id, ok, { type: 'gcdword', t: p.tid, v: p.v.slice(), q: p.name + '：' + p.keys.join('、') }) : null; } catch (e) { return null; }
 }
@@ -615,6 +616,7 @@ function wHome() {
   W = null; $('w-start').hidden = false; $('w-q').hidden = true; $('w-end').hidden = true; $('w-start').className = 'card center'; $('w-start').innerHTML = wStartHTML();
 }
 function wStart() {
+  if (window.KidsLock && KidsLock.gate('math:gw', { retry: wStart })) return;
   var items = GW.roundTids(WS.cat, ROUND, null, wlLevel()).map(function (t) { return GW.make(t, WS.lv); }).filter(Boolean);   // 循序漸進：難度 1 答對 3 題才混入難度 2，再來才是 3（math/word-level.js）
   W = { items: items, idx: 0, ok: 0, grad: 0, sent: false, mk: false, act: false, lv: WS.lv, cat: WS.cat };
   wQ();
@@ -976,13 +978,13 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
-<script src="../completion.js?v=5529c6a99a"></script>
-<script src="../kids-done.js?v=625ecaedf6"></script>
-<script src="../kids-lock.js?v=e176648f64"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
+<script src="../completion.js?v=876139e998"></script>
+<script src="../kids-done.js?v=524e1e8a93"></script>
+<script src="../kids-lock.js?v=383404c0a0"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
 <script>if (window.SDPage && SDPage.paintDone) SDPage.paintDone();</script>
 </body>
 </html>

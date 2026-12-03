@@ -56,7 +56,7 @@
   function okN(id) { var p = String(id).split(':'), r = store()[p[0]]; return Math.min(2, +((r && r.ok) || {})[p[1]] || 0); }
   function okBump(id) { var p = String(id).split(':'), s = store(), r = s[p[0]] = s[p[0]] || {}, o = r.ok = r.ok || {}; if (!p[1] || (+o[p[1]] || 0) >= 2) return; o[p[1]] = (+o[p[1]] || 0) + 1; save(s); }
   function rePrev(id) { return Math.max(R && R.old ? 2 : 0, id ? okN(id) : 0); }
-  function coinAnswer(ok, id) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id); }
+  function coinAnswer(ok, id) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id); }
   function coinRound(item, c, n) { try { if (window.KidsCoins && n > 0) KidsCoins.report({ type: 'practice_round', item: item, correct: c, total: n }); } catch (e) { } }
   function mkRec(id, ok, p) { try { return window.KidsMistakes ? KidsMistakes.record('chinese', id, ok, p) : null; } catch (e) { return null; } }
   function doneRec(id, pct) { try { if (window.KidsDone) KidsDone.record('zh', id, pct); } catch (e) { } }
@@ -164,6 +164,7 @@
     paintQs();
   }
   function startRound(again) {
+    if (window.KidsLock && KidsLock.gate(R.art.id, { retry: function () { startRound(again); } })) return;   // 「再做一次」也問（kids-lock.js：第 3 輪不開）
     if (!gate(function () { startRound(again); })) return;
     var a = R.art, old = prog(a.id).open || {};
     // ⭐ 學會了的題排到最後（2026-12-03）；「這篇做滿 2 次就不算」的舊規則照舊（old）
@@ -214,6 +215,7 @@
     s[a.id] = p; save(s);
     coinRound('chinese:reading', g.ok, g.n);
     if (g.pass) doneRec(a.id, g.pct);
+    else try { if (window.KidsLock) KidsLock.bump(a.id); } catch (e) { }   // 沒過關也算做完一輪（kids-lock 12-03：不看分數）；不寫 done.zh（那是「完成」）
     var st = document.getElementById('zr-st'); if (st) st.textContent = statusOf(a).t;
     paintResult();
   }
@@ -234,7 +236,7 @@
       box.innerHTML = '<div class="zr-wrap">' + top('📕 國語錯題練習', back) + '<div class="card center"><p>要先登入，才可以練錯題喔！</p><button type="button" class="btn primary" data-z="mkLogin">🔑 登入後開始</button></div></div>';
       return;
     }
-    var L = []; try { L = KidsMistakes.list('chinese'); } catch (e) { }
+    var L = []; try { L = KidsMistakes.list('chinese').filter(function (e) { return !/^jc:/.test(e.id); }); } catch (e) { }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
     // 只載前 30 題錯題用到的檔：閱讀照 catalog.js；成語先載成語目錄 idioms/data/catalog.js，再交給 ZhIdiom.need（只載 READY、每檔一次）
     var top30 = L.filter(function (e) { return e.p; }).slice(0, 30), cyIds = top30.map(function (e) { return e.p.a; }).filter(function (a) { return /^cy/.test(a); });
     var src = {}; top30.forEach(function (e) { if (setSrc(e.p.a)) src[setSrc(e.p.a)] = 1; });
@@ -275,7 +277,7 @@
       var c = z.closest('.zr-q'), n = +c.getAttribute('data-i'), item = R.items[n], ta = c.querySelector('textarea');
       item.text = ta ? ta.value : item.text;
       if (ZR.countText(item.text) < ZR.OPEN_MIN) { setMsg(n, '再多寫一點：至少 ' + ZR.OPEN_MIN + ' 個字，說出你的想法和理由。'); return; }
-      var oid = R.art ? ZR.mkId(R.art, item.q) : ''; item.done = true; R.last = n; if (window.KidsDaily) KidsDaily.rec('chinese', null, null, rePrev(oid)); if (oid) okBump(oid); paintCard(n); finishIfDone();   // 開放題：算一題、不計答對率
+      var oid = R.art ? ZR.mkId(R.art, item.q) : ''; item.done = true; R.last = n; if (window.KidsDaily) KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (oid) okBump(oid); paintCard(n); finishIfDone();   // 開放題：算一題、不計答對率
     }
   });
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute('data-z') === 'draft' && R) { var c = t.closest('.zr-q'); R.items[+c.getAttribute('data-i')].text = t.value; } });

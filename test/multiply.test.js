@@ -73,7 +73,7 @@ ok(X.LV[X.LV.length - 1] === 'd32' && X.LV_NAME.d32 === '三位數×二位數', 
 const V32 = X.vertical(345, 57);
 ok(V32.rows.map(r => r.k + ':' + r.val + ':' + r.shift).join() === 'p1:2415:0,p2:1725:1,sum:19665:0' && V32.width === 5 && X.full(345, 57) === '345×57 ＝ 345×50 ＋ 345×7 ＝ 17250 ＋ 2415 ＝ 19665', 'vertical 345×57: 2415 / 1725_ / 19665');
 const mh = require('fs').readFileSync(path.join(__dirname, '..', 'math', 'multiply.html'), 'utf8');
-ok(mh.includes("if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev) === false") && !mh.includes("rec('mathx'") && /: 'd32', mode: 'prac'/.test(mh), 'page: ≥2-digit logged, only 3×2 counted as 乘法 (by today), default d32');
+ok(mh.includes("if (window.KidsDaily && X.logged(q.a, q.b)) q.old = KidsDaily.rec('math', ok, X.daily(q.a, q.b, window.KESyncMerge ? KESyncMerge.ddDay(Date.now()) : null) ? 'mul' : null, prev, null, { id: 'mx:' + (q.lv || R.lv), name: ") && !mh.includes("rec('mathx'") && /: 'd32', mode: 'prac'/.test(mh), 'page: ≥2-digit logged, only 3×2 counted as 乘法 (by today), default d32');
 
 // 直式格子只看最後的積（2026-12-01 家長定）：345×57 → 2415 / 1725_ / 19665
 {

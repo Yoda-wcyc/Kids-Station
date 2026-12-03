@@ -147,9 +147,9 @@
       const t = e.target.closest('[data-qk],[data-c]'); if (!t) return;
       if (t.dataset.c === 'nextq') { quiz.i++; renderSheet(); return; }
       if (t.dataset.c === 'retry') { quizStart(); renderSheet(); return; }
-      if (t.dataset.c === 'again') { quiz.items = []; quiz.counted = 0; go(0); return; }
+      if (t.dataset.c === 'again') { const re = () => { quiz.items = []; quiz.counted = 0; go(0); }; if (!(window.KidsLock && KidsLock.gate(ep.id, { retry: re }))) re(); return; }   // 「從頭再看一次」＝新的一次：先問鎖（kids-lock.js）
       const r = QK.act(quiz.items[quiz.i], t.dataset.qk, t.dataset.v) || {};
-      if (r.result != null && window.KidsDaily) KidsDaily.rec('history', r.result, null, epPrev());   // 家長頁每日學習紀錄；這一話已做完 2 次＝題也不算（2026-11-26）
+      if (r.result != null && window.KidsDaily) KidsDaily.rec('history', r.result, null, epPrev(), null, { id: ep.id, name: ep.title });   // 家長頁每日學習紀錄；這一話已做完 2 次＝題也不算（2026-11-26）
       if (r.msg) { const m = el('cm-msg'); if (m) m.textContent = r.msg; }
       if (r.render || r.result != null) renderSheet(false);
     });

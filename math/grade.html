@@ -86,9 +86,12 @@ body{background:var(--bg)}
   <section id="exam" hidden></section>
 </main>
 
-<script src="../kids-mistakes.js?v=a92df77ac9"></script>
-<script src="../data/textbook-versions.js?v=35cefd836e"></script>
-<script src="grade.js?v=845a7fef79"></script>
+<!-- 年級登記檔（同 index.html 那一組）：直接開網址（不在首頁 iframe）也有 KidsGrades → 章節鎖照樣排出冊別；在 iframe 裡是自己一份，不影響首頁 -->
+<script src="../grades.js?v=bc85ebeb01"></script><script src="../grades/j1-math.js?v=85735ce7bd"></script><script src="../grades/j1-english.js?v=b9fff84f36"></script><script src="../grades/j2-english.js?v=9917eddabf"></script>
+<script src="../grades/j1-chinese.js?v=145d7b397e"></script><script src="../grades/j2-chinese.js?v=ff549c6607"></script><script src="../grades/j1-social.js?v=3cee8b32fd"></script><script src="../grades/j1-science.js?v=d16c8249e7"></script>
+<script src="../kids-mistakes.js?v=f6fc4e52bd"></script>
+<script src="../data/textbook-versions.js?v=00e8993ac4"></script>
+<script src="grade.js?v=47ca0dd92e"></script>
 <script src="grade/g7-err.js?v=b3cec41975"></script>
 <script src="grade/g7-ui.js?v=f083ef7769"></script>
 <script src="grade/g5a7.js?v=1cf0151aa9"></script>
@@ -179,7 +182,7 @@ function authOK() { try { return !window.KidsAuth || KidsAuth.requireLogin('math
 function startAct(retry) { try { return !(window.KidsAuth && KidsAuth.startActivity) || KidsAuth.startActivity('math', retry); } catch (e) { return true; } }
 function doneRec(key, v) { try { if (window.KidsDone) KidsDone.record('mg', key, v); } catch (e) { } }
 // 學過 2 次就不算（2026-11-24 接上，規則見 README）：prev＝這題之前答對幾次（kids_mg.c，0～2），≥ 2 不算今天的數學題數（Q.old → 畫面一行小提示）
-function mkRec(Q, ok) { Q.old = window.KidsDaily ? KidsDaily.rec('math', ok, null, okN(Q.id)) === false : false; try { if (!window.KidsMistakes) return null; var m = M.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
+function mkRec(Q, ok) { Q.old = window.KidsDaily ? KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) }) === false : false; try { if (!window.KidsMistakes) return null; var m = M.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
 function oldNote(Q) { try { return Q.old && window.KidsDaily ? KidsDaily.oldNote(null, '這題你已經答對 2 次了，不算今天的題數，去練新的題吧') : ''; } catch (e) { return ''; } }
 function mkMore() { try { return window.KidsMistakes && KidsMistakes.mathMore ? KidsMistakes.mathMore(['eq', 'gcd', 'gcdword', 'multiples', 'multiply', 'fraction'], true) : ''; } catch (e) { return ''; } }
 // 本機：每題答對過幾次（抽題先出沒答對過的；學過 2 次不算題數）
@@ -340,6 +343,7 @@ function pHome() {
   $('prac').innerHTML = '<div class="card center"><h2>✏️ 練習</h2><p>一輪 ' + M.ROUND + ' 題，由簡單到難。先出還沒答對過的、再出錯題，答錯會看到解說、收進 📕 錯題庫。<br>一輪答對 ' + M.PASS + '% 以上就算練習過關。</p><button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button></div>';
 }
 function pStart() {
+  if (U && window.KidsLock && KidsLock.gate('mg:' + UID, { retry: pStart, alt: [{ label: '📝 去做單元測驗', fn: function () { setTab('exam'); } }] })) return;   // 這一輪練滿 2 次就鎖（kids-lock.js，12-03）：只擋練習；📝 單元測驗、錯題照樣能做
   if (!authOK() || !startAct(pStart)) return;
   P = { items: G7 ? M.round(UID, ldOk(), mkSet(), Math.random) : M.pickRound(M.bank(UID), M.ROUND, ldOk(), mkSet(), Math.random), idx: 0, ok: 0, grad: 0, mk: false };
   pQ();
@@ -544,13 +548,13 @@ if (MK) {
 </script>
 <script src="../kids-auth.js?v=ab09da02e0"></script>
 <script src="../kids-coins.js?v=e1cc7b7d69"></script>
-<script src="../syncmerge.js?v=07f3f34506"></script>
-<script src="../kids-daily.js?v=8417b084b3"></script>
-<script src="../completion.js?v=5529c6a99a"></script>
-<script src="../kids-done.js?v=625ecaedf6"></script>
-<script src="../kids-lock.js?v=e176648f64"></script>
+<script src="../syncmerge.js?v=22bba32eb2"></script>
+<script src="../kids-daily.js?v=a371197e72"></script>
+<script src="../completion.js?v=876139e998"></script>
+<script src="../kids-done.js?v=524e1e8a93"></script>
+<script src="../kids-lock.js?v=383404c0a0"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=f91dd20227"></script>
+<script src="../sync.js?v=92e42f9d0a"></script>
 <script>if (window.MGPage && MGPage.paintDone) MGPage.paintDone();</script>
 </body>
 </html>

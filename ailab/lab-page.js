@@ -195,7 +195,7 @@
       try { if (window.KidsCoins && KidsCoins.answer) KidsCoins.answer(!!res.win, 'ai'); } catch (e) { }
       // 每日學習紀錄（家長週報）：一次 ▶ 算一題；這一關過關過 2 次以上＝舊題（prev 2，照全站規則不算）；本機 kids_lab_ok 記過關次數，不同步
       var okN = ldJ('kids_lab_ok', {}) || {}, prev = +okN[lv.n] || 0;
-      if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev);
+      if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev, null, { id: 'lab:' + Math.ceil(lv.n / 10), name: '機器人實驗室第 ' + Math.ceil(lv.n / 10) + ' 章' });
       if (res.win) { okN[lv.n] = prev + 1; svJ('kids_lab_ok', okN); }
       S.busy = true; S.stop = false; S.skip = false; S.panel.running(true); hideCard(); say('');
       S.spd = m.trace.length > LONG ? 4 : S.speed; spBtn.textContent = S.spd + 'x';   // 超過約 80 步：自動 4 倍速

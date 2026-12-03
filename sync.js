@@ -33,11 +33,13 @@
    - 帳號綁定失敗：輪詢也會重試（40 秒起倍增、最多 10 分鐘，不一直打 GAS）；綁定時保留「待上傳」。
    - 沒載 kids-auth.js 的頁面（漫畫）：照 kids-daily.js 的規則讀本機的票確認還是同一個帳號，只跟已綁定的碼同步、不綁定也不解除綁定。
    2026-12-03 國中分區（kids-member/docs/JH_CHINESE_SPEC.md §4-7；合併規則 syncmerge.js JH_PARTS／syncPart，後端 kids-sync ?part=）：
-   - 主文件同步成功後，照 SM.jhOn()（目前只有 jen＝國一、國二英文 done.tb）一份一份同步 kids-sync/v1/<碼>.<part>.json；一份失敗不影響其他份、也不影響主文件的狀態。
+   - 主文件同步成功後，照 SM.jhOn()（jzh＝國文 kids_jh_zh＋jc: 錯題、jen＝國一、國二英文 done.tb＋國二題目的 ke（ke_agg／ke_learned 裡 tb:en-g8*）、
+     jso＝社會 kids_jh_so＋s7: 錯題、jsc＝自然 kids_jh_sc＋g7a3|… 錯題）一份一份同步 kids-sync/v1/<碼>.<part>.json；一份失敗不影響其他份、也不影響主文件的狀態。
+     kids_jh_<科碼>_<用途>（kids_jh_zh_text、kids_jh_sc_loc…）是只在本機的 C 類，永遠不讀、不加進 WATCH。
    - 要跑哪幾份：之前寫過（有 etag）、該科國中年級登記檔有 ready、或本機有它的項目。後端是舊版（GET ?part= 回主文件）→ 這次不寫、1 小時後再試。
    - 主文件 PUT：某份分區在這個同步碼成功寫過一次（ke_sync_jh[P].ok）才拿掉它的項目；之前照舊帶著（不冒險）。本機永遠全部留著。
-   - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, off } }（C 類，不同步；換了同步碼就當沒寫過）。
-   - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／get('en','tb')／adopt(舊本機 key)／status()（見檔尾）。 */
+   - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, r:分區內容版次, off } }（C 類，不同步；換了同步碼就當沒寫過；r 比 JH_PARTS[P].rev 舊的 ok 不算）。
+   - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／put('zh','u'|'m',id,那一筆)／put('so','done'|'q',id,值)／put('sc','u',單元,那一筆)／get(科,節)／adopt(舊本機 key)／status()（見檔尾）。 */
 (function () {
   'use strict';
   // 子框（首頁裡的心智圖、天平）：首頁已經有 KESync 就借用它，不再自己跑一份
@@ -259,21 +261,29 @@
   }
   // ---------- 國中分區（JH_CHINESE_SPEC §4-7）----------
   const K_JH = 'ke_sync_jh', jhCache = {};
-  const readJH = () => ({ mk: ld(K_MK, {}), done: ld(K_DONE, {}) });   // 分區只切錯題、課本考試（各科 kids_jh_<科碼> 等 codec 交件才加）
+  // 分區 P 的本機資料：錯題、課本考試（照 id 切）＋該科自己的 kids_jh_<科碼> 經 codec 壓成 d（只讀 JH_PARTS 寫明的 key）
+  //   jen（ke）沒有自己的 key：國二題的 ke 從 ke_agg／ke_learned 切（normPart 做）
+  const keLocal = () => ({ agg: (ld('ke_agg', {}) || {}).agg || {}, learned: ld('ke_learned', {}) || {} });
+  const readJH = P => { const s = SM.JH_PARTS[P] || {}, o = { mk: ld(K_MK, {}), done: ld(K_DONE, {}) }; if (s.key && s.codec) o.d = s.codec.pack(ld(s.key, null)); return s.ke ? Object.assign(o, keLocal()) : o; };
   function jhEntry(code, P) { const s = ld(K_JH, {}), e = isObj(s) && s[P]; return isObj(e) && e.c === code ? e : {}; }   // 換了同步碼＝當沒寫過
   function jhSave(code, P, e) { const s = ld(K_JH, {}); const o = isObj(s) ? s : {}; o[P] = Object.assign({ c: code }, e); sv(K_JH, o); }
-  const jhOkParts = code => JH_ON.filter(P => jhEntry(code, P).ok);
+  // ok 要是現在這版的分區內容寫的（r ≥ JH_PARTS[P].rev；jen 加國二 ke 之前記的 ok 不算）才從主文件拿掉
+  const jhOkParts = code => JH_ON.filter(P => { const e = jhEntry(code, P); return e.ok && (e.r || 0) >= (SM.JH_PARTS[P].rev || 0); });
   function jhWant(code, P) {
     const e = jhEntry(code, P);
     if (e.off && Date.now() - e.off < 36e5) return false;   // 後端是舊版：1 小時後再試
     if (e.etag) return true;
     const G = window.KidsGrades, sub = SM.JH_PARTS[P].subj;
     try { if (G && sub && G.TRACKS.some(t => t !== 'G5' && G.ready(sub, t))) return true; } catch (x) { }
-    const p = SM.normPart(readJH(), P); return !!(p.mk || p.done);
+    const p = SM.normPart(readJH(P), P); return !!(p.mk || p.done || p.d);
   }
-  // 分區合併結果聯集補回本機的 kids_mistakes／kids_done（本機有的不會少）；有變回 true
-  function writeJH(p) {
-    let ch = false;
+  // 分區合併結果聯集補回本機的 kids_mistakes／kids_done／kids_jh_<科碼>／（jen）ke_agg、ke_learned（本機有的不會少）；有變回 true
+  function writeJH(p, P) {
+    let ch = false; const s = SM.JH_PARTS[P] || {};
+    if (p.d && s.key && s.codec) { const c = ld(s.key, null), c0 = isObj(c) ? c : {}, nx = s.codec.unpack(p.d, c0); if (SM.canon(nx) !== SM.canon(s.codec.unpack(null, c0))) { sv(s.key, nx); ch = true; } }
+    if (p.d && s.ke) { const b = keLocal(), nx = s.codec.unpack(p.d, b);
+      if (SM.canon(nx.agg) !== SM.canon(b.agg)) { sv('ke_agg', Object.assign({}, ld('ke_agg', {}) || {}, { agg: nx.agg })); ch = true; }
+      if (SM.canon(nx.learned) !== SM.canon(b.learned)) { sv('ke_learned', nx.learned); ch = true; } }
     if (p.mk) { const cur = ld(K_MK, {}), m = SM.mergeMk(cur, p.mk); if (SM.canon(m) !== SM.canon(SM.normMk(cur))) { sv(K_MK, m); ch = true; } }
     if (p.done) { const cur = ld(K_DONE, {}), m = SM.mergeDone(cur, p.done); if (SM.canon(m) !== SM.canon(SM.normDone(cur))) { sv(K_DONE, m); ch = true; } }
     return ch;
@@ -290,13 +300,13 @@
           jhCache[ck] = r && r.etag ? { etag: r.etag, doc: r.doc } : null; return r;
         },
         put: async (c, p, d, et) => { const r = await backend.put(c, d, et, keepNext || !visible(), p); if (r && !r.conflict) jhCache[ck] = r.etag ? { etag: r.etag, doc: d } : null; return r; },
-        readLocal: readJH,
-        writeLocal: d => { if (writeJH(d)) changed = true; }
+        readLocal: () => readJH(P),
+        writeLocal: d => { if (writeJH(d, P)) changed = true; }
       };
       try {
         const r = await SM.syncPart(io, code, P), et = (jhCache[ck] && jhCache[ck].etag) || e.etag;
         if (r.off) jhSave(code, P, Object.assign({}, e, { off: Date.now() }));
-        else if (r.ok && (r.puts || r.same)) jhSave(code, P, { etag: et, ok: Date.now() });   // 分區裡已經有這台的項目 → 之後主文件才拿掉
+        else if (r.ok && (r.puts || r.same)) jhSave(code, P, { etag: et, ok: Date.now(), r: SM.JH_PARTS[P].rev || 0 });   // 分區裡已經有這台的項目 → 之後主文件才拿掉
         else if (r.ok) jhSave(code, P, Object.assign({}, e, { etag: et, off: 0 }));
       } catch (x) { /* 這份失敗：不影響其他份；主文件照舊帶著它的項目 */ }
     }
@@ -505,19 +515,31 @@
 
   // 國中分區的介面（給各頁；EN0 的 app.js j1DoneRecord 改呼叫這裡）：
   //   KidsJH.put('en', 'tb', 'en-g7a-u1', 85) → 寫進 kids_done.tb（有 KidsDone 就走 KidsDone.record：做過幾次、橫幅重畫、排同步都照舊）；id 不屬於該分區（例 hanlin-5-u1）回 false 不寫
-  //   KidsJH.get('en', 'tb') → { 'en-g7a-u1': {best,last,at}, … }（只回該分區的 id）
+  //   KidsJH.put('zh', 'u'|'m', 'hl-g7a-u4', 那一筆) → 寫進 kids_jh_zh（國文頁 chinese/jh/jh.js saveZh；jzh 分區經國文 codec 同步）；單元／段考模擬 id 不對回 false 不寫
+  //   KidsJH.put('so', 'done'|'q', id, 值) → kids_jh_so 取大（social7/s7.js）；KidsJH.put('sc', 'u', 'g7a3', 那一筆) → kids_jh_sc 取大（mindmap.js jPut；回 true 頁面就不自己寫）；壓不進分區的（補充包 x01 等）回 false
+  //   KidsJH.get('en', 'tb') → { 'en-g7a-u1': {best,last,at}, … }（只回該分區的 id）；get('so', 'q')／get('zh', 'u') → 那個 key 的那一節
   //   KidsJH.adopt('kids_done_j1') → 把國一英文舊的「只在本機」key（格式＝kids_done 的節）併進 kids_done（只收 jen 的 id；舊 key 不刪），回併進幾筆
   //   KidsJH.status() → ke_sync_jh（各分區 etag／ok／off）
   const jhPart = sub => { const P = 'j' + sub; return (SM.JH_PARTS || {})[P] ? P : null; };
   const jhSec = (sub, sec) => { const P = jhPart(sub), s = P && SM.JH_PARTS[P].done; return s && s[sec] ? s[sec] : null; };
+  const jhOwn = sub => { const P = jhPart(sub), s = P && SM.JH_PARTS[P]; return s && s.on && s.key && s.codec && s.codec.add ? s : null; };   // 這版有同步、有 codec 的科目自己的 key（例 zh → kids_jh_zh）；配到沒有 add 的舊 syncmerge → 不收（頁面自己存）
   window.KidsJH = {
     put(sub, sec, id, val) {
+      // 科目自己的進度（kids_jh_<科碼>）：節照 codec.secs（zh 'u'｜'m'、so 'done'｜'q'、sc 'u'），寫法照 codec.add（zh 整筆蓋上、so／sc 取大）；codec 壓不進去的 id／值回 false（頁面自己存本機）
+      const o = jhOwn(sub);
+      if (o) {
+        const c = ld(o.key, null), nx = o.codec.add(isObj(c) ? c : {}, sec, String(id || ''), val);
+        if (!nx) return false; sv(o.key, nx); touch(); return true;
+      }
       const f = jhSec(sub, sec); if (!f || !f(String(id || ''))) return false;
       if (window.KidsDone) { window.KidsDone.record(sec, id, val); return true; }
       const KC = window.KidsCompletion; if (!KC) return false;
       sv(K_DONE, KC.record(ld(K_DONE, {}), sec, id, val, Date.now())); touch(); return true;
     },
-    get(sub, sec) { const f = jhSec(sub, sec), d = SM.normDone(ld(K_DONE, {}))[sec] || {}, o = {}; if (f) Object.keys(d).forEach(k => { if (f(k)) o[k] = d[k]; }); return o; },
+    get(sub, sec) {
+      const w = jhOwn(sub); if (w && w.codec.secs.indexOf(sec) >= 0) { const c = ld(w.key, null), x = isObj(c) && c[sec]; return isObj(x) ? Object.assign({}, x) : {}; }   // 例 get('so', 'q') → kids_jh_so.q
+      const f = jhSec(sub, sec), d = SM.normDone(ld(K_DONE, {}))[sec] || {}, o = {}; if (f) Object.keys(d).forEach(k => { if (f(k)) o[k] = d[k]; }); return o;
+    },
     adopt(key) {
       const old = ld(key, null); if (!isObj(old)) return 0;
       const cur = ld(K_DONE, {}), add = {}; let n = 0;

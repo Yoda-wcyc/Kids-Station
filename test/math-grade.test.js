@@ -133,7 +133,7 @@ if (!ONLY.length) {
   const cat = KC.catalog({}).find(s => s.k === 'math');
   ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 7 && cat.units.some(u => u.key === 'mg:g5a7' && u.group === '五上'), '課程地圖：五上 7 格（含單元七線對稱 mg:g5a7）＋上線的冊');
   // 頁面：每題記每日題數、學習幣、錯題；完成紀錄
-  ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id))") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
+  ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
   const KM = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');
   ok(KM.includes("t === 'grade' ? t : 'eq'") && KM.includes("['grade', '線對稱・五下～六下', 'grade.html?mistakes=1']") && sj.includes("'math/grade.html?mistakes=1'"), '錯題庫：grade 類型路由');
 }

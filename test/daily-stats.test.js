@@ -23,6 +23,17 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
   ok(r.day === today && r.n === 10 && r.pct === 70 && r.subj.map(s => s.name + s.n).join() === '英文5,數學4,自然1', 'row: total, %, subjects in order, no empty subjects ' + JSON.stringify(r));
   ok(same(r.subj.map(s => s.pct), [60, 100, 0]), 'per-subject %');
 }
+// ---------- 國中國文（JH_CHINESE_SPEC §6，12-03）：記在國語 c＋子代碼 l；家長報表國語拆出「其中國文 N 題」；清單不列 ----------
+{
+  let d = add({}, 'iPad', NOW, 'c', true, 5); d = add(d, 'iPad', NOW, 'c', false, 2); d = add(d, 'iPad', NOW, 'l', true, 4);
+  const v = view({ dd: d }), zh = v.rows[0].subj[0];
+  ok(v.rows[0].n === 7 && zh.name === '國語' && zh.n === 7 && zh.jc === 4, 'jc counted inside 國語, l only splits: ' + JSON.stringify(zh));
+  ok(KD.cardHtml(v, today).includes('國語 7 題（其中國文 4 題）'), 'daily card shows 其中國文 N 題');
+  const w = KD.week(v, today);
+  ok(w.n === 7 && w.subj[0].jc === 4 && KD.weekHtml(w, null).includes('（其中國文 4 題）'), 'week report shows 其中國文 N 題');
+  ok(!view({ dd: add({}, 'iPad', NOW, 'c', true, 3) }).rows[0].subj[0].jc && !KD.cardHtml(view({ dd: add({}, 'iPad', NOW, 'c', true, 3) }), today).includes('其中國文'), 'no l → no 國文 line');
+  ok(!KD.checkDay(SM.ddSum(d)[today], 0, KD.GOAL_DEF, null, today).rows.some(r => /國文/.test(r.name)), 'daily checklist does not list 國文 by default');
+}
 // ---------- 台北時間跨日 ----------
 {
   const t2359 = Date.UTC(2026, 10, 19, 15, 59), t0001 = Date.UTC(2026, 10, 19, 16, 1);   // 11/19 23:59、11/20 00:01（台北）
@@ -386,7 +397,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     // 2026-11-26 已學會不計：漫畫一話做完 2 次後的單題（epPrev＝done.n）、國語閱讀／成語重讀（這一輪開始前已完成 2 次，done.n）的題傳 prev 2；只練錯題、成語總測驗不帶
     const zj = read('chinese/reading.js'), yj = read('chinese/idioms/idioms.js'), D2 = 'KidsLock.getV(ld(\'kids_done\', {}), id) >= KidsLock.MAX';
     ok((cj.match(/epPrev\(\)/g) || []).length === 3 && zj.includes('last: 0, old: done2(a.id) };') && zj.includes(D2) && zj.includes('return Math.max(R && R.old ? 2 : 0, id ? okN(id) : 0);') && !/R = \{ mk: true[^\n]*old:/.test(zj), 'comic questions / reading re-reads (done 2 times) pass prev');
-    ok(yj.includes(D2) && yj.includes("id !== 'cyall'") && (yj.match(/R\.old = done2\(R\.id\)/g) || []).length === 2 && (yj.match(/rePrev\((id|oid)\)\)/g) || []).length === 2, 'idiom re-reads (done 2 times) pass prev; final test not');
+    ok(yj.includes(D2) && yj.includes("id !== 'cyall'") && (yj.match(/R\.old = done2\(R\.id\)/g) || []).length === 2 && (yj.match(/rePrev\((id|oid)\), null, (id|oid) \? \{ id: String\((id|oid)\)\.split\(':'\)\[0\] \} : null\)/g) || []).length === 2, 'idiom re-reads (done 2 times) pass prev; final test not');
     ok((gj.match(/KidsDaily\.finish\('geo', setNew\)/g) || []).length === 1 && gj.indexOf("KidsDaily.finish('geo', setNew)") > gj.indexOf('function end()') && gj.indexOf("KidsDaily.finish('geo', setNew)") < gj.indexOf('function eHome()'), 'geo: one finish, inside end() of a practice set / test');
   }
   // ---------- 年級（GRADE_SWITCH_SPEC §1-7、§6、WP4；Yoda 12-03：先修不算清單、國一預設 英文 20／數學 20／英文閱讀 1）----------
@@ -414,6 +425,11 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const fJ = KD.goalForm(GJ, true, 'J1'), fG = KD.goalForm(G4, true);
     ok(['dgE', 'dgW', 'dgJ', 'dgP', 'dgM', 'dgU', 'dgF', 'dgR', 'dgH', 'dgG', 'dgB', 'dgK', 'dgSave'].every(id => fJ.includes('id="' + id + '"')) && fJ.includes('<input id="dgU" type="hidden" value="0">') && !fJ.includes('其中乘法') && fJ.includes('國一數學') && fJ.includes('id="dgJ1"') && /id="dgR"[^>]*min="0"/.test(fJ), 'J1 goal form: 國一, math subs hidden as 0, reading min 0, all ids for bind()');
     ok(fG.includes('其中乘法') && !fG.includes('id="dgJ1"') && /id="dgR"[^>]*min="1"/.test(fG) && KD.cardHtml({ rows: [] }, J, false, GJ, 'J1').includes('國一英文'), 'G5 form unchanged; cardHtml passes main');
+    // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文、數學列叫國一數學（國二數學退回國一）
+    { const c2 = KD.checkDay({ e: [20, 20], m: [5, 5] }, 0, KD.goalOn({}, J, 'J2'), null, J, 'J2'), f2 = KD.goalForm(GJ, true, 'J2');
+      ok(same(KD.goalOn({}, J, 'J2'), GJ) && same(KD.goalOn(sDef, J, 'J2'), GJ) && same(KD.goalOn(sJ, J, 'J2'), GJ) && same(KD.goalOn({}, before, 'J2'), G4) && same(KD.validGoal(GJ.map(String), 'J2'), GJ), 'J2 main: J1 default goals (from J1_FROM), saved G5 default → J2 default, reading 0 ok');
+      ok(c2.rows.map(r => r.name).join() === '國二英文,國一數學,英文閱讀' && c2.rows[0].done && !c2.rows[1].subs && KD.checkText(c2).startsWith('完成 1/3 項：國二英文 ✓、國一數學 5/20'), 'J2 list: 國二英文、國一數學、英文閱讀 ' + KD.checkText(c2));
+      ok(f2.includes('國二英文') && f2.includes('國一數學') && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文＋國一數學, no math subs, reading min 0'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
     ok(KD.prepOf({}, [], {}) === null && same(KD.prepOf({}, ['J1'], { J1: '國一' }), { n: 0, track: 'J1', name: '國一', href: 'index.html#s/math' }) && KD.prepOf({ y: [8, 8] }, [], null).n === 8, 'prep row: only with a prep track or prep answers today');
     // 家長：每日紀錄「其中先修」、這週報告「🚀 國一先修」一列（本週／前週），題數不重複加
@@ -433,7 +449,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       const st = {}, sb = { document: {}, console, localStorage: { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); } }, KESyncMerge: SM, KidsAuth: { configured: () => true, isLoggedIn: () => true } };
       if (!noKG) sb.KidsGrades = { isPrep: t => ['G5', 'J1'].indexOf(t) > ['G5', 'J1'].indexOf(main), main: () => main, tracks: () => main === 'G5' ? ['G5', 'J1'] : ['J1'], NAMES: { G5: '五年級', J1: '國一' } };
       sb.window = sb; vm.runInNewContext(read('kids-daily.js'), sb);
-      return { KDw: sb.KidsDaily, sum: () => SM.ddSum(JSON.parse(st.kids_daily || '{}'))[SM.ddDay(Date.now())] || {} };
+      return { KDw: sb.KidsDaily, st, sum: () => SM.ddSum(JSON.parse(st.kids_daily || '{}'))[SM.ddDay(Date.now())] || {} };
     };
     let B = mk('G5');
     ok(B.KDw.rec('math', true, null, 0, 'J1') === true && B.KDw.rec('math', false, null, 1, 'J1') === true && B.KDw.rec('math', true, null, 2, 'J1') === false && B.KDw.rec('math', true, null, 0) === true && B.KDw.rec('math', true, null, 0, 'G5') === true, 'rec returns as before');
@@ -447,6 +463,46 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === '國一英文,國一數學,英文閱讀', 'J1 main today(): 國一 list');
     B = mk('G5', true); B.KDw.rec('math', true, null, 0, 'J1');
     ok(same(B.sum(), { m: [1, 1] }) && B.KDw.today().prep === null, 'page without grades.js: no y, no prep row (old behavior)');
+    // ---------- 📖 練習範圍（12-03，本機 kids_daily_range）：記錄、60 天、重複、沒碰、不存題目 ----------
+    {
+      const RB = mk('G5'), U1 = { id: 'mg:g5b1', name: '五下 單元一　體積', q: '一個長方體長 3 公分寬 4 公分，體積是多少？' };
+      RB.KDw.rec('math', true, null, 0, undefined, U1); RB.KDw.rec('math', false, null, 3, undefined, U1); RB.KDw.rec('chinese', null, null, 0, undefined, { id: 'zh1-01' }); RB.KDw.rec('math', true);
+      const raw = RB.st.kids_daily_range, rg = JSON.parse(raw), dd = rg.d[SM.ddDay(Date.now())], a = dd.math['mg:g5b1'];
+      ok(a[0] === 2 && a[1] === 2 && a[2] === 1 && a[3].length === 1 && a[3][0][2] === 2 && dd.chinese['zh1-01'].slice(0, 3).join() === '1,0,0' && Object.keys(dd.math).length === 1 && rg.u['mg:g5b1'] === U1.name, 'range: rec(…, unit) records questions / graded / correct / one time span (old question too; open question no accuracy; no unit → not in range)');
+      ok(!raw.includes('長方體') && !raw.includes('公分') && Object.keys(rg).sort().join() === 'c,d,u', 'range: no question text stored (only unit id, name ≤ 30 chars, numbers)');
+      ok(B.KDw.rec('math', true, null, 0, undefined, null) === true && same(JSON.parse(B.st.kids_daily_range || '{}'), {}), 'range: old calls (no unit) still work, nothing added');
+      const RA = KD.rangeAdd, t0 = Date.parse('2026-12-03T10:00:00+08:00');
+      let R = RA({}, '260920', t0 - 74 * DAY, 'math', { id: 'old', name: '很久以前' }, true);
+      R = RA(R, '261203', t0, 'math', { id: 'mg:g5b2', name: '五下 單元二' }, true);
+      ok(!R.d['260920'] && !R.u.old && R.d['261203'] && KD.RG_KEEP === 60, 'range: keeps 60 days (older days and their names dropped)');
+      R = RA(R, '261203', t0 + 5 * 6e4, 'math', { id: 'mg:g5b2' }, true); R = RA(R, '261203', t0 + 6 * 6e4, 'math', { id: 'mg:g5b3' }, true); R = RA(R, '261203', t0 + 7 * 6e4, 'math', { id: 'mg:g5b2' }, false);
+      ok(R.d['261203'].math['mg:g5b2'][3].length === 2 && R.d['261203'].math['mg:g5b2'][3][0][2] === 2, 'range: switching chapter starts a new time span');
+      ok(same(RA('x', '261203', t0, 'math', { id: '' }, true), {}) && RA({ d: 5, u: 'x' }, '261203', t0, 'math', { id: 'a' }, true).d['261203'].math.a[0] === 1, 'range: bad data / no id do not throw');
+      // 14 天：數學「單元一」練 5 天（≥4 天＝重複）、「單元二」1 天；國語「L1」占 75%（≥60%＝重複）；冊裡其他章＝沒碰
+      let Q = {}; const tod = '261203';
+      for (let i = 0; i < 5; i++) Q = RA(Q, KD.shift(tod, -i * 2), t0 - i * 2 * DAY, 'math', { id: 'mg:g5b1', name: '單元一' }, true);
+      Q = RA(Q, tod, t0, 'math', { id: 'mg:g5b2', name: '單元二' }, true); for (let i = 0; i < 4; i++) Q = RA(Q, tod, t0 + i, 'math', { id: 'mg:g5b2' }, i > 0);
+      for (let i = 0; i < 15; i++) Q = RA(Q, tod, t0 + 6e4 * i, 'chinese', { id: 'zh1-01', name: '第一篇' }, true); for (let i = 0; i < 5; i++) Q = RA(Q, KD.shift(tod, -1), t0 - DAY + 6e4 * i, 'chinese', { id: 'zh1-02', name: '第二篇' }, true);
+      Q = RA(Q, KD.shift(tod, -20), t0 - 20 * DAY, 'math', { id: 'mg:g5b9', name: '單元九' }, true);
+      const book = { id: 'math:五下', name: '數學 五下', done: 1, total: 6 }, items = ['mg:g5b1', 'mg:g5b2', 'mg:g5b3', 'mg:g5b4', 'mg:g5b5', 'mg:g5b6'].map((k, i) => ({ key: k, title: '單元' + '一二三四五六'[i] }));
+      const L = { st: id => (/^mg:/.test(id) ? { n: id === 'mg:g5b1' ? 2 : 1, locked: id === 'mg:g5b1', title: id, book } : null), path: id => (id === 'math:五下' ? items : null), bar: b => `<div class="kl-bw">${b.done}/${b.total} 章練滿</div>` };
+      const v = KD.rangeView(Q, tod, L), m = v.find(s => s.k === 'math'), c = v.find(s => s.k === 'chinese');
+      ok(v.map(s => s.k).join() === 'math,chinese' && m.n === 10 && m.units.length === 2 && !m.units.some(u => u.id === 'mg:g5b9'), 'rangeView: last 14 days only, subjects in site order');
+      const u1 = m.units[0], u2 = m.units[1];
+      ok(u1.id === 'mg:g5b1' && u1.days === 5 && u1.rep && u2.days === 1 && u2.share === 0.5 && !u2.rep && u2.pct === 80, '重複: ≥ 4 different days → 重複; sorted by days; 50% on 1 day → not 重複; accuracy from graded questions');
+      ok(c.units[0].id === 'zh1-01' ? c.units[0].rep && !c.units[1].rep : c.units[1].rep, '重複: ≥ 60% of the subject questions (15/20, ≥2 chapters, ≥20 questions) → 重複');
+      // 2026-12-03 review ⑧：這科只碰一章（100%）、或總題數 < 20 → 不靠佔比標重複（≥4 天照樣標）
+      { let Z = RA({}, tod, t0, 'social', { id: 'mm:social:u1', name: '單元一' }, true); const z1 = KD.rangeView(Z, tod, {})[0].units[0];
+        let Y = {}; for (let i = 0; i < 8; i++) Y = RA(Y, tod, t0 + 6e4 * i, 'social', { id: 'mm:social:u1' }, true); Y = RA(Y, tod, t0 + 9e5, 'social', { id: 'mm:social:u2' }, true); const y = KD.rangeView(Y, tod, {})[0].units.find(u => u.id === 'mm:social:u1');
+        let X = {}; for (let i = 0; i < 4; i++) X = RA(X, KD.shift(tod, -i), t0 - i * DAY, 'social', { id: 'mm:social:u1' }, true); const x = KD.rangeView(X, tod, {})[0].units[0];
+        ok(!z1.rep && z1.share === 1 && !y.rep && y.share > 0.8 && x.rep && x.days === 4, '重複: only chapter touched (1 question, 100%) → not 重複; 8/9 but < 20 questions → not 重複; ≥ 4 days → still 重複'); }
+      ok(m.none.map(x => x.key).join() === 'mg:g5b3,mg:g5b4,mg:g5b5,mg:g5b6' && c.none === null && m.book.id === 'math:五下', '沒碰: chapters of the current book (from kids-lock) not touched in 14 days; subject without a book → no 沒碰 list');
+      const line = KD.rangeLine(m);
+      ok(line === '數學這兩週 50% 在練「單元一」，「單元三」～「單元六」沒碰。' && KD.rangeLine(c) === '國語這兩週 75% 在練「第一篇」。' && KD.rangeLine({ name: '自然', units: [{ name: 'X', n: 3, share: 1 }], none: [] }) === '自然這兩週都在練「X」。', 'one-line summary: ' + line);
+      const h = KD.rangeCard(v, tod, L);
+      ok(h.includes('📱 紀錄在孩子這台') && (h.match(/class="rg-rep"/g) || []).length === 2 && h.includes('沒碰（數學 五下）：單元三、單元四、單元五、單元六') && h.includes('data-kl-unlock="mg:g5b1"') && h.includes('data-kl-restart="math:五下"') && h.includes('✓✓🔒') && h.includes('1/6 章練滿') && h.includes('aria-label="12/03（四） 數學「單元二」：5 題、答對 80%') && h.includes('rg-share') && h.includes('<details class="rg-days"'), 'card: ⚠ 重複, 沒碰 in gray, 🔒 + ✓✓ from kids-lock, unlock / 這冊重來 buttons, book progress bar, aria-label per cell, share bar, per-day text folded');
+      ok(KD.rangeCard([], tod, {}).includes('id="rgEmpty"'), 'card: empty state');
+    }
     // 小助理：看不到的年級不推薦（off：還沒上線／沒權限）；目前檢視年級的單元先推
     const KG = require(path.join(root, 'grades.js')), KA = require(path.join(root, 'assistant-core.js'));
     KG.add({ track: 'J1', subj: 'english', title: '國一英文', ready: true, books: [{ id: 'g7a', name: '七上' }] });   // 測試用：當作已上線（completion.js 只列 ready 的冊）
@@ -474,43 +530,44 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const R = 'KidsDaily.rec(';
     const ENTRIES = [
       // 英文：題型、課本、口語考試、學會小測驗、練這組、錯題回合都走 app.js answer()
-      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev(, [^)]+)?\) : null/],
-      ['數學 國一（math/grade.js MG.answer；第 5 個參數傳年級，先修記 y）', 'math/grade.js', /KidsDaily\.rec\('math', !!ok, null, n, tk\)/],
+      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\)\) : null/],
+      ['數學 國一（math/grade.js MG.answer；第 5 個參數傳年級，先修記 y）', 'math/grade.js', /KidsDaily\.rec\('math', !!ok, null, n, tk, \{ id: 'mg:' \+ Q\.u, name: label\(Q\.u\) \}\)/],
       // 數學：一題記一次，掛在第一次答錯／一路沒錯做完（錯題庫同一點）；考卷每題也走 mkRec
-      ['數學 天平換你算', 'math/balance.html', /function mkRec\(q, ok\)\{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok\)/],
-      ['數學 天平應用題', 'math/balance.html', "function bwRec(Q, ok){ if (window.KidsDaily) KidsDaily.rec('math', ok)"],
-      ['數學 分數練習＋考試', 'math/fraction.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok)"],
-      ['數學 倍數練習＋考試', 'math/multiples.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok)"],
-      ['數學 乘法練習＋挑戰（兩位×兩位以上才記；清單「乘法」12/01 起只算三位×二位）', 'math/multiply.html', /function mkRec\(q, ok\) \{\s*var prev = [^\n]*\n\s*if \(window\.KidsDaily && X\.logged\(q\.a, q\.b\)\) q\.old = KidsDaily\.rec\('math', ok, X\.daily\(q\.a, q\.b, window\.KESyncMerge \? KESyncMerge\.ddDay\(Date\.now\(\)\) : null\) \? 'mul' : null, prev\)/],
-      ['數學 異分母分數加減（清單「異分母加減」）', 'math/fracadd.html', "KidsDaily.rec('math', ok, 'fracadd', R && R.mk ? mkPrev(q) : null)"],
-      ['英文 全民英檢準備區（題型練習、模擬考、錯題；詞彙 R1、單字聽寫另算「單字」）', 'gept/gept.js', "KidsDaily.rec('english', !!ok, kind || null, prev)"],
-      ['數學 短除法換你算', 'math/short-division.html', /function mkRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok\)/],
-      ['數學 紙本錯題＋類題 30 題', 'math/paper.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok)"],
-      ['數學 短除法應用題', 'math/short-division.html', /function wRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok\)/],
-      ['數學 五上線對稱＋五下～六下 練習＋測驗＋總複習＋錯題（2026-11-24 起帶 prev：學過 2 次不算）', 'math/grade.html', "KidsDaily.rec('math', ok, null, okN(Q.id))"],
+      ['數學 天平換你算', 'math/balance.html', /function mkRec\(q, ok\)\{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok, null, null, null, \{ id: 'math:balance'/],
+      ['數學 天平應用題', 'math/balance.html', "function bwRec(Q, ok){ if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:balance'"],
+      ['數學 分數練習＋考試', 'math/fraction.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:frc'"],
+      ['數學 倍數練習＋考試', 'math/multiples.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:mul'"],
+      ['數學 乘法練習＋挑戰（兩位×兩位以上才記；清單「乘法」12/01 起只算三位×二位）', 'math/multiply.html', /function mkRec\(q, ok\) \{\s*var prev = [^\n]*\n\s*if \(window\.KidsDaily && X\.logged\(q\.a, q\.b\)\) q\.old = KidsDaily\.rec\('math', ok, X\.daily\(q\.a, q\.b, window\.KESyncMerge \? KESyncMerge\.ddDay\(Date\.now\(\)\) : null\) \? 'mul' : null, prev, null, \{ id: 'mx:'/],
+      ['數學 異分母分數加減（清單「異分母加減」）', 'math/fracadd.html', "KidsDaily.rec('math', ok, 'fracadd', R && R.mk ? mkPrev(q) : null, null, { id: 'math:fa'"],
+      ['英文 全民英檢準備區（題型練習、模擬考、錯題；詞彙 R1、單字聽寫另算「單字」）', 'gept/gept.js', "KidsDaily.rec('english', !!ok, kind || null, prev, null, gpUnit())"],
+      ['數學 短除法換你算', 'math/short-division.html', /function mkRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok, null, null, null, \{ id: 'math:sd'/],
+      ['數學 紙本錯題＋類題 30 題', 'math/paper.html', "function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:paper'"],
+      ['數學 短除法應用題', 'math/short-division.html', /function wRec\(Q, ok\) \{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok, null, null, null, \{ id: 'math:gw'/],
+      ['數學 五上線對稱＋五下～六下 練習＋測驗＋總複習＋錯題（2026-11-24 起帶 prev：學過 2 次不算）', 'math/grade.html', "KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })"],
       // 社會／自然（SUBJ＝科）
       ['社自 挖空（考考自己）', 'mindmap/mindmap.js', 'dailyRec(ok, +((st.w || {})[b.cand.w] || {}).ok || 0); SB.recordAnswer('],
       ['社自 背架構四關', 'mindmap/mindmap.js', 'if(!s || s.x.nq) return; dailyRec(ok, prev);'],
-      ['社自 練習題／填空／互動題／錯題回合／隔天複習', 'mindmap/mindmap.js', 'if(!card){ coinAnswer(right); dailyRec(right, qk ? qN(uid, qk) : undefined); }'],
+      ['社自 練習題／填空／互動題／錯題回合／隔天複習', 'mindmap/mindmap.js', 'if(!card){ coinAnswer(right); dailyRec(right, qk ? qN(uid, qk) : undefined, QZ.mk ? it.mu : uid); }'],
       ['社自 素養題組', 'mindmap/mindmap.js', 'coinAnswer(ok); dailyRec(ok, qN(u.id, qk)); if(ok) qBump(u.id, qk);'],
-      ['社自 單元測驗／段考', 'mindmap/mindmap.js', 'coinAnswer(oks[i]); dailyRec(oks[i], it.u ? qN(it.u, qk) : undefined);'],
+      ['社自 單元測驗／段考', 'mindmap/mindmap.js', 'coinAnswer(oks[i]); dailyRec(oks[i], it.u ? qN(it.u, qk) : undefined, it.u);'],
       // 國語
-      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id);"],
-      ['國語 閱讀想一想', 'chinese/reading.js', "KidsDaily.rec('chinese', null, null, rePrev(oid)); if (oid) okBump(oid);"],
-      ['國語 成語＋測驗（2026-11-26 起重讀的傳 prev）', 'chinese/idioms/idioms.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id)); if (ok && id) okBump(id);"],
-      ['國語 成語想一想', 'chinese/idioms/idioms.js', "KidsDaily.rec('chinese', null, null, rePrev(oid)); if (WIRE && oid) okBump(oid);"],
+      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id);"],
+      ['國語 閱讀想一想', 'chinese/reading.js', "KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (oid) okBump(oid);"],
+      ['國語 成語＋測驗（2026-11-26 起重讀的傳 prev）', 'chinese/idioms/idioms.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id);"],
+      ['國語 成語想一想', 'chinese/idioms/idioms.js', "KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (WIRE && oid) okBump(oid);"],
+      ['國中國文（kind jc → 子代碼 l，帶 prev、年級）', 'chinese/jh/jh.js', "KidsDaily.rec('chinese', !!ok, 'jc', prev, JC.track(it.u.id), { id: 'jc:' + it.u.id"],
       // AI
-      ['AI 幻覺', 'ai/hallucinate.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
-      ['AI 問得好', 'ai/ask-well.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
-      ['AI 秘密', 'ai/secrets.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv);if(ok)okBump(qid);"],
+      ['AI 幻覺', 'ai/hallucinate.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv,null,{id:'ai:'+location.pathname.split('/').pop().replace('.html',''),name:document.title});if(ok)okBump(qid);"],
+      ['AI 問得好', 'ai/ask-well.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv,null,{id:'ai:'+location.pathname.split('/').pop().replace('.html',''),name:document.title});if(ok)okBump(qid);"],
+      ['AI 秘密', 'ai/secrets.html', "if(window.KidsDaily)KidsDaily.rec('ai',ok,null,pv,null,{id:'ai:'+location.pathname.split('/').pop().replace('.html',''),name:document.title});if(ok)okBump(qid);"],
       ['AI 錯題回合', 'kids-mistakes.js', "KidsDaily.rec('ai', right)"],
-      ['AI 機器人實驗室（一次 ▶ 一題；過關 2 次以上傳 prev）', 'ailab/lab-page.js', "if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev);"],
+      ['AI 機器人實驗室（一次 ▶ 一題；過關 2 次以上傳 prev）', 'ailab/lab-page.js', "if (window.KidsDaily) KidsDaily.rec('ai', !!res.win, null, prev, null, { id: 'lab:'"],
       // 歷史
-      ['歷史漫畫測驗', 'comics/comic.js', "KidsDaily.rec('history', r.result, null, epPrev())"],
+      ['歷史漫畫測驗', 'comics/comic.js', "KidsDaily.rec('history', r.result, null, epPrev(), null, { id: ep.id, name: ep.title })"],
       // 地理（2026-11-08）：練習、測驗每題都記（geo/geo.js page → rec）
-      ['地理單元', 'geo/geo.js', "KidsDaily.rec('geo', !!ok, null, prev)"],
+      ['地理單元', 'geo/geo.js', "KidsDaily.rec('geo', !!ok, null, prev, null, q ? { id: 'geo:'"],
       // 財商（2026-12-02）：練習、測驗每題都記（finance/finance.js tick）
-      ['財商單元（2026-12-03 起帶 prev：⭐ 學會了不算）', 'finance/finance.js', "if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0);"],
+      ['財商單元（2026-12-03 起帶 prev：⭐ 學會了不算）', 'finance/finance.js', "if (root.KidsDaily) KidsDaily.rec('finance', !!ok, null, q ? okN(q.id) : 0, null, q && unitOfQ(q.id) ?"],
       // 遊戲（算英文）：勇者島戰鬥／夜襲／競技場都走 askQ.finish；方塊世界石碑／錯題怪／任務都走 recordAnswer；小朋友鎮只有執照考試／工作任務（閒聊不算）
       ['勇者島', 'game/hero-island/game.js', "root.KidsDaily.rec('english', ok, null, oldQ(q) ? 2 : 0)"],
       ['方塊世界（打包檔）', 'game/hero-world/assets/hw.js', /KidsDaily\.rec\("english",/],
