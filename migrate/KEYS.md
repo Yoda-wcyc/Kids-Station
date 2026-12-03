@@ -20,7 +20,7 @@
 | A 有同步 | 18 | 英文作答／學會／錯題、心智圖、天平、Scratch、各科錯題庫、單元完成、每日統計、漫畫、動畫、閃卡、應用題分級、地理每題次數 |
 | A＋B（部分） | 10 | 作文、國語閱讀、成語、素養題組、單元測驗、英檢、英文閱讀、機器人實驗室進度、數學年級單元、英文 agg |
 | B 只在本機 | 41 個 key（白名單 37 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋35 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
-| C 不能搬 | 19 | 登入、同步、家長密碼、拍照批改、學習幣快取／佇列、可重算快取、`hw_mode` |
+| C 不能搬 | 22 | 登入、同步、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode` |
 | sessionStorage | 0 | 全站沒用到 |
 | IndexedDB | 3 個資料庫 | `hw_world`、`hw_creative`（方塊世界）、`kids_town`（小朋友鎮）——不是 localStorage，見文末 |
 
@@ -115,7 +115,7 @@
 | `kids_bot_lib` | ailab/panel.js、lab-page.js（實驗室與方塊世界共用） | 程式庫：存下來的程式 `{id,name,ws,…}` | 10 KB／上限 30 個 × 16,384 B ＝ 491,520 B | **含個資（小孩寫的文字：程式名，每個最多 12 字）** |
 | `kids_bot_lang` | ailab/panel.js | 積木語言 zh／en | 2 字／2 字 | 否 |
 | `kids_bot_demo` | ailab/lab-page.js | 示範看過了沒 | 1 字／10 字 | 否 |
-| `hi_*` | game/hero-island/game.js、audio.js | 勇者島。**組法：`'hi_' + k`**，目前 k ＝ `save`（存檔）、`timer`（今天玩了幾分鐘）、`parent`（家長延長紀錄、密碼錯誤冷卻）、`cfg`（是否開時間限制，每次開頁重寫）、`audio`（音量） | save 3 KB、其他 < 1 KB／save 無上限估 20,000 字、parent.log 無上限估 10,000 字、合計約 30,300 字 | 否 |
+| `hi_*` | game/hero-island/game.js、audio.js | 勇者島。**組法：`'hi_' + k`**，目前 k ＝ `save`（存檔）、`audio`（音量）；`timer`（今天玩了幾分鐘）、`parent`（家長延長紀錄、密碼錯誤冷卻）、`cfg`（是否開時間限制）**停用**（2026-12-03 起遊戲時間改由 gametime.js＋後端管，勇者島不再讀寫；舊資料留著不刪，照樣跟著 `hi_*` 搬） | save 3 KB、其他 < 1 KB／save 無上限估 20,000 字、parent.log 無上限估 10,000 字、合計約 30,300 字 | 否 |
 | `hw_dim` | game/hero-world/src/main.js | 方塊世界：原本的世界／暗影界 | 9 字 | 否 |
 | `hw_gfx` | 同上 | 畫質 low／med／high | 4 字 | 否 |
 | `hw_btn` | 同上 | 按鈕大小 s／m／l | 1 字 | 否 |
@@ -134,7 +134,7 @@
 
 > 三個 `kids_social_*` 若還在，代表那台很久沒開心智圖、裡面的進度**還沒進同步**，搬過去後新網域開心智圖會自動併進 `kids_mm_*` 再同步出去。
 
-## C：不能搬／不用搬（19）
+## C：不能搬／不用搬（22）
 
 | key | 來源檔 | 用途 | 為什麼不搬 | 大小 | 個資 |
 |---|---|---|---|---|---|
@@ -147,7 +147,7 @@
 | `ke_sync` | sync.js（登出時 kids-auth.js 清） | 同步碼與同步狀態 | 新網址登入後由帳號綁回 | < 1 KB | 否（同步碼本身可看到練習紀錄，屬敏感） |
 | `ke_sync_ctr` | sync.js、kids-daily.js | 這台裝置 id＋上次同步各裝置的星星回數 | 裝置 id，新網域就是新裝置；搬了反而會跟舊網域那台撞 id | < 1 KB | 否 |
 | `ke_sync_eq` | sync.js | 天平清單上次同步的狀態 | 同步中繼資料，新網域同步時重建 | 約 2 KB | 否 |
-| `ks_parent_pin` | parent-pin.js | 家長密碼（salt＋SHA-256 雜湊） | 照指示不搬；新網域家長要重設（影響：方塊世界創造模式、勇者島延長時間要先重設密碼） | 約 150 字 | 否（雜湊，但屬安全資料） |
+| `ks_parent_pin` | parent-pin.js | 家長密碼（salt＋SHA-256 雜湊） | 照指示不搬；新網域家長要重設（影響：方塊世界創造模式、家長區遊戲時間設定要先重設密碼） | 約 150 字 | 否（雜湊，但屬安全資料） |
 | `kids_pg_jobs` | grading/app.js | 拍照批改進行中的工作 | 伺服器工作，不搬 | 估 < 5 KB | 否（照片只在記憶體） |
 | `kids_pg_results` | grading/app.js | 拍照批改結果 | 同上 | 估 < 20 KB | 可能含（AI 讀出的作業文字） |
 | `kids_pg_mock` | grading/api.js | 批改的假後端狀態（開發用） | 開發用 | < 1 KB | 否 |
@@ -155,6 +155,9 @@
 | `kids_coin_balance` | kids-coins.js | 餘額快取 `{mid,v,mc,at}` | 伺服器為準的快取 | < 100 字 | 否 |
 | `kids_coin_capnote` | kids-coins.js | 今日上限提示看過了沒 | 伺服器為準 | < 50 字 | 否 |
 | `kids_coin_min` | kids-coins.js | 「分鐘時鐘」計時狀態 | 伺服器為準、跨網域無意義 | < 1 KB | 否 |
+| `kids_gt_status` | gametime.js | 遊戲時間 status 快取 `{mid,at,day,s}`（學習島牌子、斷網時倒數用） | **不同步**；伺服器為準的快取 | < 1 KB | 否 |
+| `kids_gt_queue` | gametime.js | 斷網時還沒送出的遊戲時間回報（每筆 ≤ 60 秒，最多 240 筆、7 天，綁 member id） | **不同步**；伺服器為準，跨網域無意義 | 通常 0／約 25 KB | 否 |
+| `kids_gt_bonus` | gametime.js | 今天問過每日清單送時間了沒（member id＋日期） | **不同步**；伺服器只守每天一次 | < 100 字 | 否 |
 | `kids_daily_left` | app.js | 英文還剩幾題新題（快取，從已同步紀錄算） | 可重算快取，開英文頁就重建 | < 100 字 | 否 |
 | `hw_mode` | game/hero-world/src/main.js | 方塊世界生存／創造模式 | 方塊世界自己的「世界備份」也刻意排除它；創造模式要家長密碼才能進，而密碼不搬，搬了等於繞過 | 9 字 | 否 |
 
@@ -231,7 +234,7 @@ A＋B（部分）另列，跟白名單、黑名單都不重疊；要保住作文
 全部精確 key（不用 `kids_coin_*`，因為 `kids_coin_seen` 在白名單）：
 
 ```json
-["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_daily_left","hw_mode"]
+["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_gt_status","kids_gt_queue","kids_gt_bonus","kids_daily_left","hw_mode"]
 ```
 
 A 類（有同步、不用搬，列出來給程式做「三表互斥」自我檢查）：
@@ -251,4 +254,4 @@ A 類（有同步、不用搬，列出來給程式做「三表互斥」自我檢
 5. **`kids_mg`**：README 寫它是 B，但程式（`pgFromLocal`）其實會同步線對稱 g5a7 答對 2 次的題，所以我歸 A＋B。
 6. **`kids_lab_ws` 沒有每關大小上限**：最壞值是估的（30 × 10 KB）；若 migrate 有單筆大小上限要特別處理。
 7. **（12-02 先做：搬，見 IndexedDB 段）IndexedDB 三個遊戲世界**：不在 localStorage，白名單搬不到。方塊世界可以靠內建匯出／匯入讓家長手動搬；小朋友鎮沒有匯出功能，不另寫程式就會重來。要不要另做 IDB 搬移？
-8. **`ks_parent_pin`（照指示歸 C）**：不搬的連帶影響——勇者島「延長遊戲時間」與方塊世界「創造模式」在新網址都要家長先重設密碼；`hi_parent` 裡的密碼錯誤冷卻會跟著搬過去但沒影響。
+8. **`ks_parent_pin`（照指示歸 C）**：不搬的連帶影響——家長區「遊戲時間」設定與方塊世界「創造模式」在新網址都要家長先重設密碼；`hi_parent`（12-03 起停用）會跟著搬過去但沒影響。

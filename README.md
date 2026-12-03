@@ -276,6 +276,15 @@ ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世�
 - 方塊世界：第 1 章 10 關全過 → 背包出現「機器人小方」（game/hero-world/src/PROGRESS.md）。
 - 測試：`node test/ailab.test.js`（smoke 會跑；每關正解、常見錯、規則、同步）、瀏覽器 `node test/ailab-browser.js`（AL_SHOTS＝截圖資料夾）。
 
+## 🎮 用學習幣買遊戲時間（gametime.js，2026-12-03）
+
+- 範圍：勇者島、方塊世界、小朋友鎮要買時間才能玩（AI 機器人實驗室、其他學習頁不受影響）。後端規格 `_deploy/kids-member/docs/GAME_TIME_SPEC.md`（GAS action `gameTimeStatus／Buy／Use／DailyBonus／ParentSet`）；匯率、每天上限、一包幾秒幾幣**一律從 status 讀**，前端不寫死。只扣花用罐；用剩的留到隔天。
+- 遊戲頁：三個 `game/*/index.html` 載 `../../kids-auth.js`（`<body data-kids-widget="off">` 不顯示小圓牌）＋最後一支 `<script src="../../gametime.js" data-game="…">`＝覆蓋層，**不重建遊戲 bundle**。沒時間全螢幕擋住（1～4 包、先確認再買、連點只送一次、reqId 重試不重扣）、有時間右上角膠囊；畫面看得到才計時、每 30 秒 `gameTimeUse`、每次進遊戲換 playId、剩 1 分鐘提醒一次；時間到先存檔（`HW.save()`／`KT.save()`；勇者島每一步同步寫 `hi_save`，等 2 秒）再擋並暫停（`G.overlay`）。今天上限到了＝「明天再來」不能買。
+- 出錯：後端沒部署／回應缺欄位／`gt_disabled`／家長關掉 → 放行（不擋、沒膠囊）；斷網 → 用最後一次 status 本機倒數，回報排進 `kids_gt_queue`，連上再補送；沒登入 → 擋住「要先登入，才可以開始玩遊戲喔！」。
+- 首頁：學習島遊樂園牌子接「・剩 12 分／用學習幣換／明天再玩」（`kids_gt_status` 快取，60 秒最多問一次）；每日清單**真的全部完成**時 `kids-daily.js` today() 呼叫 `KidsGameTime.dailyDone()`（每帳號每天問一次，後端只守每天一次）；家長區「🎮 遊戲時間」卡：開關、每天上限、加送（每次帶家長密碼 `pin`，後端截掉超過的加送，照實際分鐘顯示）、今天玩了／還能玩。
+- 本機 key（不同步、伺服器為準，`migrate/KEYS.md` C 類）：`kids_gt_status`、`kids_gt_queue`、`kids_gt_bonus`。勇者島舊的 `hi_timer`／`hi_parent`／`hi_cfg` 停用（不讀寫、不刪）。
+- 測試：`node test/gametime.test.js`（假後端；smoke 會跑）、瀏覽器 `node test/gametime-browser.js [網站資料夾] [截圖資料夾]`（三個遊戲 × 有時間／沒時間／上限 × iPad 直橫）。
+
 ## 🃏 名詞閃卡＋🔁 隔天複習（社會、自然，2026-11-01）
 
 - **閃卡**：各單元頁模式列「🃏 閃卡」。卡片在 `mindmap/data/<科>/cards.js`（社會 u1～u4：25／20／21／20 張、自然 n1～n4：29／42／34／29 張，共 220 張；校對後刪掉重複、籠統的卡，不為了湊數補卡），只從該單元的節點標題與重點句整理，每張用 `ref` 指回節點或重點句（`node test/flashcards.test.js` 檢查 ref、正面名詞出現在 ref 文字裡、沒有籠統詞、id 唯一、張數）。一輪 15 張：沒看過 → 記不得的 → 到期該複習的 → 其他看過的；點卡片翻面（自動朗讀 zh-TW，也有 🔊 鈕）、左右滑動或 ◀ ▶ 換卡；翻面後「我記得 ✓／再想想 ✗」。看過的卡記在本機 `kids_mm_cards`（2026-11-19 起看過哪幾張跟著同步）；自己判斷記不記得，不算學習幣、不算單元完成。

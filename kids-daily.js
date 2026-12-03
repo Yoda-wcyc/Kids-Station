@@ -387,6 +387,8 @@
       if (r.key === 'g') { const KC = window.KidsCompletion; r.href = nextGeo(obj(done).geo, KC && KC.GEO_UNITS, geoQ()); }
       if (r.key === 'k') r.href = nextFin(done);
     });
+    // 每日清單真的做完才送遊戲時間（後端只守每天一次，不驗清單；gametime.js 自己記今天送過沒）
+    if (c.allDone && c.total > 0) try { if (G.KidsGameTime) G.KidsGameTime.dailyDone(day); } catch (e) { }
     return Object.assign(c, { day, label: fmtD(day) + ' 週' + '日一二三四五六'[new Date(toMs(day)).getUTCDay()], next: c.rows.find(r => !r.done) || null, made: row.subj, n: row.n, pct: row.pct });
   }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）

@@ -1,12 +1,11 @@
-/* game.js — 勇者島 DEMO。
+/* game.js — 勇者島。
    上半部 L＝純邏輯（不碰 DOM，Node 測試 test.js 用）；下半部＝畫面（只在瀏覽器跑）。
-   存檔一律 localStorage 前綴 hi_（hi_save / hi_timer / hi_parent），不碰學習站其他鍵。 */
+   存檔一律 localStorage 前綴 hi_（hi_save），不碰學習站其他鍵。
+   遊戲時間（2026-12-03）：全站 gametime.js 統一管（用學習幣買時間）；舊的內建時間限制（未付費 10 分／付費 60 分＋家長延長）已移除，
+   舊的 hi_timer／hi_parent 不再讀寫，也不刪（migrate/KEYS.md 標停用）。 */
 (function (root) {
   'use strict';
   const L = {};
-  // ⚙ 遊玩時間限制總開關：目前整個遊戲免費、不限時間（false）。改成 true 就恢復 未付費 10 分／付費會員 60 分＋家長密碼延長。
-  const TIME_LIMITS_ENABLED = false;
-  L.TIME_LIMITS_ENABLED = TIME_LIMITS_ENABLED;
   const clone = o => JSON.parse(JSON.stringify(o));
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -395,58 +394,6 @@
     return { xp: b.xp * mult, wood: b.wood * mult, first };
   };
 
-  // ---- 遊玩時間：未付費 10 分／付費會員 60 分（家長可用密碼延長當天） ----
-  L.PLANS = { free: { name: '未付費', min: 10 }, paid: { name: '付費會員', min: 60 } };
-  L.timerLoad = function (st, today) {
-    const plan = st && L.PLANS[st.plan] ? st.plan : 'free';
-    if (!st || st.day !== today) return { day: today, plan, used: 0, ext: 0, inf: false };
-    return { day: st.day, plan, used: Math.max(0, +st.used || 0), ext: Math.max(0, +st.ext || 0), inf: !!st.inf };
-  };
-  L.timerSetPlan = (st, plan) => Object.assign({}, st, { plan: L.PLANS[plan] ? plan : st.plan });
-  L.timerLimit = st => (st.plan === 'paid' && st.inf) ? Infinity : L.PLANS[st.plan].min * 60 + (st.plan === 'paid' ? st.ext : 0);
-  L.timerLeft = st => Math.max(0, L.timerLimit(st) - st.used);
-  L.timerTick = function (st, sec, active) {
-    if (!active) return st;
-    const left = L.timerLeft(st);
-    if (left <= 0) return st;
-    return Object.assign({}, st, { used: st.used + Math.min(sec, left) });
-  };
-  L.EXT_OPTIONS = [10, 30, 60, 'inf'];
-  L.timerExtend = function (st, opt) {
-    if (st.plan !== 'paid') return { ok: false, reason: '只有付費會員可以延長', st };
-    if (!L.EXT_OPTIONS.includes(opt)) return { ok: false, reason: '沒有這個選項', st };
-    return { ok: true, st: opt === 'inf' ? Object.assign({}, st, { inf: true }) : Object.assign({}, st, { ext: st.ext + opt * 60 }) };
-  };
-  L.logExtension = (log, date, minutes, at) => (log || []).concat([{ date, minutes, at }]).slice(-50);
-  // 開關關掉時：不計時、不顯示膠囊、永遠不鎖（舊的 hi_timer 狀態一律忽略）
-  L.playTick = (st, sec, active, enabled) => enabled ? L.timerTick(st, sec, active) : st;
-  L.timeView = function (st, enabled) {
-    if (!enabled) return { pill: false, lock: null };
-    const left = L.timerLeft(st);
-    return { pill: true, left, lock: left > 0 ? null : (st.plan === 'paid' ? 'rest' : 'lock') };
-  };
-  L.fmtClock = s => { s = Math.max(0, Math.floor(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
-
-  // ---- 家長密碼：雜湊存在全站共用的 ks_parent_pin（../../parent-pin.js，家長頁也讀寫同一個鍵）；
-  //      這裡只管「錯 3 次冷卻 1 分鐘」與延長紀錄（hi_parent = {fails, lockUntil, log}，不含密碼） ----
-  const PIN = root.KSParentPin || (typeof require === 'function' ? require('../../parent-pin.js') : null);
-  L.PIN = PIN;
-  L.PIN_MAX_FAILS = 3; L.PIN_COOLDOWN = 60000;
-  L.newParent = () => ({ fails: 0, lockUntil: 0, log: [] });
-  L.pinCheck = function (parent, pin, now, store) {
-    const p = Object.assign(L.newParent(), parent);
-    if (p.lockUntil > now) return { ok: false, cooldown: Math.ceil((p.lockUntil - now) / 1000), parent: p };
-    if (PIN.verify(pin, store)) return { ok: true, parent: Object.assign(p, { fails: 0, lockUntil: 0 }) };
-    p.fails++;
-    if (p.fails >= L.PIN_MAX_FAILS) { p.fails = 0; p.lockUntil = now + L.PIN_COOLDOWN; return { ok: false, cooldown: L.PIN_COOLDOWN / 1000, parent: p }; }
-    return { ok: false, left: L.PIN_MAX_FAILS - p.fails, parent: p };
-  };
-  L.pinChange = function (parent, oldPin, n1, n2, now, store) {
-    const c = L.pinCheck(parent, oldPin, now, store);
-    if (!c.ok) return Object.assign({ reason: '舊密碼不對' }, c);
-    return Object.assign({ parent: c.parent }, PIN.set(n1, n2, store));
-  };
-
   // ---- 等級、任務、存檔 ----
   L.xpNeed = lv => 40 + 20 * (lv - 1);
   L.addXp = function (p, n) { let lv = p.lv, xp = p.xp + n, ups = 0; while (xp >= L.xpNeed(lv)) { xp -= L.xpNeed(lv); lv++; ups++; } return { lv, xp, ups }; };
@@ -502,9 +449,8 @@
     if (!Array.isArray(s.grid) || s.grid.length !== 48) s.grid = d.grid;
     return s;
   }
-  let S = loadSave(), T = L.timerLoad(LS.get('timer', null), today()), P = Object.assign(L.newParent(), LS.get('parent', {}));
-  const saveS = () => LS.set('save', S), saveT = () => LS.set('timer', T), saveP = () => LS.set('parent', P);
-  saveT();
+  let S = loadSave();
+  const saveS = () => LS.set('save', S);
   const missions = () => (S.missions = L.missionsFor(S.missions, today()));
 
   // ---- 題目（學習站 engine.js） ----
@@ -600,7 +546,7 @@
 
   // ---- 畫面切換 ----
   let cur = 'title';
-  function show(id) { cur = id; document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id)); renderTimer(); musicScene(); }
+  function show(id) { cur = id; document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === 'scr-' + id)); musicScene(); }
   function musicScene() { au('scene', cur === 'battle' && B && B.boss ? (B.map === 'volcano' ? 'dragon' : 'boss') : cur === 'island' && N ? 'night' : cur); }
   const RENDER = { title: renderTitle, class: renderClass, hub: renderHub, map: () => renderMap('forest'), cave: () => renderMap('cave'), castle: () => renderMap('castle'), harbor: () => renderMap('harbor'), volcano: () => renderMap('volcano'), island: renderIsland, arena: renderArenaLobby, rewards: renderRewards };
   function go(id) { if (id !== 'island') N = null; if (id !== 'arena') stopArenaTimer(); if (RENDER[id]) RENDER[id](); show(id); }
@@ -618,18 +564,16 @@
   // ---- 首頁 ----
   function renderTitle() {
     const s = $('#scr-title'); s.innerHTML = '';
-    const seg = h('div', { class: 'seg', role: 'radiogroup', 'aria-label': '帳號類型' },
-      Object.keys(L.PLANS).map(k => h('button', { class: 'seg-b' + (T.plan === k ? ' on' : ''), role: 'radio', 'aria-checked': T.plan === k ? 'true' : 'false', onclick: () => { T = L.timerSetPlan(T, k); saveT(); renderTitle(); renderTimer(); } }, `${L.PLANS[k].name} · 每天 ${L.PLANS[k].min} 分`)));
     s.append(
       h('div', { class: 't-scene', html: A.sceneSvg() }),
       h('div', { class: 't-hero', html: A.hero('sword') }),
       h('div', { class: 't-copy' },
-        h('div', { class: 'eyebrow' }, 'HERO ISLAND · DEMO'),
+        h('div', { class: 'eyebrow' }, 'HERO ISLAND'),
         h('h1', { class: 't-title' }, '勇者島'),
         h('p', { class: 't-sub' }, '答對英文就是出招。打怪、撿材料，回島上蓋房子。'),
         h('button', { class: 'btn big', onclick: () => { au('unlock'); speak(' ', 0); go(S.cls ? 'hub' : 'class'); } }, '開始'),
-        h('div', { class: 't-demo' }, h('div', { class: 'eyebrow' }, TIME_LIMITS_ENABLED ? '試玩設定 · 帳號類型' : '試玩設定'), TIME_LIMITS_ENABLED ? seg : null,
-          h('div', { class: 'row t-row' }, h('button', { class: 'btn ghost small', onclick: openParent }, '家長設定'), h('a', { class: 'linkish', href: '../../#s/game' }, '← 回小朋友學習站')), soundSliders())));
+        h('div', { class: 't-demo' },
+          h('div', { class: 'row t-row' }, h('a', { class: 'linkish', href: '../../#s/game' }, '← 回小朋友學習站')), soundSliders())));
   }
 
   // ---- 選職業 ----
@@ -685,10 +629,6 @@
     volcano: () => '最後一張地圖！不分職業都考片語。「片語跳石」要選對片語的後半段才跳得過去，選錯石頭會沉下去。片語火龍 7 題要對 6 題，最後一題是中翻英打字。' + (S.ended ? `你已經是「${L.LEGEND_TITLE}」了，地圖可以一直重玩，也可以去競技場再挑戰！` : ''),
     harbor: () => '不分職業都考句型。句子重組題要「搭橋」：照順序點字，一個字一塊木板，點錯木板會晃。海怪 6 題要對 5 題，最後一題是整句中翻英。' + (S.cls === 'guard' ? '守護者在港口：傷害 ×1.5！' : '')
   };
-  // 試玩捷徑：直接拿到某張地圖之前的所有通行道具
-  const UNLOCK_ITEMS = { cave: ['pick'], castle: ['pick', 'key'], harbor: ['pick', 'key', 'boat'], volcano: ['pick', 'key', 'boat', 'boots'] };
-  function demoUnlock(to) { UNLOCK_ITEMS[to].forEach(k => { S.items[k] = 1; }); saveS(); toast(`（試玩）直接打開${(L.ROUTE.find(r => r.id === to) || {}).name}！`); go((L.ROUTE.find(r => r.id === to) || {}).scr || 'map'); }
-  const demoUnlockCave = () => demoUnlock('cave'), demoUnlockCastle = () => demoUnlock('castle'), demoUnlockHarbor = () => demoUnlock('harbor');
   // 地圖路線：森林 ✓ → 洞窟 ✓ → 城堡 → 港口 → 火山
   function routeBar(curId) {
     return h('nav', { class: 'route', 'aria-label': '地圖路線' }, L.ROUTE.map((r, i) => {
@@ -713,8 +653,7 @@
       if (L.nodeStatus(S, i, list) === 'locked') return toast('先打倒前一隻怪物');
       startBattle(id);
     });
-    const nxt = P && nextRoute && !nextRoute.soon && !L.mapUnlocked(S, P.to, VIA) ? h('button', { class: 'linkish', onclick: () => demoUnlock(P.to) }, `試玩：直接解鎖${P.label}`) : null;
-    s.append(hud(M.eyebrow, M.title, M.back), wrap, h('div', { class: 'map-note' }, MAP_NOTE[mapId](), nxt), routeBar(mapId));
+    s.append(hud(M.eyebrow, M.title, M.back), wrap, h('div', { class: 'map-note' }, MAP_NOTE[mapId]()), routeBar(mapId));
   }
 
   // ---- 題目元件（戰鬥／守夜／競技場共用） ----
@@ -1070,8 +1009,7 @@
       return h('div', { class: 'recipe' + (c.locked ? ' locked' : '') + (c.done ? ' done' : '') },
         h('span', { class: 'r-ico', html: A.icon(c.locked ? 'lock' : r.icon) }),
         h('div', { class: 'r-t' }, h('b', {}, r.name), h('small', {}, c.locked ? c.reason : `${r.desc} · ${costText(r.cost)}`)),
-        c.locked && r.needItem ? h('button', { class: 'btn small', disabled: true }, '還不行')
-          : c.locked ? h('button', { class: 'btn small ghost', onclick: () => { S.learned.un = true; saveS(); toast('（試玩）假裝學會 un- 字根了：路燈配方解鎖！'); renderBuildSide(); } }, '模擬學會')
+        c.locked ? h('button', { class: 'btn small', disabled: true }, '還不行')
           : h('button', { class: 'btn small', disabled: !c.ok, onclick: () => doCraft(r) }, c.done ? '已完成' : '合成'));
     }));
     side.append(h('div', { class: 'eyebrow' }, 'BUILD'), h('p', { class: 'muted small' }, '選一個方塊，再點格子放上去；點已經蓋好的東西會拆掉（材料退回）。'), tools,
@@ -1167,7 +1105,7 @@
         h('div', { class: 'ar-rules' },
           h('div', { class: 'eyebrow' }, 'RULES'),
           h('ul', {}, h('li', {}, `${L.ARENA_Q} 題，每題 ${L.ARENA_TIME} 秒。傷害高的贏。`), h('li', {}, `答對 +${L.GOLD_PER} 局內金幣（每場歸零），可以在小商店買道具。`),
-            h('li', {}, '平衡模式：裝備不算，比的是答題。'), h('li', {}, '對手是別的小朋友的答題「影子」（試玩是模擬資料）。')),
+            h('li', {}, '平衡模式：裝備不算，比的是答題。'), h('li', {}, '對手是電腦扮演的「影子」勇者。')),
           h('p', {}, '保星卡：', S.rank.protectUsed ? '已經用過了' : '還在（輸一次不掉星）', ' · 今日首勝 ×2：', firstDone ? '今天已經拿過了' : '還沒拿'),
           h('button', { class: 'btn big', onclick: startArena }, '開始對戰'))));
   }
@@ -1278,132 +1216,9 @@
           h('p', {}, `木劍 ${S.items.sword ? '✓' : '—'} · 鐵劍 ${S.items.iron ? '✓' : '—'} · 金盾 ${S.items.gshield ? '✓' : '—'} · 城堡鑰匙 ${S.items.key ? '✓' : '—'} · 小船 ${S.items.boat ? '✓' : '—'} · 船錨 ${S.items.anchor ? '✓' : '—'} · 防火靴 ${S.items.boots ? '✓' : '—'} · 火焰劍 ${S.items.flame ? '✓' : '—'} · 石鎬 ${S.items.pick ? '✓' : '—'} · 路燈 ${S.items.lamp || 0} 盞 · 錯題本 ${S.mistakes.length} 題`),
           h('p', {}, `競技場：${L.TIERS[S.rank.tier]}段位 `, stars(S.rank.stars)),
           h('button', { class: 'btn ghost small', onclick: () => {
-            if (!confirm('重置試玩？等級、材料、島、遊戲時間與延長紀錄都會清掉（只清勇者島 hi_ 的資料；家長密碼是全站共用的，不會清）。')) return;
-            ['save', 'timer', 'parent'].forEach(LS.del); location.reload();
-          } }, '重置試玩'),
-          !S.items.pick ? h('button', { class: 'btn ghost small', onclick: demoUnlockCave }, '試玩：直接解鎖字根洞窟') : null,
-          !S.items.key ? h('button', { class: 'btn ghost small', onclick: demoUnlockCastle }, '試玩：直接解鎖文法城堡') : null,
-          !S.items.boat ? h('button', { class: 'btn ghost small', onclick: demoUnlockHarbor }, '試玩：直接解鎖句型港口') : null,
-          !S.items.boots ? h('button', { class: 'btn ghost small', onclick: () => demoUnlock('volcano') }, '試玩：直接解鎖片語火山') : null)));
-  }
-
-  // ---- 遊玩時間、鎖定、休息、家長設定 ----
-  let focused = document.hasFocus ? document.hasFocus() : true, modalOpen = false;
-  window.addEventListener('blur', () => { focused = false; renderTimer(); });
-  window.addEventListener('focus', () => { focused = true; renderTimer(); });
-  document.addEventListener('visibilitychange', renderTimer);
-  window.addEventListener('pointerdown', () => { if (!focused) { focused = true; renderTimer(); } });
-  const timerActive = () => !document.hidden && focused && cur !== 'title' && !modalOpen && L.timerLeft(T) > 0;
-  function renderTimer() {
-    const pill = $('#timer'); if (!pill) return;
-    const view = L.timeView(T, TIME_LIMITS_ENABLED);
-    if (!view.pill) {  // 不限時間：沒有膠囊、沒有鎖定／休息畫面
-      pill.hidden = true; pill.innerHTML = ''; $('#lock').hidden = true; $('#rest').hidden = true; au('setLocked', false); return;
-    }
-    pill.hidden = false;
-    const left = view.left, active = timerActive();
-    pill.innerHTML = '';
-    pill.append(h('span', { class: 'p-plan' }, L.PLANS[T.plan].name), h('b', {}, left === Infinity ? '∞ 今日無限' : '剩 ' + L.fmtClock(left)), !active && left > 0 ? h('small', {}, '暫停') : '');
-    pill.classList.toggle('low', left !== Infinity && left <= 60);
-    const out = left <= 0;
-    au('setLocked', out);
-    if (out) { try { speechSynthesis.cancel(); } catch (e) { /* */ } endDuck(); }
-    $('#lock').hidden = !(out && T.plan === 'free');
-    const rest = $('#rest');
-    if (out && T.plan === 'paid') { if (rest.hidden) openRest(); } else rest.hidden = true;
-  }
-  setInterval(() => {
-    const d = today();
-    if (T.day !== d) { T = L.timerLoad(T, d); saveT(); }
-    if (TIME_LIMITS_ENABLED && timerActive()) { T = L.playTick(T, 1, true, TIME_LIMITS_ENABLED); saveT(); }
-    renderTimer();
-  }, 1000);
-  function renderLock() {
-    const el = $('#lock'); el.innerHTML = '';
-    el.append(h('div', { class: 'lock-card' }, h('div', { class: 'lock-art', html: A.rest() }), h('div', { class: 'eyebrow' }, 'SEE YOU TOMORROW'),
-      h('h2', {}, '今天的免費時間用完囉，'), h('p', { class: 'lead' }, '明天再來，或請爸媽開通會員'),
-      h('button', { class: 'linkish', onclick: () => { T = L.timerSetPlan(T, 'paid'); saveT(); renderTimer(); toast('（試玩）切換成付費會員帳號'); } }, '（試玩用）切換成付費會員帳號')));
-  }
-  function keypad(o) {
-    let v = '';
-    const dots = h('div', { class: 'kp-dots', 'aria-live': 'polite' }), msg = h('div', { class: 'kp-msg' }, o.sub || '');
-    const paint = () => { dots.innerHTML = ''; for (let i = 0; i < 6; i++) dots.append(h('i', { class: i < v.length ? 'on' : (i < 4 ? 'need' : '') })); dots.setAttribute('aria-label', `已輸入 ${v.length} 位`); };
-    const el = h('div', { class: 'kp' });
-    const api = {
-      error(t) { msg.textContent = t; msg.classList.add('bad'); v = ''; paint(); anim(el, 'shake'); },
-      set(t) { msg.textContent = t; msg.classList.remove('bad'); v = ''; paint(); }
-    };
-    const key = k => {
-      if (k === 'del') v = v.slice(0, -1);
-      else if (k === 'ok') { if (v.length < 4) return api.error('請輸入 4–6 位數字'); const pin = v; v = ''; paint(); return o.onSubmit(pin, api); }
-      else if (v.length < 6) v += k;
-      paint();
-    };
-    el.append(h('div', { class: 'kp-title' }, o.title), dots, msg,
-      h('div', { class: 'kp-pad' }, ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'del', '0', 'ok'].map(k =>
-        h('button', { class: 'kp-k' + (k === 'ok' ? ' ok' : k === 'del' ? ' del' : ''), 'aria-label': k === 'del' ? '刪除' : k === 'ok' ? '確定' : k, onclick: () => key(k) }, k === 'del' ? '⌫' : k === 'ok' ? '確定' : k))));
-    paint();
-    return el;
-  }
-  function openRest() {
-    const r = $('#rest'); r.hidden = false; r.innerHTML = '';
-    const card = h('div', { class: 'lock-card' }, h('div', { class: 'eyebrow' }, 'TIME FOR A BREAK'), h('h2', {}, '休息一下！'),
-      h('p', {}, `今天的 ${L.PLANS.paid.min} 分鐘玩完了。看看遠方、喝口水。要繼續玩，請爸媽輸入家長密碼。`));
-    if (!PIN.isSet()) card.append(h('p', { class: 'note' }, '家長還沒設定密碼。'), h('button', { class: 'btn', onclick: openParent }, '家長設定'));
-    else card.append(keypad({ title: '家長密碼', onSubmit: (pin, kp) => {
-      const c = L.pinCheck(P, pin, Date.now()); P = c.parent; saveP();
-      if (c.ok) return showExtend(card);
-      kp.error(c.cooldown ? `錯太多次了，請等 ${c.cooldown} 秒再試` : `密碼不對，還可以試 ${c.left} 次`);
-    } }));
-    r.append(card);
-  }
-  function showExtend(card) {
-    card.innerHTML = '';
-    card.append(h('div', { class: 'eyebrow' }, 'PARENTS'), h('h2', {}, '今天要再玩多久？'), h('p', { class: 'muted' }, '只算今天，明天會恢復成每天 60 分鐘。'),
-      h('div', { class: 'ext' }, L.EXT_OPTIONS.map(opt => h('button', { class: 'btn ext-b', onclick: () => {
-        const r = L.timerExtend(T, opt); if (!r.ok) return toast(r.reason);
-        T = r.st; saveT();
-        P.log = L.logExtension(P.log, T.day, opt, new Date().toISOString()); saveP();
-        $('#rest').hidden = true; renderTimer();
-        toast(opt === 'inf' ? '爸媽說：今天不限時間！' : `爸媽幫你加了 ${opt} 分鐘`);
-      } }, opt === 'inf' ? '無限' : opt + '分'))));
-  }
-  function modalCard(kids) {
-    const m = $('#modal'); m.innerHTML = '';
-    m.append(h('div', { class: 'modal-card' }, h('button', { class: 'icon-btn close', onclick: closeParent, 'aria-label': '關閉' }, '×'), kids));
-  }
-  function openParent() { modalOpen = true; $('#modal').hidden = false; parentHome(); renderTimer(); }
-  function closeParent() { modalOpen = false; $('#modal').hidden = true; if (!$('#rest').hidden) openRest(); renderTimer(); }
-  const fmtAt = iso => { try { return new Date(iso).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { return ''; } };
-  function parentHome() {
-    if (!PIN.isSet()) return parentSetPin('第一次使用：設定家長密碼', null);
-    const left = L.timerLeft(T), log = (P.log || []).slice().reverse().slice(0, 10);
-    modalCard([h('div', { class: 'eyebrow' }, 'PARENTS'), h('h2', {}, '家長設定'),
-      TIME_LIMITS_ENABLED ? [h('p', {}, `今天（${T.day}）· ${L.PLANS[T.plan].name} · 已玩 ${L.fmtClock(T.used)} · ${left === Infinity ? '今日無限' : '剩 ' + L.fmtClock(left)}`),
-        h('div', { class: 'eyebrow mt' }, '延長紀錄'),
-        log.length ? h('ul', { class: 'log' }, log.map(x => h('li', {}, h('b', {}, x.date), ` ${x.minutes === 'inf' ? '今日無限' : '+' + x.minutes + ' 分'} `, h('span', { class: 'muted' }, fmtAt(x.at))))) : h('p', { class: 'muted' }, '還沒有延長紀錄')]
-        : h('p', { class: 'muted' }, '勇者島目前完全免費、不限遊玩時間。'),
-      h('div', { class: 'row' }, h('button', { class: 'btn small', onclick: parentChange }, '修改密碼')),
-      h('p', { class: 'note' }, '密碼只存加鹽的 SHA-256 雜湊，跟學習站「家長」頁共用同一組。試玩版的時間與紀錄只存在這台裝置；正式版會放在會員後端（每個小朋友一份），清掉瀏覽器資料也改不了。')]);
-  }
-  function parentSetPin(title, done) {
-    let first = null;
-    modalCard([h('div', { class: 'eyebrow' }, 'PARENTS · PIN'), h('h2', {}, title),
-      keypad({ title: '輸入新密碼（4–6 位數字）', onSubmit: (pin, kp) => {
-        if (first === null) { first = pin; return kp.set('再輸入一次確認'); }
-        const r = PIN.set(first, pin);
-        if (!r.ok) { first = null; return kp.error(r.reason + '，請重新輸入'); }
-        P.fails = 0; P.lockUntil = 0; saveP(); toast('家長密碼設定好了（家長頁也是用這一組）');
-        (done || parentHome)();
-      } })]);
-  }
-  function parentChange() {
-    modalCard([h('div', { class: 'eyebrow' }, 'PARENTS · PIN'), h('h2', {}, '修改密碼'),
-      keypad({ title: '先輸入舊密碼', onSubmit: (pin, kp) => {
-        const c = L.pinCheck(P, pin, Date.now()); P = c.parent; saveP();
-        if (!c.ok) return kp.error(c.cooldown ? `錯太多次了，請等 ${c.cooldown} 秒再試` : `舊密碼不對，還可以試 ${c.left} 次`);
-        parentSetPin('設定新密碼', null);
-      } })]);
+            if (!confirm('重置勇者島？等級、材料、島都會清掉，從頭開始（只清這台的勇者島存檔；家長密碼、學習幣、遊戲時間不會動）。')) return;
+            LS.del('save'); location.reload();
+          } }, '重置勇者島'))));
   }
 
   // ---- 全島通關！ ----
@@ -1440,14 +1255,12 @@
     const s = AU.get(); box.innerHTML = '';
     box.append(h('button', { class: 'snd-b', 'aria-label': s.muted ? '打開聲音' : '關掉聲音', onclick: () => { au('unlock'); AU.toggle(); renderSound(); } }, s.muted ? '🔇' : '🔊'));
   }
-  // 讓學習站「家長」頁知道要不要顯示「勇者島 遊戲時間」（以這裡的開關為準）
-  LS.set('cfg', { timeLimits: TIME_LIMITS_ENABLED });
 
   // ---- 開機 ----
   document.getElementById('defs').innerHTML = A.defs();
   const PORTAL = (() => { try { const q = new URLSearchParams(location.search); return q.get('from') === 'world' ? { map: q.get('map') } : null; } catch (e) { return null; } })();
   const VIA = PORTAL ? PORTAL.map : null; // 從方塊世界傳送門進來的地圖：不受地圖解鎖順序限制
-  renderLock(); renderTitle(); renderSound(); show('title');
+  renderTitle(); renderSound(); show('title');
   // 方塊世界（hero-world）傳送門：?map=<id>&from=world → 直接進那張地圖、左下角有「回方塊世界」
   if (PORTAL) {
     const r = L.ROUTE.find(x => x.id === PORTAL.map);

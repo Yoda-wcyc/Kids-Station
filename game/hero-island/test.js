@@ -86,47 +86,19 @@ t('rank stars + protect card + first win', () => {
   const b = L.arenaReward(true, '2026-10-08', '2026-10-08'); assert(!b.first); assert.strictEqual(b.xp, 20);
 });
 
-// ---- 遊玩時間 ----
-t('timer daily reset + pause/resume', () => {
-  let T = L.timerLoad(null, '2026-10-08'); assert.strictEqual(L.timerLeft(T), 600);
-  T = L.timerTick(T, 30, true); assert.strictEqual(L.timerLeft(T), 570);
-  T = L.timerTick(T, 30, false); assert.strictEqual(L.timerLeft(T), 570, 'paused does not count');
-  T = L.timerTick(T, 1, true); assert.strictEqual(L.timerLeft(T), 569, 'resumes');
-  assert.strictEqual(L.timerLeft(L.timerLoad(T, '2026-10-08')), 569);
-  T = L.timerSetPlan(T, 'paid'); T = L.timerExtend(T, 30).st;
-  const next = L.timerLoad(T, '2026-10-09'); assert.strictEqual(next.used, 0); assert.strictEqual(next.ext, 0); assert.strictEqual(next.plan, 'paid'); assert.strictEqual(L.timerLeft(next), 3600);
-  assert.strictEqual(L.taipeiDay(new Date('2026-10-08T16:30:00Z')), '2026-10-09');
-  assert.strictEqual(L.taipeiDay(new Date('2026-10-08T15:30:00Z')), '2026-10-08');
+// ---- 遊玩時間：2026-12-03 起改由全站 gametime.js 管，勇者島不自己計時、也沒有試玩解鎖 ----
+t("taipei day", () => {
+  assert.strictEqual(L.taipeiDay(new Date("2026-10-08T16:30:00Z")), "2026-10-09");
+  assert.strictEqual(L.taipeiDay(new Date("2026-10-08T15:30:00Z")), "2026-10-08");
 });
-t('free: 10 min lock, no extension', () => {
-  let T = L.timerLoad(null, 'd'); T = L.timerTick(T, 9999, true); assert.strictEqual(L.timerLeft(T), 0); assert.strictEqual(T.used, 600);
-  assert.strictEqual(L.timerExtend(T, 10).ok, false);
-});
-t('paid: 60 min lock -> PIN -> each extension, unlimited', () => {
-  const store = mem(); PIN.set('2468', '2468', store);
-  const base = L.timerTick(L.timerLoad({ day: 'd', plan: 'paid' }, 'd'), 99999, true);
-  assert.strictEqual(base.used, 3600); assert.strictEqual(L.timerLeft(base), 0);
-  assert(L.pinCheck(L.newParent(), '2468', 0, store).ok);
-  [10, 30, 60].forEach(m => { const r = L.timerExtend(base, m); assert(r.ok); assert.strictEqual(L.timerLeft(r.st), m * 60); });
-  const inf = L.timerExtend(base, 'inf').st; assert.strictEqual(L.timerLeft(inf), Infinity);
-  assert.strictEqual(L.timerTick(inf, 5000, true).used, 8600);
-  assert.strictEqual(L.timerLeft(L.timerTick(inf, 5000, true)), Infinity);
-  assert.strictEqual(L.timerExtend(base, 15).ok, false);
-  const log = L.logExtension(L.logExtension([], 'd', 30, 'x'), 'd', 'inf', 'y'); assert.deepStrictEqual(log.map(x => x.minutes), [30, 'inf']);
-});
-
-t('free play: flag off -> 2 hours never locks, no pill; flag on -> locks', () => {
-  assert.strictEqual(L.TIME_LIMITS_ENABLED, false, 'shipping config is free / no limit');
-  ['free', 'paid'].forEach(plan => {
-    let T = L.timerLoad({ day: 'd', plan }, 'd');
-    for (let s = 0; s < 7200; s++) { T = L.playTick(T, 1, true, false); assert.deepStrictEqual(L.timeView(T, false), { pill: false, lock: null }); }
-    assert.strictEqual(T.used, 0, 'time not counted');
-    const old = { day: 'd', plan, used: 99999, ext: 0, inf: false };      // 舊的 hi_timer 已經用完
-    assert.deepStrictEqual(L.timeView(L.timerLoad(old, 'd'), false), { pill: false, lock: null }, 'old state ignored');
-    let T2 = L.timerLoad({ day: 'd', plan }, 'd');
-    for (let s = 0; s < 7200; s++) T2 = L.playTick(T2, 1, true, true);
-    const v = L.timeView(T2, true); assert(v.pill); assert.strictEqual(v.lock, plan === 'paid' ? 'rest' : 'lock');
-  });
+t("no built-in timer / demo unlock left (gametime.js manages time)", () => {
+  const src = require("fs").readFileSync(require("path").join(__dirname, "game.js"), "utf8"), html = require("fs").readFileSync(require("path").join(__dirname, "index.html"), "utf8");
+  ["TIME_LIMITS_ENABLED", "timerLoad", "timerTick", "pinCheck", "newParent", "demoUnlock", "試玩", "模擬學會", "帳號類型", "付費會員帳號", "LS.set('timer'", "LS.set('parent'"].forEach(w => assert(!src.includes(w), "game.js still has " + w));
+  assert(src.includes("重置勇者島"), "reset button renamed");
+  assert(html.includes("<title>勇者島</title>"), "title");
+  assert(!/id="(lock|rest|modal)"/.test(html), "old lock/rest/modal removed");
+  assert(/kids-auth\.js[\s\S]*game\.js[\s\S]*gametime\.js(\?v=\w+)?" data-game="hero-island"/.test(html), "loads kids-auth then gametime");
+  ["timerLoad", "pinCheck", "TIME_LIMITS_ENABLED", "demoUnlock"].forEach(k => assert.strictEqual(L[k], undefined, k));
 });
 
 // ---- 家長密碼（全站共用 ks_parent_pin） ----
@@ -140,26 +112,12 @@ t('pin stored only as salted hash', () => {
   const rec = JSON.parse(store.getItem(PIN.KEY)); assert(/^[0-9a-f]{64}$/.test(rec.hash) && rec.salt);
   assert.strictEqual(rec.hash, PIN.sha256(rec.salt + '|482915'));
   const s2 = mem(); PIN.set('482915', '482915', s2); assert.notStrictEqual(JSON.parse(s2.getItem(PIN.KEY)).hash, rec.hash, 'salted');
-  assert.strictEqual(JSON.stringify(L.newParent()).includes('hash'), false, 'game-side hi_parent has no hash');
 });
-t('wrong PIN x3 -> 1 minute cooldown', () => {
-  const store = mem(); PIN.set('1357', '1357', store);
-  let p = L.newParent(), r = L.pinCheck(p, '0000', 1000, store); assert.strictEqual(r.left, 2); p = r.parent;
-  r = L.pinCheck(p, '1111', 2000, store); assert.strictEqual(r.left, 1); p = r.parent;
-  r = L.pinCheck(p, '2222', 3000, store); assert.strictEqual(r.cooldown, 60); p = r.parent;
-  r = L.pinCheck(p, '1357', 30000, store); assert.strictEqual(r.ok, false); assert(r.cooldown > 0, 'right PIN refused during cooldown');
-  r = L.pinCheck(r.parent, '1357', 63001, store); assert(r.ok);
-});
-t('same PIN in game + site; change from either side', () => {
+t('site PIN change round trip (parent-pin.js)', () => {
   const store = mem();
-  assert(PIN.set('2580', '2580', store).ok);                         // 家長頁設定
-  assert(L.pinCheck(L.newParent(), '2580', 0, store).ok);              // 遊戲驗證
-  const g = L.pinChange(L.newParent(), '2580', '1111', '1111', 0, store); // 遊戲改密碼
-  assert(g.ok); assert(PIN.verify('1111', store)); assert(!PIN.verify('2580', store)); // 家長頁看到新密碼
+  assert(PIN.set('2580', '2580', store).ok); assert(PIN.verify('2580', store));
   assert.strictEqual(PIN.change('9999', '3333', '3333', store).ok, false);
-  assert(PIN.change('1111', '3333', '3333', store).ok);               // 家長頁改密碼
-  assert(L.pinCheck(L.newParent(), '3333', 0, store).ok);              // 遊戲用新密碼
-  assert.strictEqual(L.pinCheck(L.newParent(), '1111', 0, store).ok, false);
+  assert(PIN.change('2580', '3333', '3333', store).ok); assert(PIN.verify('3333', store)); assert(!PIN.verify('2580', store));
 });
 
 // ---- 等級／任務 ----

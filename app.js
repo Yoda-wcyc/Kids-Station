@@ -828,7 +828,7 @@
   // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
   // 先驗家長密碼（parent-pin.js 的 ks_parent_pin，跟勇者島同一組）；沒設過＝先設定。打開後只在這一頁有效：離開 #parent、重新整理、按「鎖上」就鎖回去
   let parentOk = false;
-  const PG_IDS = ['report', 'goals', 'scope', 'photo', 'account'], PG_OPEN = new Set(['report']);
+  const PG_IDS = ['report', 'goals', 'gametime', 'scope', 'photo', 'account'], PG_OPEN = new Set(['report']);
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
   const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
   function pGate() {
@@ -838,9 +838,9 @@
         <details id="pgForgot"><summary>忘記家長密碼？</summary>${inA
           ? `<p>輸入登入學習站用的帳號 email 和密碼，確認是家長，就可以重新設定家長密碼。學習紀錄不會動。</p><div class="row wrap"><input type="email" class="code-in pg-mail" id="pgEmail" autocomplete="username" placeholder="帳號 email" aria-label="帳號 email" value="${esc(m.email || '')}"><input type="password" class="code-in pg-mail" id="pgAcct" autocomplete="current-password" placeholder="帳號密碼" aria-label="帳號密碼"><button class="btn" id="pgReset">確認並重設</button></div><p class="muted" id="pgMsg2" role="status" aria-live="polite"></p>`
           : `<p>請先 <a href="${esc(A ? A.loginUrl() : 'login.html')}">登入學習站帳號</a>，再回到這裡用帳號密碼重設家長密碼。</p>`}
-          <p class="muted">家長密碼只鎖家長區和勇者島「延長遊戲時間」，小朋友練習、看錯題、做每日任務都不受影響。</p></details>`
+          <p class="muted">家長密碼只鎖家長區（包括遊戲時間設定），小朋友練習、看錯題、做每日任務都不受影響。</p></details>`
       : `<h2>🔒 先設定家長密碼</h2><p>第一次進家長區，請設定一組 4～6 位數字的家長密碼，之後進家長區都要輸入。</p><div class="row wrap">${pinIn('pgPin1', '新密碼')}${pinIn('pgPin2', '再輸入一次')}<button class="btn primary" id="pgSet">設定並打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
-        <p class="muted">只存加密後的雜湊，只存在這台裝置；勇者島延長遊戲時間也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}</section>`;
+        <p class="muted">只存加密後的雜湊，只存在這台裝置；家長區的遊戲時間設定也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}</section>`;
     const msg = t => { $('#pgMsg').textContent = t; }, open = () => { parentOk = true; render(); };
     if (on) {
       $('#pgGo').onclick = () => { if (P.verify($('#pgPin').value.trim())) open(); else { msg('密碼不對，再試一次'); $('#pgPin').value = ''; } };
@@ -894,6 +894,7 @@
       <section class="card"><h2>各主題正確率（點標題排序）</h2><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
       <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
       + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
+      + (window.KidsGameTime ? pg('gametime', '🎮 遊戲時間', '', KidsGameTime.parentHtml()) : '')
       + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
       + pg('photo', '📸 批改紀錄與點數', '即將推出', '<p id="pgSoon">拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p>')
       + pg('account', '⚙️ 帳號', '', `<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div>${shareRow()}</section>
@@ -905,7 +906,7 @@
     $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
     $('#pgLock').onclick = () => { parentOk = false; render(); };
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
-    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render);
+    bindVoice(); bindSync(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app);
     sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
     sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
     $('#exp').onclick = () => {

@@ -180,10 +180,13 @@
   const strip = h => String(h || '').replace(/^index\.html(?=#)/, '');
   let D = { logged: false, g: null, Q: { q: {}, next: null, all: false }, T: null }, cur = null, timeMode = ldUI().time || 'auto';
 
+  // 遊樂園牌子後面接遊戲時間（gametime.js）：「・剩 12 分」「・用學習幣換」「・明天再玩」；沒登入、後端沒上線、家長關掉＝不接
+  function gtTag() { try { const t = G.KidsGameTime ? G.KidsGameTime.entryText() : ''; return t ? '・' + t.replace(/^🎮\s*/u, '') : ''; } catch (e) { return ''; } }
   function gather() {
     const o = { logged: loggedIn(), g: null, Q: { q: {}, next: null, all: false }, T: null };
     if (!o.logged) return o;
     try { o.T = G.KidsDaily.today(); o.Q = quests(o.T); } catch (e) { }
+    try { if (G.KidsGameTime) G.KidsGameTime.peek(); } catch (e) { }   // 遊樂園牌子的「剩幾分」：背景問一次，回來發 kids-gametime 再重畫
     const in_ = {};
     try { in_.pct = pctOf(G.KidsCompletion.build(G.KidsDone.data(), G.KidsDone.ctx()).subjects); } catch (e) { }
     try { const SM = G.KESyncMerge, st = ddStats(SM.ddSum(ld('kids_daily', {})), SM.ddDay(Date.now())); in_.days = st.days; in_.streak = st.streak; } catch (e) { }
@@ -220,9 +223,9 @@
     // 上層（不被夜色蓋住）：島名、任務旗、廣場連結、🦉、說明圖釘、傳送門
     let top = '';
     ISL.forEach(a => {
-      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b);   // 名字已經含建築名（AI 機器人實驗室）就不再接
+      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b) + (a[0] === 'game' ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接
       const lw = 24 + 18 * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
-      top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
+      top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (a[0] === 'game' ? gtTag() : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
         + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="34" rx="17" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
         + txt(I.x, I.y + I.ry * 0.45 + 17, esc(lt), 18, '#1f2a37', ' font-weight="700"')
         + (q ? `<g transform="translate(${f1(I.x + I.rx * 0.88)} ${f1(I.y + I.ry * 0.3)})"><g class="isl-flag ${q}"><path d="M0 0v-46" stroke="#1f2a37" stroke-width="3"/><path d="M1 -46h30l-7 11 7 11h-30z" fill="${q === 'done' ? '#2fb36d' : '#ff8a3d'}"/>${txt(14, -29, q === 'done' ? '✓' : '！', 15, '#fff', ' font-weight="900"')}</g></g>` : '')
@@ -399,7 +402,8 @@
   // 從活動按上一頁回來：還停在剛才那座島（地圖藏起來時量不到大小，回來再對位一次）
   G.addEventListener('hashchange', () => { if (onHome()) { applyTime(); place(); later(40); } });
   ['kids-sync-updated', 'kids-done-changed'].forEach(ev => G.addEventListener(ev, () => later(300)));
-  G.addEventListener('storage', e => { if (!e.key || /^(kids_jwt|kids_member|kids_daily|kids_daily_goal|kids_done|ke_learned|kids_mm_progress)$/.test(e.key)) later(300); });
+  G.addEventListener('kids-gametime', () => later(100));
+  G.addEventListener('storage', e => { if (!e.key || /^(kids_jwt|kids_member|kids_daily|kids_daily_goal|kids_done|ke_learned|kids_mm_progress|kids_gt_status)$/.test(e.key)) later(300); });
   try { if (G.KidsCoins && G.KidsCoins.onChange) G.KidsCoins.onChange(coins); } catch (e) { }
 
   // 第一次：先畫預設樣子（不等紀錄），閒下來再算成長／任務
@@ -408,5 +412,5 @@
   if (document.readyState === 'complete') later(60); else G.addEventListener('load', () => later(60));
   setInterval(() => { if (!document.hidden && timeMode === 'auto') applyTime(); }, 6e5);
   // BY…owlHref：給 island3d.js 讀版面、連結（3D 版不另寫一份科目）
-  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf };
+  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf, gtTag };
 })(typeof window !== 'undefined' ? window : globalThis);

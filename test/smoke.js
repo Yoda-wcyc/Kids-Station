@@ -1597,6 +1597,13 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 ['finance.test.js', 'boss.test.js', 'stocktown.test.js', 'scam.test.js', 'timemachine.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8' }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-02 網站搬家（migrate/）：KEYS.md 清單、打包／解包、捨棄順序（小孩寫的字最後丟）、後端合約 migratePut／Get／Ack、離線學習幣、IndexedDB 世界 → test/migrate.test.js
 { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'migrate.test.js')], { encoding: 'utf8' }); ok(r.status === 0, 'test/migrate.test.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); }
+// 2026-12-03 🎮 用學習幣買遊戲時間（gametime.js）：控制器測試（假後端）＋勇者島純邏輯；三個遊戲頁先載 kids-auth.js 再載 gametime.js（data-game），首頁載 gametime.js
+[path.join(root, 'test', 'gametime.test.js'), path.join(root, 'game', 'hero-island', 'test.js')].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+[['hero-island', 'game.js'], ['hero-world', 'assets/hw.js'], ['kids-town', 'assets/kt.js']].forEach(([g, js]) => {
+  const h = fs.readFileSync(path.join(root, 'game', g, 'index.html'), 'utf8'), ia = h.indexOf('../../kids-auth.js'), ij = h.indexOf(js), ig = h.indexOf('<script src="../../gametime.js" data-game="' + g + '"></script>');
+  ok(ia > 0 && ij > ia && ig > ij && /data-kids-widget="off"/.test(h), 'game/' + g + '/index.html：kids-auth.js → 遊戲 → gametime.js（data-game），不顯示登入小圓牌');
+});
+{ const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); ok(h.indexOf('<script src="gametime.js"></script>') > h.indexOf('kids-auth.js') && h.indexOf('gametime.js') < h.indexOf('kids-daily.js'), '首頁載 gametime.js（kids-auth 之後、kids-daily 之前）'); }
 // 2026-11-13 全站禁止複製貼上：每一頁（跟 deploy_copy 部署的同一批）都在 <head> 載入根目錄的 nocopy.js
 { const pages = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
     const f = path.join(d, e.name), rel = path.relative(root, f).split(path.sep);

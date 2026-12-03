@@ -1,6 +1,6 @@
 // test/parent-browser.js — 家長區（2026-12-02 新地圖第 4 階段）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰線上同步／會員後端）。
 // 用法：node test/parent-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]
-//   1. 沒設家長密碼 → 先設定；設好才看到 5 組（📊 這週報告 預設展開）
+//   1. 沒設家長密碼 → 先設定；設好才看到 6 組（📊 這週報告 預設展開；2026-12-03 加 🎮 遊戲時間）
 //   2. 📊 這週報告：kids_daily 現算 7 天長條、練習天數、連續天數、各科題數／答錯、英文學會了、跟前 7 天比
 //   3. 每個舊功能都找得到、在對的組；改每日目標、單字範圍照舊會存
 //   4. 375 寬（手機）全部展開沒有左右捲動；iPad 直向 820 也沒有
@@ -42,12 +42,12 @@ async function run() {
 
   // ---- 1. 還沒設密碼：先引導設定，看不到任何一組 ----
   const g0 = await ev(`return { set: !!document.getElementById('pgPin1'), groups: document.querySelectorAll('details.pg').length, h: document.querySelector('#pgGate h2').textContent }`);
-  assert(g0.set && g0.groups === 0 && /先設定家長密碼/.test(g0.h), '第一次進家長區：先設定家長密碼、5 組都看不到 ' + JSON.stringify(g0));
+  assert(g0.set && g0.groups === 0 && /先設定家長密碼/.test(g0.h), '第一次進家長區：先設定家長密碼、6 組都看不到 ' + JSON.stringify(g0));
   const g1 = await ev(`pgPin1.value = '2468'; pgPin2.value = '1357'; pgSet.click(); return { msg: pgMsg.textContent, groups: document.querySelectorAll('details.pg').length }`);
   assert(/不一樣/.test(g1.msg) && g1.groups === 0, '兩次輸入不一樣 → 不打開 ' + JSON.stringify(g1));
   await ev(`pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); return 1`);
   const ids = await ev(`return [...document.querySelectorAll('details.pg')].map(d => d.id + ':' + d.open + ':' + d.querySelector('summary').textContent.trim())`);
-  assert(ids.length === 5 && /^pg-report:true:📊 這週報告/.test(ids[0]) && /^pg-goals:false:🎯 每日目標/.test(ids[1]) && /^pg-scope:false:🔧 範圍與上鎖/.test(ids[2]) && /^pg-photo:false:📸 批改紀錄與點數 即將推出/.test(ids[3]) && /^pg-account:false:⚙️ 帳號/.test(ids[4]) && await ev(`return KSParentPin.verify('2468')`), '設好密碼 → 打開 5 組（這週報告預設展開，其他收合）' + JSON.stringify(ids));
+  assert(ids.length === 6 && /^pg-report:true:📊 這週報告/.test(ids[0]) && /^pg-goals:false:🎯 每日目標/.test(ids[1]) && /^pg-gametime:false:🎮 遊戲時間/.test(ids[2]) && /^pg-scope:false:🔧 範圍與上鎖/.test(ids[3]) && /^pg-photo:false:📸 批改紀錄與點數 即將推出/.test(ids[4]) && /^pg-account:false:⚙️ 帳號/.test(ids[5]) && await ev(`return KSParentPin.verify('2468')`), '設好密碼 → 打開 6 組（這週報告預設展開，其他收合）' + JSON.stringify(ids));
 
   // ---- 2. 這週報告：kids_daily 現算 ----
   const r = await ev(`const w = document.getElementById('wkReport'); return { t: w.textContent, bars: [...document.querySelectorAll('#wkBars .day b')].map(b => +b.textContent), subj: [...document.querySelectorAll('#wkSubj tbody tr')].map(t => t.textContent) }`);
@@ -60,18 +60,18 @@ async function run() {
   const where = await ev(`const G = sel => { const e = document.querySelector(sel); const p = e && e.closest('details.pg'); return p ? p.id : null; };
     const h2 = re => { const e = [...document.querySelectorAll('h2')].find(h => re.test(h.textContent)); const p = e && e.closest('details.pg'); return p ? p.id : null; };
     return { kas: G('#kas-parent'), weak: h2(/最需要加強的 5 個主題/), daily: G('#dailyCard'), dailyNoGoal: !document.querySelector('#dailyCard #dgBox'), enWeek: h2(/英文最近 7 天做題數/), tt: G('#tt'), lt: G('#lt'),
-      goal: G('#dgBox'), goalOpen: document.getElementById('dgBox').open, scope: G('#wsc'), lock: G('#kl-parent'), soon: G('#pgSoon'),
+      goal: G('#dgBox'), goalOpen: document.getElementById('dgBox').open, scope: G('#wsc'), lock: G('#kl-parent'), soon: G('#pgSoon'), gt: G('#gtParent'), gtBody: (document.getElementById('gtBody') || {}).textContent,
       sync: G('.sync-card'), pin: G('.pin-card'), exp: G('#exp'), imp: G('#imp'), rst: G('#rst'), voice: G('input[name="accent"]'), tryv: G('#tryv'), speak: G('#spcard'),
       links: ['account.html', 'subscribe.html', 'terms.html', 'support.html'].map(h => G('#pgLinks a[href="' + h + '"]')) }`);
   const R = 'pg-report', A = 'pg-account';
   assert(where.kas === R && where.weak === R && where.daily === R && where.dailyNoGoal && where.enWeek === R && where.tt === R && where.lt === R, '📊 這週報告：本週學習摘要、最需要加強、每日紀錄、英文 7 天、各主題正確率、學會紀錄 ' + JSON.stringify(where));
-  assert(where.goal === 'pg-goals' && where.goalOpen && where.scope === 'pg-scope' && where.lock === 'pg-scope' && where.soon === 'pg-photo', '🎯 改每日目標、🔧 單字卡範圍＋已上鎖單元、📸 即將推出');
+  assert(where.goal === 'pg-goals' && where.goalOpen && where.scope === 'pg-scope' && where.lock === 'pg-scope' && where.soon === 'pg-photo' && where.gt === 'pg-gametime' && /遊戲時間|登入|網路/.test(where.gtBody), '🎯 改每日目標、🎮 遊戲時間卡、🔧 單字卡範圍＋已上鎖單元、📸 即將推出 ' + where.gtBody);
   assert([where.sync, where.pin, where.exp, where.imp, where.rst, where.voice, where.tryv, where.speak].concat(where.links).every(x => x === A), '⚙️ 帳號：同步、家長密碼、備份三鍵、語音、說說看、帳號／訂閱／條款／客服連結');
   // 舊行為：改目標存得進去、單字範圍改得到、表格可以排序
   const beh = await ev(`dgB.value = '0'; dgSave.click(); await new Promise(r => setTimeout(r, 200)); const dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'); const k = Object.keys(dg).sort().pop();
     wsc.value = 'lv:3'; wsc.dispatchEvent(new Event('change')); const sc = JSON.parse(localStorage.getItem('ke_settings') || '{}').wordScope;
     document.querySelector('#lt th').click(); return { dg: dg[k] && dg[k].split(',')[11], sc, groups: document.querySelectorAll('details.pg').length, goalsOpen: document.getElementById('pg-goals').open }`);
-  assert(beh.dg === '0' && beh.sc === 'lv:3' && beh.groups === 5 && beh.goalsOpen, '改每日目標（英文閱讀 0）會存、重畫後還在家長區且那一組還開著；單字範圍改得到 ' + JSON.stringify(beh));
+  assert(beh.dg === '0' && beh.sc === 'lv:3' && beh.groups === 6 && beh.goalsOpen, '改每日目標（英文閱讀 0）會存、重畫後還在家長區且那一組還開著；單字範圍改得到 ' + JSON.stringify(beh));
   await ev(`wsc.value = ''; wsc.dispatchEvent(new Event('change')); return 1`);
 
   // ---- 4. 375 寬（手機）沒有左右捲動：全部展開 ----
@@ -88,7 +88,7 @@ async function run() {
   const bad = await ev(`pgPin.value = '1111'; pgGo.click(); return { msg: pgMsg.textContent, open: !!document.querySelector('details.pg') }`);
   assert(/不對/.test(bad.msg) && !bad.open, '密碼錯 → 打不開 ' + JSON.stringify(bad));
   await ev(`pgPin.value = '2468'; pgPin.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return 1`);
-  assert(await ev(`return document.querySelectorAll('details.pg').length === 5`), '密碼對（按 Enter）→ 打開');
+  assert(await ev(`return document.querySelectorAll('details.pg').length === 6`), '密碼對（按 Enter）→ 打開');
   await ev(`location.hash = '#home'; await new Promise(r => setTimeout(r, 300)); location.hash = '#parent'; await new Promise(r => setTimeout(r, 300)); return 1`);
   assert(await ev(`return !!document.getElementById('pgPin')`), '離開家長區再回來 → 要重新輸入');
   await go('/index.html#parent'); await ev(HOOK); await ev(`KEApp.render(); return 1`);

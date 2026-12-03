@@ -15,7 +15,7 @@
   // A：整個有同步（不搬，只拿來做互斥檢查）
   const A = ['ke_log', 'ke_learned', 'ke_mistakes', 'ke_progress', 'ke_correct', 'kids_mm_progress', 'kids_mm_blanks', 'tianping-eq-list-v2', 'kids_scratch_done', 'kids_mistakes', 'kids_done', 'kids_daily', 'kids_daily_goal', 'kids_comic', 'kids_anim', 'kids_mm_cards', 'kids_word_lv', 'kids_geo_q'];
   // C：不能搬
-  const C = ['kids_jwt', 'kids_member', 'kids_quota', 'kids_vchk', 'kids_vid', 'kids_hit', 'ke_sync', 'ke_sync_ctr', 'ke_sync_eq', 'ks_parent_pin', 'kids_pg_jobs', 'kids_pg_results', 'kids_pg_mock', 'kids_coin_queue', 'kids_coin_balance', 'kids_coin_capnote', 'kids_coin_min', 'kids_daily_left', 'hw_mode'];
+  const C = ['kids_jwt', 'kids_member', 'kids_quota', 'kids_vchk', 'kids_vid', 'kids_hit', 'ke_sync', 'ke_sync_ctr', 'ke_sync_eq', 'ks_parent_pin', 'kids_pg_jobs', 'kids_pg_results', 'kids_pg_mock', 'kids_coin_queue', 'kids_coin_balance', 'kids_coin_capnote', 'kids_coin_min', 'kids_gt_status', 'kids_gt_queue', 'kids_gt_bonus', 'kids_daily_left', 'hw_mode'];
   // 進行中的遊戲局：兩份混在一起會壞 → 新網址已經有就整份留新網址的
   const WHOLE = ['hi_*', 'stocktown_cur', 'fin_boss_v1:*'];
   // 合併深度：2＝補到第二層（作文 t.<題>、開放題、程式庫 progs）；其他 1＝只補第一層沒有的
