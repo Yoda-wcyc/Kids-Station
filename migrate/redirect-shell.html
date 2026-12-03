@@ -1,13 +1,16 @@
 <!doctype html>
 <!--
-  migrate/redirect-shell.html — 舊網址（GitHub Pages）的「轉址殼」草稿。現在不啟用：沒有任何頁面連到它。
+  migrate/redirect-shell.html — 舊網址（GitHub Pages）的「轉址殼」範本。現在不啟用：沒有任何頁面連到它。
   用途：網站從 https://yoda-wcyc.github.io/Kids-Station/ 搬到 https://kids.yodaresearch.com/ 之後，舊網址每一頁換成這個殼，
         把 /Kids-Station/<路徑>?<query>#<hash> 轉到新網址的同一頁（保留 query 與 #s/math/balance、#sync=… 這類 hash 路由）。
   何時啟用：過渡期（新舊網址並存、讓家長按「一鍵搬家」）60 天後換上，殼保留一年。規格：kids-member docs/PHOTO_GRADING_SPEC.md §12-3。
-  怎麼套到每頁：之後另寫產生器，把舊網址 repo 的每個 .html 換成這份（現在只是草稿，不要手動複製）。產生器要做的事：
-    1. nocopy.js 的相對路徑照殼所在的層數改（這份放在 migrate/ 所以是 ../；根目錄那層改成 nocopy.js、兩層深改成 ../../，smoke 會擋每個 .html 漏載）。
-    2. 例外：舊網址的搬家頁 migrate/out.html 不換成殼（家長要在舊網址把這台的資料打包上傳）。下面的程式也多擋一次，殼萬一蓋到它也不轉。
-  轉址規則寫在純函式 mapUrl(oldHref)（test/migrate.test.js 會抽出來測）；網址帶 ?stay=1 時不自動轉（測試、給家長看畫面用）。
+  怎麼套到每頁：不要手動複製，用產生器 `node migrate/gen-shells.js`（用法見 CUTOVER.md 第 7 步）。產生器做的事：
+    1. 每個 src 相對路徑（nocopy.js、migrate.js）照殼所在的層數改（smoke 會擋每個 .html 漏載 nocopy）。
+    2. 新網址根目錄（下面三處 https://kids.yodaresearch.com/）換成「這一頁在新網址的位置」：沒有 JavaScript 時 meta refresh＋連結也到同一頁。
+    3. 例外：舊網址的搬家頁 migrate/out.html 不換成殼（家長要在舊網址把這台的資料打包上傳）。下面的程式也多擋一次，殼萬一蓋到它也不轉。
+  轉址規則寫在純函式 mapUrl(oldHref)（test/migrate.test.js、test/cutover.test.js 會抽出來測）。不自動轉的情況：
+    網址帶 ?stay=1（測試、給家長看畫面用）；不在舊網址（殼萬一被部署到新網址，自動轉會無限迴圈）；
+    這台還有沒搬的資料（migrate.js 收得到要搬的 key）且沒按過打包（out.html 寫 kids_moved）→ 顯示「先一鍵搬家」，家長也可以直接去新網址。
   樣式全部 inline，不依賴 style.css（殼要能獨立存在）。
 -->
 <html lang="zh-Hant-TW">
@@ -16,6 +19,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex">
+<noscript><meta http-equiv="refresh" content="0; url=https://kids.yodaresearch.com/"></noscript>
 <title>我們搬家了 · 小朋友學習站</title>
 <script src="../nocopy.js?v=3339ad6e06"></script>
 <style>
@@ -24,17 +28,25 @@ main{max-width:520px;width:100%;background:#fff;border:3px solid #f1dfc0;border-
 h1{font-size:1.8rem;margin:0 0 12px}
 p{font-size:1.1rem;line-height:1.6;margin:12px 0}
 .big{display:inline-flex;align-items:center;justify-content:center;min-height:56px;min-width:44px;padding:12px 24px;border-radius:16px;background:#ffd166;color:#263445;font-size:1.25rem;font-weight:800;text-decoration:none;word-break:break-all}
+.alt{background:#fff;border:2px solid #f1dfc0;font-size:1.05rem}
+.warn{background:#fff4cc;border:2px solid #f5d77a;border-radius:14px;padding:10px 12px;font-weight:700}
 .small a{color:#2a6fb0;font-weight:700}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
   <h1>🏠 我們搬家了！</h1>
+  <div id="left" hidden>
+    <p class="warn">這台還有資料沒搬（遊戲存檔、作文、設定…）。請家長先按「一鍵搬家」，資料才會跟著到新網址。</p>
+    <p><a class="big" href="https://yoda-wcyc.github.io/Kids-Station/migrate/out.html">📦 一鍵搬家</a></p>
+  </div>
   <p>小朋友學習站的新網址：</p>
   <p><a id="go" class="big" href="https://kids.yodaresearch.com/" hidden>前往 kids.yodaresearch.com</a></p>
   <noscript><p><a class="big" href="https://kids.yodaresearch.com/">前往 kids.yodaresearch.com</a></p></noscript>
   <p class="small"><a href="https://yoda-wcyc.github.io/Kids-Station/migrate/out.html">舊網址這台的遊戲存檔、作文等，請先按『一鍵搬家』</a></p>
 </main>
+<script src="migrate.js?v=35328d02bc"></script>
 <script>
 // 舊網址 → 新網址：去掉 /Kids-Station 前綴（大小寫不拘、結尾有沒有斜線都算），保留路徑、query、hash；其他路徑一律到新網址首頁
 function mapUrl(oldHref) {
@@ -47,7 +59,11 @@ function mapUrl(oldHref) {
 (function () {
   var to = mapUrl(location.href), a = document.getElementById('go');
   a.href = to; a.hidden = false;
-  var stay = /[?&]stay=1(&|$)/.test(location.search) || /\/migrate\/out\.html$/i.test(location.pathname);
+  var stay = /[?&]stay=1(&|$)/.test(location.search) || /\/migrate\/out\.html$/i.test(location.pathname) || location.hostname !== 'yoda-wcyc.github.io';
+  // shortcut: 只看 localStorage（遊戲世界在 IndexedDB 沒看；玩過的通常也有 hw_* 設定），之後要更準再加 idbCollect
+  var left = false;
+  try { left = !localStorage.getItem('kids_moved') && Object.keys(KidsMigrate.collect(KidsMigrate.snapshot(localStorage))).length > 0; } catch (e) { }
+  if (left) { document.getElementById('left').hidden = false; a.className = 'big alt'; a.textContent = '不搬，直接去新網址'; return; }
   if (!stay) location.replace(to);
 })();
 </script>

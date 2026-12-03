@@ -210,6 +210,7 @@
       var exp = new Date((r && +r.expiresAt) || Date.now() + KM.TTL_MIN * 60000), hm;
       try { hm = exp.toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); } catch (e) { hm = String(exp.getHours()).padStart(2, '0') + ':' + String(exp.getMinutes()).padStart(2, '0'); }
       say(res, '✅ 已暫存，30 分鐘內有效（到 ' + hm + '）', 'good'); $('#done').hidden = false;
+      try { localStorage.setItem('kids_moved', String(Date.now())); } catch (e) { }   // 60 天後的轉址殼看這個：按過打包就不再要求先搬家
       pb.textContent = '📦 重新打包上傳';
     }, function (e) {
       say(res, API.errorText(e && e.code), 'bad'); pb.textContent = '📦 打包上傳';
@@ -226,6 +227,7 @@
       a.href = url; a.download = 'kids-move-' + ymd + '.json'; a.hidden = true; document.body.appendChild(a); a.click();
       setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 60000);
       say($('#dl-res'), '已產生搬家檔 kids-move-' + ymd + '.json，到新網址的搬家頁按「讀入搬家檔」。', 'good');
+      try { localStorage.setItem('kids_moved', String(Date.now())); } catch (e) { }
     }, function () { say($('#dl-res'), '搬家檔做不出來，請稍後再試。', 'bad'); }).then(function () { db.disabled = false; });
   });
   }

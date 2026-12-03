@@ -16,8 +16,9 @@
 
 ## 切換日前要先做好（還沒做）
 
-- [ ] 舊站「我們搬家了」橫幅＋[一鍵搬家] 按鈕（連到舊站 `migrate/out.html`）——§12-3 要的，程式還沒寫。
-- [ ] 轉址殼產生器（`migrate/redirect-shell.html` 開頭註解寫的規格：把舊站每個 .html 換成殼、`migrate/out.html` 除外、nocopy.js 相對路徑照層數改）——還沒寫，60 天後才用。
+- [x] 舊站「我們搬家了」橫幅＋[一鍵搬家] 按鈕：`migrate/banner.js`（12-03 寫好，**預設關**；開法見第 5 步）。
+- [x] 轉址殼產生器：`migrate/gen-shells.js`（12-03 寫好，60 天後才用；用法見第 7 步）。
+- 測試：`node test/cutover.test.js`（mapUrl、產生器每一頁、殼的轉址／不轉條件、橫幅預設關）、`node test/cutover-browser.js`（橫幅模擬切換日：iPad 直放／橫放、不蓋按鈕、≥44px、新網址不出現、之後再說）。
 - [ ] 新站用最新 commit 再部署一次（`git archive HEAD` 匯出後 `vercel deploy --prod`，見 README「部署」第 4 步），確認新站＝舊站同一版。
 
 ## 切換日（依序）
@@ -70,8 +71,13 @@ Code.gs 已支援覆蓋，程式不用改、不用重新部署。
 
 ### 5. 舊站開「我們搬家了」橫幅
 
-把「切換日前要先做好」的橫幅上線（舊站 push main）。舊站頁面**照常可用**，只是每頁頂端多一條橫幅＋[一鍵搬家]。
+把「切換日前要先做好」的橫幅上線（舊站 push main）。舊站頁面**照常可用**，只是頂端多一條橫幅＋[一鍵搬家]。
 （轉址殼這時還**不**啟用——並行期 60 天舊站要能用、家長要在舊網址按一鍵搬家。）
+
+- 開關：正本 `migrate\banner.js` 第 8 行 `const ON = false;` 改成 `const ON = true;` → `python deploy_copy.py` → 部署夾 commit＋push（新站也照 README 第 4 步重部署，兩邊同一版；新站不會顯示）。關掉＝改回 false 再部署。
+- 只在舊網址 `yoda-wcyc.github.io/Kids-Station/` 出現；新網址、iframe 裡都不出現。家長按「之後再說」→ 那台 3 天不出現（localStorage `kids_move_later`）。
+- 載入的頁（`</body>` 前一行 `<script src="…/migrate/banner.js"></script>`）：`index.html`（主畫面 App 開的頁）、`account.html`、`mistakes.html`、`ailab/`、`comics/`、`english-reading/`、`finance/`、`gept/`、`grading/` 的 `index.html`。數學、社會、自然、英文都在 `index.html` 裡；國語頁、遊戲頁沒載。要加頁就加同一行（路徑照層數）。
+- 按「一鍵搬家」→ 舊網址 `migrate/out.html`（沒登入先帶去登入）→ 打包上傳 → 去新網址 `migrate/in.html`。打包上傳或下載搬家檔成功時 out.html 會記 `kids_moved`（第 7 步的殼看這個）。
 
 ### 6. 通知家長用搬家頁
 
@@ -87,6 +93,13 @@ Code.gs 已支援覆蓋，程式不用改、不用重新部署。
 ### 7. 60 天後：舊站換成轉址殼（殼留一年），一年後關掉 GitHub Pages
 
 - 第 60 天：用產生器把舊站每頁換成 `migrate/redirect-shell.html`（`migrate/out.html` 保留），push main。之後舊網址任何頁都自動轉到新網址同一頁（保留 `?query`、`#s/math`、`#sync=`）。
+  ```powershell
+  cd "G:\Yoda x Claude\小朋友學習站"; node migrate/gen-shells.js     # 讀部署夾 git ls-files 的 .html → 寫到 G:\Yoda x Claude\_deploy\Kids-Station-shells\（不碰部署夾）
+  robocopy "G:\Yoda x Claude\_deploy\Kids-Station-shells" "G:\Yoda x Claude\_deploy\Kids-Station" /E   # 只蓋 .html；js/css/資料留著（out.html 要用）
+  cd "G:\Yoda x Claude\_deploy\Kids-Station"; git add -- "*.html"; git commit -m "🚚 舊站換轉址殼"; git push
+  ```
+  殼的行為：舊網址 → `location.replace` 到新網址同一頁；沒有 JavaScript → meta refresh＋連結到新網址同一頁（不含 query、hash）；這台還有沒搬的資料（`migrate.js` 收得到要搬的 key、沒有 `kids_moved`）→ 不自動轉，顯示 [📦 一鍵搬家]＋[不搬，直接去新網址]；`?stay=1`、不在舊網址 → 不轉。
+  **注意**：換殼之後，部署夾 HEAD 是殼——新站不能再從這個 HEAD 匯出部署（殼在新網址不轉，但整站會只剩殼）；也不要再跑 `deploy_copy.py` 蓋回舊站。換殼前要先決定新站之後從哪裡部署（另開 repo 或分支）。
 - 同時（或之後）把 `https://yoda-wcyc.github.io` 從 kids-member `web/lib/config.js` 的 `ALLOWED_ORIGINS` 和 kids-sync `api/sync.js` 的 `ORIGINS` 拿掉（殼不打 API；也順便解掉跟 Yoda hub 同網域的風險），各自重新部署。
 - 第 60 天＋一年：GitHub repo Settings → Pages → 關閉。
 
