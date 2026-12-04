@@ -29,9 +29,11 @@
   const READ_N = { zh: 300, cy: 300, cyr: 30 }, COMIC_N = 42, GEO_PER = 40;   // 閱讀篇數、漫畫話數（7 冊×6 話）、地理每單元題數（練習 30＋測驗 10）；test/norepeat.test.js 會對目錄
   // 年級（GRADE_SWITCH_SPEC §1-7、§6，Yoda 12-03）：rec 第 5 參數 track 是先修年級（KidsGrades.isPrep）→ 同一題另記代碼 y（只記題數；不算清單，首頁清單下面一列加分、家長報表一列）
   //   主年級 J1（J1_FROM 起，以前的判定不變）：同一份 dg 13 欄，英文、數學兩欄解讀成國一；預設 GOAL_J1＝國一英文 20、國一數學 20、英文閱讀 1，其他 0（不列）；數學直接數 m（沒有乘法、異分母子目標）
-  //   主年級 J2（G8_ENGLISH_SPEC §3-2，E8-D）：照 J1 同一套（同 J1_FROM、同 GOAL_J1），英文列叫「國二英文」；數學列叫「國一數學」（國二數學沒有 → 退回國一的題）
+  //   主年級 J2（G8_ENGLISH_SPEC §3-2，E8-D）：照 J1 同一套（同 J1_FROM、同 GOAL_J1），英文列叫「國二英文」；數學列叫「數學（借用國一）」（12-04 跟國二島的「借用國一」同一個說法；國二數學沒有 → 退回國一的題）
   //   主年級 J2 的「國二英文 20」只數國二英文題：rec 的 track＝'J2' 的英文題另記代碼 z（同一題也照舊記 e）；J1 照舊數 e
+  //   12-04 年級島：主年級 J2 時，國二島四區（單字、片語、文法、字根）主區的題也記 z（rec 第 7 參數＝題目 meta，enInIsl 判）＝國二英文列＝國二課本題＋國二島四區題；只改記法，不加欄位、不加代碼
   const PREP = 'y', EN2 = 'z', J1_FROM = '261203', GOAL_J1 = [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], JHN = { J1: '國一', J2: '國二' };
+  const MNAME = main => (main === 'J2' ? '數學（借用國一）' : '國一數學');   // 國中主年級的數學列名（國二沒有數學 → 借用國一）
 
   // ---------- 純函式 ----------
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -168,7 +170,7 @@
     };
     const en = withSubs(row('e', 'english', j1 ? JHN[main] + '英文' : '英文', j1 && main === 'J2' ? c(EN2) : e, goal[0], '題'), [goal[9], goal[3], goal[4]]);
     const msub = !j1 && (goal[5] > 0 || goal[6] > 0);   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
-    const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? '國一數學' : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
+    const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? MNAME(main) : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
     const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: HREF.er }),
       row('k', 'finance', '財商', c(FIN.fin), day >= FIN_FROM ? (goal[11] == null ? FIN_GOAL : goal[11]) : 0, '單元')].filter(r => r.goal > 0);
@@ -282,12 +284,12 @@
 
   // main＝'J1'：國一主年級的表單（英文、數學叫國一；數學沒有子目標，乘法、異分母存 0；閱讀可以填 0＝不列）
   function goalForm(g, open, main) {
-    const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11], j1 = !!JHN[main], E = j1 ? JHN[main] + '英文' : '英文', M = j1 ? '國一數學' : '數學';
+    const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11], j1 = !!JHN[main], E = j1 ? JHN[main] + '英文' : '英文', M = j1 ? MNAME(main) : '數學';
     return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（${j1 ? JHN[main] + '，' : ''}現在：${E} ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）、${M} ${g[1]} 題${j1 ? '' : `（乘法 ${g[5]}、異分母加減 ${g[6]}）`}、閱讀 ${g[2]} 篇、歷史 ${g[7]} 話、地理 ${g[8]} 組、英文閱讀 ${g[10]} 篇、財商 ${fg} 單元）</summary>`
       + `<div class="dg-row">${f('dgE', E, g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgM', M, g[1], '題', 1, 999)}${j1 ? '<input id="dgU" type="hidden" value="0"><input id="dgF" type="hidden" value="0">' : f('dgU', '其中乘法', g[5], '題', 0, 99) + f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
       + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', j1 ? 0 : 1, 20)}${f('dgH', '歷史漫畫', g[7], '話', 0, 9)}${f('dgG', '地理', g[8], '組', 0, 9)}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}${f('dgK', '財商', fg, '單元', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
-      + (j1 ? `<p class="muted dl-foot" id="dgJ1">主年級是${JHN[main]}：預設${JHN[main]}英文 20 題、國一數學 20 題、英文閱讀 1 篇，其他填 0＝不列（閱讀也可以填 0）。國一數學每一題數學都算（沒有乘法、異分母的「其中」）。切到「🚀 先修」做的題是加分，不算清單。</p>` : '')
+      + (j1 ? `<p class="muted dl-foot" id="dgJ1">主年級是${JHN[main]}：預設${JHN[main]}英文 20 題、${M} 20 題、英文閱讀 1 篇，其他填 0＝不列（閱讀也可以填 0）。${M}每一題數學都算（沒有乘法、異分母的「其中」）。切到「🚀 先修」做的題是加分，不算清單。</p>` : '')
       + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。預設：英文 30 題（單字 20、句型 5、片語 5）、數學 20 題（乘法 10、異分母加減 10；12/01 起，以前是 30＝乘法 20＋異分母 10，沒改過的帳號自動換）、閱讀 2 篇、歷史 1 話、地理 1 組、英文閱讀 1 篇。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。數學有設「其中」時，清單只算乘法快算（三位數×二位數，1 題算 1 題；12/01 起，以前是兩位數×兩位數以上）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。閱讀文章、成語故事讀完一篇都算 1 篇；歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）；財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格（5 題對 4 題；${fmtD(FIN_FROM)} 起列，預設 1 單元），已上架的單元都做滿 2 次會顯示「🎉 全部學會了」，之後上架新單元會再出現。歷史、地理、英文閱讀、財商填 0＝清單不列。</p></details>`;
   }
   // GOAL_DEF 的順序；「其中」加起來不能超過那一科
@@ -329,7 +331,7 @@
       const day = shift(today, -i), D = obj(dd[day]);
       Object.keys(D).forEach(sk0 => { const S = obj(D[sk0]); Object.keys(S).forEach(id => {
         const a = S[id], n = Array.isArray(a) ? Math.max(0, Math.floor(+a[0]) || 0) : 0; if (!n) return;
-        let hid = false; try { hid = !!(L.hide && L.hide(id)); } catch (e) { } if (hid) return;   // 還沒開放的冊（例：國文七下）不列
+        let hid = false; try { hid = !!(L.hide && L.hide(id, sk0)); } catch (e) { } if (hid) return;   // 還沒開放的冊（例：國文七下）、別座島的章（12-04，rangeHtml 給）不列
         const sk = sk0 === 'chinese' && /^jc:/.test(id) ? 'jc' : sk0;   // 國中國文（記在國語）另成一組
         const s = subs[sk] || (subs[sk] = { k: sk, name: NAME[sk] || RG_NAME[sk] || sk, n: 0, units: {} });
         let u = s.units[id];
@@ -377,7 +379,9 @@
   function rangeCard(v, today, L) {
     L = L || {}; const days = [], from = shift(today, 1 - RG_SHOW), wd = d => '日一二三四五六'[new Date(toMs(d)).getUTCDay()];
     for (let i = RG_SHOW - 1; i >= 0; i--) days.push(shift(today, -i));
-    const head = `<section class="card" id="rgCard"><style>${RG_CSS}</style><h2>📖 各科練習範圍（最近 14 天）</h2><p class="muted" id="rgLocal">📱 紀錄在孩子這台（在別台練的不會出現在這裡）。一格＝那天那一章做了幾題，顏色越深做越多；點格子看答對率和時間。</p>`;
+    // L.isls＝島的切換鈕（12-04；[{id, name, on}]，id ''＝全部）：家長預設看孩子目前那座島，可以切別座島或全部
+    const isls = (L.isls || []).length > 1 ? `<div class="row wrap" id="rgIsl" role="group" aria-label="看哪一座島">${L.isls.map(x => `<button type="button" class="btn${x.on ? ' primary' : ''}" data-rg-isl="${escP(x.id)}" aria-pressed="${!!x.on}">${escP(x.name)}</button>`).join('')}</div>` : '';
+    const head = `<section class="card" id="rgCard"><style>${RG_CSS}</style><h2>📖 各科練習範圍（最近 14 天）</h2>${isls}<p class="muted" id="rgLocal">📱 紀錄在孩子這台（在別台練的不會出現在這裡）。一格＝那天那一章做了幾題，顏色越深做越多；點格子看答對率和時間。</p>`;
     if (!v.length) return head + `<p class="muted" id="rgEmpty">${fmtD(from)}～${fmtD(today)} 還沒有分章節的紀錄。孩子登入後練習，這裡就會出現每天練了哪幾章。</p></section>`;
     const mk = n => (n >= 2 ? '✓✓' : n === 1 ? '✓·' : '··');
     const cell = (s, u, d) => { const c = u.cells[d]; if (!c) return `<td><span class="rg-e" role="img" aria-label="${fmtW(d)} ${escP(u.name)}：沒練"></span></td>`;
@@ -432,7 +436,20 @@
   const mainT = () => { try { return KG() ? KG().main() : 'G5'; } catch (e) { return 'G5'; } };
   // unit（第 6 個，12-03）：{id, name} 這一題的單元／章節（id 跟 kids-lock 的單元 key 一樣，例 'mg:g5b3'、'tb:hanlin-5-u1'、'jc:hl-g7a-u2'）；只進本機練習範圍 kids_daily_range，不進同步
   const K_RANGE = 'kids_daily_range';
-  function rec(subj, ok, kind, prev, track, unit) {
+  // q（第 7 個，12-04 年級島）：英文題目的 meta（engine 的 {id, module, lv, tb, topic…}）；enInIsl 判它在不在某座島四區的主區
+  //   單字 KE.wordZones、片語 KE.phraseGrade（E 包）；文法、字根 KE.grIsland（F 包；沒有＝看冊別前綴 g8b-…，KidsGrades.islandOfKey）
+  //   shortcut: 字根「拆出來的字」題（r:<字>:word）的 key 是字不是字根，F 包的表查不到＝當五六年級；要準就讓 engine 匯出題號→字根
+  function enInIsl(q, isl) {
+    try {
+      const E = G.KE, g = KG(), id = String(obj(q).id || ''), key = id.split(':')[1] || '';
+      if (!q || !isl) return false;
+      if (q.module === 'words') return !!(E && E.wordZones) && E.wordZones(q).indexOf(isl) >= 0;
+      if (q.module === 'phrases') return !!(E && E.phraseGrade) && E.phraseGrade({ id: key, lv: q.lv }) === isl;
+      if (q.module === 'grammar' || q.module === 'roots') { const k = q.module === 'grammar' ? q.topic || key : key; return (E && E.grIsland ? E.grIsland(q.module, k) : g && g.islandOfKey ? g.islandOfKey(k) : '') === isl; }
+    } catch (e) { }
+    return false;
+  }
+  function rec(subj, ok, kind, prev, track, unit, q) {
     try {
       const SM = window.KESyncMerge, fresh = isNew(prev), code = !fresh ? OLDC : ok == null ? OPEN : CODE[subj], sub = fresh && (SUBOF[subj] || []).indexOf(kind) >= 0 && SUBK[kind];
       if (!SM || !code || !loggedIn()) return null;
@@ -440,7 +457,7 @@
       let d = SM.ddAdd(ld(K, {}), dev, t, code, ok !== false);
       if (sub) d = SM.ddAdd(d, dev, t, sub, true);
       if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, true);
-      if (fresh && subj === 'english' && track === 'J2') d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題：主年級 J2 的清單英文只數這個
+      if (fresh && subj === 'english' && (track === 'J2' || (mainT() === 'J2' && enInIsl(q, 'g8')))) d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題（課本＋國二島四區）：主年級 J2 的清單英文只數這個
       localStorage.setItem(K, JSON.stringify(d));
       if (unit && unit.id) try { localStorage.setItem(K_RANGE, JSON.stringify(rangeAdd(ld(K_RANGE, {}), SM.ddDay(t), t, subj, unit, ok == null ? null : !!ok))); } catch (e) { }
       if (window.KESync && KESync.touch) KESync.touch();
@@ -500,19 +517,28 @@
     } catch (e) { return ''; }
   }
   // 家長頁「📖 各科練習範圍」：做過幾輪、鎖、冊＝kids-lock.js（有載才有；沒載就只畫題數）
+  // 12-04 年級島：只畫一座島＋共用的科和章（KidsGrades.only；國二島數學借用國一）。預設＝孩子目前那座島（從首頁進來＝主年級島），家長可以切別座島或「全部」（rgIsl，只在這頁、不改孩子的島）
+  let rgIsl = null;
   function rangeHtml() {
     try {
-      const today = window.KESyncMerge.ddDay(Date.now()), KL = G.KidsLock; let L = {};
+      const today = window.KESyncMerge.ddDay(Date.now()), KL = G.KidsLock, g = KG(); let L = {};
       if (KL && KL._snap) {
         const S = KL._snap();
         L = { st: id => (KL.counted(KL.alias(id)) && S.byKey[KL.alias(id)] ? KL.state(id) : null), path: bid => { const p = S.ps.find(x => x.id === bid); return p ? p.items.filter(x => KL.lockable(x.key)) : null; }, bar: KL.barHtml,
           hide: id => !!(KL.isJh && KL.isJh(KL.alias(id)) && !S.byKey[KL.alias(id)]) };   // 國文、國一社會、自然：登記檔還沒開的冊（KG.bookReady＝課程地圖沒列）不畫
       }
+      if (g && g.only) {
+        const isl = rgIsl == null ? g.island() : rgIsl, h0 = L.hide, open = g.ISLANDS.filter(x => g.TRACKS.indexOf(x.track) >= 0);
+        if (isl) L.hide = (id, sk) => !!(h0 && h0(id)) || !g.only([id], x => x, { subject: sk, island: isl }).length;
+        L.isls = open.map(x => ({ id: x.id, name: x.name, on: x.id === isl })).concat({ id: '', name: '全部', on: !isl });
+      }
       return rangeCard(rangeView(ld(K_RANGE, {}), today, L), today, L);
     } catch (e) { return ''; }
   }
+  if (typeof window.addEventListener === 'function') window.addEventListener('kids:island', () => { rgIsl = null; });   // 換島：熱度圖回到跟著目前的島
   function bind(root, redraw) {
     if (!root) return;
+    root.querySelectorAll('#rgCard [data-rg-isl]').forEach(b => { b.onclick = () => { rgIsl = b.getAttribute('data-rg-isl'); if (redraw) redraw(); }; });
     root.querySelectorAll('#rgCard .rg-c').forEach(c => { c.onclick = () => { const g = c.closest('.rg-s'); g.querySelectorAll('.rg-c.on').forEach(x => x.classList.remove('on')); c.classList.add('on'); g.querySelector('.rg-tip').textContent = c.getAttribute('aria-label'); }; });
     const d = root.querySelector('#dlMore'); if (d) d.ontoggle = () => { openMore = d.open; };
     const b = root.querySelector('#dgSave');

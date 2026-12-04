@@ -425,14 +425,14 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const fJ = KD.goalForm(GJ, true, 'J1'), fG = KD.goalForm(G4, true);
     ok(['dgE', 'dgW', 'dgJ', 'dgP', 'dgM', 'dgU', 'dgF', 'dgR', 'dgH', 'dgG', 'dgB', 'dgK', 'dgSave'].every(id => fJ.includes('id="' + id + '"')) && fJ.includes('<input id="dgU" type="hidden" value="0">') && !fJ.includes('其中乘法') && fJ.includes('國一數學') && fJ.includes('id="dgJ1"') && /id="dgR"[^>]*min="0"/.test(fJ), 'J1 goal form: 國一, math subs hidden as 0, reading min 0, all ids for bind()');
     ok(fG.includes('其中乘法') && !fG.includes('id="dgJ1"') && /id="dgR"[^>]*min="1"/.test(fG) && KD.cardHtml({ rows: [] }, J, false, GJ, 'J1').includes('國一英文'), 'G5 form unchanged; cardHtml passes main');
-    // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文、數學列叫國一數學（國二數學退回國一）
+    // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文、數學列叫「數學（借用國一）」（國二數學退回國一；12-04 跟國二島同一個說法）
     { const c2 = KD.checkDay({ e: [26, 26], z: [20, 20], m: [5, 5] }, 0, KD.goalOn({}, J, 'J2'), null, J, 'J2'), f2 = KD.goalForm(GJ, true, 'J2');
       // 國二英文 20 只數國二英文題（代碼 z）：e 再多也不算；J1 照舊數 e、不看 z
       const c2n = KD.checkDay({ e: [30, 30], z: [12, 10], m: [5, 5] }, 0, GJ, null, J, 'J2'), c1z = KD.checkDay({ e: [20, 20], z: [3, 3] }, 0, GJ, null, J, 'J1');
       ok(KD.EN2 === 'z' && c2n.rows[0].n === 12 && !c2n.rows[0].done && c2n.rows[0].left === 8 && c1z.rows[0].n === 20 && c1z.rows[0].done && KD.checkDay({ e: [30, 30] }, 0, GJ, null, J, 'J2').rows[0].n === 0, 'J2 list: 國二英文 counts only z (J2-track English); J1 still counts e');
       ok(same(KD.goalOn({}, J, 'J2'), GJ) && same(KD.goalOn(sDef, J, 'J2'), GJ) && same(KD.goalOn(sJ, J, 'J2'), GJ) && same(KD.goalOn({}, before, 'J2'), G4) && same(KD.validGoal(GJ.map(String), 'J2'), GJ), 'J2 main: J1 default goals (from J1_FROM), saved G5 default → J2 default, reading 0 ok');
-      ok(c2.rows.map(r => r.name).join() === '國二英文,國一數學,英文閱讀' && c2.rows[0].done && !c2.rows[1].subs && KD.checkText(c2).startsWith('完成 1/3 項：國二英文 ✓、國一數學 5/20'), 'J2 list: 國二英文、國一數學、英文閱讀 ' + KD.checkText(c2));
-      ok(f2.includes('國二英文') && f2.includes('國一數學') && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文＋國一數學, no math subs, reading min 0'); }
+      ok(c2.rows.map(r => r.name).join() === '國二英文,數學（借用國一）,英文閱讀' && c2.rows[0].done && !c2.rows[1].subs && KD.checkText(c2).startsWith('完成 1/3 項：國二英文 ✓、數學（借用國一） 5/20'), 'J2 list: 國二英文、數學（借用國一）、英文閱讀 ' + KD.checkText(c2));
+      ok(f2.includes('國二英文') && f2.includes('數學（借用國一）') && !f2.includes('國一數學') && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文＋數學（借用國一）, no math subs, reading min 0'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
     ok(KD.prepOf({}, [], {}) === null && same(KD.prepOf({}, ['J1'], { J1: '國一' }), { n: 0, track: 'J1', name: '國一', href: 'index.html#s/math' }) && KD.prepOf({ y: [8, 8] }, [], null).n === 8, 'prep row: only with a prep track or prep answers today');
     // 家長：每日紀錄「其中先修」、這週報告「🚀 國一先修」一列（本週／前週），題數不重複加
@@ -543,7 +543,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const R = 'KidsDaily.rec(';
     const ENTRIES = [
       // 英文：題型、課本、口語考試、學會小測驗、練這組、錯題回合都走 app.js answer()
-      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\)\) : null/],
+      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級；第 7 個傳題目 meta＝國二島四區算國二英文）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), q\) : null/],
       ['數學 國一（math/grade.js MG.answer；第 5 個參數傳年級，先修記 y）', 'math/grade.js', /KidsDaily\.rec\('math', !!ok, null, n, tk, \{ id: 'mg:' \+ Q\.u, name: label\(Q\.u\) \}\)/],
       // 數學：一題記一次，掛在第一次答錯／一路沒錯做完（錯題庫同一點）；考卷每題也走 mkRec
       ['數學 天平換你算', 'math/balance.html', /function mkRec\(q, ok\)\{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok, null, null, null, \{ id: 'math:balance'/],

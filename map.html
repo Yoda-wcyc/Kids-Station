@@ -8,7 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <title>課程地圖 · 小朋友學習站</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%97%BA%EF%B8%8F%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=b26d6c0fc5">
+<link rel="stylesheet" href="style.css">
 <style>
 /* 課程地圖（2026-10-20）：每科每單元一格；狀態＝顏色＋符號＋文字（色弱也分得出來），還沒開始的格子是虛線框 */
 .mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
@@ -50,69 +50,77 @@
 .lvl span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 @media (max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.mu{min-height:110px}.hero h1{font-size:1.35rem}}
 </style>
-<script src="nocopy.js?v=3339ad6e06"></script>
+<script src="nocopy.js"></script>
 </head>
 <body>
 <header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
 <main class="mwrap" id="map">
-  <div class="hero"><h1>🗺️ 課程地圖</h1><p class="muted">一眼看出哪些單元學完了、還差哪些；點一格就會進到那個單元。</p></div>
+  <div class="hero"><h1 id="map-title">🗺️ 課程地圖</h1><p class="muted">一眼看出哪些單元學完了、還差哪些；點一格就會進到那個單元。</p></div>
   <section class="card" id="sum"></section>
   <div id="subjects-map"></div>
   <section class="card subj" id="bank-sec"></section>
 </main>
-<script src="data/words.js?v=e9f4a12584"></script>
-<script src="data/words-2.js?v=0f919101d3"></script>
-<script src="data/words-3.js?v=35ba80ed16"></script>
-<script src="data/words-4.js?v=e250bdba75"></script>
-<script src="data/words-5.js?v=69b52ab0b8"></script>
-<script src="data/words-6.js?v=fd9cb63b43"></script>
-<script src="data/words-7.js?v=6ccd79782a"></script>
-<script src="data/words-8.js?v=3b653b967f"></script>
-<script src="data/phrases.js?v=903ca33528"></script>
-<script src="data/phrases-2.js?v=625311bc44"></script>
-<script src="data/roots.js?v=745ba139e8"></script>
-<script src="data/grammar.js?v=f3717a15da"></script>
-<script src="data/patterns.js?v=041ed5722a"></script>
-<script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=3f927f9ce5"></script>
-<script src="data/textbook-g7.js?v=d06ad2859a"></script>
-<script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
-<script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
-<script src="data/textbook-g7-a1.js?v=ce7c283f63"></script>
-<script src="data/textbook-g7-a2.js?v=284dff5649"></script>
-<script src="data/textbook-g7-a3.js?v=4acea39304"></script>
-<script src="data/textbook-g7-b1.js?v=e221dc7a27"></script>
-<script src="data/textbook-g7-b2.js?v=0962382d74"></script>
-<script src="data/textbook-g7-b3.js?v=766aba0b6d"></script>
-<script src="data/textbook-g7-listen.js?v=1f83c28cc7"></script>
-<script src="data/textbook-g8.js?v=3552959889"></script>
-<script src="data/textbook-g8-words-a.js?v=cb7a095d63"></script>
-<script src="data/textbook-g8-words-b.js?v=a62bfccd6e"></script>
-<script src="data/textbook-g8-a1.js?v=6a66810794"></script>
-<script src="data/textbook-g8-a2.js?v=d7aa950808"></script>
-<script src="data/textbook-g8-a3.js?v=20db9714a7"></script>
-<script src="data/textbook-g8-b1.js?v=b730fd1b1f"></script>
-<script src="data/textbook-g8-b2.js?v=347682a9da"></script>
-<script src="data/textbook-g8-b3.js?v=f8e5ee3e63"></script>
-<script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
-<script src="chinese/data/catalog.js?v=7e630a20b5"></script>
-<script src="chinese/idioms/data/catalog.js?v=dbf4a4beb5"></script>
-<script src="engine.js?v=d4d0616ffd"></script>
-<script src="kids-auth.js?v=ab09da02e0"></script>
-<script src="grades.js?v=bc85ebeb01"></script>
-<script src="grades/j1-math.js?v=85735ce7bd"></script>
-<script src="grades/j1-english.js?v=b9fff84f36"></script>
-<script src="grades/j2-english.js?v=9917eddabf"></script>
-<script src="grades/j1-chinese.js?v=4ab8ca257e"></script>
-<script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
-<script src="grades/j1-social.js?v=3cee8b32fd"></script>
-<script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="syncmerge.js?v=fd6dd6d25f"></script>
-<script src="completion.js?v=876139e998"></script>
-<script src="kids-done.js?v=524e1e8a93"></script>
-<script src="kids-lock.js?v=383404c0a0"></script>
-<script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=2b85cb8a9c"></script>
+<script src="data/words.js"></script>
+<script src="data/words-2.js"></script>
+<script src="data/words-3.js"></script>
+<script src="data/words-4.js"></script>
+<script src="data/words-5.js"></script>
+<script src="data/words-6.js"></script>
+<script src="data/words-7.js"></script>
+<script src="data/words-8.js"></script>
+<script src="data/phrases.js"></script>
+<script src="data/phrases-2.js"></script>
+<script src="data/en-grade-map.js"></script>
+<script src="data/roots.js"></script>
+<script src="data/roots-jh.js"></script>
+<script src="data/grammar.js"></script>
+<script src="data/grammar-g7.js"></script>
+<script src="data/grammar-g8-1.js"></script>
+<script src="data/grammar-g8-2.js"></script>
+<script src="data/grammar-g8-3.js"></script>
+<script src="data/grammar-g8-4.js"></script>
+<script src="data/en-grade-map-gr.js"></script>
+<script src="data/patterns.js"></script>
+<script src="data/patterns-2.js"></script>
+<script src="data/textbook.js"></script>
+<script src="data/textbook-g7.js"></script>
+<script src="data/textbook-g7-words-a.js"></script>
+<script src="data/textbook-g7-words-b.js"></script>
+<script src="data/textbook-g7-a1.js"></script>
+<script src="data/textbook-g7-a2.js"></script>
+<script src="data/textbook-g7-a3.js"></script>
+<script src="data/textbook-g7-b1.js"></script>
+<script src="data/textbook-g7-b2.js"></script>
+<script src="data/textbook-g7-b3.js"></script>
+<script src="data/textbook-g7-listen.js"></script>
+<script src="data/textbook-g8.js"></script>
+<script src="data/textbook-g8-words-a.js"></script>
+<script src="data/textbook-g8-words-b.js"></script>
+<script src="data/textbook-g8-a1.js"></script>
+<script src="data/textbook-g8-a2.js"></script>
+<script src="data/textbook-g8-a3.js"></script>
+<script src="data/textbook-g8-b1.js"></script>
+<script src="data/textbook-g8-b2.js"></script>
+<script src="data/textbook-g8-b3.js"></script>
+<script src="data/textbook-g8-listen.js"></script>
+<script src="chinese/data/catalog.js"></script>
+<script src="chinese/idioms/data/catalog.js"></script>
+<script src="engine.js"></script>
+<script src="kids-auth.js"></script>
+<script src="grades.js"></script>
+<script src="grades/j1-math.js"></script>
+<script src="grades/j1-english.js"></script>
+<script src="grades/j2-english.js"></script>
+<script src="grades/j1-chinese.js"></script>
+<script src="grades/j2-chinese.js"></script>
+<script src="grades/j1-social.js"></script>
+<script src="grades/j1-science.js"></script>
+<script src="syncmerge.js"></script>
+<script src="completion.js"></script>
+<script src="kids-done.js"></script>
+<script src="kids-lock.js"></script>
+<script src="syncauto.js"></script>
+<script src="sync.js"></script>
 <script>
 /* 課程地圖：判定全部在 completion.js（KidsCompletion.build）；本機紀錄由 kids-done.js 讀。
    免登入看這台裝置的紀錄；登入後 sync.js 會跟帳號同步，合併到新資料（kids-sync-updated）或別的分頁改了紀錄（storage → kids-done-changed）就重畫。 */
@@ -138,15 +146,17 @@
     return '📱 還沒登入：顯示這台裝置的紀錄。' + (A && A.configured() ? '<a href="' + esc(A.loginUrl(A.base + 'map.html')) + '">登入</a>後，同一個帳號的 iPad、電腦紀錄會合在一起。' : '');
   }
   function render() {
-    var M = KC.build(KD.data(), KD.ctx());
+    // 🏝️ 三座年級島（12-04）：只畫目前這座島的冊＋共用的（KC.build 第 3 參數，用 KidsGrades.only 篩）；完成率也只算這座島
+    var KG = window.KidsGrades, isl = KG && KG.only ? KG.island() : '', I = isl ? KG.ISLANDS.filter(function (x) { return x.id === isl; })[0] : null;
+    var M = KC.build(KD.data(), KD.ctx(), isl || undefined);
+    $('#map-title').innerHTML = '🗺️ ' + (I ? esc(I.name) + '的' : '') + '課程地圖' + (I && isl !== KG.mainIsland() ? ' <small class="muted">（' + (KG.isPrep(I.track) ? '🚀 先修' : '複習') + '）</small>' : '');
+    $('#back').href = 'index.html' + (isl ? '#island/' + isl : '');
     $('#sum').innerHTML = '<div class="sum"><div class="sum-big" id="sum-t">整體完成 <b>' + M.done + '</b> / ' + M.total + ' 個單元（' + M.pct + '%）</div>' + bar(M.pct) + '</div>' +
       '<ul class="legend" aria-label="圖例"><li class="mu-done">' + ST.done + '</li><li class="mu-doing">' + ST.doing + ' xx%（還差什麼寫在格子裡）</li><li class="mu-todo">' + ST.todo + '（虛線框）</li></ul>' +
       '<p class="who" id="who">' + who() + '</p>';
     $('#subjects-map').innerHTML = M.subjects.map(function (s) {
       var groups = s.units.some(function (u) { return u.group != null; }) ? s.units.reduce(function (o, u) { (o[u.group] = o[u.group] || []).push(u); return o; }, {}) : null;
-      // 🎓 年級（12-03 拍板：不隱藏）：目前檢視年級的冊排前面（冊別名 → 年級，grades.js）
-      var KG = window.KidsGrades, gk = groups ? Object.keys(groups) : [];
-      if (KG) gk = KG.order(gk, function (g) { return /^[一二三四五六七八九][上下]/.test(g) ? KG.bookTrack(g) : ''; });
+      var gk = groups ? Object.keys(groups) : [];
       var body = groups ? gk.map(function (g) { return '<h3 class="book">' + esc(g || '課本') + '</h3><div class="grid">' + groups[g].map(cell).join('') + '</div>'; }).join('')
         : '<div class="grid">' + s.units.map(cell).join('') + '</div>';
       return '<section class="card subj" id="subj-' + s.k + '" data-done="' + s.done + '" data-total="' + s.total + '"><h2>' + s.icon + ' ' + esc(s.name) +
@@ -163,6 +173,8 @@
   function soon() { clearTimeout(t); t = setTimeout(render, 60); }
   window.addEventListener('kids-done-changed', soon);      // 別的分頁／子框改了紀錄（kids-done.js 收 storage 事件後發）
   window.addEventListener('kids-sync-updated', soon);      // 自動同步合併到別台的紀錄
+  window.addEventListener('kids:island', soon);             // 換島（grades.js setIsland）
+  window.addEventListener('kids-grade-changed', soon);      // 換年級、別的分頁改了 gview
   window.addEventListener('kesync', function () { var w = $('#who'); if (w) w.innerHTML = who(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });   // 從單元按「上一頁」回來（iPad 的 bfcache）
   window.MapPage = { render: render };

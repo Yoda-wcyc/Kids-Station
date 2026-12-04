@@ -1,0 +1,125 @@
+// 🏝️ 三座年級島 WP-I（12-04）：課程地圖分島（completion.js build 第 3 參數）、catalog() 不篩、每日清單國二英文算國二島四區、熱度圖分島、同步 +0 B
+// 用法：node test/islands-map.test.js（smoke.js 也會跑這支）
+'use strict';
+const vm = require('vm'), fs = require('fs'), path = require('path');
+const root = path.join(__dirname, '..');
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL islands-map:', m); } };
+const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const SM = require(path.join(root, 'syncmerge.js'));
+
+// ---------- 1. 課程地圖三座島＋catalog() 不篩 ----------
+// 用新的一份 grades.js（不污染 smoke 同程序裡別的測試），用完還原 require 快取與 global
+{
+  const had = global.KidsGrades, gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp];
+  const regs = fs.readdirSync(path.join(root, 'grades')).filter(f => f.endsWith('.js')).map(f => require.resolve(path.join(root, 'grades', f)));
+  const hadRegs = regs.map(p => require.cache[p]);
+  const st = {}, hadLS = global.localStorage; global.localStorage = { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); } };
+  try {
+    delete require.cache[gp]; regs.forEach(p => { delete require.cache[p]; });
+    const KG = require(gp); global.KidsGrades = KG;
+    const R = regs.map(p => require(p)), was = R.map(e => e.ready);
+    R.forEach(e => { e.ready = true; KG.add(e); });   // 全部假裝上線：看得到每一科每一冊怎麼分島
+    const KC = require(path.join(root, 'completion.js'));
+    const W = {}; W.window = W; vm.createContext(W);
+    [...read('map.html').matchAll(/src="(data\/[\w-]+\.js)"/g)].forEach(m => vm.runInContext(read(m[1]), W, { filename: m[1] }));   // 跟課程地圖同一組資料檔、同一個順序
+    const D = { textbook: W.window.DATA_TEXTBOOK, zhCatalog: require(path.join(root, 'chinese', 'data', 'catalog.js')).READY || [], cyCatalog: require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')) };
+    const view = v => { st.ke_settings = JSON.stringify({ gtrack: 'J1', gview: v }); };
+    const keys = list => list.flatMap(s => s.units.map(u => u.key)).sort();
+    const cat0 = {}; ['G5', 'J1', 'J2'].forEach(v => { view(v); cat0[v] = JSON.stringify(KC.catalog(D)); });
+    const M = {}; ['g5', 'g7', 'g8'].forEach(i => { view(KG.ISLANDS.find(x => x.id === i).track); M[i] = KC.build(D, {}, i); });
+    // catalog() 不篩：每個檢視單元一樣多（只排序），build 帶島之後 catalog 輸出跟之前逐字相同（沒有副作用）
+    ok(keys(JSON.parse(cat0.G5)).join() === keys(JSON.parse(cat0.J1)).join() && keys(JSON.parse(cat0.J1)).join() === keys(JSON.parse(cat0.J2)).join(), 'catalog(): 三種檢視單元完全一樣（不篩年級，章節鎖靠它）');
+    ['G5', 'J1', 'J2'].forEach(v => { view(v); ok(JSON.stringify(KC.catalog(D)) === cat0[v], 'catalog(): build(…, 島) 之後輸出跟之前相同 ' + v); });
+    view('J1'); ok(keys(KC.build(D, {}).subjects).join() === keys(KC.catalog(D)).join(), 'build 不帶島＝全部（舊呼叫不變）');
+    const subj = i => M[i].subjects.map(s => s.k), ks = (i, k) => (M[i].subjects.find(s => s.k === k) || { units: [] }).units.map(u => u.key);
+    // 各島只留自己的＋共用（國二島數學借用國一）
+    ['g5', 'g7', 'g8'].forEach(i => M[i].subjects.forEach(s => s.units.forEach(u => {
+      const g = KG.islandOfKey(u.key, s.k), want = s.k === 'math' && i === 'g8' && !KG.ready('math', 'J2') ? 'g7' : i;
+      if (!(g === 'any' || g === want)) ok(false, i + ' 島混到別島的單元 ' + u.key + '（' + g + '）');
+    })));
+    ok(['chinese', 'idioms', 'english', 'social', 'science', 'math', 'geo', 'ai', 'scratch'].every(k => subj('g5').includes(k)) && !subj('g5').includes('jc') && !keys(M.g5.subjects).some(k => /g[78][ab]/.test(k)), '五六年級島：國語閱讀、成語、英文、社會、自然、數學＋共用；沒有國文、沒有國中冊 ' + subj('g5'));
+    ok(subj('g7').includes('jc') && !subj('g7').includes('chinese') && !subj('g7').includes('idioms') && ks('g7', 'english').length && ks('g7', 'english').every(k => /en-g7/.test(k)) && ks('g7', 'math').length && ks('g7', 'math').every(k => /g7/.test(k)), '國一島：國文、國一英文、國一數學；沒有國語閱讀、成語、五年級冊 ' + subj('g7'));
+    ok(ks('g8', 'english').length && ks('g8', 'english').every(k => /en-g8/.test(k)) && ks('g8', 'math').join() === ks('g7', 'math').join() && ks('g8', 'jc').every(k => /g8/.test(k)) && !subj('g8').includes('social') && !subj('g8').includes('science'), '國二島：國二英文、國文八上下、數學借用國一；沒有社會、自然 ' + subj('g8'));
+    ok(['g5', 'g7', 'g8'].every(i => ['geo', 'ai', 'scratch'].every(k => ks(i, k).join() === ks('g5', k).join() && ks(i, k).length)), '共用（地理、AI、Scratch）三座島都一樣');
+    ok(['g5', 'g7', 'g8'].every(i => M[i].total === M[i].subjects.reduce((n, s) => n + s.units.length, 0) && M[i].subjects.every(s => s.total > 0)), '島的完成度只算這座島的單元；沒單元的科拿掉');
+    // 三座島合起來蓋住 catalog 全部單元（國語閱讀以外沒有單元掉進縫裡；國三先不算）
+    const all = new Set(keys(JSON.parse(cat0.J1))), cov = new Set(['g5', 'g7', 'g8'].flatMap(i => keys(M[i].subjects)));
+    ok([...all].every(k => cov.has(k)), '三座島合起來＝catalog 全部單元');
+    // 英文題庫：文法 g8b- 前綴的新主題只在國二島
+    const KE = require(path.join(root, 'engine.js')), DB = { KE, words: [], phrases: [], roots: [], patterns: [], grammar: [{ id: 'g8b-tag', title: 'tag', qs: [] }, { id: 'be', title: 'be', qs: [] }] };
+    const gr = i => KC.bank(DB, {}, i).find(b => b.k === 'grammar').total;
+    ok(gr('g8') === 2 && gr('g5') === 1 && gr('g7') === 1 && gr('') === 2 && KC.enIsl('grammar:g8b-tag') === 'g8', '英文題庫分島：g8b- 新主題只算國二島；沒前綴、表上沒有＝共用 ' + [gr('g5'), gr('g7'), gr('g8')]);
+    // map.html 接線
+    const mh = read('map.html');
+    ok(/KC\.build\(KD\.data\(\), KD\.ctx\(\), isl/.test(mh) && /'#island\/' \+ isl/.test(mh) && /addEventListener\('kids:island', soon\)/.test(mh) && !/KG\.order\(/.test(mh), 'map.html：照目前的島 build、回島連結 #island/gX、換島重畫、不再用 order()');
+    R.forEach((e, n) => { e.ready = was[n]; });
+  } finally {
+    if (had) global.KidsGrades = had; else delete global.KidsGrades;
+    if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp];
+    regs.forEach((p, n) => { if (hadRegs[n]) require.cache[p] = hadRegs[n]; else delete require.cache[p]; });
+    if (hadLS) global.localStorage = hadLS; else delete global.localStorage;
+  }
+}
+
+// ---------- 2. 每日清單：國二主年級的英文列＝國二課本題＋國二島四區主區的題（代碼 z，不加代碼） ----------
+const KD = require(path.join(root, 'kids-daily.js'))._core;
+const mk = main => {
+  const st = {}, sb = { document: {}, console, localStorage: { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); } }, KESyncMerge: SM, KidsAuth: { configured: () => true, isLoggedIn: () => true }, addEventListener: () => { } };
+  sb.window = sb; vm.createContext(sb);
+  vm.runInContext(read('data/en-grade-map.js'), sb); vm.runInContext(read('engine.js'), sb); vm.runInContext(read('grades.js'), sb);
+  const g = sb.KidsGrades; g.main = () => main; g.isPrep = () => false; g.tracks = () => [main];
+  vm.runInContext(read('kids-daily.js'), sb);
+  return { KDw: sb.KidsDaily, sum: () => SM.ddSum(JSON.parse(st.kids_daily || '{}'))[SM.ddDay(Date.now())] || {}, st };
+};
+const QS = {
+  w8: { id: 'w:zz8:listen', module: 'words', lv: 4, src: 'moe', tb: ['en-g8a-u1'] }, w5: { id: 'w:zz5:listen', module: 'words', lv: 1, src: 'moe' }, w7: { id: 'w:zz7:listen', module: 'words', lv: 2, tb: ['en-g7a-u1'] },
+  p8: { id: 'ph:zzp:listen', module: 'phrases', lv: 3 }, p7: { id: 'ph:zzq:listen', module: 'phrases', lv: 2 },
+  g8: { id: 'g:g8b-tag:1', module: 'grammar', topic: 'g8b-tag' }, g5: { id: 'g:be:1', module: 'grammar', topic: 'be' }, r8: { id: 'r:g8b-ment:meaning', module: 'roots' }
+};
+{
+  let B = mk('J2');
+  ['w8', 'w5', 'w7', 'p8', 'p7', 'g8', 'g5', 'r8'].forEach(k => B.KDw.rec('english', true, k[0] === 'w' ? 'word' : k[0] === 'p' ? 'phrase' : null, 0, undefined, null, QS[k]));
+  B.KDw.rec('english', false, 'word', 0, undefined, null, QS.w8);   // 答錯：題數算、答對率照記
+  B.KDw.rec('english', true, 'word', 2, undefined, null, QS.w8);    // 學過 2 次：不算
+  B.KDw.rec('english', true, null, 0, 'J2', { id: 'tb:en-g8a-u1' }, { id: 'tb:en-g8a-u1:w:1', module: 'textbook' });   // 國二課本題照舊（track J2）
+  const s = B.sum();
+  ok(s.z && s.z[0] === 6 && s.z[1] === 5 && s.e[0] === 10, '國二主年級：國二島四區主區（單字、片語、文法、字根）＋國二課本記 z；五年級、國一的字不記 ' + JSON.stringify(s));
+  const c = KD.checkDay(s, 0, KD.GOAL_J1, null, KD.J1_FROM, 'J2');
+  ok(c.rows[0].name === '國二英文' && c.rows[0].n === 6 && c.rows[1].name === '數學（借用國一）', '清單：國二英文 6 題（四區＋課本）、數學列叫「數學（借用國一）」 ' + c.rows.map(r => r.name + r.n).join());
+  ok(Object.keys(s).every(k => 'edprz'.includes(k)), '只用既有代碼（e d p r z），沒有新代碼 ' + Object.keys(s));
+  B = mk('J1'); B.KDw.rec('english', true, 'word', 0, undefined, null, QS.w8); B.KDw.rec('english', true, null, 0, undefined, null, QS.g8);
+  ok(!B.sum().z && B.sum().e[0] === 2, '國一主年級：國二島的題不記 z（國一照舊數 e）');
+  B = mk('J2'); B.KDw.rec('english', true, 'word', 0, undefined, null);   // 沒傳題目（遊戲、舊頁面）＝照舊不記 z
+  ok(!B.sum().z && B.sum().e[0] === 1, '沒傳題目 meta：照舊只記 e');
+}
+
+// ---------- 3. 熱度圖分島：hide(id, 科) 由 rangeHtml 給；切換鈕 ----------
+{
+  const t0 = Date.UTC(2026, 11, 3, 2), tod = '261203';
+  let R = {}; [['math', 'mg:g5b1'], ['math', 'mg:g7a1'], ['english', 'tb:en-g8a-u1'], ['english', 'tb:hanlin-5-u1'], ['geo', 'geo:m1']].forEach(([k, id], i) => { R = KD.rangeAdd(R, tod, t0 + i * 6e4, k, { id }, true); });
+  const gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp], had = global.KidsGrades;
+  delete require.cache[gp]; const G2 = require(gp);   // 新的一份（沒登記檔＝只有國小冊）；用完還原，不影響 smoke 裡別的測試
+  if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp];
+  const keepIn = isl => ({ hide: (id, sk) => !G2.only([id], x => x, { subject: sk, island: isl }).length });
+  const ids = isl => KD.rangeView(R, tod, keepIn(isl)).flatMap(s => s.units.map(u => u.id)).sort().join();
+  ok(ids('g5') === 'geo:m1,mg:g5b1,tb:hanlin-5-u1' && ids('g7') === 'geo:m1,mg:g7a1' && ids('g8') === 'geo:m1,mg:g7a1,tb:en-g8a-u1', '熱度圖：各島只列自己的章＋共用（國二島數學借用國一） ' + [ids('g5'), ids('g7'), ids('g8')].join(' | '));
+  ok(KD.rangeView(R, tod, {}).flatMap(s => s.units).length === 5, '沒給 hide（全部）＝跟以前一樣');
+  const h = KD.rangeCard(KD.rangeView(R, tod, {}), tod, { isls: [{ id: 'g5', name: '五六年級島', on: true }, { id: 'g7', name: '國一島' }, { id: '', name: '全部' }] });
+  ok(/id="rgIsl"/.test(h) && /data-rg-isl="g5"[^>]*aria-pressed="true"/.test(h) && /data-rg-isl=""/.test(h), '家長熱度圖：島的切換鈕（含全部）');
+  ok(!/id="rgIsl"/.test(KD.rangeCard(KD.rangeView(R, tod, {}), tod, {})), '沒給 isls＝沒有切換鈕（舊呼叫）');
+}
+
+// ---------- 4. 同步 +0 B：沒有新欄位、沒有新 localStorage key、目標字串不變 ----------
+{
+  const files = ['completion.js', 'kids-daily.js', 'map.html'].map(read).join('\n');
+  ok(!/localStorage\.setItem\('(?!kids_daily'|kids_daily_range'|kids_done'|kids_daily_party'|ke_sync_ctr'|kids_geo_q')/.test(read('kids-daily.js')) && !/setItem/.test(read('completion.js')), 'WP-I 沒有新的 localStorage key（熱度圖的島只放記憶體）');
+  ok(!/gview|EN_GRADE_MAP\s*=/.test(files.replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), '不寫 gview、不寫 EN_GRADE_MAP（只讀）');
+  const g = KD.setGoal({}, KD.J1_FROM, KD.GOAL_J1);
+  ok(g[KD.J1_FROM] === '20,20,0,0,0,0,0,0,0,0,0,1,0' && SM.bytes(SM.normDg(g)) <= 160, '每日目標字串跟以前一樣（dg 不加欄）');
+  const one = add => { let d = {}; for (let i = 0; i < 30; i++) d = SM.ddAdd(d, 'iPad', Date.UTC(2026, 11, 4, 2) + i, 'e', true); if (add) for (let i = 0; i < 30; i++) d = SM.ddAdd(d, 'iPad', Date.UTC(2026, 11, 4, 2) + i, 'z', true); return SM.bytes(d); };
+  ok(one(true) - one(false) === 3, 'z 是既有代碼：國二英文一天 30 題 dd 只多 3 B（z30），DD_MAX 不放寬＝同步上限 +0 B');
+}
+
+console.log(`islands-map: ${pass} passed, ${fail} failed`);
+if (fail) process.exitCode = 1;

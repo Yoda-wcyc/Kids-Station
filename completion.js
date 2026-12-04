@@ -372,33 +372,47 @@
   // 📙 國文：登記檔 ready 的冊才列（k＝'jc'，跟國語閱讀的 'chinese' 分開，課程地圖 id 不撞）；group＝「七上（翰林）」
   const jcCat = () => { const bs = jcBooks(); return bs.length ? [{ k: 'jc', name: '國文', icon: '📙', units: bs.flatMap(({ b }) => (b.units || []).map(u => ({ key: 'jc:' + u[0], group: `${b.name}（${JC_PUB[b.pub] || b.pub}）`, title: `${jcNo(u[0])}　${u[1]}`, href: `index.html#s/chinese/jc-${u[0]}/learn` }))) }] : []; };
   // 英文題庫（課本以外）：學會百分比，依類別、等級
-  function bank(data, ctx) {
+  // isl＝只算這座島＋共用的項目（12-04；enIsl 判，EN_GRADE_MAP 沒載＝全部照舊）
+  function bank(data, ctx, isl) {
     const KE = data.KE, L = obj(ctx.learned), mk = (k, label, icon, href, xs, idOf, lvOf, lvName) => {
+      if (isl) xs = xs.filter(x => { const g = enIsl(idOf(x)); return g === 'any' || g === isl; });
       const total = xs.length, done = xs.filter(x => isLearned(L, idOf(x))).length, lvs = [];
       if (lvOf) [...new Set(xs.map(lvOf))].sort((a, b) => a - b).forEach(lv => { const ys = xs.filter(x => lvOf(x) === lv), d = ys.filter(x => isLearned(L, idOf(x))).length; lvs.push({ lv, label: lvName(lv), total: ys.length, learned: d, pct: ys.length ? Math.floor(d / ys.length * 100) : 0 }); });
       return { k, label, icon, href, total, learned: done, pct: total ? Math.floor(done / total * 100) : 0, levels: lvs };
     };
     return [
       // 2026-11-23 等級 1 下架：課程地圖不列（孩子在單字卡看不到、永遠做不完的一組）；路徑＝等級 2、3、進階（國中，含新字）
-      mk('words', '單字', '🔤', 'index.html#learn/words', (data.words || []).filter(w => (KE.wordInPath ? KE.wordInPath(w) : w.lv !== 1)), KE.wordItemId, w => w.lv || 1, lv => (lv === 4 ? '進階（國中）' : '等級 ' + lv)),
-      mk('phrases', '片語', '🔗', 'index.html#learn/phrases', data.phrases || [], KE.phraseItemId, p => p.lv || 1, lv => (KE.PHRASE_LV && KE.PHRASE_LV[lv]) || '等級 ' + lv),
+      // 2026-12-04 年級島：單字、片語只算目前島的主區（KE.island()；node 沒有 KidsGrades＝照舊）
+      mk('words', '單字', '🔤', 'index.html#learn/words', (data.words || []).filter(w => (KE.wordInPath ? KE.wordInPath(w, KE.island && KE.island()) : w.lv !== 1)), KE.wordItemId, w => w.lv || 1, lv => (lv === 4 ? '進階（國中）' : '等級 ' + lv)),
+      mk('phrases', '片語', '🔗', 'index.html#learn/phrases', (data.phrases || []).filter(p => !KE.phraseIn || KE.phraseIn(p, KE.island())), KE.phraseItemId, p => p.lv || 1, lv => (KE.PHRASE_LV && KE.PHRASE_LV[lv]) || '等級 ' + lv),
       mk('roots', '字根字首', '🧩', 'index.html#learn/roots', data.roots || [], KE.rootItemId),
       mk('grammar', '文法', '📐', 'index.html#learn/grammar', data.grammar || [], KE.grammarItemId),
       mk('patterns', '句型', '💬', 'index.html#learn/patterns', data.patterns || [], KE.patternItemId, p => p.lv || 2, lv => (KE.PATTERN_LV && KE.PATTERN_LV[lv]) || '等級 ' + lv)
     ];
   }
-  function build(data, ctx) {
+  // isl（12-04 三座年級島，'g5'|'g7'|'g8'）：給了＝島的完成度，各科只留這座島＋共用的單元（KidsGrades.only；國二島數學借用國一），沒單元的科拿掉、完成數重算；沒給＝全部（照舊）
+  //   篩在這裡、不在 catalog()：kids-lock.js paths() 靠 catalog 排「一冊一條」的鎖路徑，篩了會亂
+  function build(data, ctx, isl) {
+    const G = isl ? KG() : null, keep = G && G.only ? s => G.only(s.units, u => u.key, { subject: s.k, island: isl }) : s => s.units;
     const subjects = catalog(data).map(s => {
-      const units = s.units.map(u => Object.assign({}, u, evaluate(u.key, data, ctx)));
+      const units = keep(s).map(u => Object.assign({}, u, evaluate(u.key, data, ctx)));
       return Object.assign({}, s, { units, done: units.filter(u => u.status === 'done').length, total: units.length });
-    });
+    }).filter(s => !G || s.total);
     const done = subjects.reduce((n, s) => n + s.done, 0), total = subjects.reduce((n, s) => n + s.total, 0);
-    return { subjects, done, total, pct: total ? Math.round(done / total * 100) : 0, bank: data.KE ? bank(data, ctx) : [] };
+    return { subjects, done, total, pct: total ? Math.round(done / total * 100) : 0, bank: data.KE ? bank(data, ctx, G && G.only ? isl : '') : [] };
+  }
+  // 英文題庫項目（word:apple、phrase:…、grammar:g8b-tag…）屬哪座島：冊別前綴交給 KidsGrades.islandOfKey；其他查 window.EN_GRADE_MAP（E、F 包產生）
+  //   EN_GRADE_MAP 讀法：islandOf(項目id) 函式，或 EN_GRADE_MAP[項目id]＝島 id／track 碼（陣列取第一個＝主區）；查不到、沒載＝'any'（共用）
+  function enIsl(id) {
+    const G = KG(); if (!G || !G.islandOfKey) return 'any';
+    const k = G.islandOfKey(id), M = root.EN_GRADE_MAP || (root.window && root.window.EN_GRADE_MAP); if (k !== 'any' || !M) return k;
+    let v = typeof M.islandOf === 'function' ? M.islandOf(id) : M[id]; v = String((Array.isArray(v) ? v[0] : v) || '');
+    const I = (G.ISLANDS || []).find(x => x.id === v || x.track === v); return I ? I.id : 'any';
   }
   const STATUS_TEXT = { done: '✅ 已完成', doing: '🟡 進行中', todo: '⚪ 還沒開始' };
   const statusText = r => (r.status === 'doing' ? `${STATUS_TEXT.doing} ${r.pct}%` : STATUS_TEXT[r.status]);
 
-  const KC = { PASS, MM_UNITS, MG_BOOKS, mgBooks, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, statusText, STATUS_TEXT, jcBook, jcBooks, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result, s7Unit, jsUnit } };
+  const KC = { PASS, MM_UNITS, MG_BOOKS, mgBooks, GEO_UNITS, BAL, SD_LV, GW_LV, MP_G, FR_G, MX_REQ, MX_ACC, MX_SEC, MX_SEC0, MX_N, mxSec, mxPass, AI, SCRATCH, record, tbItems, evaluate, catalog, bank, build, enIsl, statusText, STATUS_TEXT, jcBook, jcBooks, _: { tbUnit, mmUnit, balance, shortDiv, gcdWord, multiples, multiply, fraction, aiPage, scratchLesson, result, s7Unit, jsUnit } };
   if (typeof module !== 'undefined' && module.exports) module.exports = KC;
   root.KidsCompletion = KC;
 })(typeof window !== 'undefined' ? window : globalThis);
