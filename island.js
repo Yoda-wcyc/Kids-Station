@@ -189,6 +189,8 @@
   const ld = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const loggedIn = () => { try { const A = G.KidsAuth; return !!(A && A.configured() && A.isLoggedIn()); } catch (e) { return false; } };
   const reduced = () => { try { return G.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const narrow = () => { try { return G.matchMedia('(max-width: 600px)').matches; } catch (e) { return false; } };
+  let NW = false;   // 上次畫的時候是不是手機寬（名牌只寫科名）；跨過 600px 才重畫
   const hrefOf = (k, a) => a.href || `#s/${k}/${a.id}`;
   // 只留這座島的活動（跟科目頁同一套：國文卡 key g7a／g8a、國語＝五六年級）
   const actsOf = k => { const xs = (G.KidsActs && G.KidsActs[k] || []).filter(a => !a.hidden), kg = KG(); return kg && kg.only ? kg.only(xs, a => a.key || a.id, { subject: k }) : xs; };
@@ -197,14 +199,11 @@
   // 目前在哪座島、主年級的島（grades.js）；沒載 grades.js＝''
   const islNow = () => { try { return KG() ? KG().island() : ''; } catch (e) { return ''; } };
   const mainIsl = () => { try { return KG() ? KG().mainIsland() : ''; } catch (e) { return ''; } };
-  // 版面：這座島畫哪些小島（isles）；on＝畫的科、from＝借用
-  function layout() { const isl = islNow(), list = isles(KG(), isl), from = {}; list.forEach(x => { if (x.from) from[x.k] = x.from; }); return { isl, main: mainIsl(), list, on: list.map(x => x.k), from }; }
+  // 版面：這座島畫哪些小島（isles）；on＝畫的科
+  function layout() { const isl = islNow(), list = isles(KG(), isl); return { isl, main: mainIsl(), list, on: list.map(x => x.k) }; }
   let D = { logged: false, g: null, Q: { q: {}, next: null, all: false }, T: null, L: layout() }, cur = null, timeMode = ldUI().time || 'auto';
   const drawn = () => ISL.filter(a => D.L.on.indexOf(a[0]) >= 0);
   const theme = () => THEME[D.L.isl] || THEME.g5;
-  const islName = id => { const kg = KG(), x = kg && kg.ISLANDS ? kg.ISLANDS.find(i => i.id === id) : null; return x ? x.name : ''; };
-  // 島名下面的灰色小標：借用別島的科（國二數學＝「借用國一」）；其他＝''
-  const offName = k => (D.L.from[k] ? '借用' + islName(D.L.from[k]).replace(/島$/, '') : '');
 
   // 遊樂園牌子後面接遊戲時間（gametime.js）；沒登入、家長關掉＝不接
   function gtTag() { try { const t = G.KidsGameTime ? G.KidsGameTime.entryText() : ''; return t ? '・' + t.replace(/^🎮\s*/u, '') : ''; } catch (e) { return ''; } }
@@ -263,8 +262,9 @@
     const beam = D.L.on.indexOf('geo') < 0 ? '' : `<g class="isl-beam${all || theme().beam ? ' on' : ''}"><path d="M${L.x} ${ly}L${L.x - 170} ${ly - 60}L${L.x - 170} ${ly + 40}z" fill="#ffe27a" opacity=".45"/><circle cx="${L.x}" cy="${ly}" r="14" fill="#fff6c2"/></g>`;
     // 上層（不被夜色蓋住）：島名、任務旗、廣場連結、🦉、說明圖釘、傳送門
     let top = '';
+    NW = narrow();
     drawn().forEach(a => {
-      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], gn = offName(a[0]), lt =S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 ? '' : '・' + I.b) + (a[0] === 'game' ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接
+      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt =S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 || NW ? '' : '・' + I.b) + (a[0] === 'game' && !NW ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接；手機寬只寫科名（同 3D）
       const lw = 24 + 18 * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
       top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (a[0] === 'game' ? gtTag() : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
         + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="34" rx="17" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
@@ -433,7 +433,7 @@
   $('isl-list').addEventListener('click', e => { if (e.target.closest('a') && !wide()) setList(false); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('home-page')) { if (!$('isl-tour').hidden) tour(null); else if (sec.classList.contains('isl-list-open') && !wide()) setList(false); else if (cur) zoom(null); } });
   let rt = null;
-  G.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(place, 120); });
+  G.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (NW !== narrow()) draw(); place(); }, 120); });
   document.addEventListener('visibilitychange', () => { sec.classList.toggle('isl-pause', document.hidden); if (!document.hidden) { applyTime(); later(100); } });
   // 資料變了→ 閒下來重算重畫；不在首頁就不畫
   let tm = null;
@@ -455,5 +455,5 @@
   if (document.readyState === 'complete') later(60); else G.addEventListener('load', () => later(60));
   setInterval(() => { if (!document.hidden && timeMode === 'auto') applyTime(); }, 6e5);
   // BY…owlHref：給 island3d.js 讀版面、連結（3D 版不另寫一份科目）
-  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf, gtTag, offName, keys: () => D.L.on.slice(), island: () => D.L.isl, theme };
+  G.KidsIsland = { zoom, refresh, tour, _core: core, state: () => ({ cur, time: sec.getAttribute('data-time'), D }), BY, PZ, PORTALS, SUBJ, BOATS, owlHref, actsOf, hrefOf, gtTag, keys: () => D.L.on.slice(), island: () => D.L.isl, theme };
 })(typeof window !== 'undefined' ? window : globalThis);

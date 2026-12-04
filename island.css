@@ -92,4 +92,4 @@ svg[data-z=chinese] .isl-i:not([data-k=chinese]),svg[data-z=math] .isl-i:not([da
 .isl-td{display:flex;gap:6px;justify-content:center;margin:12px 0 0}
 .isl-td i{width:10px;height:10px;border-radius:50%;background:#e6d6b8}.isl-td i.on{background:#ff8a3d}
 .isl-go{background:#ff8a3d;border-color:#ff8a3d;color:#fff}
-@media (max-width:600px){.isl{padding:8px 8px 0}.isl-top h1{font-size:1.2rem;flex-basis:100%}.isl-map{border-radius:16px}}
+@media (max-width:600px){.isl{padding:8px 8px 0}.isl-top{gap:8px 6px}.isl-top .isl-b{padding:6px 10px}.isl-top h1{font-size:1.2rem;flex-basis:100%}.isl-map{border-radius:16px}}

@@ -121,7 +121,7 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(js.includes("addEventListener('kids:island'") && !/isl-sw|⛵/.test(js) && /G\.KidsIsland = \{[^\n]*keys: [^\n]*theme/.test(js), '接線：換島只在頂列（grades.js），島頁沒有 ⛵；聽 kids:island 重畫；3D 讀 keys／theme');
   ok(/const home = L\.isl === L\.main/.test(js) && /in_\.days = home \? st\.days : \{\}/.test(js) && /if \(home\) o\.Q = quests/.test(js) && /pctOf\([^\n]*, kg, L\.isl\)/.test(js) && /learnedN\([^\n]*, kg, L\.isl\)/.test(js), '進度用這座島；練習天數、任務旗只在主年級的島');
   ok(!/'G5'|'J1'|'J2'/.test(js + j3), '島引擎不寫死年級碼');
-  ok(/built\._sig !== sig/.test(j3) && /isl\[k\]\.geometry\.dispose\(\); delete isl\[k\]/.test(j3) && j3.includes('IS.offName') && /i3-g/.test(j3), '3D 換島：舊 mesh 全部 dispose 重建；借用小標');
+  ok(/built\._sig !== sig/.test(j3) && /isl\[k\]\.geometry\.dispose\(\); delete isl\[k\]/.test(j3) && !/offName|i3-g/.test(j3 + js), '3D 換島：舊 mesh 全部 dispose 重建；借用小標拿掉（12-04 再追加不借用）');
   const c2 = fs.readFileSync(path.join(root, 'island.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/\.isl-off/.test(c2 + js) && !/\.isl-sw/.test(c2), '舊「五年級」灰標（.isl-off）、島頁 ⛵ 換島鈕的 CSS 都拿掉');
   ok(new Set(KG.ISLANDS.map(x => x.icon)).size === 3 && KG.ISLANDS.every(x => x.icon) && /x\.icon/.test(js), '頁首／島頁標題圖示照島（grades.js ISLANDS.icon）');

@@ -236,8 +236,8 @@
     function overlay() {
       const st = IS.state(), D = st.D || {}, Q = D.Q || { q: {} };
       ov.innerHTML = ''; tags = [];
-      KEYS().forEach(k => { const I = BY[k], S = SUBJ[k] || { i: '', n: k }, q = Q.q && Q.q[k], c = C3(k), gt = k === 'game' && IS.gtTag ? IS.gtTag() : '', gn = IS.offName ? IS.offName(k) : '';   // 遊樂園接遊戲時間（island.js gtTag）；gn＝借用別島（國二數學「借用國一」）
-        tag(`<button type="button" class="i3-lb${cur && cur !== k ? ' dim' : ''}" data-k="${k}" aria-label="${esc(S.n + '島：' + I.b + gt + (gn ? '（' + gn + '）' : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">${esc(S.i + ' ' + S.n)}${S.n.indexOf(I.b) < 0 ? `<span class="i3-b">・${esc(I.b)}</span>` : ''}${gt ? `<span class="i3-b">${esc(gt)}</span>` : ''}${gn ? `<span class="i3-g">${esc(gn)}</span>` : ''}</button>`, c.X, H, c.Z + c.rz * 0.7, 't');
+      KEYS().forEach(k => { const I = BY[k], S = SUBJ[k] || { i: '', n: k }, q = Q.q && Q.q[k], c = C3(k), gt = k === 'game' && IS.gtTag ? IS.gtTag() : '';   // 遊樂園接遊戲時間（island.js gtTag）
+        tag(`<button type="button" class="i3-lb${cur && cur !== k ? ' dim' : ''}" data-k="${k}" aria-label="${esc(S.n + '島：' + I.b + gt + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">${esc(S.i + ' ' + S.n)}${S.n.indexOf(I.b) < 0 ? `<span class="i3-b">・${esc(I.b)}</span>` : ''}${gt ? `<span class="i3-b">${esc(gt)}</span>` : ''}</button>`, c.X, H, c.Z + c.rz * 0.7, 't');
         if (q) tag(`<span class="i3-flag ${q}" aria-hidden="true">${q === 'done' ? '✓' : '！'}</span>`, c.X + c.rx * 0.88, H + 3.4, c.Z + c.rz * 0.3, 'l'); });
       const p = P(PZ.x, PZ.y);
       tag('<a class="i3-pl" href="map.html" aria-label="課程地圖：哪些單元學完了">🗺️ 課程地圖</a>', p[0] - 9.5, H, p[1] + 3.5, 't');   // 廣場左前、正前，錯開不疊（右邊是小銀行的名牌）

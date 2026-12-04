@@ -165,7 +165,12 @@
     + '.g-sw button{font:inherit;font-size:.9rem;font-weight:700;border:0;background:transparent;color:var(--ink,#263445);padding:6px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;white-space:nowrap}'
     + '.g-sw button[aria-pressed="true"]{background:var(--pri,#ff8c42);color:var(--pri-ink,#fff)}'
     + '.g-sw small{margin-left:3px;font-size:.72em;font-weight:700;opacity:.85}'
-    + '#nb-brand{min-width:44px}@media (max-width:600px){.g-sw button{padding:6px 7px;font-size:.8rem}}'   // 手機寬：🏠 不被擠到 44px 以下
+    + '#nb-brand{min-width:44px}@media (max-width:600px){.g-sw button{padding:6px 7px;font-size:.8rem}'   // 手機寬：🏠 不被擠到 44px 以下
+    // 手機寬頂列最多兩行：換島鈕自己一整行（≥40px 高、小字 12px）；🔑／👋 只留圖示（字由 kids-auth.js 寫進去，這裡用 font-size:0 藏）
+    + '#nb-grade{order:5;flex:1 0 100%;display:flex}#nb-grade .g-sw{flex:1}#nb-grade .g-sw button{flex:1 1 auto;min-height:44px}#nb-grade .g-sw small{font-size:12px}'
+    + '#subjects .subj-in .ka-chip{font-size:0;gap:0;max-width:none;min-width:44px;justify-content:center}#subjects .ka-chip::before{content:"🔑";font-size:1.15rem}#subjects .ka-in::before{content:"👋"}'
+    // 島頁（body.home-page）：島名下面 #isl-h1 就有 → 頂列標題只當空白撐開；「← 回首頁」只留箭頭（登入後多了☁️🪙也排得進一行）
+    + 'body.home-page #nb-t{visibility:hidden;flex-basis:0}body.home-page #nb-back{font-size:0;min-width:48px;padding:0 12px}body.home-page #nb-back::before{content:"←";font-size:1.3rem}}'
     + '.g-pick{position:fixed;inset:0;z-index:300;background:rgba(38,52,69,.45);display:flex;align-items:center;justify-content:center;padding:20px}'
     + '.g-pick .card{max-width:520px;width:100%;text-align:center}.g-pick .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0 8px}'
     + '.g-pick .btn{flex:1 1 180px;min-height:72px;font-size:1.3rem}';
