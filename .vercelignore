@@ -7,3 +7,16 @@ scratchpad
 考卷
 deploy_copy.py
 game/hero-world/src
+# 內部文件（規格、格式、搬家步驟、KEYS 清單）不上線：沒有任何頁面 fetch .md（test/vercelignore.test.js 會檢查）
+*.md
+# 測試與開發／建置工具（只用 node 跑，沒有頁面 <script src>／import／fetch 載入；test/vercelignore.test.js 會檢查）
+/test/
+.gitignore
+/migrate/gen-shells.js
+/vendor/build-three.mjs
+/geo/tools/
+/gept/tools/
+/chinese/jh/check.js
+/english-reading/check.js
+/social7/check.js
+/game/hero-island/test.js

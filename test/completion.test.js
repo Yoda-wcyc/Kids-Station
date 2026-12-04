@@ -392,8 +392,9 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
   delete require.cache[gp];
   const KG = require(path.join(root, 'grades.js'));
   global.KidsGrades = KG;
+  const es0 = require(path.join(root, 'grades', 'j1-social.js')), en0 = require(path.join(root, 'grades', 'j1-science.js')), r0 = [es0.ready, en0.ready];   // 登記檔是 require 快取共用的：用完還原原值，不污染後面的測試
   try {
-    const es = require(path.join(root, 'grades', 'j1-social.js')), en = require(path.join(root, 'grades', 'j1-science.js'));
+    const es = es0, en = en0;
     KG.add(es); KG.add(en);
     es.ready = false; en.ready = false;   // 匯出版登記檔是 ready:true；這裡先關掉驗「沒上線不列」
     const cat = () => KC.catalog(DATA), keys = k => cat().find(s => s.k === k).units.map(u => u.key);
@@ -402,7 +403,7 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
     const s = cat().find(x => x.k === 'social'), n = cat().find(x => x.k === 'science'), s7 = s.units.filter(u => /^s7:/.test(u.key)), n7 = n.units.filter(u => /g7/.test(u.key));
     ok(s7.length === 37 && s7[0].key === 's7:g7ag1' && s7[0].group === '七上' && s7[0].href === 'index.html#s/social/s7-g7ag1/learn', 's7: ready → 37 單元接在五六年級後面 ' + JSON.stringify(s7[0]));
     ok(n7.length === 41 && n7[0].key === 'mm:science:g7a1' && n7[0].title === '七上 緒論　科學方法與進入實驗室' && n7[0].href === 'index.html#s/science/g7a1', '國一自然: ready → 41 節 ' + JSON.stringify(n7[0]));
-  } finally { const es = require(path.join(root, 'grades', 'j1-social.js')), en = require(path.join(root, 'grades', 'j1-science.js')); es.ready = false; en.ready = false; if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
+  } finally { es0.ready = r0[0]; en0.ready = r0[1]; if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp]; }
 }
 
 let finished = false;
