@@ -119,6 +119,9 @@
   var tab = '';
   // 👪 家長看全部（12-04e，家長區解鎖後的入口 mistakes.html?all=1）：三座島的錯題都列（hub island:'*'）；孩子打開的錯題本照舊只列目前那座島
   var ALL = /[?&]all=1(&|$)/.test(location.search);
+  // 12-04 todo7：家長區解鎖只在那一頁有效（app.js parentOk，不存檔）→ 解鎖中的家長區按入口才放一張 1 分鐘的票（sessionStorage ks_parent_all，不同步），這一頁載入就用掉；
+  //   直接打網址、重新整理、票過期＝退回孩子的錯題本（目前的島）＋提示到家長區打開
+  if (ALL) { var tk = 0; try { tk = +sessionStorage.getItem('ks_parent_all') || 0; sessionStorage.removeItem('ks_parent_all'); } catch (e) { } if (!(tk <= Date.now() && Date.now() - tk < 60000)) { ALL = false; $('mh-due').insertAdjacentHTML('beforebegin', '<p class="card muted" id="mh-lock">🔒 「錯題本（三座島全部）」要從家長區打開（先輸入家長密碼）。這裡是小朋友目前這座島的錯題。<a href="index.html#parent">到家長區 ›</a></p>'); } }
   if (ALL) { document.querySelector('.mh-h1').textContent = '📕 錯題本（家長：三座島全部）'; $('back').href = 'index.html#parent'; $('back').textContent = '← 回家長區'; }
   var dots = function (c) { var s = ''; for (var i = 0; i < 3; i++) s += i < c ? '●' : '○'; return s; };
   function group(g) {
@@ -136,7 +139,7 @@
   function render() {
     var d; try { d = H.load({ en: en(), grades: window.KidsGrades, island: ALL ? '*' : undefined }); }   /* grades：🎓 年級篩選的接口（WP5 在 mistakes-hub.js 用 trackOf／view） */ catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }
     $('mh-due').innerHTML = d.due ? '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('')
-      : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉（社會、自然的錯題隔 1、3、7 天複習）</span>';
+      : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉' + (function (ms) { return ms.length ? '（' + ms.join('、') + '的錯題隔 1、3、7 天複習）' : ''; })(d.tabs.filter(function (t) { return t.k === 'social' || t.k === 'science'; }).map(function (t) { return t.n; })) + '</span>';   // todo7 追加：只列這座島有的科（國二島沒有社會、自然＝不寫括號）
     var want = (location.hash || '').slice(1);
     var has = function (k) { return d.tabs.some(function (t) { return t.k === k; }); };   // 換到國中島 → 🧩 探索分頁不在了，不沿用
     if (!has(want)) want = has(tab) ? tab : ((d.tabs.filter(function (t) { return t.total; })[0] || d.tabs[0]).k);

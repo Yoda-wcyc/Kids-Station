@@ -93,10 +93,21 @@ async function run() {
   assert(!s5.has && s5.sel === '' && s5.saved === 'lv:4', '5 存的 lv:4 被藏：選單顯示同一組字的「自動」，設定照舊 lv:4 ' + JSON.stringify(s5));
   await ev(`const s = JSON.parse(localStorage.getItem('ke_settings')); delete s.wordScope; localStorage.setItem('ke_settings', JSON.stringify(s)); return 1`);
   // 7 錯題本：家長全部 vs 孩子
+  const MV = `return { tabs: [...document.querySelectorAll('.mh-tab')].map(t => t.dataset.tab + ':' + t.querySelector('.c').textContent), bar: !!document.querySelector('#mh-grade:not([hidden])'), h1: document.querySelector('.mh-h1').textContent, back: document.getElementById('back').getAttribute('href'), island: KidsGrades.island(), lock: !!document.getElementById('mh-lock') }`;
+  // 12-04 todo7：沒經過解鎖的家長區、直接打網址 ?all=1 → 退回孩子的錯題本（目前的島）＋提示到家長區
   await go('/mistakes.html?all=1'); await ev(HOOK); await sleep(400);
-  const ma = await ev(`return { tabs: [...document.querySelectorAll('.mh-tab')].map(t => t.dataset.tab + ':' + t.querySelector('.c').textContent), bar: !!document.querySelector('#mh-grade:not([hidden])'), h1: document.querySelector('.mh-h1').textContent, back: document.getElementById('back').getAttribute('href'), island: KidsGrades.island() }`);
-  assert(ma.tabs.join() === 'chinese:3,math:0,english:4,social:0,science:0,explore:0' && !ma.bar && /家長/.test(ma.h1) && ma.back === 'index.html#parent' && ma.island === 'g8', '7 家長全部：三座島的錯題都在（國文 3、英文 4）、沒有換島列、← 回家長區、孩子的島不變 ' + JSON.stringify(ma));
+  const m0 = await ev(MV);
+  assert(m0.lock && m0.tabs.join() === 'chinese:2,english:3' && m0.h1 === '📕 我的錯題本' && m0.back !== 'index.html#parent', '7 直接打 mistakes.html?all=1（沒解鎖）：退回目前的島（國文 2、英文 3）＋🔒 提示 ' + JSON.stringify(m0));
+  await shotFull('04a-國二-錯題本全部-沒解鎖');
+  // 解鎖的家長區按入口 → 三座島全部；同一頁重新整理 → 票用掉了，退回
+  await go('/index.html?s=4#parent'); await UNLOCK(); await ONLY('pg-report');
+  await ev(`document.querySelector('#pgMk a').click(); return 1`); await sleep(600); for (let i = 0; i < 80 && (await ev('return location.pathname + document.readyState')) !== '/mistakes.htmlcomplete'; i++) await sleep(100); await sleep(500); await ev(HOOK); await sleep(400);
+  const ma = await ev(MV);
+  assert(ma.tabs.join() === 'chinese:3,math:0,english:4,social:0,science:0,explore:0' && !ma.bar && !ma.lock && /家長/.test(ma.h1) && ma.back === 'index.html#parent' && ma.island === 'g8', '7 家長全部（從解鎖的家長區按入口）：三座島的錯題都在（國文 3、英文 4）、沒有換島列、← 回家長區、孩子的島不變 ' + JSON.stringify(ma));
   await shotFull('04-國二-錯題本家長全部');
+  await cdp('Page.reload'); await sleep(450); for (let i = 0; i < 80 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(500);
+  const mr = await ev(MV);
+  assert(mr.lock && mr.tabs.join() === 'chinese:2,english:3', '7 家長全部那頁重新整理：鎖回去（同家長區） ' + JSON.stringify(mr));
   await go('/mistakes.html'); await ev(HOOK); await sleep(400);
   const mc = await ev(`return { tabs: [...document.querySelectorAll('.mh-tab')].map(t => t.dataset.tab + ':' + t.querySelector('.c').textContent), bar: !!document.querySelector('#mh-grade:not([hidden])'), h1: document.querySelector('.mh-h1').textContent }`);
   assert(mc.tabs.join() === 'chinese:2,english:3' && mc.bar && mc.h1 === '📕 我的錯題本', '7 孩子的錯題本照舊：只有國二島（國文 2、英文 3）、有換島列 ' + JSON.stringify(mc));

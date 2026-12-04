@@ -1053,6 +1053,7 @@
       ${speakCard()}`);
     $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
     $('#pgLock').onclick = () => { parentOk = false; render(); };
+    $('#pgMk a').onclick = () => { try { sessionStorage.setItem('ks_parent_all', String(Date.now())); } catch (e) { } };   // 錯題本全部：解鎖中才有這顆，給 mistakes.html 一張 1 分鐘、用一次的票（不同步）
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
     bindVoice(); bindSync(); jcBind(); jcLoad(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
     sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);

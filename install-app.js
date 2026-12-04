@@ -32,7 +32,7 @@
     return `<section class="card ia-card" id="ia-card" data-mode="${m}" aria-label="怎麼安裝到主畫面">${h}<button type="button" class="btn" data-ia="close">知道了</button></section>`;
   }
 
-  const CSS = '#hc-install{font-weight:700}'
+  const CSS = '#hc-install{font-weight:700}@media (max-width:480px){#hc-install .ia-more{display:none}}'
     + '.ia-card{flex:1 1 100%;order:9;margin:4px 0 0;font-size:1.1rem;line-height:1.6;border-color:var(--pri,#ff8a3d)}'
     + '.ia-card h3{margin:0 0 10px;font-size:1.3rem}.ia-card p{margin:8px 0}.ia-note{color:#666;font-size:1rem}'
     + '.ia-steps{margin:0;padding:0;list-style:none;counter-reset:ia}'
@@ -49,7 +49,7 @@
     host = el || host; if (!host || !W.document) return;
     hide(); if (mode() === 'none') return;
     css();
-    const b = W.document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'hc-install'; b.textContent = '📲 安裝到主畫面';
+    const b = W.document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.id = 'hc-install'; b.innerHTML = '<span>📲 安裝<span class="ia-more">到主畫面</span></span>';   // 手機窄螢幕只寫「📲 安裝」：跟遊樂園、家長區排得下一行（CSS .ia-more）
     b.onclick = press;
     host.insertBefore(b, host.querySelector('#hs-parent'));
   }

@@ -44,6 +44,7 @@ html.frame-mode,html.frame-mode body{overflow:hidden;height:100%}
 .big-tile .tag{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:99px;background:rgba(255,255,255,.85);font-size:.85rem;font-weight:800}
 .corner{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:18px}
 .corner .btn{box-shadow:none;min-height:48px}
+@media (max-width:480px){.corner .btn{padding-left:12px;padding-right:12px}}/* 手機：遊樂園／📲 安裝／家長區排得下一行（install-app.js 窄螢幕只寫「📲 安裝」） */
 .park>summary{list-style:none;border-style:dashed;background:#fff}.park>summary::-webkit-details-marker{display:none}
 .park[open]>summary{background:var(--pri);border-color:var(--pri);color:#fff}
 .park-in{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}

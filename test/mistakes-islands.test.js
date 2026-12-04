@@ -65,6 +65,8 @@ Object.keys(WANT).forEach(isl => {
   } else ok(d.tabs.some(t => t.k === 'math'), isl + '：錯題本照舊有數學分頁');
   // 12-04 再追加：還沒做的科一律不出現 → 國二島只有國語（國文）、英文；國一島五科；五六年級島五科＋探索
   ok(d.tabs.map(t => t.k).join() === { g5: 'chinese,math,english,social,science,explore', g7: 'chinese,math,english,social,science', g8: 'chinese,english' }[isl], isl + '：錯題本分頁 ' + d.tabs.map(t => t.k).join());
+  // todo7 追加：國中島的國語分頁叫國文；五六年級島、家長看全部（island '*'）照舊國語
+  ok(d.tabs[0].n === (isl === 'g5' ? '國語' : '國文') && H.build({ kids, ke }, { now: 1e3, en: { byId, types: {}, canSpeak: true }, grades: KG, island: '*' }).tabs[0].n === '國語', isl + '：國語分頁名 ' + d.tabs[0].n);
 });
 ok(KM.mathCount('grade') === 0, 'mathMore 的「接著練…錯題」也照島（國二島沒有數學錯題）');
 

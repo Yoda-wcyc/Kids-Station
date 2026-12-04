@@ -180,7 +180,7 @@
     const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: HREF.er }),
       row('k', 'finance', '財商', c(FIN.fin), day >= FIN_FROM ? (goal[11] == null ? FIN_GOAL : goal[11]) : 0, '單元')].filter(r => r.goal > 0 && !(j1 && JH_OFF[main].indexOf(r.k) >= 0));
     const doneN = rows.filter(r => r.done).length;
-    return { rows, doneN, total: rows.length, allDone: doneN === rows.length };
+    return { rows, doneN, total: rows.length, allDone: doneN === rows.length, off: j1 ? JH_OFF[main] : [] };   // off＝這座島沒有的科（家長頁那行不寫「—」）
   }
   // 首頁清單下面的「🚀 國一先修：今天 N 題」加分列（不在 rows 裡＝不算完成數、不送清單獎勵）：帳號有先修年級（preps＝tracks 裡 isPrep 的）或今天有 y 才出現
   function prepOf(D, preps, names) {
@@ -188,13 +188,13 @@
     return t ? { n, track: t, name: obj(names)[t] || '國一', href: HREF.math } : null;
   }
   // 家長頁一行：✓ 全部完成 5/5，或「完成 2/5 項：英文 22/30（單字 12/20、句型 5/5 ✓、片語 10/10 ✓）、數學 ✓、閱讀 未完成、歷史 0/1、地理 —」（— ＝那天的清單沒有這一項）
-  const ALL = [['e', '英文'], ['m', '數學'], ['r', '閱讀'], ['h', '歷史'], ['g', '地理']];
+  const ALL = [['e', '英文', 'english'], ['m', '數學', 'math'], ['r', '閱讀', 'chinese'], ['h', '歷史', 'history'], ['g', '地理', 'geo']];
   function checkText(c) {
     const sub = r => (r.subs || []).map(s => s.name + ' ' + s.n + '/' + s.goal + (s.full ? ' 🎉 全部學會了' : s.done ? ' ✓' : '')).join('、');
     const item = r => r.name + ' ' + (r.full ? '🎉 全部學會了' : r.done ? '✓' : r.key === 'r' && !r.n ? '未完成' : r.n + '/' + r.goal) + (!r.done && sub(r) ? '（' + sub(r) + '）' : '');
     const by = {}; c.rows.forEach(r => { by[r.key] = r; });
     const head = c.allDone ? '✓ 全部完成 ' + c.doneN + '/' + c.total : '完成 ' + c.doneN + '/' + c.total + ' 項';
-    return head + '：' + ALL.map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
+    return head + '：' + ALL.filter(a => (c.off || []).indexOf(a[2]) < 0).map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
   }
   // 慶祝一天只跳一次（這台）：stored＝上次跳的那天
   const partyDue = (stored, day, allDone) => !!allDone && stored !== day;

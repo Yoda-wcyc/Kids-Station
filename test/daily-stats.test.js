@@ -434,6 +434,9 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ok(c2.rows.map(r => r.name).join() === '國二英文,英文閱讀' && c2.rows[0].done && KD.checkText(c2).startsWith('完成 1/2 項：國二英文 ✓、') && KD.checkText(c2).includes('英文閱讀 0/1') && !KD.checkText(c2).includes('借用'), 'J2 list: 國二英文、英文閱讀（12-04 再追加：國二數學不借用國一 → 不列） ' + KD.checkText(c2));
       const cH = KD.checkDay({}, 0, GJ.slice(0, 7).concat([1, 1], GJ.slice(9, 11), [1]), null, J, 'J1');
       ok(!cH.rows.some(r => /history|geo|finance/.test(r.k)) && cH.rows.some(r => r.k === 'math'), 'J1 list: 歷史、地理、財商就算目標 > 0 也不列（只在五六年級島）；國一數學照列 ' + cH.rows.map(r => r.k).join());
+      // 12-04 todo7：家長頁那行也不寫這座島沒有的科（「數學 —、歷史 —、地理 —」）；目標 0 的閱讀照舊寫「—」；五六年級照舊
+      const t2 = KD.checkText(KD.checkDay({ z: [5, 5], m: [4, 4] }, 0, GJ, null, J, 'J2')), t1 = KD.checkText(KD.checkDay({ e: [5, 5] }, 0, GJ, null, J, 'J1')), t5 = KD.checkText(KD.checkDay({}, 0, GJ, null, J, 'G5'));
+      ok(t2 === '完成 0/2 項：國二英文 5/20、閱讀 —、英文閱讀 0/1' && t1 === '完成 0/3 項：國一英文 5/20、國一數學 0/20、閱讀 —、英文閱讀 0/1' && /數學 .*歷史 —、地理 —/.test(t5), 'parent label: JH main drops off-island subjects ' + [t2, t1, t5].join(' ｜ '));
       ok(f2.includes('國二英文') && !f2.includes('數學') && !f2.includes('借用') && /<input id="dgM" type="hidden" value="20">/.test(f2) && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文；12-04 再追加：沒有數學那格、說明也不提數學（dgM 隱藏值照存）, reading min 0');
       ok(KD.goalForm(GJ, true, 'J1').includes('國一數學') && /id="dgM" type="number"/.test(KD.goalForm(GJ, true, 'J1')) && KD.goalForm(GJ, true).includes('數學有設「其中」'), 'J1／五年級表單照舊有數學'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows

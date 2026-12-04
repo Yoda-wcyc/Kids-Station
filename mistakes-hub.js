@@ -120,7 +120,8 @@
       if (!gs.length) gs = G_[t[0]].slice(0, 1);   // 整科都沒有：留主組顯示「沒有錯題」
       if (KG) { var by = function (f) { return gs.filter(function (g) { return f(!!g.track); }); };   // 篩過只剩本島＋不分年級：本島的組 → 不分年級的（各自照原順序）
         gs = by(function (t) { return t; }).concat(by(function (t) { return !t; })); }
-      return { k: t[0], n: t[1], i: t[2], total: gs.reduce(function (s, g) { return s + g.n; }, 0), due: gs.reduce(function (s, g) { return s + (g.due || 0); }, 0), groups: gs };
+      var xI = ISL.filter(function (y) { return y.id === I; })[0];   // todo7 追加：國中島的國語分頁叫國文（同卡片「國文・國二」）；五六年級島、家長全部照舊
+      return { k: t[0], n: t[0] === 'chinese' && xI && xI.track !== 'G5' ? '國文' : t[1], i: t[2], total: gs.reduce(function (s, g) { return s + g.n; }, 0), due: gs.reduce(function (s, g) { return s + (g.due || 0); }, 0), groups: gs };
     }).filter(function (t) { return t.k !== 'explore' || ['geo', 'ai', 'finance'].some(function (k) { return inI(k, '-', I); }); })   // 12-04 再追加：地理、AI、財商只在五六年級島 → 國中島沒有 🧩 探索分頁
       .filter(function (t) { var x = t.k !== 'explore' && ISL.filter(function (y) { return y.id === I; })[0]; return !x || x.track === 'G5' || !KG.ready || KG.ready(t.k, x.track); });   // 12-04 再追加：這座島還沒做的科（國二數學、社會、自然）沒有分頁，不借國一
     var dueBy = [['social', '社會', soc.length], ['science', '自然', sci.length]].filter(function (x) { return x[2]; }).map(function (x) { return { k: x[0], n: x[1], due: x[2], href: hub + x[0] + '/review' }; });
