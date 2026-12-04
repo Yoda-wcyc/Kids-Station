@@ -264,11 +264,11 @@
     let top = '';
     NW = narrow();
     drawn().forEach(a => {
-      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt =S.i + ' ' + S.n + (S.n.indexOf(I.b) >= 0 || NW ? '' : '・' + I.b) + (a[0] === 'game' && !NW ? gtTag() : '');   // 名字已經含建築名（AI 機器人實驗室）就不再接；手機寬只寫科名（同 3D）
-      const lw = 24 + 18 * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
+      const I = BY[a[0]], S = SUBJ[a[0]] || { i: '', n: a[0] }, q = D.Q.q[a[0]], lt = S.i + ' ' + (NW ? S.n.split(' ')[0] : S.n) + (S.n.indexOf(I.b) >= 0 || NW ? '' : '・' + I.b) + (a[0] === 'game' && !NW ? gtTag() : ''), F = NW ? 34 : 18;   // 名字已經含建築名（AI 機器人實驗室）就不再接；手機寬只寫短科名（AI）、字放大到 34（375 寬縮放後約 12px）
+      const lw = 24 + F * [...lt].reduce((n, c) => n + (/[\x20-\x7e️]/.test(c) ? (c === '️' ? 0 : 0.6) : 1), 0);   // 字寬估計：中文、emoji 1 字、英數半字
       top += `<g class="isl-lb" data-k="${a[0]}" role="button" tabindex="0" aria-label="${esc(S.n + '島：' + I.b + (a[0] === 'game' ? gtTag() : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">`
-        + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="34" rx="17" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
-        + txt(I.x, I.y + I.ry * 0.45 + 17, esc(lt), 18, '#1f2a37', ' font-weight="700"')
+        + `<rect x="${f1(I.x - lw / 2)}" y="${I.y + I.ry * 0.45 - 6}" width="${f1(lw)}" height="${F + 16}" rx="${F / 2 + 8}" fill="#fff" stroke="#1f2a37" stroke-opacity=".18" stroke-width="2"/>`
+        + txt(I.x, I.y + I.ry * 0.45 + (NW ? 30 : 17), esc(lt), F, '#1f2a37', ' font-weight="700"')
         + (q ? `<g transform="translate(${f1(I.x + I.rx * 0.88)} ${f1(I.y + I.ry * 0.3)})"><g class="isl-flag ${q}"><path d="M0 0v-46" stroke="#1f2a37" stroke-width="3"/><path d="M1 -46h30l-7 11 7 11h-30z" fill="${q === 'done' ? '#2fb36d' : '#ff8a3d'}"/>${txt(14, -29, q === 'done' ? '✓' : '！', 15, '#fff', ' font-weight="900"')}</g></g>` : '')
         + '</g>';
     });

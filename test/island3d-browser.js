@@ -147,6 +147,18 @@ async function run() {
   await until(`return document.querySelectorAll('#isl-svg .isl-i').length === 2 && !document.querySelector('#isl-svg .isl-lb[data-k="math"]') && !document.querySelector('#isl-svg [data-k="social"]')`, 5000, 'flat g8');
   log.push('ok flat island: ⛵ 國二 → 2 座小島（國文、英文；沒有數學、沒有港口）');
   await ev(`document.querySelector('#nb-grade [data-grade="G5"]').click(); return 1`); await until(`return document.querySelectorAll('#isl-svg .isl-i').length === 10`, 5000, 'flat back to g5');
+  // 5b. 平面島手機寬 375／390：名牌字（乘上 SVG 縮放）≥ 11px、三座島名牌兩兩不重疊、沒有左右捲動
+  for (const w of [375, 390]) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 812, deviceScaleFactor: 1, mobile: true });
+    for (const [g, n] of [['g5', 10], ['g7', 5], ['g8', 2]]) {
+      await go(`/index.html?nogl&lb=${g}${w}#island/${g}`);
+      if (await ev('return KidsIsland.island()') !== g) await ev(`document.querySelector('#nb-grade [data-grade="${TR[g]}"]').click(); return 1`);
+      await until(`return KidsIsland.island() === '${g}' && document.querySelectorAll('#isl-svg .isl-lb').length === ${n}`, 5000, `flat ${g} ${w}`);
+      const r = await ev(`const sv = document.getElementById('isl-svg'), k = sv.getScreenCTM().a, R = [...sv.querySelectorAll('.isl-lb rect')].map(e => e.getBoundingClientRect());
+        let ov = 0; R.forEach((a, i) => R.slice(i + 1).forEach(b => { ov += Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); }));
+        return { px: Math.min(...[...sv.querySelectorAll('.isl-lb text')].map(t => parseFloat(getComputedStyle(t).fontSize) * k)), ov, hs: document.documentElement.scrollWidth - innerWidth }`);
+      assert(r.px >= 11 && r.ov === 0 && r.hs <= 0, `flat ${g} ${w}px: 名牌字 ${r.px.toFixed(1)}px ≥ 11、不重疊、沒有左右捲動 ` + JSON.stringify(r));
+    } }
+  await ipad(820, 1180);
 
   // ---- 6. 減少動態效果 → 只有靜態橫幅 ----
   await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
