@@ -57,6 +57,16 @@ ok(W.filter(w => KE.wordScopeOk('lv:2', w, 'g5')).length === 77, '五六年級�
 ok(W.filter(w => KE.wordScopeOk('src:cefrj-a2', w, 'g8')).length === 0 && W.filter(w => KE.wordScopeOk('src:cefrj-a2', w, 'g8x')).length === 519, '國中補充 A2 只在國二延伸（519）');
 ok(['', 'g5', 'g7', 'g8'].every(z => W.filter(w => KE.wordScopeOk('*', w, z)).length === W.length), '不分年級（*）＝全部的字、不看島: ' + W.length);
 ok(W.filter(w => KE.wordScopeOk('', w)).length === W.filter(w => w.lv !== 1).length, '沒給島＝照舊（不含等級 1）');
+// 只背等級 1（'lv:1'，沿用 SCOPE_LV 單一等級）：五六年級島 401 字；國一、國二島 0 字 → scopeCard 藏起來；存著這個值時先照島出（islandScope）
+ok(/SCOPE_LV = \{ 'lv:1': '只背等級 1'/.test(fs.readFileSync(path.join(root, 'app.js'), 'utf8')), 'app.js SCOPE_LV 有 lv:1');
+const lv1 = z => W.filter(w => KE.wordScopeOk('lv:1', w, z));
+ok(lv1('g5').length === 401 && lv1('g5').every(w => w.lv === 1), '五六年級島＋只背等級 1＝401 字、全是等級 1: ' + lv1('g5').length);
+leak = 0;
+for (let i = 0; i < 20; i++) E.buildQuiz({ modules: ['words'], count: 30, scope: 'lv:1', zone: 'g5' }).forEach(q => { if (E.byId[q.id].lv !== 1) leak++; });
+ok(leak === 0, '五六年級島＋只背等級 1：buildQuiz 只出等級 1: ' + leak);
+ok(lv1('g7').length === 0 && lv1('g8').length === 0, '國一、國二島只背等級 1＝0 字（選單不顯示）');
+const islScope = (sc, z) => W.some(w => KE.wordScopeOk(sc, w, z)) ? sc : '';   // 同 app.js islandScope
+ok(['g7', 'g8'].every(z => { const qs = E.buildQuiz({ modules: ['words'], count: 30, scope: islScope('lv:1', z), zone: z }); return qs.length === 30 && qs.every(q => keys(z).has(q.id.split(':')[1])); }), '國一、國二島存著 lv:1：照島正常出題（30 題、都在主區）');
 
 // ---- 片語 ----
 const PG = { g5: 252, g7: 231, g8: 168 };

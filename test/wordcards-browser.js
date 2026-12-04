@@ -160,7 +160,7 @@ async function run() {
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   const opts = await ev(`const s = document.getElementById('wsc'); return s ? [...s.options].map(o => o.value + '=' + o.textContent) : null`);
   assert(opts && opts[0].startsWith('=自動') && opts.some(o => o.startsWith('tb=')) && opts.some(o => o.startsWith('src:gept1=')) && !opts.some(o => o.startsWith('src:cefrj-a2=')) && opts[opts.length - 1].startsWith('*=不分年級'), 'parent page: word scope select (12-04 五六年級島：範圍＝島 ∩ 家長範圍，0 字的來源不列；最後是「不分年級」) ' + JSON.stringify(opts));
-  assert(['lv:2=只背等級 2', 'lv:3=只背等級 3', 'lv:4=只背國中（lv4）'].every(t => opts.some(o => o.startsWith(t))) && !opts.some(o => o.startsWith('lv:1')), 'parent page: single-level options lv2 / lv3 / lv4 (no lv1) ' + JSON.stringify(opts.filter(o => /^lv:/.test(o))));
+  assert(['lv:1=只背等級 1（401 字）', 'lv:2=只背等級 2', 'lv:3=只背等級 3', 'lv:4=只背國中（lv4）'].every(t => opts.some(o => o.startsWith(t))), 'parent page: single-level options lv1 (五六年級島 401 字) / lv2 / lv3 / lv4 ' + JSON.stringify(opts.filter(o => /^lv:/.test(o))));
   const cnt = v => +(/（(\d+) 字）$/.exec(opts.find(o => o.startsWith(v + '=')) || '') || [0, -1])[1];   // 選項後面的字數＝這座島上的範圍字數
   await ev(`document.getElementById('wscope').scrollIntoView({ block: 'center' }); return 1`); await sleep(150); await shot('5a-parent-scope', '#wscope');
   await ev(`const s = document.getElementById('wsc'); s.value = 'lv:3'; s.dispatchEvent(new Event('change')); return 1`);

@@ -310,14 +310,15 @@
   const LF = { tag: '', src: '', q: '', page: 0 };
   const PAGE = 40; // 單字卡一頁 40 張（1200 字一次全畫，iPad 會卡）
   // 2026-11-23 單字卡（家長定）：孩子不選等級、來源。路徑＝等級 2 → 3 → 進階（國中，含 words-8 新字），沒學會的在前；等級 1 下架（紀錄都留著）
-  // 家長頁可以指定範圍（S.settings.wordScope：''＝自動、'tb'＝課本、'lv:2|3|4'＝單一等級、'src:<來源>'）；#learn/words/<來源>（全民英檢準備區連結）這一次只看那個來源
+  // 家長頁可以指定範圍（S.settings.wordScope：''＝自動、'tb'＝課本、'lv:1|2|3|4'＝單一等級、'src:<來源>'）；#learn/words/<來源>（全民英檢準備區連結）這一次只看那個來源
   // 2026-11-24 自動＝等級 2、3、國中三級交錯（3:2:1），不再整個 lv2 背完才到 lv3；最高到國中（lv4）
   // 2026-12-04 年級島：實際範圍＝島 ∩ 家長範圍（wordScope 全站一個值，不新增 key）；'*'＝不分年級（不看島）。z＝島（KE.island()），加 r／x＝複習／延伸（不進自動出題）
   // 家長範圍在這座島是 0 字 → 先照島出（islandScope），家長的設定不改
   const wordScope = () => S.settings.wordScope || '';
   const pathWords = (scope, z) => D.words.filter(w => KE.wordScopeOk(scope == null ? wordScope() : scope, w, z == null ? KE.island() : z));
   const islandScope = () => { const s = wordScope(); return s && s !== '*' && !pathWords(s).length ? '' : s; };
-  const SCOPE_LV = { 'lv:2': '只背等級 2', 'lv:3': '只背等級 3', 'lv:4': '只背國中（lv4）' };
+  // 'lv:1' 只有五六年級島有字（國一、國二主區沒有等級 1 → scopeCard 藏 0 字選項；存著這個值時 islandScope 先照島出）
+  const SCOPE_LV = { 'lv:1': '只背等級 1', 'lv:2': '只背等級 2', 'lv:3': '只背等級 3', 'lv:4': '只背國中（lv4）' };
   const scopeName = sc => !sc ? '自動（照目前的島，由易到難）' : sc === '*' ? '不分年級（全部的字）' : sc === 'tb' ? '課本單元的字' : SCOPE_LV[sc] || srcLabel(sc.slice(4));
   const ZONE_NAME = { '': '新字', r: '複習', x: '延伸' };
   function pLearn(sub, sub2) {

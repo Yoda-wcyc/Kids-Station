@@ -68,6 +68,8 @@ async function run() {
   assert(where.goal === 'pg-goals' && where.goalOpen && where.scope === 'pg-scope' && where.lock === 'pg-scope' && where.soon === 'pg-photo' && where.gt === 'pg-gametime' && /遊戲時間|登入|網路/.test(where.gtBody), '🎯 改每日目標、🎮 遊戲時間卡、🔧 單字卡範圍＋已上鎖單元、📸 即將推出 ' + where.gtBody);
   assert([where.sync, where.pin, where.exp, where.imp, where.rst, where.voice, where.tryv, where.speak].concat(where.links).every(x => x === A), '⚙️ 帳號：同步、家長密碼、備份三鍵、語音、說說看、帳號／訂閱／條款／客服連結');
   // 舊行為：改目標存得進去、單字範圍改得到、表格可以排序
+  const lv1 = await ev(`return (KE.island() === 'g5' ? '' : 'island ' + KE.island()) + ([...wsc.options].find(o => o.value === 'lv:1') || {}).textContent`);
+  assert(lv1 === '只背等級 1（401 字）', '五六年級島的單字範圍有「只背等級 1（401 字）」: ' + lv1);
   const beh = await ev(`dgB.value = '0'; dgSave.click(); await new Promise(r => setTimeout(r, 200)); const dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'); const k = Object.keys(dg).sort().pop();
     wsc.value = 'lv:3'; wsc.dispatchEvent(new Event('change')); const sc = JSON.parse(localStorage.getItem('ke_settings') || '{}').wordScope;
     document.querySelector('#lt th').click(); return { dg: dg[k] && dg[k].split(',')[11], sc, groups: document.querySelectorAll('details.pg').length, goalsOpen: document.getElementById('pg-goals').open }`);
