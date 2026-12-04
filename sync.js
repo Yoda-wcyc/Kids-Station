@@ -262,7 +262,7 @@
   // ---------- 國中分區（JH_CHINESE_SPEC §4-7）----------
   const K_JH = 'ke_sync_jh', jhCache = {};
   // 分區 P 的本機資料：錯題、課本考試（照 id 切）＋該科自己的 kids_jh_<科碼> 經 codec 壓成 d（只讀 JH_PARTS 寫明的 key）
-  //   jen（ke）沒有自己的 key：國二題的 ke 從 ke_agg／ke_learned 切（normPart 做）
+  //   jen（ke）沒有自己的 key：國二題＋國一、國二新文法字根（g:／grammar:／r:／root:g7a-…g8b-，rev 2）的 ke 從 ke_agg／ke_learned 切（normPart 做）
   const keLocal = () => ({ agg: (ld('ke_agg', {}) || {}).agg || {}, learned: ld('ke_learned', {}) || {} });
   const readJH = P => { const s = SM.JH_PARTS[P] || {}, o = { mk: ld(K_MK, {}), done: ld(K_DONE, {}) }; if (s.key && s.codec) o.d = s.codec.pack(ld(s.key, null)); return s.ke ? Object.assign(o, keLocal()) : o; };
   function jhEntry(code, P) { const s = ld(K_JH, {}), e = isObj(s) && s[P]; return isObj(e) && e.c === code ? e : {}; }   // 換了同步碼＝當沒寫過

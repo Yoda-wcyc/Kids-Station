@@ -400,12 +400,12 @@ async function syncJsTests() {
     const mk = { social: { 's7:g7ag1-p01': mkE(20), 'u1:q1': mkE(21) }, science: { 'g7a3|w|n1|水': mkE(22), 'n3|X|q1': mkE(23) } };
     const A = H.device(storeWith({ kids_jh_so: so, kids_jh_sc: sc, kids_jh_sc_loc: { bl: { g7a3: { sess: 1, w: { 0: SENT2 } } }, seen: { x: SENT2 } }, kids_mistakes: mk,
       ke_agg: { cut: 0, agg: { 'tb:en-g8a-u1:ro:s1': { n: 3, k: 2, fc: NOW }, 'tb:en-g7a-u1:ro:s1': { n: 1, k: 1, fc: NOW } } }, ke_learned: { 'tb:en-g8a-u1': { at: new Date(NOW).toISOString() } },
-      ke_sync_jh: { jen: { c: 'ABCD-EFGH', ok: 1, etag: '"old"' } } }));
+      ke_sync_jh: { jen: { c: 'ABCD-EFGH', ok: 1, r: 1, etag: '"old"' } } }));
     await A.K.syncNow('full'); await sleep(50);
     const m1 = SM.normalize(H.main());
     ok(same(H.part('jso').d, SOC.pack(so)) && same(Object.keys(H.part('jso').mk.social), ['s7:g7ag1-p01']) && same(H.part('jsc').d, SCC.pack(sc)) && same(Object.keys(H.part('jsc').mk.science), ['g7a3|w|n1|水']) && !H.part('jso').done && !H.part('jsc').done,
       'sync.js: jso = { d: SO.pack(kids_jh_so), mk.social s7: only }; jsc = { d: SC.pack(kids_jh_sc), mk.science g7a3|… only }');
-    ok(ENC.unpack(H.part('jen').d).agg['tb:en-g8a-u1:ro:s1'] && m1.agg['tb:en-g8a-u1:ro:s1'] && m1.mk.social['s7:g7ag1-p01'] && (A.get('ke_sync_jh').jen || {}).r === 1, 'sync.js: jen ok recorded before rev 1 does not count → first sync: main still carries G8 ke; jen gets it; ok saved with r 1');
+    ok(ENC.unpack(H.part('jen').d).agg['tb:en-g8a-u1:ro:s1'] && m1.agg['tb:en-g8a-u1:ro:s1'] && m1.mk.social['s7:g7ag1-p01'] && (A.get('ke_sync_jh').jen || {}).r === 2 && SM.JH_PARTS.jen.rev === 2, 'sync.js: jen ok recorded by rev 1 does not count under rev 2 → first sync: main still carries G8 ke; jen gets it; ok saved with r 2');
     await A.K.syncNow('full'); await sleep(50);
     const m2 = SM.normalize(H.main());
     ok(!Object.keys(m2.agg).some(isG8) && !Object.keys(m2.learned).some(isG8) && m2.agg['tb:en-g7a-u1:ro:s1'] && !m2.mk.social['s7:g7ag1-p01'] && m2.mk.social['u1:q1'] && !m2.mk.science['g7a3|w|n1|水'] && m2.mk.science['n3|X|q1'],

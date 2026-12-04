@@ -1,6 +1,6 @@
 /* syncmerge.js — 裝置同步的合併規則（純函式，不碰 DOM／網路以外的東西；瀏覽器與 Node 共用）
    2026-12-03 國中分區（JH_CHINESE_SPEC §4；主文件格式、上限都沒動）：國中科目的項目另存 kids-sync/v1/<碼>.<part>.json（JH_PARTS／normPart／stripJH／splitJH／joinJH／syncPart，在檔尾 normCode 前）。
-    開 jzh（國文：kids_jh_zh 經國文 codec JC＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目的 ke 經 EN）、jso（社會：kids_jh_so 經 SO＋s7: 錯題）、jsc（自然：kids_jh_sc 經 SC＋g7a3|… 錯題）；
+    開 jzh（國文：kids_jh_zh 經國文 codec JC＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目的 ke 經 EN；rev 2 起＋國一、國二新文法字根 ke 在 d.xa／xl）、jso（社會：kids_jh_so 經 SO＋s7: 錯題）、jsc（自然：kids_jh_sc 經 SC＋g7a3|… 錯題）；
     主文件在該分區成功寫過一次後才拿掉它的項目（sync.js ke_sync_jh；jen 要 rev 1 以後寫的）。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js、只有 jzh／jen tb 那版＝syncmerge-old-1203b.js。
    2026-11-26 非英文欄位上傳時壓縮（跟 ke 同一套作法；不升版、上限都沒動）：
     pk:{bl:{單元:'…'}, mm:{單元:'…'}, eq:'…', sc:'…', mg:'…', geo:'…', o:舊版最後出現的時間}   ← 只在 PUT 出去的文件裡（packDoc）；normalize 解開併回 mmBlanks／mm／eq／scratch／done.mg／done.geo，程式裡、本機照舊是完整物件。
@@ -1116,14 +1116,22 @@
   //   d { a: zip(aggPack 每題答對過幾次), l: zip(lPack 學會時間), L?: 壓不進去的 learned 原樣 }；五年級、國一、單字 w:…（不分年級）、英文錯題照舊在主文件
   //   主文件在 jen 用這版寫過一次（ke_sync_jh.jen.r ≥ rev）之後才拿掉它們（同 jc: 錯題）。舊版裝置不認得：主文件照舊合併（它寫回來＝過渡期）；
   //   12-03 那版（有 jen、沒有這個 codec）把 jen 的 d 原樣帶著（syncPart：沒有 codec 的分區），不會洗掉
+  //   rev 2（2026-12-04 三座年級島）：國一、國二新文法主題／字根（id 冊別前綴 g7a-／g7b-／g8a-／g8b-）的 ke 進 d 的獨立欄位 xa（agg）／xl（learned），寫法同 a／l，主文件 +0 B：
+  //     題號 g:<g8b-tag>:…、學會 grammar:<g8b-tag>；字根題號 r:<g8a-ment>:meaning|zh1|zh2、例字層 r:<冊>-<例字 slug>:word|type|type2（例 r:g8a-basement:word）、學會 root:<g8a-ment>
+  //     不放進 a／l：rev 1 的 pick 只認 tb:en-g8 會丟掉；xa／xl 是字串，rev 1 的 keepUnknown 原樣帶著（比較長的贏），不會洗掉也不會清空。
+  //     舊的 19 主題、34 字根 id 不改、照舊在主文件（不搬資料）；英文錯題、log、ke_progress（每台星星／回數，沒有題號）照舊在主文件（grammar-roots §4-8）
   const EN = (function () {
-    const has = id => /^tb:en-g8[ab]-/.test(id), pick = x => keepK(x, has);
-    function open(d) {   // d → { agg, learned }（只有國二的）
-      d = obj(d); const L = lUnpack(unzip(d.l)); Object.keys(obj(d.L)).forEach(k => { if (has(k)) L[k] = newest(L[k], d.L[k], evL); });
-      return { agg: pick(aggUnpack(unzip(d.a), KE_TMAX)), learned: pick(L) };
+    const g8 = id => /^tb:en-g8[ab]-/.test(id), gx = id => /^(g|grammar|r|root):g[78][ab]-/.test(id), has = id => g8(id) || gx(id);
+    function open(d) {   // d → { agg, learned }（國二課本題＋新文法、字根）
+      d = obj(d); const L = Object.assign(keepK(lUnpack(unzip(d.l)), g8), keepK(lUnpack(unzip(d.xl)), gx)); Object.keys(obj(d.L)).forEach(k => { if (has(k)) L[k] = newest(L[k], d.L[k], evL); });
+      return { agg: Object.assign(keepK(aggUnpack(unzip(d.a), KE_TMAX), g8), keepK(aggUnpack(unzip(d.xa), KE_TMAX), gx)), learned: L };
     }
-    function close(agg, learned, o) { const A = aggPack(pick(obj(agg))), L = lPack(pick(obj(learned))); if (A.s) o.a = zip(A.s); if (L.s) o.l = zip(L.s); if (!empty(L.rest)) o.L = L.rest; return o; }   // shortcut: 不合 KE_ID 的國二題號（大寫等）不進 d、只留本機，題號格式改了再升級
-    const merge = (a, b) => { a = obj(a); b = obj(b); const x = open(a), y = open(b); return close(mergeAgg(x.agg, y.agg), mergeMap(x.learned, y.learned, evL), keepUnknown(a, b, ['a', 'l', 'L'], {})); };
+    // shortcut: 不合 KE_ID 的題號（大寫等）不進 d、只留本機；壓不進 xl 的新項目 learned 放 L，rev 1 裝置合併時會丟掉（新版本機還在、下次補回）。題號格式改了再升級
+    function close(agg, learned, o) {
+      agg = obj(agg); learned = obj(learned); const A = aggPack(keepK(agg, g8)), L = lPack(keepK(learned, g8)), X = aggPack(keepK(agg, gx)), Y = lPack(keepK(learned, gx)), R = Object.assign({}, L.rest, Y.rest);
+      if (A.s) o.a = zip(A.s); if (L.s) o.l = zip(L.s); if (X.s) o.xa = zip(X.s); if (Y.s) o.xl = zip(Y.s); if (!empty(R)) o.L = R; return o;
+    }
+    const merge = (a, b) => { a = obj(a); b = obj(b); const x = open(a), y = open(b); return close(mergeAgg(x.agg, y.agg), mergeMap(x.learned, y.learned, evL), keepUnknown(a, b, ['a', 'l', 'L', 'xa', 'xl'], {})); };
     const pack = doc => close(obj(doc).agg, obj(doc).learned, {});   // doc＝主文件或 { agg: ke_agg.agg, learned: ke_learned }
     // unpack(d, base) → { agg, learned }：base（本機 ke_agg.agg、ke_learned）照留，只把 d 的國二題併進去（n／k 取大、fc 取早；learned 新的勝）
     function unpack(d, base) {
@@ -1132,14 +1140,15 @@
       Object.keys(x.learned).forEach(k => { learned[k] = newest(learned[k], x.learned[k], evL); });
       return { agg, learned };
     }
-    return { pack, unpack, merge, has };
+    return { pack, unpack, merge, has, g8, gx };
   })();
   const JH_PARTS = {
     jzh: { on: true, subj: 'chinese', key: 'kids_jh_zh', codec: JC, mk: { chinese: id => /^jc:/.test(id) }, mkLive: 60, mkDel: 150 },   // 國文（d＝kids_jh_zh 經 JC）；國語 zh*／cy* 錯題留主文件
     // 國一、國二英文課本考試＋段考模擬（en-g7a-u1、en-g7a-m1；五年級 hanlin-5-u1 不含）＋國二題目的 ke（d＝EN；ke＝主文件要切走的題號）
     //   rev 1（2026-12-03 加國二 ke）：ke_sync_jh.jen 的 ok 要是這版寫的（r ≥ 1）才從主文件拿掉，之前版本記的 ok 不算
-    //   done.n en7a…en8b（kids-lock：國一、國二課本練習做過幾次，主文件不帶，見 N_DOC）
-    jen: { on: true, subj: 'english', done: { tb: id => /-g[7-9][ab]-/.test(id), n: g => /^en[78][ab]$/.test(g) }, codec: EN, ke: EN.has, rev: 1 },
+    //   rev 2（2026-12-04 加新文法、字根 xa／xl）：r ≥ 2 才拿掉（rev 1 記的 ok 不算 → 過渡期國二 ke＋新項目照舊在主文件，直到這台用 rev 2 寫過 jen）
+    //   done.n en7a…en8b（kids-lock：國一、國二課本練習做過幾次，主文件不帶，見 N_DOC）；四區不做練習輪數（DECISIONS），N_DOC／done.n 不加組
+    jen: { on: true, subj: 'english', done: { tb: id => /-g[7-9][ab]-/.test(id), n: g => /^en[78][ab]$/.test(g) }, codec: EN, ke: EN.has, rev: 2 },
     jso: { on: true, subj: 'social', key: 'kids_jh_so', codec: SO, mk: { social: id => /^s[7-9]:/.test(id) }, mkLive: 150, mkDel: 150 },   // 社會（d＝kids_jh_so 經 SO）＋s7: 錯題；mkLive 200 → 150（200 筆實算 39,388 B 超過 38,000）；本機照舊全留
     jsc: { on: true, subj: 'science', key: 'kids_jh_sc', codec: SC, mk: { science: id => /^g[7-9][ab]\d{1,2}\|/.test(id) }, mkLive: 60, mkDel: 150 },   // 自然（d＝kids_jh_sc 經 SC）＋g7a3|… 錯題；五六年級 n3|… 留主文件
     jma: { subj: 'math', done: { mg: id => /^g[89][ab]/.test(id) }, mk: { math: id => /^g[89][ab]/.test(id) } }  // 預留：國二起；國一 g7* 已在主文件、不搬
