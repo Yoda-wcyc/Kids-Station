@@ -3,7 +3,7 @@
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
-const FILES = ['island3d.js', 'island.js', 'app.js', 'engine.js', 'mindmap/mindmap.js'];
+const FILES = ['island3d.js', 'island.js', 'app.js', 'engine.js', 'mindmap/mindmap.js', 'install-app.js'];
 const CMT = /(^|[^:\\/'"`])\/\/(?!\/)(.*)$/;
 const CODE = /(^|[^\w$.])[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*|\[[^\]\s]+\])+\s*[-+*/|&]?=(?![=>])[^;]{0,200};(?=\s*(?:[A-Za-z_$]|\/\/|$))/;
 const eaten = line => { const m = CMT.exec(line); return !!m && CODE.test(m[2]); };

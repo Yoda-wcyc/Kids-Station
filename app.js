@@ -305,6 +305,7 @@
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
     const park = !window.KidsGrades || KidsGrades.mainIsland() === 'g5';   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口
     corner.innerHTML = (park ? `<details class="park" id="hc-park"><summary class="btn">🎮 遊樂園</summary><div class="park-in">${games}</div></details>` : '') + `<a class="btn" id="hs-parent" href="#parent">👪 家長區 🔒</a>`;
+    if (window.KidsInstall) KidsInstall.mount(corner);   // 📲 安裝到主畫面（install-app.js；已安裝或用 App 打開就不出現）
   }
 
   // ---------- 學習 ----------

@@ -1344,8 +1344,8 @@ ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes("url: new URL('./
 ok(!/['"]ke_/.test(bal), 'balance.html does not use ke_* storage keys');
 const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 ok(/<title>小朋友學習站<\/title>/.test(idx), 'site title');
-ok(idx.indexOf('subjects.js') < idx.indexOf('app.js'), 'subjects.js loads before app.js');
-ok(idx.indexOf('syncmerge.js') < idx.indexOf('syncauto.js') && idx.indexOf('syncauto.js') < idx.indexOf('sync.js') && idx.indexOf('sync.js') < idx.indexOf('app.js'), 'syncmerge.js → syncauto.js → sync.js → app.js (sync card renders on first paint)');
+ok(idx.indexOf('subjects.js') < idx.indexOf('src="app.js'), 'subjects.js loads before app.js');   // src="…"：install-app.js 也含 app.js 字樣
+ok(idx.indexOf('syncmerge.js') < idx.indexOf('syncauto.js') && idx.indexOf('syncauto.js') < idx.indexOf('sync.js') && idx.indexOf('sync.js') < idx.indexOf('src="app.js'), 'syncmerge.js → syncauto.js → sync.js → app.js (sync card renders on first paint)');
 ['account.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/short-division.html', 'math/multiples.html', 'math/multiply.html', 'math/fraction.html', 'math/grade.html'].forEach(f => { const h = fs.readFileSync(path.join(root, f), 'utf8'), a = h.search(/src="(\.\.\/)?syncauto\.js(\?v=[0-9a-f]+)?"/), s = h.search(/src="(\.\.\/)?sync\.js(\?v=[0-9a-f]+)?"/); ok(h.search(/src="(\.\.\/)?syncmerge\.js(\?v=[0-9a-f]+)?"/) < a && a >= 0 && a < s, f + ' loads syncmerge.js → syncauto.js → sync.js'); });
 const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
 ['國語', '數學', '社會', '歷史', '自然', '英文', "n: 'AI 機器人實驗室'", '遊樂園', '#s/', 'math/balance.html', '← 回'].forEach(t => ok(sj.includes(t), 'subjects.js has ' + t));
