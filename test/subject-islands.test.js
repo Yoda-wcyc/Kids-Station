@@ -44,8 +44,9 @@ let s = show('g5', 'math');
 ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/每日快算/) && !s.wip, '五六年級島・數學：五上～六下＋每日快算，沒有國中冊 ' + s.list);
 s = show('g7', 'math');
 ok(books(s, /^📗/).join() === '七上,七下' && s.has(/國一段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下＋國一段考模擬，沒有國小冊 ' + s.list);
-s = show('g8', 'math');
-ok(!s.list.some(x => /借用/.test(x)) && !/借用/.test(s.wip) && /國二數學內容製作中/.test(s.wip) && !books(s, /^📗/).length && !s.has(/五上|七上|段考模擬/), '國二島・數學：12-04 再追加不借國一 → 沒有冊、只有「國二數學製作中」占位 ' + JSON.stringify(s));
+// 國二島・數學：12-04 再追加不借國一；12-04e 數學網址直接回國二島（不畫製作中頁）
+store.ke_settings = JSON.stringify({ gtrack: 'J2', gview: 'J2' });
+['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#island/g8', '國二島・數學 ' + tab + '：網址回 #island/g8 ' + ctx.location.hash); });
 
 // ---- 英文（共用的單字・片語・閱讀・英檢三島都有） ----
 s = show('g5', 'english');

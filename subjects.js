@@ -421,6 +421,8 @@
     if (KG && view === 'all' && KG.island() !== h0.slice(8)) KG.setIsland(h0.slice(8));
     if (KG && view === 'home' && KG.island() !== KG.mainIsland()) KG.setIsland(KG.mainIsland());
     const { k, sub, mode } = parse(), s0 = SUBJ.find(x => x.k === k);
+    // 12-04e：國中島的數學還沒做好（國二數學）就直接打網址進來 → 回這座島，不放「製作中」頁（國一、五六年級的數學照舊）
+    if (KG && view === 'subj' && k === 'math' && KG.view() !== 'G5' && !KG.ready('math', KG.view())) { location.replace('#island/' + KG.island()); return; }
     const s = s0 && k === 'chinese' && KG && KG.view() !== 'G5' ? Object.assign({}, s0, { n: '國文' }) : s0;   // 科目名照檢視：國小「國語」、國中「國文」（JH_CHINESE_SPEC §5-2）
     document.body.classList.toggle('home-page', view === 'all');   // island.css：有 home-page 才顯示學習島
     if (homeEl) homeEl.hidden = view !== 'home';

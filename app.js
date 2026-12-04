@@ -930,9 +930,17 @@
     return `<section class="card" id="spcard"><h2>🎤 說說看（麥克風）</h2><p>${SPEAK_NOTE}</p><p class="muted">單字、片語、文法、句型的「練習這組」都有說說看題。${MIC_ALLOW}不想用麥克風，可以到 iPad「設定」→「Safari」→「麥克風」關掉。</p>${canSpeak ? '' : `<p class="muted">${NO_SPEAK_MSG}；練習這組的說說看題可以先跳過，不算進「學會了」。</p>`}</section>`;
   }
   // 家長指定單字卡範圍（2026-11-23：孩子的畫面不放等級、來源選單）
+  // 12-04e：這座島裡實際字集合一樣的選項（例：國二島 自動＝課本＝lv4＝教育部 800 字，同一份 331 字）只留第一個；存的值被藏 → 選單顯示同一組字的那個，設定不改（出題照舊走 islandScope）
   function scopeCard() {
-    const cur = wordScope(), opts = [['', scopeName('')], ['tb', '課本單元的字']].concat(Object.entries(SCOPE_LV), E.sources().map(s => ['src:' + s, '只背：' + srcLabel(s)])).map(([v, t]) => [v, t, pathWords(v).length]).filter(o => o[2] || o[0] === cur).concat([['*', scopeName('*'), D.words.length]]);
-    return `<section class="card" id="wscope"><h2>🔤 單字卡範圍</h2><select id="wsc" aria-label="單字卡範圍">${opts.map(([v, t, n]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}（${n} 字）</option>`).join('')}</select>
+    const cur = wordScope(), ix = new Map(D.words.map((w, i) => [w, i])), seen = new Map(); let sel = cur;
+    const opts = [['', scopeName('')], ['tb', '課本單元的字']].concat(Object.entries(SCOPE_LV), E.sources().map(s => ['src:' + s, '只背：' + srcLabel(s)])).map(([v, t]) => [v, t, pathWords(v)]).filter(([v, , ws]) => {
+      if (!ws.length) return v === cur;   // 0 字照舊藏（存的值除外）
+      const key = ws.map(w => ix.get(w)).join(','), first = seen.get(key);
+      if (first == null) { seen.set(key, v); return true; }
+      if (v === cur) sel = first;
+      return false;
+    }).map(([v, t, ws]) => [v, t, ws.length]).concat([['*', scopeName('*'), D.words.length]]);
+    return `<section class="card" id="wscope"><h2>🔤 單字卡範圍</h2><select id="wsc" aria-label="單字卡範圍">${opts.map(([v, t, n]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}（${n} 字）</option>`).join('')}</select>
       <p class="muted">預設「自動」：孩子不用選，只出目前這座島的新字，每一級裡由易到難、先出還沒學會的字（五六年級島含等級 1；國一、國二島的複習字、延伸字在單字卡的「複習」「延伸」分頁，不混進自動出題）。想只背課本、某一級或某一個來源的字，在這裡選：實際範圍＝這座島 ∩ 你選的範圍（括號是這座島的字數；換到沒有這個範圍的島會先照島出，設定不會改）。「不分年級」＝全部的字、不看島。學會紀錄和錯題都留著，錯題庫照樣可以練。</p></section>`;
   }
   // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
@@ -1014,7 +1022,7 @@
     const agg = S.agg.agg || {};
     Object.keys(agg).forEach(id => { const m = E.byId[id]; if (!m) return; const p = per[m.tkey] || (per[m.tkey] = { k: m.tkey, n: 0, ok: 0 }); p.n += agg[id].n || 0; p.ok += agg[id].k || 0; });
     const mx = Math.max(1, ...days.map(d => cnt[d] || 0));
-    const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || '', n: p.n, ok: p.ok, acc: p.ok / p.n }));
+    const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || (p.k.split(':')[0] === 'textbook' ? '課本' : ''), n: p.n, ok: p.ok, acc: p.ok / p.n }));
     const weak = rows.filter(r => r.n >= 3).sort((a, b) => a.acc - b.acc).slice(0, 5);
     const pct = x => Math.round(x * 100) + '%';
     const KD = window.KidsDaily, KL = window.KidsLock;
@@ -1025,7 +1033,7 @@
       + pg('report', '📊 這週報告', '最近 7 天', `${KD ? KidsDaily.reportHtml() : ''}
       ${KD && KidsDaily.rangeHtml ? KidsDaily.rangeHtml() : ''}
       ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}
-      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}（${esc(r.mod)}）— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}</section>
+      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a></p></section>
       <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
       ${KD ? KidsDaily.html(true) : ''}
       <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
@@ -1047,7 +1055,7 @@
     $('#pgLock').onclick = () => { parentOk = false; render(); };
     $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
     bindVoice(); bindSync(); jcBind(); jcLoad(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
-    sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
+    sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
     sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
     $('#exp').onclick = () => {
       const data = { app: 'kids-english', at: new Date().toISOString() };

@@ -27,11 +27,14 @@
   const KGx = () => root.KidsGrades || (typeof require === 'function' ? (() => { try { return require('./grades.js'); } catch (e) { return null; } })() : null);
   // 年級（GRADE_SWITCH_SPEC §3-3）：snap.grade＝{view:'G5'|'J1', off:['math:J1',…]}（assistant-ui 從 KidsGrades 算：還沒上線 ready:false、沒權限 can()＝false 的「科:年級」）
   //   off 的單元不推薦、不算進度；建議先推目前檢視年級（和不分年級）的單元，其他年級排後面、照樣點得到。沒給＝五年級、全部可推（舊行為）
+  //   only（家長頁「本週學習摘要」，12-04e）：view＝主年級；國中主年級只留這個年級（和不分年級）的單元、錯題，只列這個年級做好的科（off 沒有「科:view」），國語叫國文。五六年級主年級＝不變
   function gradeOf(snap) {
-    const g = obj(snap.grade), KG = KGx(), view = g.view || 'G5', off = Array.isArray(g.off) ? g.off : [];
+    const g = obj(snap.grade), KG = KGx(), view = g.view || 'G5', off = Array.isArray(g.off) ? g.off : [], only = !!g.only && view !== 'G5';
     const tr = (k, u) => { try { return KG ? KG.trackOf(k, u.key) : ''; } catch (e) { return ''; } };
     const mine = (k, u) => { const t = tr(k, u); return !t || t === view; };
-    return { hide: (k, u) => off.indexOf(k + ':' + tr(k, u)) >= 0, mine, pref: (k, xs) => { const a = xs.filter(u => mine(k, u)); return a.length ? a : xs; } };
+    return { only, hide: (k, u) => off.indexOf(k + ':' + tr(k, u)) >= 0 || (only && !mine(k, u)), mine, pref: (k, xs) => { const a = xs.filter(u => mine(k, u)); return a.length ? a : xs; },
+      mineOf: (k, o) => Object.fromEntries(Object.entries(obj(o)).filter(([id]) => mine(k, { key: id }))),
+      subj: xs => only ? xs.filter(s => off.indexOf(s.k + ':' + view) < 0).map(s => (s.k === 'chinese' ? Object.assign({}, s, { name: '國文' }) : s)) : xs };
   }
 
   // ================= 可調常數（優先順序規則） =================
@@ -188,8 +191,8 @@
     try { built = KC ? KC.build(data, ctx).subjects : []; } catch (e) { built = []; }
     const GR = gradeOf(snap);   // 看不到的年級拿掉；目前檢視年級的單元排前面（穩定排序，下面「只算到練過的最後一冊」也照這個順序）
     built.forEach(s => { const us = (s.units || []).filter(u => !GR.hide(s.k, u)); out[s.k] = us.filter(u => GR.mine(s.k, u)).concat(us.filter(u => !GR.mine(s.k, u))); });
-    // 國語：沒載入目錄（首頁）→ 用完成篇數當一個大單元
-    if (!out.chinese) {
+    // 國語：沒載入目錄（首頁）→ 用完成篇數當一個大單元（國中主年級的家長摘要不放：那是國小國語）
+    if (!out.chinese && !GR.only) {
       const d = obj(obj(ctx.done).zh), zl = obj(snap.zhLocal), n = new Set(Object.keys(d).concat(Object.keys(zl).filter(k => obj(zl[k]).done))).size;
       out.chinese = [{ key: 'zh:all', title: '閱讀素養 300 篇', href: 'index.html#s/chinese/reading', status: n >= ZH_TOTAL ? 'done' : n ? 'doing' : 'todo', pct: Math.min(100, Math.round(n / ZH_TOTAL * 100)),
         checklist: [{ label: `讀完一篇再一篇（已完成 ${n} 篇）`, ok: n >= ZH_TOTAL, detail: '' }] }];
@@ -267,13 +270,15 @@
   // ================= 主程式 =================
   function analyze(snap) {
     snap = snap || {};
-    const now = +snap.now || Date.now(), today = dayIdx(now), ctx = obj(snap.ctx), mk = obj(snap.mk), keMk = obj(snap.keMk);
-    const A = activity(snap), U = units(snap), LK = lockOf(snap), GR = gradeOf(snap);
+    const now = +snap.now || Date.now(), today = dayIdx(now), ctx = obj(snap.ctx), GR = gradeOf(snap);
+    // 家長摘要（only）：錯題只算主年級的（同錯題本的島）、科目只列這個年級做好的（SUBJ_）；沒有 only＝照舊
+    const mk = GR.only ? Object.fromEntries(Object.keys(obj(snap.mk)).map(k => [k, GR.mineOf(k, snap.mk[k])])) : obj(snap.mk), keMk = GR.only ? GR.mineOf('english', snap.keMk) : obj(snap.keMk);
+    const A = activity(snap), U = units(snap), LK = lockOf(snap), SUBJ_ = GR.subj(SUBJ), CN = (SUBJ_.find(s => s.k === 'chinese') || SBY.chinese).name;
     const allDays = new Set(); SK.forEach(k => A[k].days.forEach(d => allDays.add(d)));
     const isNew = !allDays.size && SK.every(k => U[k].every(u => u.status === 'todo')) && !live(keMk).length && SK.every(k => !live(mk[k]).length);
 
     // ---------- 各科進度 ----------
-    const subjects = SUBJ.map(s => {
+    const subjects = SUBJ_.map(s => {
       const us = U[s.k], a = A[s.k];
       const pct = us.length ? Math.round(us.reduce((n, u) => n + (+u.pct || 0), 0) / us.length) : 0;
       const nMk = s.k === 'english' ? live(keMk).length : live(mk[s.k]).length;
@@ -312,8 +317,8 @@
         groups.push({ k: 'english', kind: SOL[kd], n: ids.length, title: NM[kd], unitHref: 'index.html#learn/words', mkHref: SBY.english.mk, extra: ex.length ? `例如：${ex.join('、')}` : '' }); });
     }
     { const ids = live(mk.chinese), cy = ids.filter(id => /^cy/.test(id)), rd = ids.filter(id => !/^cy/.test(id));
-      if (rd.length) groups.push({ k: 'chinese', kind: 'zhRead', n: rd.length, title: '國語・閱讀理解', unitHref: SBY.chinese.home, mkHref: SBY.chinese.mk, extra: '' });
-      if (cy.length) groups.push({ k: 'chinese', kind: 'zhIdiom', n: cy.length, title: '國語・成語', unitHref: 'index.html#s/chinese/idioms', mkHref: SBY.chinese.mk, extra: '' });   // 成語錯題 id 都是 cy 開頭
+      if (rd.length) groups.push({ k: 'chinese', kind: 'zhRead', n: rd.length, title: CN + '・閱讀理解', unitHref: SBY.chinese.home, mkHref: SBY.chinese.mk, extra: '' });
+      if (cy.length) groups.push({ k: 'chinese', kind: 'zhIdiom', n: cy.length, title: CN + '・成語', unitHref: 'index.html#s/chinese/idioms', mkHref: SBY.chinese.mk, extra: '' });   // 成語錯題 id 都是 cy 開頭
     }
     // 社會／自然〈📄 單元測驗〉最近一次 < EXAM_WEAK 分 → 列為弱點（同單元已有錯題組就併進去）
     { const ex = obj(snap.exam);
@@ -327,10 +332,10 @@
 
     // ---------- 今日任務 ----------
     // 🏝️ 孩子看到的「只練X錯題（N 題）」：N 只算目前這座島＋不分年級的（同錯題本，KidsMistakes 的 here）；快照、家長統計照舊算全部。Node／沒載 KidsMistakes＝照舊
-    const hereN = (k, n) => { const KM = root.KidsMistakes, KG = KGx(); if (!KM || !KM._core || !KG || !KG.only) return n;
+    const hereN = (k, n) => { const KM = root.KidsMistakes, KG = KGx(); if (GR.only || !KM || !KM._core || !KG || !KG.only) return n;   // only：mk 已經只剩主年級的
       return k === 'english' ? live(keMk).filter(id => KM._core.inIsl(KG, 'english', id)).length : KM.count(k, '', true); };
     let cand = [];
-    SUBJ.forEach(s => {
+    SUBJ_.forEach(s => {
       const S = SB[s.k], us = U[s.k], list = [];
       // ② 錯題多：社會／自然先看單元，其他整科。社會／自然有到期該複習的（錯題＋閃卡）→ 改成 🔁 今天要複習（同一個位置）
       const unitG = groups.filter(g => g.k === s.k && g.kind === 'mm' && g.unit && g.n >= RULES.MK_UNIT).sort((x, y) => y.n - x.n)[0];
@@ -370,7 +375,7 @@
     // ---------- 比較弱的地方 ----------
     const weak = [], per = {};
     const isEx = g => (g.exam != null ? 1 : 0);   // 單元測驗不及格的排前面
-    groups.filter(g => g.n >= RULES.WEAK_MIN || g.exam != null).sort((x, y) => (isEx(y) - isEx(x)) || (y.n - x.n) || (SK.indexOf(x.k) - SK.indexOf(y.k))).forEach(g => {
+    groups.filter(g => SB[g.k] && (g.n >= RULES.WEAK_MIN || g.exam != null)).sort((x, y) => (isEx(y) - isEx(x)) || (y.n - x.n) || (SK.indexOf(x.k) - SK.indexOf(y.k))).forEach(g => {
       if (weak.length >= RULES.MAX_WEAK || (per[g.k] || 0) >= RULES.WEAK_PER_SUBJ) return;
       per[g.k] = (per[g.k] || 0) + 1;
       // 單元鎖住了（做滿 2 次）：「去看重點」會被擋 → 只留錯題庫（錯題庫重練不鎖）
@@ -382,7 +387,7 @@
 
     // ---------- 還沒開始的：每科只列下一步 ----------
     const next = [];
-    SUBJ.slice().sort((x, y) => ord(x.k) - ord(y.k)).forEach(s => {
+    SUBJ_.slice().sort((x, y) => ord(x.k) - ord(y.k)).forEach(s => {
       const us = U[s.k], t = LK(us.find(x => x.status === 'todo') || (us.every(x => x.status === 'done') ? (U._all[s.k] || []).find(x => x.status === 'todo') : null));
       if (t && next.length < RULES.NEXT_MAX) next.push({ k: s.k, icon: s.icon, subj: s.name, title: t.title, href: t.href, first: !us.some(x => x.status !== 'todo') });
     });
@@ -392,7 +397,7 @@
     const dIn = (set, w) => [...set].filter(d => (w === 0 ? today - d >= 0 && today - d <= 6 : today - d >= 7 && today - d <= 13)).length;
     const cnt = (xs, w) => xs.filter(t => inW(t, w)).length;
     let streak = 0; { let d = allDays.has(today) ? today : today - 1; while (allDays.has(d)) { streak++; d--; } }
-    const bySubj = SUBJ.map(s => { const a = A[s.k]; return { k: s.k, name: s.name, icon: s.icon, days: dIn(a.days, 0), daysLast: dIn(a.days, 1), wrong: cnt(a.wrong, 0), wrongLast: cnt(a.wrong, 1),
+    const bySubj = SUBJ_.map(s => { const a = A[s.k]; return { k: s.k, name: s.name, icon: s.icon, days: dIn(a.days, 0), daysLast: dIn(a.days, 1), wrong: cnt(a.wrong, 0), wrongLast: cnt(a.wrong, 1),
       grad: cnt(a.grad, 0), goals: cnt(a.goals.map(g => g.t), 0), goalsLast: cnt(a.goals.map(g => g.t), 1), mistakes: SB[s.k].mistakes }; });
     const sum = f => bySubj.reduce((n, x) => n + x[f], 0);
     const GW = { zh: ['國語讀完', '篇'], cy: ['成語完成', '個'], level: ['背架構過了', '關'], bal: ['天平算對', '題'], mx: ['乘法挑戰達標', '次'], ai: ['AI 挑戰玩完', '關'], learned: ['英文學會', '個'] };
@@ -408,7 +413,7 @@
     const todayWrong = SK.reduce((n, k) => n + A[k].wrong.filter(t => dayIdx(t) === today).length, 0);
     const prevDay = [...allDays].filter(d => d < today).sort((x, y) => y - x)[0], gap = prevDay == null ? 0 : today - prevDay;
     const fewer = bySubj.filter(x => x.days > 0 && x.wrongLast >= 2 && x.wrong < x.wrongLast).sort((x, y) => (y.wrongLast - y.wrong) - (x.wrongLast - x.wrong))[0];
-    const first = SUBJ.find(s => A[s.k].days.has(today) && [...A[s.k].days].every(d => d >= today));
+    const first = SUBJ_.find(s => A[s.k].days.has(today) && [...A[s.k].days].every(d => d >= today));
     const sits = {
       welcome: isNew ? {} : null,
       comeback: gap >= RULES.COMEBACK_DAYS ? { days: gap } : null,

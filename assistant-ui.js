@@ -217,9 +217,11 @@
   }
 
   // ---------- 家長頁：本週學習摘要（簡單版） ----------
+  // 12-04e：照主年級那座島（不是孩子目前在的島）；國中主年級只列這個年級做好的科和單元（assistant-core gradeOf only），五六年級不變
   function parentHtml() {
     try {
-      const r = KA.analyze(Object.assign(snapshot(), { nick: '' })), P = KA.parentSummary(r);
+      const s = snapshot(); if (s.grade) Object.assign(s.grade, { view: window.KidsGrades.main(), only: true });
+      const r = KA.analyze(Object.assign(s, { nick: '' })), P = KA.parentSummary(r);
       css();
       return `<section class="card" id="kas-parent"><h2>📋 本週學習摘要（最近 7 天）</h2>`
         // 2026-12-02：「練習幾天、連續幾天…」那一行拿掉（跟上面 📊 這週報告重複、天數算法不同），以這週報告為準

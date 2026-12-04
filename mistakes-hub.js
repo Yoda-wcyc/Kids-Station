@@ -146,7 +146,7 @@
   function load(opt) {
     opt = obj(opt);
     var d = build({ kids: read('kids_mistakes'), ke: read('ke_mistakes') }, opt);
-    try { bar(d.grades, opt.grades); } catch (e) { }
+    if (opt.island !== '*') try { bar(d.grades, opt.grades); } catch (e) { }   // 家長看全部（mistakes.html?all=1）：不畫換島列（按了會換孩子的島）
     return d;
   }
 

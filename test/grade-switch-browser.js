@@ -89,10 +89,10 @@ async function run() {
   const b1 = await ev(bar); assert(b1.inView && b1.gh >= 44 && await noScroll(), '直向 820：切換鈕在畫面裡、≥44px、沒有左右捲動 ' + JSON.stringify(b1));
   assert((await ev(TOUCH('#subjects'))).length === 0, '頂列觸控目標 ≥ 44px');
 
-  // ---- 2. 國一看科目（12-04 三座島不混）：最前面「國一數學內容製作中」，五年級冊不列 ----
+  // ---- 2. 國一看科目（12-04 三座島不混）：這段假裝國一數學還沒做 → 12-04e 數學網址直接回國一島（不放製作中頁）；英文照舊製作中占位、五年級冊不列 ----
   await hash('#s/math/practice'); s = await ev(ST);
-  const n5 = await ev(`return document.querySelectorAll('#tab-body details.book').length`);
-  assert(/國一數學內容製作中/.test(s.wip) && /🚧 國一數學/.test(s.first) && s.open.length === 0 && n5 === 0, '國一・數學：🚧 製作中占位；五上～六下不列（' + n5 + ' 冊） ' + JSON.stringify(s));
+  const m2 = await ev(`return { h: location.hash, n5: document.querySelectorAll('#tab-body details.book').length }`);
+  assert(m2.h === '#island/g7' && m2.n5 === 0, '國一・數學（假裝還沒做）：網址回國一島，不放製作中頁、不列五上～六下 ' + JSON.stringify(m2));
   await shot('03-math-j1-ipad-portrait');
   await hash('#s/english/practice'); s = await ev(ST);
   assert(/國一英文內容製作中/.test(s.wip) && !(await ev(`return [...document.querySelectorAll('#tab-body details.book summary')].some(e => /課本/.test(e.textContent))`)), '國一・英文：製作中占位、五年級課本不列 ' + JSON.stringify(s));
@@ -100,8 +100,8 @@ async function run() {
   assert(!s.wip && /七上/.test(s.first) && (await ev(`return [...document.querySelectorAll('#tab-body details.book summary')].every(e => /七[上下]/.test(e.textContent))`)), '國一・社會：已上線（ready:true）＝沒有製作中占位、只列七上／七下、五年級冊不列 ' + JSON.stringify(s));
 
   // ---- 3. 頂列切回五年級：科目頁、首頁跟著換，畫面同以前 ----
+  await ev(`document.querySelector('#nb-grade [data-grade="G5"]').click(); return 1`); await sleep(300);   // 在社會頁切（這段假裝國一數學沒做：國一的數學網址會回國一島，12-04e）
   await hash('#s/math/practice');
-  await ev(`document.querySelector('#nb-grade [data-grade="G5"]').click(); return 1`); await sleep(300);
   s = await ev(ST);
   assert(s.view === 'G5' && s.main === 'J1' && !s.wip && /每日快算/.test(s.first) && s.open.length === 1, '頂列切五年級（不用密碼）：只換檢視、主年級不變；數學沒有占位、每日快算在最前、打開一冊 ' + JSON.stringify(s));
   await shot('04-math-g5-ipad-portrait');
@@ -194,7 +194,8 @@ async function run() {
     '國二・國文：八上、八下（康軒）在前；選翰林但國二沒有翰林 → 頂端說明 ' + JSON.stringify({ z, on: s.on }));
   await shot('14-zh-j2-ipad-portrait');
   await hash('#s/math/practice'); z = await ev(BK);
-  assert(/國二數學內容製作中/.test(z.wip) && !/借用/.test(z.wip) && !z.books.some(b => /^📗/.test(b)), '國二・數學（12-04 再追加：不借國一）：製作中占位、不列七上七下 ' + JSON.stringify(z));
+  const zh8 = await ev('return location.hash');
+  assert(zh8 === '#island/g8' && !z.books.some(b => /^📗/.test(b)), '國二・數學（12-04 再追加：不借國一；12-04e：網址直接回國二島）：不放製作中頁、不列七上七下 ' + JSON.stringify({ h: zh8, z }));
   await hash('#s/english/practice'); z = await ev(BK);
   assert(z.wip === '國二英文內容製作中，做好就會出現在這裡。' && !z.books.some(b => /課本/.test(b)), '國二・英文（國二課本還沒上線）：製作中占位、不借國一課本 ' + JSON.stringify(z));
   await hash('#home'); s = await ev(ST);
