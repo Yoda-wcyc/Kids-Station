@@ -3,6 +3,8 @@
    - 操作：單指／滑鼠拖曳＝繞島群旋轉；雙指捏合／滾輪＝放大縮小（距離、仰角有上下限，不會鑽到海底）；輕觸島＝鏡頭飛過去＋開說明卡（拖曳超過 8px 不算點）。
    - 效能：pixelRatio ≤ 2、不開陰影、每座島合併成一個 mesh；頁面隱藏、不在首頁時不畫；減少動態效果時不自動轉、不飛（瞬間切換）、船和摩天輪不動。
    - 保險：不支援 WebGL、three 載不到、初始化出錯、WebGL context 掉了、前 3 秒平均 < 20fps → 退回原本的平面 SVG 島（island.js 一直照常畫 SVG，只是藏起來）。
+   - 2026-12-04 三座年級島：小島名單、外觀（草地色、廣場地標）讀 island.js 的 IS.keys()/IS.theme()；換島 → sync() 把舊 mesh 全部 dispose 重建（不重綁事件）。
+     布景（island-themes.js）：pal 換建築／島身顏色、樹種、海色、背景、光色、布景物件（併進廣場 mesh）、國二海面星點（常駐、用透明度開關）→ 換島物件數不變。
    - three.js 子集＝vendor/three-island.js（vendor/build-three.mjs 用方塊世界的 three 0.186.1 打包）。sec[data-i3]＝狀態（on／off:原因），sec[data-i3fps]＝前 3 秒平均 fps。 */
 (function (G) {
   'use strict';
@@ -32,7 +34,10 @@
   function start(T) {
     // ---------- 座標：SVG 1000×640 斜俯視 → 3D 平面（y 方向在 SVG 裡被壓扁，3D 拉回 1.5 倍） ----------
     const SX = 0.1, SZ = 0.15, P = (x, y) => [(x - 500) * SX, (y - 330) * SZ];
-    const BY = IS.BY, PZ = IS.PZ, PORTALS = IS.PORTALS || [], SUBJ = IS.SUBJ || {}, KEYS = Object.keys(BY);
+    const BY = IS.BY, PZ = IS.PZ, PORTALS = IS.PORTALS || [], SUBJ = IS.SUBJ || {}, KEYS = () => (IS.keys ? IS.keys() : Object.keys(BY));   // 這座島畫哪些小島（island.js 每次 draw 現算，換島會變）
+    const TH = () => (IS.theme && IS.theme()) || { grass: '#8fd16a', forest: '#79c25e', mark: 'fountain', pal: {} };   // 外觀表（island-themes.js：配色 pal、草地、樹、地標、天空、布景）
+    const ART = G.KidsIslandArt || { tree3d: {} };
+    let pal = {};   // 這座島的換色表：sync() 開頭換，builder 上色時查（建築原色碼 → 這座島的顏色）
     const H = 0.9;   // 島面高度
     const dpr = Math.min(2, G.devicePixelRatio || 1);
     const renderer = new T.WebGLRenderer({ antialias: dpr < 1.5, powerPreference: 'default' });
@@ -50,12 +55,19 @@
     const seaMat = new T.MeshBasicMaterial({ color: 0x74cbe0 });
     const sea = new T.Mesh(new T.CircleGeometry(420, 48), seaMat); sea.rotation.x = -Math.PI / 2; scene.add(sea);
     scene.fog = null;
+    // 星點（stars 的島＝國二夜空倒映在海面；鏡頭往下看、天空本身拍不到）：一直在場景裡、用透明度開關 → 換島物件數不變
+    const rnd = i => { const v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); };   // 固定的偽亂數：每次位置一樣
+    const sp = []; for (let i = 0; i < 140; i++) sp.push((rnd(i) - 0.5) * 230, 0.06, (rnd(i + 500) - 0.5) * 150);
+    const starMat = new T.PointsMaterial({ color: 0xfff3c4, size: 2.6, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+    const starG = new T.BufferGeometry(); starG.setAttribute('position', new T.Float32BufferAttribute(sp, 3));
+    const stars = new T.Points(starG, starMat); stars.frustumCulled = false; scene.add(stars);
+    const NIGHT = new T.Color('#0b1733');
 
     // ---------- 合併幾何：每座島＝一個 mesh（頂點顏色＋平面法線＝低多邊形） ----------
     const CC = {}, col = h => CC[h] || (CC[h] = new T.Color(h));
     function builder() {
       const Pa = [], Ca = [];
-      const push = (a, c) => { const k = col(c); for (let i = 0; i < a.length; i += 3) { Pa.push(a[i], a[i + 1], a[i + 2]); Ca.push(k.r, k.g, k.b); } };
+      const push = (a, c) => { const k = col(pal[c] || c); for (let i = 0; i < a.length; i += 3) { Pa.push(a[i], a[i + 1], a[i + 2]); Ca.push(k.r, k.g, k.b); } };
       return {
         geo(g, c) { const n = g.index ? g.toNonIndexed() : g; push(n.attributes.position.array, c); g.dispose(); if (n !== g) n.dispose(); },
         tri(a, b, d, c) { push([...a, ...b, ...d], c); },
@@ -74,7 +86,7 @@
         roof: (x, y, z, w, h, len, c, ry) => { const g = new T.CylinderGeometry(1, 1, 1, 3); g.rotateX(-Math.PI / 2); g.scale(w / 1.732, h / 1.5, len); g.translate(0, h / 3, 0); b.geo(at(g, x, y, z, ry), c); },
         win: (x, y, z, w, h) => { K.box(x, y, z, w, h, 0.12, '#5d7f99'); LIT.push(['w', ox + x, y + h / 2, oz + z + 0.05, w, h]); },
         lamp: (x, y, z) => LIT.push(['l', ox + x, y, oz + z]),
-        tree: (x, z, s) => { s = s || 1; K.cyl(x, H - 0.1, z, 0.18 * s, 0.24 * s, 0.9 * s, 5, '#8a5a36'); K.ball(x, H + 1.3 * s, z, 0.85 * s, '#3f9a4f', 1.1); K.ball(x - 0.3 * s, H + 1.75 * s, z + 0.2 * s, 0.5 * s, '#5cb85f'); }
+        tree: (x, z, s) => { s = s || 1; const f = ART.tree3d[TH().tree]; if (f) return f(K, x, z, s, H); K.cyl(x, H - 0.1, z, 0.18 * s, 0.24 * s, 0.9 * s, 5, '#8a5a36'); K.ball(x, H + 1.3 * s, z, 0.85 * s, '#3f9a4f', 1.1); K.ball(x - 0.3 * s, H + 1.75 * s, z + 0.2 * s, 0.5 * s, '#5cb85f'); }   // 樹種跟島（椰子／松／櫻花紫藤）
       };
       return K;
     }
@@ -127,7 +139,7 @@
       const I = BY[k], c = C3(k), b = builder(), K = kit(b, c.X, c.Z), n = [1, 2, 3, 5, 7][s] || 1;
       LIT = LIT.filter(l => l.k !== k);
       const before = LIT.length;
-      body(b, c.X, c.Z, c.rx, c.rz, I.seed, k === 'science' ? '#79c25e' : '#8fd16a');
+      body(b, c.X, c.Z, c.rx, c.rz, I.seed, k === 'science' ? TH().forest : TH().grass);
       if (k !== 'science') DECO.slice(0, n).forEach(p => K.tree(p[0] * c.rx, p[1] * c.rz, 0.75));
       (BUILD[k] || generic)(K, s);
       for (let i = before; i < LIT.length; i++) LIT[i].k = k;
@@ -149,17 +161,21 @@
       LIT = LIT.filter(l => l.k !== '_');
       const before = LIT.length, b = builder(), p = P(PZ.x, PZ.y), K = kit(b, p[0], p[1]);
       body(b, p[0], p[1], PZ.rx * SX, PZ.ry * SZ, 11, '#efe3cf');
-      K.cyl(0, H, 0.6, 3, 3.1, 0.5, 14, '#d9c3a0'); K.cyl(0, H + 0.05, 0.6, 2.5, 2.5, 0.5, 14, '#bcdff0'); K.cyl(0, H + 0.5, 0.6, 0.25, 0.35, 1.2, 6, '#ffffff'); K.ball(0, H + 1.9, 0.6, 0.45, '#bcdff0', 1);
+      const mk = TH().mark;   // 廣場地標：噴水池／鐘樓（國一）／天文台（國二）
+      if (mk === 'clock') { K.box(0, H, 0.6, 2.2, 6, 2.2, '#f4e2c3'); K.cone(0, H + 6, 0.6, 1.9, 2, 4, '#3d6fb4', Math.PI / 4); K.ball(0, H + 4.6, 1.72, 0.7, '#ffffff', 1); }
+      else if (mk === 'dome') { K.cyl(0, H, 0.6, 2.4, 2.4, 1.6, 12, '#e6ecf3'); K.ball(0, H + 1.6, 0.6, 2.3, '#8e6cc8', 0.8); K.box(1.2, H + 2.6, 0.6, 0.5, 0.5, 2.6, '#1f2a37', 0.6); }
+      else { K.cyl(0, H, 0.6, 3, 3.1, 0.5, 14, '#d9c3a0'); K.cyl(0, H + 0.05, 0.6, 2.5, 2.5, 0.5, 14, '#bcdff0'); K.cyl(0, H + 0.5, 0.6, 0.25, 0.35, 1.2, 6, '#ffffff'); K.ball(0, H + 1.9, 0.6, 0.45, '#bcdff0', 1); }
       K.box(-7.2, H, -2.4, 0.35, 1.6, 0.35, '#8a6236'); K.box(-7.2, H + 1.6, -2.4, 5.2, 3.4, 0.3, '#fdf6e3'); K.box(-7.2, H + 2.8, -2.2, 3.8, 0.3, 0.12, '#3f9a4f'); K.ball(-6, H + 4.2, -2.22, 0.35, '#e0614f', 0.4);
       K.box(6.1, H, -1.5, 3.8, 2.6, 3.2, '#ffe7c2'); K.roof(6.1, H + 2.6, -1.5, 3.8, 2, 4.4, '#e0614f', Math.PI / 2); K.box(6.1, H, 0.12, 1.1, 1.4, 0.12, '#7a4a2a'); K.win(4.8, H + 1.2, 0.12, 0.7, 0.7);
       for (let i = 0; i < town * 2; i++) { const a = Math.PI * (0.15 + i * 0.27), lx = Math.cos(a) * PZ.rx * SX * 0.86, lz = Math.sin(a) * PZ.ry * SZ * 0.8; K.cyl(lx, H, lz, 0.1, 0.12, 2.2, 5, '#5d6b7a'); K.ball(lx, H + 2.35, lz, 0.3, '#fff6c2', 1); K.lamp(lx, H + 2.35, lz); }
       // 橋：廣場邊 → 每座島的邊
       const edge = (cx, cy, rx, ry, tx, ty, k) => { const a = Math.atan2(ty - cy, tx - cx); return P(cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k); };
       const BR = [];
-      KEYS.forEach(k => { const I = BY[k], a = edge(PZ.x, PZ.y, PZ.rx, PZ.ry, I.x, I.y, 0.9), q = edge(I.x, I.y, I.rx, I.ry, PZ.x, PZ.y, 0.9), dx = q[0] - a[0], dz = q[1] - a[1], L = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx);
+      KEYS().forEach(k => { const I = BY[k], a = edge(PZ.x, PZ.y, PZ.rx, PZ.ry, I.x, I.y, 0.9), q = edge(I.x, I.y, I.rx, I.ry, PZ.x, PZ.y, 0.9), dx = q[0] - a[0], dz = q[1] - a[1], L = Math.hypot(dx, dz), ry = Math.atan2(-dz, dx);
         const g = new T.BoxGeometry(L, 0.25, 1.1); g.rotateY(ry); g.translate((a[0] + q[0]) / 2, 0.55, (a[1] + q[1]) / 2); b.geo(g, '#e2c08f');
         [-0.6, 0.6].forEach(o => { const r = new T.BoxGeometry(L, 0.35, 0.14); r.translate(0, 0, o); r.rotateY(ry); r.translate((a[0] + q[0]) / 2, 0.75, (a[1] + q[1]) / 2); b.geo(r, '#a8794c'); });
         BR.push([a, q]); });
+      const D3 = TH().deco3d; if (D3) D3(kit(b, 0, 0), P, KEYS().map(C3), p, H);   // 這座島的布景（花圃／礁石浮標／紫水晶）併進廣場這個 mesh，不多開物件
       for (let i = before; i < LIT.length; i++) LIT[i].k = '_';
       plazaMesh = b.mesh(); world.add(plazaMesh);
       boats = (IS.BOATS || [[540, 612], [300, 600], [960, 560], [40, 470], [560, 30], [960, 60]]).slice(0, 1 + town).map((bp, i) => { const bb = builder(), q = P(bp[0], bp[1]), B = kit(bb, 0, 0);
@@ -178,8 +194,13 @@
     {
       const c = C3('geo'), g = new T.ConeGeometry(2.4, 16, 10, 1, true); g.translate(0, -8, 0); g.rotateZ(Math.PI / 2);
       beam = new T.Group(); const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.35, depthWrite: false, side: T.DoubleSide }));
-      beam.add(m); beam.position.set(c.X + 1, H + 6.6 + 1.6, c.Z - 0.6); beam.visible = false; world.add(beam);
+      beam.add(m); beam.position.set(c.X + 1, H + 6.6 + 1.6, c.Z - 0.6); beam.userData.on = false; m.material.opacity = 0; world.add(beam);   // 一直在場景裡、用透明度開關（換島時 GPU 幾何數不變）
     }
+    // 發光布景（island-themes.js glow3d：國二的月亮、流星、螢火蟲）：開場每座島各建一次、一直在場景裡，sync() 只換透明度 → 換島物件數不變
+    const GLOWS = [], THS = G.KidsIslandThemes || {};
+    Object.keys(THS).forEach(id => { const f = THS[id].glow3d; if (!f) return; const b = builder(), pz = P(PZ.x, PZ.y);
+      f(kit(b, 0, 0), P, Object.keys(BY).map(C3), pz, H, b);
+      const m = b.mesh(new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false })); m.frustumCulled = false; m.userData.th = THS[id]; scene.add(m); GLOWS.push(m); });
 
     // 煙火（今天清單全部完成、全站分享罐集滿）：3 團 × 70 顆粒子，CPU 每張更新位置；顏色漸暗＋加法混色＝淡出；每團放 2 次
     let fw = null;
@@ -215,8 +236,8 @@
     function overlay() {
       const st = IS.state(), D = st.D || {}, Q = D.Q || { q: {} };
       ov.innerHTML = ''; tags = [];
-      KEYS.forEach(k => { const I = BY[k], S = SUBJ[k] || { i: '', n: k }, q = Q.q && Q.q[k], c = C3(k), gt = k === 'game' && IS.gtTag ? IS.gtTag() : '', gn = IS.offName ? IS.offName(k) : '';   // 遊樂園接遊戲時間（island.js gtTag）；gn＝非本年級的島標年級
-        tag(`<button type="button" class="i3-lb${cur && cur !== k ? ' dim' : ''}" data-k="${k}" aria-label="${esc(S.n + '島：' + I.b + gt + (gn ? '（' + gn + '的內容）' : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">${esc(S.i + ' ' + S.n)}${S.n.indexOf(I.b) < 0 ? `<span class="i3-b">・${esc(I.b)}</span>` : ''}${gt ? `<span class="i3-b">${esc(gt)}</span>` : ''}${gn ? `<span class="i3-g">${esc(gn)}</span>` : ''}</button>`, c.X, H, c.Z + c.rz * 0.7, 't');
+      KEYS().forEach(k => { const I = BY[k], S = SUBJ[k] || { i: '', n: k }, q = Q.q && Q.q[k], c = C3(k), gt = k === 'game' && IS.gtTag ? IS.gtTag() : '', gn = IS.offName ? IS.offName(k) : '';   // 遊樂園接遊戲時間（island.js gtTag）；gn＝借用別島（國二數學「借用國一」）
+        tag(`<button type="button" class="i3-lb${cur && cur !== k ? ' dim' : ''}" data-k="${k}" aria-label="${esc(S.n + '島：' + I.b + gt + (gn ? '（' + gn + '）' : '') + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">${esc(S.i + ' ' + S.n)}${S.n.indexOf(I.b) < 0 ? `<span class="i3-b">・${esc(I.b)}</span>` : ''}${gt ? `<span class="i3-b">${esc(gt)}</span>` : ''}${gn ? `<span class="i3-g">${esc(gn)}</span>` : ''}</button>`, c.X, H, c.Z + c.rz * 0.7, 't');
         if (q) tag(`<span class="i3-flag ${q}" aria-hidden="true">${q === 'done' ? '✓' : '！'}</span>`, c.X + c.rx * 0.88, H + 3.4, c.Z + c.rz * 0.3, 'l'); });
       const p = P(PZ.x, PZ.y);
       tag('<a class="i3-pl" href="map.html" aria-label="課程地圖：哪些單元學完了">🗺️ 課程地圖</a>', p[0] - 9.5, H, p[1] + 3.5, 't');   // 廣場左前、正前，錯開不疊（右邊是小銀行的名牌）
@@ -226,7 +247,7 @@
         xs.forEach((a, i) => { if (PORTALS.some(pt => pt[0] === a.id)) return; const t = Math.PI / 180 * (n > 1 ? 200 + 140 * i / (n - 1) : 270);
           tag(`<a class="i3-pin" href="${esc(IS.hrefOf(cur, a))}" aria-label="${i + 1}. ${esc(a.title)}">${i + 1}</a>`, c.X + Math.cos(t) * c.rx * 0.82, H + 0.4, c.Z + Math.sin(t) * c.rz * 0.78); }); }
       const ok = Q.next || (Q.all ? 'geo' : null);
-      if (ok && BY[ok]) { const c = C3(ok), all = Q.all;
+      if (ok && KEYS().indexOf(ok) >= 0) { const c = C3(ok), all = Q.all;
         tag(`<a class="i3-owl" href="${esc(IS.owlHref())}" aria-label="${all ? '🦉 今天的清單全部完成了！' : '🦉 接著做：' + esc((D.T && D.T.next && D.T.next.name) || '')}"><span class="i3-o">🦉</span><b>${all ? '全部完成！' : '接著做！'}</b></a>`, c.X - c.rx * 1.0, H + 2, c.Z - c.rz * 0.6); }
       dirty = true;
     }
@@ -242,15 +263,26 @@
     function sync() {
       const st = IS.state(), D = st.D || {}, g = D.g, town = g ? g.town : 1, t = TIME[sec.getAttribute('data-time')] || TIME.day;
       let rebuilt = false;
-      KEYS.forEach(k => { const s = g ? (g.isl[k] || 0) : 1; if (built[k] !== s) { buildIsland(k, s); rebuilt = true; } });
+      const th = TH(); pal = th.pal || {};
+      // 換島（島 id 或小島名單變了）：舊的小島 mesh、摩天輪、廣場、橋、燈全部移掉 dispose 再重建（事件監聽只在 start() 綁一次，換島不重綁）
+      const sig = (IS.island ? IS.island() : '') + '|' + KEYS().join();
+      if (built._sig !== sig) {
+        Object.keys(isl).forEach(k => { world.remove(isl[k]); isl[k].geometry.dispose(); delete isl[k]; });
+        if (wheel) { world.remove(wheel); wheel.geometry.dispose(); wheel = null; }
+        LIT = []; Object.keys(built).forEach(k => delete built[k]); built._sig = sig;
+      }
+      KEYS().forEach(k => { const s = g ? (g.isl[k] || 0) : 1; if (built[k] !== s) { buildIsland(k, s); rebuilt = true; } });
       if (built._town !== town) { buildTown(town); built._town = town; rebuilt = true; }
       if (rebuilt) buildGlow();
-      scene.background = col(t[0]); seaMat.color.copy(col(t[1])); hemi.intensity = t[2]; hemi.color.setHex(t[3]); sun.intensity = t[4]; sun.color.setHex(t[5]); GLOW.opacity = t[6]; glowMesh.visible = t[6] > 0;
-      beam.visible = !!(D.Q && D.Q.all);
+      // 海、背景＝這座島的顏色；手動切到比這座島預設更暗的時段才再壓暗
+      const dk = th.sea ? Math.max(0, t[6] - (TIME[th.time] || TIME.day)[6]) * 0.5 : 0;
+      scene.background = col(th.sky ? th.sky[1] : t[0]); seaMat.color.copy(col(th.sea || t[1])).lerp(NIGHT, dk); starMat.opacity = th.stars ? 0.95 : 0; hemi.intensity = t[2]; hemi.color.setHex(th.light ? th.light[0] : t[3]); sun.intensity = t[4]; sun.color.setHex(th.light ? th.light[1] : t[5]);   // light＝這座島自己的光色（國二：紫粉色的暮光，不用橘色夕陽把紫色染髒） GLOW.opacity = t[6]; glowMesh.visible = t[6] > 0;
+      beam.userData.on = !!(D.Q && D.Q.all) || !!th.beam; beam.children[0].material.opacity = beam.userData.on ? 0.35 : 0;   // 國一島燈塔光一直亮
+      GLOWS.forEach(m => { m.material.opacity = m.userData.th === th ? 1 : 0; });
       // 任務旗（3D 旗桿＋布；上面的 ！／✓ 在 HTML 那層）
       flags.children.slice().forEach(m => { flags.remove(m); m.geometry.dispose(); });
       const Q = (D.Q && D.Q.q) || {};
-      Object.keys(Q).forEach(k => { if (!BY[k]) return; const c = C3(k), b = builder(), K = kit(b, c.X + c.rx * 0.88, c.Z + c.rz * 0.3); K.cyl(0, H - 0.2, 0, 0.08, 0.08, 4, 5, '#1f2a37'); K.box(0.85, H + 2.7, 0, 1.6, 1, 0.08, Q[k] === 'done' ? '#2fb36d' : '#ff8a3d'); const m = b.mesh(); m.userData.k = k; flags.add(m); });
+      Object.keys(Q).forEach(k => { if (KEYS().indexOf(k) < 0) return; const c = C3(k), b = builder(), K = kit(b, c.X + c.rx * 0.88, c.Z + c.rz * 0.3); K.cyl(0, H - 0.2, 0, 0.08, 0.08, 4, 5, '#1f2a37'); K.box(0.85, H + 2.7, 0, 1.6, 1, 0.08, Q[k] === 'done' ? '#2fb36d' : '#ff8a3d'); const m = b.mesh(); m.userData.k = k; flags.add(m); });
       const key = JSON.stringify([Q, D.Q && D.Q.next, D.Q && D.Q.all, cur, D.T && D.T.next && D.T.next.name, IS.gtTag ? IS.gtTag() : '', D.off]);
       if (key !== lastSync || rebuilt) { lastSync = key; overlay(); }
       dirty = true;
@@ -313,7 +345,7 @@
     function pick(x, y) {
       const r = cv.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -(y - r.top) / r.height * 2 + 1);
       ray.setFromCamera(ndc, cam);
-      const hit = ray.intersectObjects(KEYS.map(k => isl[k]).concat(wheel ? [wheel] : [], flags.children), false)[0];
+      const hit = ray.intersectObjects(KEYS().map(k => isl[k]).filter(Boolean).concat(wheel ? [wheel] : [], flags.children), false)[0];
       return hit ? hit.object.userData.k : null;
     }
     const tap = (x, y) => IS.zoom(pick(x, y));   // 點海、廣場＝回到全島
@@ -361,7 +393,7 @@
         if (wheel) wheel.rotation.z -= dt * 0.26;
         boats.forEach(m => { m.position.y = 0.15 + Math.sin(clock * 1.9 + m.userData.ph) * 0.12; });
         ppl.forEach(m => { const br = m.userData.br, u = (Math.sin(clock * m.userData.sp * Math.PI * 2 + m.userData.ph) + 1) / 2; m.position.x = br[0][0] + (br[1][0] - br[0][0]) * u; m.position.z = br[0][1] + (br[1][1] - br[0][1]) * u; });
-        if (beam.visible) beam.rotation.y += dt * 0.8;
+        if (beam.userData.on) beam.rotation.y += dt * 0.8;
         dirty = true;
       }
       if (fw && fw.visible) fwStep(dt);
@@ -395,6 +427,8 @@
     if (cur) { const c = C3(cur); Object.assign(V, { x: c.X, y: H, z: c.Z, r: 30, phi: 0.86, off: wide() ? 0.18 : 0 }); }
     size();
     G.KidsIsland3D = { focus, sync, fireworks, state: () => ({ cur, theta: V.theta, phi: V.phi, r: V.r, fps: sec.getAttribute('data-i3fps'), fw: !!(fw && fw.visible) }),
+      // 測試用：場景物件數、GPU 幾何數、夜燈數、HTML 標籤數（換島來回不該一直變多）
+      counts: () => ({ world: world.children.length, geo: renderer.info.memory.geometries, lit: LIT.length, isl: Object.keys(isl).sort().join(), tags: tags.length }),
       // 測試用：某座島在畫面上的位置（client 座標）
       screenOf: k => { const c = C3(k); tmp.set(c.X, H + 1, c.Z).project(cam); const r = cv.getBoundingClientRect(); return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height }; } };
     mark('on');

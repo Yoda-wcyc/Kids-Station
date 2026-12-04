@@ -5,6 +5,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL island:', m); } };
+const TH = require(path.join(root, 'island-themes.js'));   // 布景表要先載（index.html 也是 island-themes.js → island.js）
 const I = require(path.join(root, 'island.js'));
 
 // ---------- 時段（裝置時鐘）----------
@@ -89,33 +90,51 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(/G\.KidsIsland = \{[^\n]*BY, PZ, PORTALS, SUBJ/.test(js) && !/'(chinese|math|english)'/.test(j3.replace(/BUILD = \{[\s\S]*?\n    \};/, '').replace(/k === 'science'|'game'|'geo'/g, '')), '3D reads islands from island.js (no own subject list)');
 }
 
-// ---------- 年級切換 WP6（GRADE_SWITCH_SPEC；真的 grades.js＋登記檔）：非本年級的島標記、成長只算本年級、任務旗照清單 ----------
+// ---------- 三座年級島（12-04 DECISIONS；真的 grades.js＋登記檔）：各島畫哪些小島、借用國一、進度分島算、換島接線 ----------
 {
-  const KG = (() => { const p = require.resolve(path.join(root, 'grades.js')), m = require.cache[p], had = global.KidsGrades; delete require.cache[p]; const g = require(p); if (m) require.cache[p] = m; if (had) global.KidsGrades = had; else delete global.KidsGrades; return g; })();   // 新的一份登記表：smoke 同程序裡別支測試登記的國文／社會／自然不算進來
-  KG.add(require(path.join(root, 'grades', 'j1-math.js'))); KG.add(require(path.join(root, 'grades', 'j1-english.js')));
-  ok(['history', 'geo', 'ai', 'game', 'finance'].every(k => I.islTracks(k, KG) === null) && I.islTracks('chinese', KG).join() === 'G5' && I.islTracks('social', KG).join() === 'G5' && I.islTracks('science', KG).join() === 'G5'
-    && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('english', KG).join() === 'G5,J1', 'island tracks: shared=null, 國語社會自然 G5, 數學英文 G5+J1');
-  ok(I.offGrade(KG, 'G5').length === 0, '五年級檢視：沒有島變淡');
-  ok(I.offGrade(KG, 'J1').join() === 'chinese,social,science', '國一檢視（含先修）：國語、社會、自然變淡 ' + I.offGrade(KG, 'J1'));
-  ok(I.offGrade(null, 'J1').length === 0 && I.offGrade(KG, '').length === 0, '沒載 grades.js → 照舊不標');
+  const fresh = () => { const p = require.resolve(path.join(root, 'grades.js')), m = require.cache[p], had = global.KidsGrades; delete require.cache[p]; const g = require(p); if (m) require.cache[p] = m; if (had) global.KidsGrades = had; else delete global.KidsGrades; return g; };   // 新的一份登記表：smoke 同程序裡別支測試登記的不算進來
+  const freshReq = p => { const r = require.resolve(p), m = require.cache[r]; delete require.cache[r]; const e = require(r); if (m) require.cache[r] = m; else delete require.cache[r]; return e; };   // 登記檔新讀一份：smoke 同程序裡別支測試改過 ready（completion.test 收尾設成 false）的不算
+  const REGS = ['j1-math', 'j1-english', 'j1-chinese', 'j1-social', 'j1-science', 'j2-chinese', 'j2-english'].map(f => freshReq(path.join(root, 'grades', f + '.js')));
+  const KG = fresh(); REGS.forEach(e => KG.add(e));
+  const names = (kg, g) => I.isles(kg, g).map(x => x.k + (x.from ? '<' + x.from : '')).join();
+  ok(names(KG, 'g5') === 'chinese,math,social,science,english,history,geo,ai,game,finance', '五六年級島：五科＋共用港口 ' + names(KG, 'g5'));
+  ok(names(KG, 'g7') === 'chinese,math,social,science,english,history,geo,ai,game,finance', '國一島：五科（國一社會、自然、英文已 ready）＋港口 ' + names(KG, 'g7'));
+  ok(names(KG, 'g8') === 'chinese,math<g7,english,history,geo,ai,game,finance', '國二島：國文、英文＋數學借用國一＋港口；國二社會自然沒有 → 不畫 ' + names(KG, 'g8'));
+  const KG2 = fresh(); REGS.forEach(e => KG2.add(e.subj === 'english' && e.track === 'J2' ? Object.assign({}, e, { ready: false }) : e));
+  ok(names(KG2, 'g8') === 'chinese,math<g7,history,geo,ai,game,finance', '資料決定：國二英文 ready:false → 國二島不畫英文（也不借用） ' + names(KG2, 'g8'));
+  ok(['g5', 'g7', 'g8'].every(g => I.PORT.every(k => I.isles(KG, g).some(x => x.k === k))) && I.isles(null, 'g7').length === 10, '共用港口每座島都有；沒載 grades.js → 全部畫');
+  ok(I.islTracks('social', KG).join() === 'G5,J1' && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('chinese', KG).join() === 'G5,J1,J2' && I.islTracks('english', KG).join() === 'G5,J1,J2' && I.islTracks('geo', KG) === null && I.islTracks('social', KG2).join() === 'G5,J1' && I.islTracks('english', KG2).join() === 'G5,J1', 'islTracks 只算已開放的冊（ready:false 的國二英文不算）');
+  ok(KG.ISLANDS.every(x => I.THEME[x.id]) && new Set(KG.ISLANDS.map(x => I.THEME[x.id].grass)).size === 3 && new Set(KG.ISLANDS.map(x => I.THEME[x.id].mark)).size === 3, '外觀表：三座島各自的草地色、地標');
+  // 進度分島算
   const subs = [{ k: 'math', units: [{ key: 'mg:g5a1', status: 'done' }, { key: 'math:balance', status: 'todo' }, { key: 'mg:g7a1', pct: 40 }, { key: 'mg:g7aR', status: 'todo' }] },
     { k: 'english', units: [{ key: 'tb:hanlin-5-u1', status: 'done' }, { key: 'tb:en-g7a-u1', pct: 60 }] }, { k: 'scratch', units: [{ key: 'scratch:1', status: 'done' }] }, { k: 'chinese', units: [{ key: 'zh:L1', status: 'done' }] }];
   ok(JSON.stringify(I.pctOf(subs)) === '{"math":35,"english":80,"game":100,"chinese":100}', 'no KG → all units ' + JSON.stringify(I.pctOf(subs)));
-  ok(JSON.stringify(I.pctOf(subs, KG, 'G5')) === '{"math":50,"english":100,"game":100,"chinese":100}', 'G5 view: only 五年級 units + shared ' + JSON.stringify(I.pctOf(subs, KG, 'G5')));
-  ok(JSON.stringify(I.pctOf(subs, KG, 'J1')) === '{"math":20,"english":60,"game":100}', 'J1 view: only 國一 units + shared (Scratch) ' + JSON.stringify(I.pctOf(subs, KG, 'J1')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g5')) === '{"math":50,"english":100,"game":100,"chinese":100}', '五六年級島：只算國小單元＋共用 ' + JSON.stringify(I.pctOf(subs, KG, 'g5')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g7')) === '{"math":20,"english":60,"game":100}', '國一島：只算國一單元＋共用 ' + JSON.stringify(I.pctOf(subs, KG, 'g7')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g8')) === '{"math":20,"game":100}', '國二島：數學算國一（借用）、英文不算國一 ' + JSON.stringify(I.pctOf(subs, KG, 'g8')));
   const L = { 'w:apple': { at: 1 }, 'tb:hanlin-5-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:2': { at: 1, removedAt: 2 } };
-  ok(I.learnedN(L) === 3 && I.learnedN(L, KG, 'G5') === 2 && I.learnedN(L, KG, 'J1') === 2, 'learned: shared words count in both views, 課本 only its grade');
-  const g = I.growth({ pct: { chinese: 100, math: 80 }, days: { chinese: 10, social: 5, history: 3 }, streak: 3, off: I.offGrade(KG, 'J1') });
-  ok(g.isl.chinese === 0 && g.isl.social === 0 && g.isl.science === 0 && g.isl.math === 4 && g.isl.history === 1 && g.town === 2, '國一主年級：五年級的島成長 0，其他照常 ' + JSON.stringify(g));
-  // 成長看主年級：先修檢視（主 G5、看 J1）→ off＝offGrade(KG,'G5')＝[] → 五年級的島照常長
-  const gp = I.growth({ pct: { chinese: 100, math: 80 }, days: { chinese: 10, social: 5 }, streak: 3, off: I.offGrade(KG, 'G5') });
-  ok(gp.isl.chinese === 4 && gp.isl.social === 2 && gp.isl.math === 4, '先修檢視：五年級的島成長不歸零 ' + JSON.stringify(gp));
-  ok(I.quests({ rows: [{ k: 'math', key: 'm', done: false }, { k: 'math', key: 'y', done: true }, { k: 'chinese', key: 'r', done: false }] }).q.math === 'todo' && I.quests({ rows: [{ k: 'math', key: 'y', done: false }] }).q.math === undefined, '先修加分列（y）不插旗；非本年級的島有清單任務照樣插旗');
+  ok(I.learnedN(L) === 3 && I.learnedN(L, KG, 'g5') === 2 && I.learnedN(L, KG, 'g7') === 2 && I.learnedN(L, KG, 'g8') === 1, '學會數分島算：共用單字每島都算、課本只算自己的島');
+  const g = I.growth({ pct: { chinese: 100, math: 80 }, days: {}, streak: 3, off: ['social', 'science'] });
+  ok(g.isl.chinese === 4 && g.isl.social === 0 && g.isl.science === 0 && g.isl.history === 0 && g.town === 2, '非主年級的島：練習天數 0（只看完成度＋學會數）、沒畫的小島 0、船和路燈照連續天數 ' + JSON.stringify(g));
+  ok(I.quests({ rows: [{ k: 'math', key: 'm', done: false }, { k: 'math', key: 'y', done: true }] }).q.math === 'todo' && I.quests({ rows: [{ k: 'math', key: 'y', done: false }] }).q.math === undefined, '先修加分列（y）不插旗');
   const js = fs.readFileSync(path.join(root, 'island.js'), 'utf8'), j3 = fs.readFileSync(path.join(root, 'island3d.js'), 'utf8');
-  ok(js.includes("addEventListener('kids-grade-changed'") && /G\.KidsIsland = \{[^\n]*offName/.test(js) && j3.includes('IS.offName') && /i3-g/.test(j3), '接線：切年級重畫、3D 讀 island.js 的 offName 標年級');
-  ok(/mt = kg \? kg\.main\(\)/.test(js) && /off: offGrade\(kg, mt\)/.test(js) && /pctOf\([^\n]*, kg, mt\)/.test(js) && /learnedN\([^\n]*, kg, mt\)/.test(js), '成長用主年級（main），標籤用目前檢視（view）');
+  ok(js.includes("addEventListener('kids:island'") && !/isl-sw|⛵/.test(js) && /G\.KidsIsland = \{[^\n]*keys: [^\n]*theme/.test(js), '接線：換島只在頂列（grades.js），島頁沒有 ⛵；聽 kids:island 重畫；3D 讀 keys／theme');
+  ok(/const home = L\.isl === L\.main/.test(js) && /in_\.days = home \? st\.days : \{\}/.test(js) && /if \(home\) o\.Q = quests/.test(js) && /pctOf\([^\n]*, kg, L\.isl\)/.test(js) && /learnedN\([^\n]*, kg, L\.isl\)/.test(js), '進度用這座島；練習天數、任務旗只在主年級的島');
+  ok(!/'G5'|'J1'|'J2'/.test(js + j3), '島引擎不寫死年級碼');
+  ok(/built\._sig !== sig/.test(j3) && /isl\[k\]\.geometry\.dispose\(\); delete isl\[k\]/.test(j3) && j3.includes('IS.offName') && /i3-g/.test(j3), '3D 換島：舊 mesh 全部 dispose 重建；借用小標');
   const c2 = fs.readFileSync(path.join(root, 'island.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  ok(!/\.isl-off[^{]*\{/.test(c2) && !/dull|builder\(off\)/.test(j3), '不變淡：.isl-off 沒有樣式、3D 不褪色（規格 §3-3 不變灰、不擋）');
+  ok(!/\.isl-off/.test(c2 + js) && !/\.isl-sw/.test(c2), '舊「五年級」灰標（.isl-off）、島頁 ⛵ 換島鈕的 CSS 都拿掉');
+  ok(new Set(KG.ISLANDS.map(x => x.icon)).size === 3 && KG.ISLANDS.every(x => x.icon) && /x\.icon/.test(js), '頁首／島頁標題圖示照島（grades.js ISLANDS.icon）');
+  ok(!TH.THEMES.g5.sn && ['g7', 'g8'].every(g => TH.THEMES[g].sn.chinese.n === '國文') && js.includes('for (const k in S0) SUBJ[k] = Object.assign({}, S0[k], (theme().sn'), '國中島的國文名牌＝「國文」（五六年級島照舊「國語」）');
+  ok(/kg\.only\(xs, a => a\.key \|\| a\.id, \{ subject: k \}\)/.test(js) && /G\.KidsIsland = \{[^\n]*actsOf/.test(js), '說明卡、清單、圖釘的活動照島篩（KG.only，跟科目頁同一套）');
+  // 三座島的布景（12-04 Yoda：色系、布景要明顯不一樣，不只草地和地標）：island-themes.js，平面、3D 共用
+  const T3 = ['g5', 'g7', 'g8'].map(g => TH.THEMES[g]), uniq = f => new Set(T3.map(f)).size === 3, hex = c => /^#[0-9a-f]{6}$/.test(c);
+  ok(I.THEME === TH.THEMES && T3.every(t => typeof t.deco === 'function' && typeof t.deco3d === 'function' && TH.ART.tree[t.tree] && TH.ART.tree3d[t.tree] && TH.ART.mark[t.mark] && Object.keys(t.pal).length >= 15 && Object.keys(t.pal).every(c => hex(c) && hex(t.pal[c])))
+    && ['sea', 'shal', 'grass', 'forest', 'tree', 'mark', 'time'].every(k => uniq(t => t[k])) && ['#c8553d', '#f3e2b0', '#b5835a', '#f4e2c3'].every(c => uniq(t => t.pal[c])) && uniq(t => t.sky.join()), '布景：海、沙、崖、草、樹種、屋頂、牆、地標、天色三座島都不同；每座島都有平面＋3D 布景');
+  const BY0 = { a: { x: 100, y: 200, rx: 90, ry: 50 } }, PZ0 = { x: 500, y: 330 };
+  ok(/M-8 0q4-5/.test(TH.THEMES.g5.deco(1, PZ0, BY0)) && TH.THEMES.g7.beam && /fill="#1f3a68"/.test(TH.THEMES.g7.deco(0, PZ0, BY0)) && /#fff6a0/.test(TH.THEMES.g8.deco(1, PZ0, BY0)) && /l-46 20/.test(TH.THEMES.g8.deco(0, PZ0, BY0)) && typeof TH.THEMES.g8.glow3d === 'function', '專屬裝飾：五六年級海鷗、國一帆船＋燈塔光、國二螢火蟲＋流星＋3D 月亮');
+  ok(T3.every(t => !/NaN|undefined/.test(t.deco(0, PZ0, BY0) + t.deco(1, PZ0, BY0))) && Object.keys(TH.ART.tree).every(k => /^<(rect|path)/.test(TH.ART.tree[k](10, 20, 1)) && !/NaN/.test(TH.ART.tree[k](10, 20, 1))), '布景 SVG 沒有 NaN／undefined');
+  ok(fs.readFileSync(path.join(root, 'index.html'), 'utf8').indexOf('<script src="island-themes.js"></script>') > 0 && fs.readFileSync(path.join(root, 'index.html'), 'utf8').indexOf('island-themes.js') < fs.readFileSync(path.join(root, 'index.html'), 'utf8').indexOf('island.js"'), 'index.html：island-themes.js 在 island.js 前面');
 }
 
 // ---------- 全站分享罐集滿 → 放煙火（2026-12-02；假資料，不連網） ----------

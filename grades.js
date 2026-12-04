@@ -1,7 +1,11 @@
 /* grades.js — 🎓 年級切換平台核心（GRADE_SWITCH_SPEC WP0，kids-member/docs/GRADE_SWITCH_SPEC.md；後端 API docs/GRADE_API.md）
    年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）、J2＝國二（八上 g8a、八下 g8b；任何一科的國二登記檔有 ready 的冊才開線，12-03 JC-W）；J3 先留代碼。
    國二線開了：註冊國二／國三的主年級＝J2；國二沒有的科（數學、國二英文做好前的英文）經 viewFor(科) 退回國一。
-   Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）；年級不隱藏任何內容，只決定「預設展開哪一冊、哪一冊排前面、首頁先推什麼」。
+   Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）。
+   12-04 三座年級島（GRADE_ISLANDS_SPEC.md，推翻 12-03「年級不隱藏任何內容」）：島 g5＝G5、g7＝J1、g8＝J2；島上只顯示本年級＋不分年級的內容（only()），國二島的數學借用國一。
+     目前的島＝ke_settings.gview（沿用，不新增欄位）；回首頁自動回主年級的島（subjects.js route）。
+   島的介面（合約，別包照這份、不准寫死 track 碼）：island() setIsland(g) only(陣列, keyFn, {subject, island}) islandOfKey(key[, 科]) ISLANDS mainIsland()
+     事件 'kids:island'（detail.island）；setIsland 也會發 'kids-grade-changed'。
    存哪：登入＝後端 member.tracks（第一個＝主年級，setTracks 改）；沒登入／離線＝ke_settings.gtrack（主年級）。
          目前檢視（頂列切換）＝ke_settings.gview（只在這台）。不新增 localStorage key。
    給其他工作包的介面（window.KidsGrades）：
@@ -14,7 +18,10 @@
   'use strict';
   var NAMES = { G5: '五年級', J1: '國一', J2: '國二', J3: '國三' };
   var TRACKS = ['G5', 'J1'];   // 有內容線、能切換的年級（同後端 TRACK_CODES）
-  var SHARED = ['geo', 'history', 'finance', 'ai', 'game'];   // 不分年級的科（§3-2）；英文的單字、片語、文法等也不分（trackOf 裡判斷）
+  var SHARED = ['geo', 'history', 'finance', 'ai', 'game', 'scratch'];   // 不分年級的科（共用港口）；英文的單字、片語、文法等也不分（trackOf 裡判斷）
+  // 三座島（12-04 合約）：島 id ↔ track 碼的唯一對照；別包一律經這裡換算
+  var ISLANDS = [{ id: 'g5', name: '五六年級島', color: 'green', track: 'G5', icon: '🌴' }, { id: 'g7', name: '國一島', color: 'blue', track: 'J1', icon: '⚓' }, { id: 'g8', name: '國二島', color: 'purple', track: 'J2', icon: '🔭' }];   // icon＝頁首／島頁標題（跟布景一致）
+  var SLUG = { G5: 'g5', J1: 'g7', J2: 'g8', J3: 'g9' }, ISL_TR = { g5: 'G5', g7: 'J1', g8: 'J2' };   // J3 沒有島：g9 永遠篩不到
   var CN = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
   var ok = function (t) { return TRACKS.indexOf(t) >= 0; };
   var byNum = function (n) { return n >= 9 ? 'J3' : n === 8 ? 'J2' : n === 7 ? 'J1' : 'G5'; };
@@ -107,7 +114,34 @@
     fire(); return true;
   }
 
+  // ---------- 三座島（12-04 合約） ----------
+  function island() { return SLUG[view()] || 'g5'; }   // 先 gview、沒有＝主年級
+  function mainIsland() { return SLUG[main()] || 'g5'; }
+  // 換島：寫 gview（setView，會發 kids-grade-changed）＋發 kids:island；島沒開（例如國二線還沒開）回 false
+  function setIsland(g) {
+    if (!ISL_TR[g] || !setView(ISL_TR[g])) return false;
+    try { root.dispatchEvent(new CustomEvent('kids:island', { detail: { island: g } })); } catch (e) { }
+    return true;
+  }
+  // 題目 id／完成碼／冊別前綴 id（g8b-tag）→ 島；給了科照 trackOf（數學、國語沒冊別碼＝g5、共用科＝any），沒給只認冊別碼和五年級課本（tb:、hanlin-），其他＝any
+  function islandOfKey(key, subj) {
+    var s = String(key == null ? '' : key), t, m;
+    if (subj) t = trackOf(subj, s);
+    else { m = /(?:^|[:\-])g(\d)[ab]/.exec(s); t = m ? byNum(+m[1]) : /(^|:)tb:|hanlin-/.test(s) ? 'G5' : ''; }
+    return t ? SLUG[t] : 'any';
+  }
+  // keyFn 的回傳可以是 track 碼（G5/J1/J2，舊 order 的寫法）、島 id、''／'any'（共用）或題目 key（交給 islandOfKey）
+  function islOf(v, subj) { return v == null || v === '' || v === 'any' ? 'any' : ISL_TR[v] ? v : SLUG[v] || islandOfKey(v, subj); }
+  // 只留目前島（opts.island 可指定）的＋共用的；opts.subject==='math' 在國二島改留國一（借用國一，只限數學、國二數學做好前）
+  function only(items, keyFn, opts) {
+    opts = opts || {};
+    var tgt = ISL_TR[opts.island] ? opts.island : SLUG[opts.island] || island();
+    if (opts.subject === 'math' && tgt === 'g8' && !ready('math', 'J2')) tgt = 'g7';
+    return (items || []).filter(function (x) { var g = islOf(keyFn ? keyFn(x) : x, opts.subject); return g === 'any' || g === tgt; });
+  }
+
   // ---------- 給畫面用的小工具 ----------
+  // @deprecated 12-04 改用 only()（三座島不混）；留給還沒改完的呼叫端，全部換完再刪
   // 穩定排序：目前檢視的＋不分年級的照原順序在前，其他年級的照原順序排後面（不隱藏）
   function order(list, trOf, v) {
     v = v || view();
@@ -117,7 +151,7 @@
   }
   // 註冊年級比主年級高（國二線還沒開、國三）→「國二內容製作中，先給你國一的內容。」
   function madeNote() { var m = member(), g = String((m && m.grade) || ''), t = main(); return (g === 'J2' || g === 'J3') && g !== t && /^J/.test(t) ? NAMES[g] + '內容製作中，先給你' + NAMES[t] + '的內容。' : ''; }
-  function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。下面的國小內容照樣可以複習。'; }
+  function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。'; }
   // 首頁「全部科目」磚的小字：國中檢視；國文 ready 後加「國文」（JH_CHINESE_SPEC §5-2）、社會／自然 ready 後加（G7_SOCIAL_SPEC §1、G7_SCIENCE_SPEC §1-3）
   function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : (ready('chinese', v) ? '國文・' : '') + '數學・英文・' + (ready('social', v) ? '社會・' : '') + (ready('science', v) ? '自然・' : '') + '探索'; }
   var label = function (t) { return isPrep(t) ? '🚀 ' + NAMES[t] + '先修' : NAMES[t]; };
@@ -127,16 +161,23 @@
   var CSS = '.g-sw{display:inline-flex;border:2px solid var(--line,#e8dcc4);border-radius:999px;overflow:hidden;flex:none;background:#fff}'
     + '.g-sw button{font:inherit;font-size:.9rem;font-weight:700;border:0;background:transparent;color:var(--ink,#263445);padding:6px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;white-space:nowrap}'
     + '.g-sw button[aria-pressed="true"]{background:var(--pri,#ff8c42);color:var(--pri-ink,#fff)}'
+    + '.g-sw small{margin-left:3px;font-size:.72em;font-weight:700;opacity:.85}'
     + '#nb-brand{min-width:44px}@media (max-width:600px){.g-sw button{padding:6px 7px;font-size:.8rem}}'   // 手機寬：🏠 不被擠到 44px 以下
     + '.g-pick{position:fixed;inset:0;z-index:300;background:rgba(38,52,69,.45);display:flex;align-items:center;justify-content:center;padding:20px}'
     + '.g-pick .card{max-width:520px;width:100%;text-align:center}.g-pick .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:16px 0 8px}'
     + '.g-pick .btn{flex:1 1 180px;min-height:72px;font-size:1.3rem}';
   function css() { if (typeof document === 'undefined' || document.getElementById('g-css')) return; var s = document.createElement('style'); s.id = 'g-css'; s.textContent = CSS; document.head.appendChild(s); }
+  // 頂列＝換島（12-04：島頁裡的 ⛵ 拿掉，只留這一組）：「五六年級島｜國一島｜國二島」，非主年級的島小字標先修／複習
+  function barLabel(t) {
+    var x = null, i, tag = isPrep(t) ? '先修' : ok(t) && TRACKS.indexOf(t) < TRACKS.indexOf(main()) ? '複習' : '';
+    for (i = 0; i < ISLANDS.length; i++) if (ISLANDS[i].track === t) x = ISLANDS[i];
+    return x ? esc(x.name) + (tag ? '<small>' + tag + '</small>' : '') : esc(label(t));
+  }
   function barHtml() {
     var v = view();
     return '<span class="g-sw" role="group" aria-label="切換年級">' + TRACKS.map(function (t) {
       var lk = !can(t);
-      return '<button type="button" data-grade="' + t + '" aria-pressed="' + (t === v) + '"' + (lk ? ' data-lock="1"' : '') + '>' + esc(label(t)) + (lk ? ' 🔒' : '') + '</button>';
+      return '<button type="button" data-grade="' + t + '" aria-pressed="' + (t === v) + '"' + (lk ? ' data-lock="1"' : '') + '>' + barLabel(t) + (lk ? ' 🔒' : '') + '</button>';
     }).join('') + '</span>';
   }
   var BARS = [];
@@ -146,7 +187,8 @@
     el.onclick = function (e) {
       var b = e.target.closest && e.target.closest('[data-grade]'); if (!b) return;
       if (b.getAttribute('data-lock')) { location.href = 'subscribe.html'; return; }   // §7 沒權限的年級 → 訂閱頁
-      setView(b.getAttribute('data-grade'));
+      var g = SLUG[b.getAttribute('data-grade')];
+      if (setIsland(g) && /^#island(\/|$)/.test(location.hash || '')) location.replace('#island/' + g);   // 在島上換島：網址跟著換
     };
   }
   // 首次進站（沒登入、沒選過）：首頁蓋一張「你讀幾年級？」
@@ -154,7 +196,7 @@
     if (typeof document === 'undefined' || chosen() || document.getElementById('g-pick')) return;
     css();
     var d = document.createElement('div'); d.className = 'g-pick'; d.id = 'g-pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '你讀幾年級？');
-    d.innerHTML = '<div class="card"><h2>🎓 你讀幾年級？</h2><p class="muted">選了之後，首頁和科目會先放你這個年級的內容；其他年級照樣看得到，頂端隨時可以切換。</p>'
+    d.innerHTML = '<div class="card"><h2>🎓 你讀幾年級？</h2><p class="muted">選了之後，首頁會帶你到這個年級的島；想複習或先修別的年級，頂端隨時可以換島。</p>'
       + '<div class="row">' + TRACKS.map(function (t) { return '<button type="button" class="btn primary big" data-pick="' + t + '">' + NAMES[t] + '</button>'; }).join('') + '</div>'
       + '<p class="muted"><small>其他年級先選五年級，登入後家長可以改。</small></p></div>';
     d.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; d.remove(); setMain(b.getAttribute('data-pick')); };
@@ -163,7 +205,7 @@
   // 家長區「🎓 年級」卡（家長區本身已過家長密碼；孩子在頂列也能切）
   function parentHtml() {
     var m = main(), v = view(), A = auth();
-    return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">主年級決定每日清單和首頁先推什麼；其他年級的內容照樣看得到、不會藏起來。孩子也可以在頂列直接切換（不用家長密碼）。</p>'
+    return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">主年級決定每日清單、回首頁時回到哪座島；每座島只放那個年級和不分年級的內容。孩子也可以在頂列直接換島（不用家長密碼）。</p>'
       + '<div class="row wrap">' + TRACKS.map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + NAMES[t] + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
       + '<p id="pg-grade-now">主年級：<b>' + NAMES[m] + '</b>｜孩子現在看：<b>' + esc(label(v)) + '</b>' + (A ? '（跟著帳號走，換 iPad 一樣）' : '（還沒登入：只記在這台）') + '</p>'
       + (madeNote() ? '<p class="muted" id="pg-grade-note">' + esc(madeNote()) + '</p>' : '')
@@ -180,6 +222,7 @@
 
   var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, viewFor: viewFor,
     tracks: tracks, main: main, view: view, chosen: chosen, isPrep: isPrep, can: can, setView: setView, setMain: setMain,
+    ISLANDS: ISLANDS, island: island, mainIsland: mainIsland, setIsland: setIsland, islandOfKey: islandOfKey, only: only,
     order: order, madeNote: madeNote, wipText: wipText, tileText: tileText, barHtml: barHtml, mountBar: mountBar, pick: pick, parentHtml: parentHtml, bindParent: bindParent };
   root.KidsGrades = G;
   if (typeof module === 'object' && module.exports) module.exports = G;

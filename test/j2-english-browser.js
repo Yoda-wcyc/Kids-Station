@@ -55,7 +55,7 @@ async function run() {
     await go('/index.html'); await ev(SEED); await go('/index.html'); await sleep(200);
     // 1. 頂列切國二（五年級＝先修）
     const bar = await ev(`return [...document.querySelectorAll('#nb-grade [data-grade]')].map(b => b.dataset.grade + ':' + b.textContent)`);
-    assert(bar.join() === 'G5:五年級,J1:🚀 國一先修,J2:🚀 國二先修', `${tag}：頂列三顆（五年級／國一先修／國二先修） ` + bar);
+    assert(bar.join() === 'G5:五六年級島,J1:國一島先修,J2:國二島先修', `${tag}：頂列三顆（五六年級島／國一島先修／國二島先修） ` + bar);
     assert(await ev(noX), `${tag}：首頁三顆切換鈕不左右捲`);
     await ev(`document.querySelector('#nb-grade [data-grade="J2"]').click(); return 1`); await sleep(300);
     assert(await ev(`return KidsGrades.view() === 'J2' && KidsGrades.main() === 'G5' && KidsGrades.isPrep('J2')`), `${tag}：切到國二（主年級仍是五年級＝先修）`);

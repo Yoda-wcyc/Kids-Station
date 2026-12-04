@@ -49,7 +49,7 @@ async function run() {
   const h = await ev(`const v = id => { const e = document.getElementById(id); return !!e && !e.hidden && !!e.getBoundingClientRect().height; };
     return { today: v('assist') && !!document.querySelector('#assist .td-title') && !!document.getElementById('td-next'), photoDom: !!document.getElementById('ht-photo'), photo: v('ht-photo'), mk: v('ht-mistakes') && document.getElementById('ht-mistakes').getAttribute('href'), all: v('ht-all') && document.getElementById('ht-all').getAttribute('href'),
       park: v('hc-park'), parent: v('hs-parent') && document.getElementById('hs-parent').getAttribute('href'), old: document.querySelectorAll('.tile.hs-c, .stabs, .stab').length, star: document.getElementById('me-star').textContent, island: getComputedStyle(document.getElementById('island')).display }`);
-  assert(h.today && h.photoDom && !h.photo && h.mk === 'mistakes.html' && h.all === '#all' && h.park && h.parent === '#parent' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📕 錯題本、📚 全部科目、🎮 遊樂園、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
+  assert(h.today && h.photoDom && !h.photo && h.mk === 'mistakes.html' && h.all === '#island/g5' && h.park && h.parent === '#parent' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📕 錯題本、📚 全部科目、🎮 遊樂園、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
   assert(h.star === '⭐ 3', '右上「我」⭐＝答對 2 次的題數 ' + h.star);
   const park = await ev(`document.querySelector('#hc-park summary').click(); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll('#hc-park .park-in a')].map(a => a.getAttribute('href'))`);
   assert(park.includes('game/hero-island/') && park.includes('game/hero-world/') && park.includes('game/kids-town/') && park.includes('#s/game/scratch-td'), '🎮 遊樂園：勇者島、方塊世界、小朋友鎮、Scratch 塔防 ' + JSON.stringify(park));
@@ -64,10 +64,11 @@ async function run() {
   await go('/index.html#s/ai/learn'); assert(/\/ailab\/index\.html$/.test(await ev('return location.pathname')), '轉址 #s/ai/learn → ailab/index.html');
   await go('/index.html#home'); await ev(HOOK);
   const KEEP = [['#learn/words', v => v.app], ['#learn/phrases', v => v.app], ['#practice', v => v.app], ['#tb/hanlin-5-u1/practice', v => v.app], ['#parent', v => v.app], ['#mistakes', v => v.app],
-    ['#all', v => v.all && !v.home && !v.subj], ['#s/math/fraction', v => v.frame === 'math/fraction.html' && v.back === '#s/math/practice'], ['#s/social/mistakes', v => v.tab === 'mistakes'], ['#s/social/mistakes-u2', v => v.tab === 'mistakes'],
+    ['#island/g5', v => v.all && !v.home && !v.subj && v.t === '🌴 五六年級島'], ['#s/math/fraction', v => v.frame === 'math/fraction.html' && v.back === '#s/math/practice'], ['#s/social/mistakes', v => v.tab === 'mistakes'], ['#s/social/mistakes-u2', v => v.tab === 'mistakes'],
     ['#s/social/review', v => v.frame === 'mindmap/social.html?review=1'], ['#s/math/mistakes-go', v => /^math\//.test(v.frame)], ['#s/geo/history', v => v.frame === 'geo/history.html'], ['#s/ai/hallucinate', v => v.frame === 'ai/hallucinate.html' && v.back === 'ailab/index.html'],
     ['#s/ai/mistakes', v => v.subj && !v.tab], ['#s/game/scratch-td', v => v.frame === 'game/scratch-td/web/index.html'], ['#s/math/paper-mk', v => v.frame === 'math/paper.html?mistakes=1'], ['#s/math/anim-a', v => v.frame === 'math/anim.html?id=A']];
   for (const [a, f] of KEEP) { await hash(a); const v = await ev(VIEW); assert(v.h === a && f(v), `舊路由不變 ${a} ` + JSON.stringify(v)); }
+  for (const a of ['#all', '#island', '#island/zz']) { await hash(a); const v = await ev(VIEW); assert(v.h === '#island/g5' && v.all, `12-04 ${a} → 目前所在的島 #island/g5 ` + JSON.stringify(v)); }
   const tbOk = await ev(`location.hash = '#tb/hanlin-5-u1/practice'; await new Promise(r => setTimeout(r, 300)); return { on: (document.querySelector('.tb-tab.on') || {}).textContent, back: document.querySelector('#app .top [data-go]').dataset.go }`);
   assert(/練習/.test(tbOk.on) && tbOk.back === '#s/english/practice', '課本單元直接開在練習，← 回英文・練 ' + JSON.stringify(tbOk));
 
@@ -81,12 +82,18 @@ async function run() {
   }
   await hash('#s/math/practice');
   const m = await ev(`const h2 = [...document.querySelectorAll('#tab-body > .gradeh, #tab-body > details > summary')].map(x => x.textContent); return { first: h2[0], acts: [...document.querySelectorAll('#tab-body > .acts')][0].textContent, books: h2.filter(x => /📗/.test(x)), g5a: [...document.querySelectorAll('details.book')][0].querySelectorAll('.unit').length, g7open: [...document.querySelectorAll('details.book[open] summary')].some(x => /七/.test(x.textContent)) }`);
-  // 12-03 國一數學上線（登記檔 ready:true）：五年級檢視也列七上、七下（排在六下後面、收合）
-  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.filter(b => !/七/.test(b)).length === 4 && m.books.slice(0, 4).every(b => !/七/.test(b)) && !m.g7open && m.g5a === 5, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上只列有「練」的 5 個單元；國一冊排最後、收合 ' + JSON.stringify(m));
+  // 12-04 三座年級島：五六年級島只列五上～六下，國一冊在國一島（下面「考」分頁另驗）
+  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.length === 4 && m.books.every(b => !/七/.test(b)) && !m.g7open && m.g5a === 5, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上只列有「練」的 5 個單元；五六年級島不列國一冊 ' + JSON.stringify(m));
   await shot('subject-math-landscape');
   await hash('#s/math/test');
-  const mt = await ev(`return [...document.querySelectorAll('details.book')].map(d => [d.querySelector('summary').textContent, [...d.querySelectorAll(':scope > .acts .act')].map(a => a.textContent).join('|')])`);
-  assert(mt.length === 6 && mt.slice(1).every(([, a]) => /總複習/.test(a)) && !/總複習/.test(mt[0][1]) && /七上/.test(mt[4][0]) && /七下/.test(mt[5][0]), '數學・考：總複習在冊的那一層（五下、六上、六下；12-03 起加七上、七下） ' + JSON.stringify(mt));
+  const BOOKS = `return [...document.querySelectorAll('details.book')].map(d => [d.querySelector('summary').textContent, [...d.querySelectorAll(':scope > .acts .act')].map(a => a.textContent).join('|')])`;
+  const mt = await ev(BOOKS);
+  assert(mt.length === 4 && mt.slice(1).every(([, a]) => /總複習/.test(a)) && !/總複習/.test(mt[0][1]) && mt.every(([b]) => !/七/.test(b)), '數學・考：總複習在冊的那一層（五下、六上、六下）；五六年級島不列國一冊 ' + JSON.stringify(mt));
+  await hash('#island/g7'); await hash('#s/math/test');   // 國一冊在國一島
+  const m7 = await ev(BOOKS);
+  // 五年級主年級看國一島：七上拆成「單元一～三（先修推薦）」＋「單元四之後」，總複習掛在後者
+  assert(m7.length && m7.every(([b]) => /七[上下]/.test(b)) && m7.some(([, a]) => /七上總複習/.test(a)) && m7.some(([, a]) => /七下總複習/.test(a)), '數學・考（國一島）：七上、七下總複習在冊的那一層、不列五六年級冊 ' + JSON.stringify(m7));
+  await hash('#island/g5');   // 換回五六年級島，後面的測試照五年級
   await hash('#s/social/practice');
   const so = await ev(`const u = document.querySelector('#tab-body details[open] .unit'); return [...u.querySelectorAll('.act')].map(a => a.textContent.trim())`);
   assert(so.length === 6 && /背架構/.test(so[0]) && /考考自己/.test(so[1]), '社會・練：背架構、考考自己、練習題、素養題組、互動圖題、閃卡 ' + JSON.stringify(so));
@@ -129,7 +136,7 @@ async function run() {
   // ---- 5. 三種寬度：不左右捲動、觸控目標 ≥ 44px ----
   for (const [w, hh, nm] of [[375, 812, 'phone'], [820, 1180, 'portrait'], [1180, 820, 'landscape']]) {
     await size(w, hh);
-    for (const hsh of ['#home', '#all', '#s/math/practice', '#s/english/learn', '#s/social/mistakes']) {
+    for (const hsh of ['#home', '#island/g5', '#s/math/practice', '#s/english/learn', '#s/social/mistakes']) {
       await hash(hsh); await sleep(250);
       assert(await noScroll(), `${w}×${hh} ${hsh} 沒有左右捲動`);
       const bad = await ev(TOUCH('#subjects .subj-in, #home, #all-row, #subject .tabs4, #subject #tab-body > .acts, #subject .unit, #subject .today-strip, #subject .mk-top'));

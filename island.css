@@ -2,9 +2,9 @@
 #island{display:none}
 body.home-page #island{display:block}
 .isl{--sea:#74cbe0;--shal:#b5ebee;--tint:#000;--tint-a:0;--lit:0;max-width:1240px;margin:0 auto;padding:10px 16px 0;box-sizing:border-box;color:#1f2a37}
-.isl[data-time=dawn]{--sea:#80c4d8;--shal:#c4e8ea;--tint:#ff9e7a;--tint-a:.16;--lit:.3}
-.isl[data-time=dusk]{--sea:#5aa5c2;--shal:#9fd3dd;--tint:#ff6a45;--tint-a:.24;--lit:.8}
-.isl[data-time=night]{--sea:#2c6a90;--shal:#4c8db0;--tint:#081634;--tint-a:.46;--lit:1}
+.isl[data-time=dawn]{--tint:#ff9e7a;--tint-a:.16;--lit:.3}
+.isl[data-time=dusk]{--tint:#ff6a45;--tint-a:.24;--lit:.8}
+.isl[data-time=night]{--tint:#081634;--tint-a:.46;--lit:1}
 .isl-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 10px}
 .isl-top h1{flex:1 1 auto;margin:0;font-size:1.45rem;line-height:1.2}
 .isl-b{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;min-width:44px;padding:6px 14px;box-sizing:border-box;border-radius:14px;border:2px solid #e6d6b8;background:#fff;color:#1f2a37;font:inherit;font-size:1rem;font-weight:700;text-decoration:none;cursor:pointer;touch-action:manipulation;white-space:nowrap}
@@ -33,7 +33,8 @@ svg[data-z=game] .isl-portals{opacity:1;pointer-events:auto}
 /* 拉近時：別的島淡一點，看得出鏡頭在哪 */
 svg[data-z]:not([data-z=""]) .isl-i{transition:opacity .5s}
 svg[data-z=chinese] .isl-i:not([data-k=chinese]),svg[data-z=math] .isl-i:not([data-k=math]),svg[data-z=social] .isl-i:not([data-k=social]),svg[data-z=history] .isl-i:not([data-k=history]),svg[data-z=geo] .isl-i:not([data-k=geo]),svg[data-z=science] .isl-i:not([data-k=science]),svg[data-z=english] .isl-i:not([data-k=english]),svg[data-z=ai] .isl-i:not([data-k=ai]),svg[data-z=game] .isl-i:not([data-k=game]),svg[data-z=finance] .isl-i:not([data-k=finance]){opacity:.55}
-/* 年級切換：目前檢視沒有內容的島（.isl-off）不變淡，只在島名下面標「五年級」＋說明卡一句 */
+/* 三座年級島（12-04）：說明卡「借用國一」一句；換島在最上面的頂列（grades.js），島頁不再放 ⛵ */
+#all-row a[hidden]{display:none}
 .isl-gn{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#eef1f4;color:#3c4a5a;font-size:.98rem;line-height:1.45}
 /* 生活感：都是 CSS 動畫（頁面隱藏時 .isl-pause 暫停；減少動態效果時全部關掉） */
 .isl-p{animation:isl-walk 12s ease-in-out infinite alternate}

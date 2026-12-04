@@ -1,5 +1,5 @@
 // test/jh-release-browser.js — 國文一冊一冊開（12-04 Yoda 核可：先開翰林七上，同日四冊全開）：照原始檔、不帶 ?preview=1，headless Chrome 820 與 375 寬各跑一次
-// ① 首頁國文（國一）有七上七下、jh.html 冊列表四冊都在 ② 七下、八上單元直接打網址打得開 ③ 七上〈論語選〉打開、練習一輪做完有分數
+// ① 科目頁國文：國一島只有七上七下、國二島只有八上八下（三座年級島）；jh.html 冊列表四冊都在 ② 七下、八上單元直接打網址打得開 ③ 七上〈論語選〉打開、練習一輪做完有分數
 // ④「這冊還沒開放」：四冊都開了沒有真的例子 → 測試伺服器回傳時把七下改成 ready:false（只在這段、不改檔案）。全程 JS 例外 0。
 // 用法：node test/jh-release-browser.js；CHROME＝chrome.exe 路徑
 'use strict';
@@ -31,8 +31,14 @@ async function run(w, h) {
   // 不指定版本（照 108 課綱）＋國一檢視
   await go('/index.html'); await ev(`localStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/index.html?r=' + w + '#s/chinese/practice'); await sleep(300);
-  const home = await ev(`return [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent).filter(t => /📙/.test(t))`);
-  assert(home.length === 4 && ['七上（翰林）', '七下（翰林）', '八上（康軒）', '八下（康軒）'].every((x, i) => home[i].startsWith('📙 國文 ' + x)), w + ' 首頁國文（不指定版本＋國一）：四冊、國一兩冊在前 ' + JSON.stringify(home));
+  const BOOKS = `return [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent).filter(t => /📙/.test(t))`;
+  const home = await ev(BOOKS);   // 12-04 三座年級島：國一島只看到七上、七下；八上、八下在國二島
+  assert(home.length === 2 && ['七上（翰林）', '七下（翰林）'].every((x, i) => home[i].startsWith('📙 國文 ' + x)), w + ' 國一島科目頁國文（不指定版本）：只有七上、七下 ' + JSON.stringify(home));
+  await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J2' })); return 1`);
+  await go('/index.html?r=' + w + 'g8#s/chinese/practice'); await sleep(300);
+  const home8 = await ev(BOOKS);
+  assert(home8.length === 2 && ['八上（康軒）', '八下（康軒）'].every((x, i) => home8[i].startsWith('📙 國文 ' + x)), w + ' 國二島科目頁國文（不指定版本）：只有八上、八下 ' + JSON.stringify(home8));
+  await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/chinese/jh/jh.html');
   const L = await ev(`return { keys: [...document.querySelectorAll('.jc-book')].map(d => d.dataset.key), txt: document.body.textContent }`);
   assert(L.keys.join() === 'hl7a,hl7b,kh8a,kh8b' && /七下/.test(L.txt) && /八上/.test(L.txt) && /八下/.test(L.txt), w + ' jh.html 冊列表：四冊都在 ' + JSON.stringify(L.keys));

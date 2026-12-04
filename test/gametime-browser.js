@@ -54,7 +54,7 @@ async function ipad(w, h) { await cdp('Emulation.setDeviceMetricsOverride', { wi
 // 擋住畫面：按鈕都 ≥ 44px、都在畫面內、卡片沒被切掉
 const LAYOUT = `const b = document.querySelector('.gt-block'), c = b && b.querySelector('.gt-card'); if (!b || !c) return null;
   const vw = innerWidth, vh = innerHeight, r = c.getBoundingClientRect(), btn = [...c.querySelectorAll('.gt-b')].map(e => e.getBoundingClientRect());
-  return { text: c.innerText, packs: c.querySelectorAll('[data-gt="ask"]').length, home: !!c.querySelector('a.gt-b[href*="index.html#all"]'), minH: Math.min(...btn.map(x => x.height)), minW: Math.min(...btn.map(x => x.width)),
+  return { text: c.innerText, packs: c.querySelectorAll('[data-gt="ask"]').length, home: !!c.querySelector('a.gt-b[href*="index.html#island"]'), minH: Math.min(...btn.map(x => x.height)), minW: Math.min(...btn.map(x => x.width)),
     inView: r.top >= 0 && r.left >= 0 && r.bottom <= vh + 0.5 && r.right <= vw + 0.5 && btn.every(x => x.top >= 0 && x.bottom <= vh + 0.5 && x.left >= 0 && x.right <= vw + 0.5), cover: getComputedStyle(b).position === 'fixed' && b.getBoundingClientRect().width >= vw - 1, font: parseFloat(getComputedStyle(c.querySelector('.gt-t')).fontSize) };`;
 const PILL = `const p = document.querySelector('.gt-pill'); return p && !p.hidden && getComputedStyle(p).display !== 'none' ? (r => ({ t: p.textContent, top: r.top, right: innerWidth - r.right, h: r.height, fs: parseFloat(getComputedStyle(p).fontSize) }))(p.getBoundingClientRect()) : null`;
 

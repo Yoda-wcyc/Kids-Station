@@ -90,7 +90,7 @@ reset();
 ok(G.tileText() === '國語・數學・英文<br>社會・自然・探索', '五年級首頁小字不變');
 G.setView('J1');
 ok(G.tileText() === '數學・英文・探索' && /國一數學內容製作中/.test(G.wipText('數學')), '國一首頁小字、製作中字樣');
-ok(/🚀 國一先修/.test(G.barHtml()) && /aria-pressed="true">🚀/.test(G.barHtml()), '主年級 G5 看 J1：切換鈕顯示「🚀 國一先修」');
+ok(G.barHtml().includes('國一島<small>先修</small>') && /aria-pressed="true">國一島/.test(G.barHtml()),'主年級 G5 看 J1：切換鈕顯示「國一島」＋小字「先修」');
 ok(/data-gmain="G5"/.test(G.parentHtml()) && /data-gmain="J1"/.test(G.parentHtml()) && /不用家長密碼/.test(G.parentHtml()), '家長卡兩顆按鈕');
 
 // 宿主頁 script 標籤（WP0）：grades.js＋登記檔在 subjects.js 前；國一英文 10 支依序在 data/textbook.js 之後、data/oral.js 之前
@@ -130,9 +130,9 @@ global.KidsAuth = { configured: () => true, isLoggedIn: () => true, member: () =
 ok(G.main() === 'J2' && G.view() === 'J2' && G.madeNote() === '', '註冊國二（舊後端沒 tracks）＋J2 線開了 → 主年級 J2、不再顯示製作中');
 store.kids_member = JSON.stringify({ exp: 9, grade: 'J3' });
 ok(G.main() === 'J2' && /國三內容製作中，先給你國二/.test(G.madeNote()), '註冊國三 → J2＋「國三內容製作中」');
-ok(G.setView('J2') && /data-grade="J2" aria-pressed="true">國二</.test(G.barHtml()), '頂列出現國二');
+ok(G.setView('J2') && /data-grade="J2" aria-pressed="true">國二島</.test(G.barHtml()), '頂列出現國二島');
 reset(); G.setMain('J1');
-ok(G.isPrep('J2') && /🚀 國二先修/.test(G.barHtml()), '主年級 J1 看 J2＝先修');
+ok(G.isPrep('J2') && ['國二島<small>先修</small>', '國一島</button>', '五六年級島<small>複習</small>'].every(x => G.barHtml().includes(x)),'主年級 J1：國二島標先修、五六年級島標複習、國一島不標');
 zh1.books.concat(zh2.books).forEach((b, i) => { if (zr0[i] == null) delete b.ready; else b.ready = zr0[i]; });   // 還原成登記檔原樣
 ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2'), '測完還原：國一、國二國文都 ready');
 { // 真實登記檔（四冊全開）：新的 grades.js 只 add 國文兩支 → 開 J2 線

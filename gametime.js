@@ -204,7 +204,7 @@
   // ================= 瀏覽器 =================
   var W = window, GAME = (function () { try { return (document.currentScript && document.currentScript.getAttribute('data-game')) || ''; } catch (e) { return ''; } })();
   var BASE = (function () { try { return new URL('.', document.currentScript.src).href; } catch (e) { return ''; } })();
-  var HOME = BASE + 'index.html#all';   // 學習島（📚 全部科目）
+  var HOME = BASE + 'index.html#island';   // 學習島：subjects.js 轉到目前所在的島（12-04 三座年級島）
   var A = function () { return W.KidsAuth; };
   var store = {
     get: function (k) { try { return W.localStorage.getItem(k); } catch (e) { return null; } },

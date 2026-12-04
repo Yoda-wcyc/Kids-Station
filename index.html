@@ -13,13 +13,13 @@
 <title>小朋友學習站</title>
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23ffd166'/%3E%3Ctext x='90' y='120' font-size='86' text-anchor='middle' font-family='Arial,sans-serif' font-weight='bold' fill='%23263445'%3EAB%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=b26d6c0fc5">
-<link rel="stylesheet" href="subjects.css?v=0d8be9da78">
-<link rel="stylesheet" href="island.css?v=2f04c7ee85">
-<link rel="stylesheet" href="island3d.css?v=92bd277252">
-<script src="nocopy.js?v=3339ad6e06"></script>
-<!-- 今日清單的項目名（國一英文、國一數學…）直向畫面不斷行：assistant-ui.js 寫死 .td-n 寬 72px，四個字放不下 → 改成四個字寬（各列數字照樣對齊） -->
-<style>#assist .td-n{width:4.3em;white-space:nowrap}</style>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="subjects.css">
+<link rel="stylesheet" href="island.css">
+<link rel="stylesheet" href="island3d.css">
+<script src="nocopy.js"></script>
+<!-- 今日清單的項目名（國一英文、國一數學…）直向畫面不斷行：assistant-ui.js 寫死 .td-n 寬 72px，四個字放不下 → 改成至少四個字寬（各列數字照樣對齊；12-04「數學（借用國一）」比較長，那一列往右推、不疊到數字） -->
+<style>#assist .td-n{width:auto;min-width:4.3em;white-space:nowrap}</style>
 </head>
 <body>
 <nav id="subjects" class="subjects" aria-label="頂列"></nav>
@@ -28,81 +28,90 @@
   <div class="home"><div class="home-main"><section id="assist" hidden></section><section class="card hs-guest" id="hs-guest" hidden></section></div><div class="home-side" id="home-side"></div></div>
   <div class="corner" id="home-corner"></div>
 </main>
-<!-- 📚 全部科目（#all）：直達列＋學習島 -->
+<!-- 🏝️ 年級島（#island/g5|g7|g8，舊 #all 轉址）：直達列＋學習島；直達列下面是五六年級島的預設，進島時 allRow() 照目前的島重寫 -->
 <nav id="all-row" class="subj-row" aria-label="直接打開科目"><a href="#s/chinese/practice">📝 國語</a><a href="#s/math/practice">🔢 數學</a><a href="#s/english/practice">🔤 英文</a><a href="#s/social/practice">🌏 社會</a><a href="#s/science/practice">🔬 自然</a><details><summary>🧩 探索 ▾</summary><div class="explore"><a href="#s/geo/practice">🌍 世界地理</a><a href="#s/history/learn">📖 歷史漫畫《時光搖搖車》</a></div></details></nav>
 <section id="island"></section>
 <section id="subject" hidden></section>
 <main id="app"><p style="text-align:center;margin-top:40px">載入中…</p></main>
 <noscript><p style="text-align:center">需要開啟 JavaScript 才能使用。</p></noscript>
-<script src="data/words.js?v=e9f4a12584"></script>
-<script src="data/words-2.js?v=0f919101d3"></script>
-<script src="data/words-3.js?v=35ba80ed16"></script>
-<script src="data/words-4.js?v=e250bdba75"></script>
-<script src="data/words-5.js?v=69b52ab0b8"></script>
-<script src="data/words-6.js?v=fd9cb63b43"></script>
-<script src="data/words-7.js?v=6ccd79782a"></script>
-<script src="data/words-8.js?v=3b653b967f"></script>
-<script src="data/phrases.js?v=903ca33528"></script>
-<script src="data/phrases-2.js?v=625311bc44"></script>
-<script src="data/roots.js?v=745ba139e8"></script>
-<script src="data/grammar.js?v=f3717a15da"></script>
-<script src="data/patterns.js?v=041ed5722a"></script>
-<script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=3f927f9ce5"></script>
-<script src="data/textbook-g7.js?v=d06ad2859a"></script>
-<script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
-<script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
-<script src="data/textbook-g7-a1.js?v=ce7c283f63"></script>
-<script src="data/textbook-g7-a2.js?v=284dff5649"></script>
-<script src="data/textbook-g7-a3.js?v=4acea39304"></script>
-<script src="data/textbook-g7-b1.js?v=e221dc7a27"></script>
-<script src="data/textbook-g7-b2.js?v=0962382d74"></script>
-<script src="data/textbook-g7-b3.js?v=766aba0b6d"></script>
-<script src="data/textbook-g7-listen.js?v=1f83c28cc7"></script>
-<script src="data/textbook-g8.js?v=3552959889"></script>
-<script src="data/textbook-g8-words-a.js?v=cb7a095d63"></script>
-<script src="data/textbook-g8-words-b.js?v=a62bfccd6e"></script>
-<script src="data/textbook-g8-a1.js?v=6a66810794"></script>
-<script src="data/textbook-g8-a2.js?v=d7aa950808"></script>
-<script src="data/textbook-g8-a3.js?v=20db9714a7"></script>
-<script src="data/textbook-g8-b1.js?v=b730fd1b1f"></script>
-<script src="data/textbook-g8-b2.js?v=347682a9da"></script>
-<script src="data/textbook-g8-b3.js?v=f8e5ee3e63"></script>
-<script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
-<script src="data/oral.js?v=0b25183302"></script>
-<script src="kids-auth.js?v=ab09da02e0"></script>
-<script src="grades.js?v=bc85ebeb01"></script>
-<script src="grades/j1-math.js?v=85735ce7bd"></script>
-<script src="grades/j1-english.js?v=b9fff84f36"></script>
-<script src="grades/j2-english.js?v=9917eddabf"></script>
-<script src="grades/j1-chinese.js?v=4ab8ca257e"></script>
-<script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
-<script src="grades/j1-social.js?v=3cee8b32fd"></script>
-<script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="social7/catalog.js?v=1ef2385cc0"></script>
-<script src="data/textbook-versions.js?v=41fe144d8b"></script>
-<script src="kids-coins.js?v=e1cc7b7d69"></script>
-<script src="gametime.js?v=74ec111b48"></script>
-<script src="kids-mistakes.js?v=f6fc4e52bd"></script>
-<script src="math/fracadd.js?v=3a1ef5ef41"></script>
-<script src="math/paper.js?v=05b4f49ce9"></script>
-<script src="subjects.js?v=e4be26e1a2"></script>
-<script src="engine.js?v=d4d0616ffd"></script>
-<script src="syncmerge.js?v=fd6dd6d25f"></script>
-<script src="kids-daily.js?v=223822728c"></script>
-<script src="completion.js?v=876139e998"></script>
-<script src="kids-done.js?v=524e1e8a93"></script>
-<script src="kids-lock.js?v=383404c0a0"></script>
-<script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=2b85cb8a9c"></script>
-<script src="parent-pin.js?v=e41047046a"></script>
-<script src="assistant-core.js?v=c77faa2918"></script>
-<script src="assistant-ui.js?v=771ac8484c"></script>
-<script src="syl.js?v=bd9cf73d6e" data-src="data/syllables.js?v=50641cd5e6"></script>
-<script src="gept/gept-tts.js?v=b72f98ee8d"></script>
-<script src="app.js?v=b19d272d85"></script>
-<script src="island.js?v=1c6afcbc31"></script>
-<script src="island3d.js?v=c7b0dbf1fe"></script>
-<script src="migrate/banner.js?v=d28990a5af"></script>
+<script src="data/words.js"></script>
+<script src="data/words-2.js"></script>
+<script src="data/words-3.js"></script>
+<script src="data/words-4.js"></script>
+<script src="data/words-5.js"></script>
+<script src="data/words-6.js"></script>
+<script src="data/words-7.js"></script>
+<script src="data/words-8.js"></script>
+<script src="data/phrases.js"></script>
+<script src="data/phrases-2.js"></script>
+<script src="data/en-grade-map.js"></script>
+<script src="data/roots.js"></script>
+<script src="data/roots-jh.js"></script>
+<script src="data/grammar.js"></script>
+<script src="data/grammar-g7.js"></script>
+<script src="data/grammar-g8-1.js"></script>
+<script src="data/grammar-g8-2.js"></script>
+<script src="data/grammar-g8-3.js"></script>
+<script src="data/grammar-g8-4.js"></script>
+<script src="data/en-grade-map-gr.js"></script>
+<script src="data/patterns.js"></script>
+<script src="data/patterns-2.js"></script>
+<script src="data/textbook.js"></script>
+<script src="data/textbook-g7.js"></script>
+<script src="data/textbook-g7-words-a.js"></script>
+<script src="data/textbook-g7-words-b.js"></script>
+<script src="data/textbook-g7-a1.js"></script>
+<script src="data/textbook-g7-a2.js"></script>
+<script src="data/textbook-g7-a3.js"></script>
+<script src="data/textbook-g7-b1.js"></script>
+<script src="data/textbook-g7-b2.js"></script>
+<script src="data/textbook-g7-b3.js"></script>
+<script src="data/textbook-g7-listen.js"></script>
+<script src="data/textbook-g8.js"></script>
+<script src="data/textbook-g8-words-a.js"></script>
+<script src="data/textbook-g8-words-b.js"></script>
+<script src="data/textbook-g8-a1.js"></script>
+<script src="data/textbook-g8-a2.js"></script>
+<script src="data/textbook-g8-a3.js"></script>
+<script src="data/textbook-g8-b1.js"></script>
+<script src="data/textbook-g8-b2.js"></script>
+<script src="data/textbook-g8-b3.js"></script>
+<script src="data/textbook-g8-listen.js"></script>
+<script src="data/oral.js"></script>
+<script src="kids-auth.js"></script>
+<script src="grades.js"></script>
+<script src="grades/j1-math.js"></script>
+<script src="grades/j1-english.js"></script>
+<script src="grades/j2-english.js"></script>
+<script src="grades/j1-chinese.js"></script>
+<script src="grades/j2-chinese.js"></script>
+<script src="grades/j1-social.js"></script>
+<script src="grades/j1-science.js"></script>
+<script src="social7/catalog.js"></script>
+<script src="data/textbook-versions.js"></script>
+<script src="kids-coins.js"></script>
+<script src="gametime.js"></script>
+<script src="kids-mistakes.js"></script>
+<script src="math/fracadd.js"></script>
+<script src="math/paper.js"></script>
+<script src="subjects.js"></script>
+<script src="engine.js"></script>
+<script src="syncmerge.js"></script>
+<script src="kids-daily.js"></script>
+<script src="completion.js"></script>
+<script src="kids-done.js"></script>
+<script src="kids-lock.js"></script>
+<script src="syncauto.js"></script>
+<script src="sync.js"></script>
+<script src="parent-pin.js"></script>
+<script src="assistant-core.js"></script>
+<script src="assistant-ui.js"></script>
+<script src="syl.js" data-src="data/syllables.js"></script>
+<script src="gept/gept-tts.js"></script>
+<script src="app.js"></script>
+<script src="island-themes.js"></script>
+<script src="island.js"></script>
+<script src="island3d.js"></script>
+<script src="migrate/banner.js"></script>
 </body>
 </html>

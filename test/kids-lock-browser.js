@@ -63,7 +63,7 @@ async function run() {
   await go('/map.html'); await sleep(300);
   const m = await ev(`const a = document.querySelector('[data-key="mg:g5b1"]'), b = document.querySelector('[data-key="mg:g5b2"]'); return { a: a.textContent, off: a.classList.contains('kl-off'), b: b.textContent }`);
   assert(/✓2 🔒/.test(m.a) && m.off && /✓1/.test(m.b), '課程地圖：五下單元一 ✓2 🔒（灰）、單元二 ✓1');
-  await go('/index.html#all'); await ev(HOOK); await sleep(300);
+  await go('/index.html#island/g5'); await ev(HOOK); await sleep(300);
   const isl = await ev(`const lb = document.querySelector('.isl-lb[data-k="math"]'); lb.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 700));
     const c = document.getElementById('isl-card'), li = [...c.querySelectorAll('.isl-acts a')].find(a => /#s\\/math\\/g5b1$/.test(a.getAttribute('href'))); return c.hidden ? 'hidden' : li ? { t: li.textContent, off: li.classList.contains('kl-off') } : 'no-li'`);
   assert(isl && /✓2 🔒/.test(isl.t) && isl.off, '學習島說明卡：五下單元一 ✓2 🔒（灰） ' + JSON.stringify(isl));
