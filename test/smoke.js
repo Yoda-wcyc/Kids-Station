@@ -1702,7 +1702,8 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
     const a = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
     ok(a.includes("mode: 'words', oneWord: true") && a.includes("mode: 'speak', allowSpeak: true, oneWord: true"), 'app.js: 🎯／🎤 pass oneWord'); }
   // 2026-11-26 遊戲錯題怪備援不指定 lv（等級 1 從 11/23 下架，lv:1 回空 → 錯題怪沒題目）
-  ['game/hero-world/assets/hw.js', 'game/kids-town/assets/kt.js', 'game/hero-world/src/ui/quiz.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8').replace(/\s/g, ''); ok(!/buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],lv:1/.test(s) && /buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],count:1\}\)/.test(s), f + ': 錯題怪備援 buildQuiz 不指定 lv');
+  // 2026-12-04f 備援也帶島：buildQuiz(Object.assign({modules:['words'],types:[...],count}, islandCfg(E)))，count 變成參數（石碑、委託、錯題怪共用）
+  ['game/hero-world/assets/hw.js', 'game/kids-town/assets/kt.js', 'game/hero-world/src/ui/quiz.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8').replace(/\s/g, ''); ok(!/buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],lv:1/.test(s) && /buildQuiz\(Object\.assign\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],count(?::[\w$]+)?\},[\w$]+\([\w$]+\)\)\)/.test(s), f + ': 錯題怪備援 buildQuiz 不指定 lv、帶島（12-04f：Object.assign 島設定，同 adaptiveQuiz）');
     // 2026-11-26 練習石碑、錯題怪第一順位（adaptiveQuiz）也不帶 lv；pool 先篩掉等級 1 單字，挑到的 id 才不會被 buildQuiz 丟掉
     // 2026-11-26 改成 wordScopeOk（等級 1 一樣篩掉，再加家長範圍 ke_settings.wordScope）＋ lvWeave 3:2:1；載入 lv4 字檔 words-5～8
     // 2026-12-04 年級島：第三個參數 cfg.zone（島）；方塊世界、小朋友鎮都要帶、要載 grades.js（家長選「只背等級 1」才抽得到字）
