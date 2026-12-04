@@ -121,60 +121,24 @@
   }
   function paintTab() {
     var el = document.getElementById('jc-body'); if (!el) return;
-    R = null; tipHide();
+    R = null; NoteTip.hide();
     el.innerHTML = TAB === 'learn' ? learnHTML() : TAB === 'prac' ? pracHTML() : testHTML();
   }
   function setTab(v) { TAB = v; try { history.replaceState(null, '', 'jh.html?u=' + U.id + '&tab=' + v + keep); } catch (e) { } unitView(); }
 
-  // 國二行內注釋（12-04g）：有注釋的字詞直接標在課文裡（.jc-nt，data-nt 指到 NT），滑鼠移上去／點一下／Tab 聚焦顯示小卡 #jc-tip
-  var NT = [], tipEl = null, tipFor = null, tipPin = false;
-  function inl(t, i) {
-    var p = t.body[i], h = '', at = 0;
-    JC.marks(t, i).forEach(function (m) {
-      h += esc(p.slice(at, m.s)) + '<span class="jc-nt" tabindex="0" role="button" aria-expanded="false" data-nt="' + NT.length + '">' + esc(p.slice(m.s, m.e)) + '</span>';
-      NT.push(m.n); at = m.e;
-    });
-    return h + esc(p.slice(at));
-  }
-  function tipShow(el, pin) {
-    var n = NT[+el.getAttribute('data-nt')]; if (!n) return;
-    if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'jc-tip'; tipEl.className = 'jc-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
-    if (tipFor && tipFor !== el) { tipFor.setAttribute('aria-expanded', 'false'); tipFor.removeAttribute('aria-describedby'); }
-    tipEl.innerHTML = '<b>' + esc(n.w) + '</b>' + (n.zy ? '<small>' + esc(n.zy) + '</small>' : '') + '：' + esc(n.d);
-    tipEl.hidden = false; tipFor = el; tipPin = !!pin; el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-describedby', 'jc-tip');
-    tipPlace();
-  }
-  // 放在字詞下方（下面放不下改上方），左右夾在畫面內 8px（375 寬也看得到全文）
-  function tipPlace() {
-    if (!tipFor || !tipEl || tipEl.hidden) return;
-    tipEl.style.left = '0px'; tipEl.style.top = '0px';
-    var r = tipFor.getBoundingClientRect(), W = document.documentElement.clientWidth, H = window.innerHeight, w = tipEl.offsetWidth, h = tipEl.offsetHeight;
-    tipEl.style.left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, W - w - 8)) + 'px';
-    tipEl.style.top = (r.bottom + 6 + h > H - 8 && r.top - 6 - h >= 8 ? r.top - 6 - h : r.bottom + 6) + 'px';
-  }
-  function tipHide() { if (tipEl) tipEl.hidden = true; if (tipFor) { tipFor.setAttribute('aria-expanded', 'false'); tipFor.removeAttribute('aria-describedby'); } tipFor = null; tipPin = false; }
-  var ntOf = function (e) { return e.target && e.target.closest ? e.target.closest('.jc-nt') : null; };
-  document.addEventListener('pointerover', function (e) { var m = ntOf(e); if (m && e.pointerType === 'mouse' && tipFor !== m) tipShow(m, false); });
-  document.addEventListener('pointerout', function (e) { var m = ntOf(e); if (m && e.pointerType === 'mouse' && tipFor === m && !tipPin && !m.contains(e.relatedTarget)) tipHide(); });
-  document.addEventListener('focusin', function (e) { var m = ntOf(e); if (m && tipFor !== m) tipShow(m, false); });
-  document.addEventListener('focusout', function (e) { var m = ntOf(e); if (m && tipFor === m) tipHide(); });
-  document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && tipFor) { tipHide(); return; }
-    var m = ntOf(e); if (m && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); if (tipFor === m && tipPin) tipHide(); else tipShow(m, true); }
-  });
-  window.addEventListener('scroll', tipPlace, true); window.addEventListener('resize', tipPlace);
+  // 國二行內注釋（12-04g）：有注釋的字詞直接標在課文裡；標記、小卡、hover／點一下／Tab／Esc 在 ../../note-tip.js（12-04i 抽出來跟英文共用）
 
   // 📖 學
   function learnHTML() {
     var u = U, t = T, h = '', INL = JC.track(u.id) === 'J2';   // 國二：注釋標在課文裡、沒有「看注釋」；國一照舊
-    NT = [];
+    NoteTip.reset();
     if (copyrighted(u, t)) h += copyCard();
     if (t.pd === true && t.body) {
       var V = t.vocab || [];
       if (!INL || t.bh) h += '<div class="row wrap jc-tog">' + (INL ? '' : '<button type="button" class="btn' + (NOTES ? ' primary' : '') + '" data-j="notes" aria-pressed="' + NOTES + '">📝 看注釋</button>') + (t.bh ? '<button type="button" class="btn' + (BH ? ' primary' : '') + '" data-j="bh" aria-pressed="' + BH + '">💬 看白話</button>' : '') + '</div>';
       h += '<article class="zr-art jc-art" id="art"><h2>' + esc(t.title) + '</h2>' + t.body.map(function (p, i) {
         var ns = NOTES && !INL ? (t.notes || []).filter(function (n) { return n.p === i + 1; }).concat(V.filter(function (v) { return p.indexOf(v.w) >= 0 && !(t.notes || []).some(function (n) { return n.p === i + 1 && n.w === v.w; }); })) : [];
-        return '<div class="jc-par" id="par' + (i + 1) + '"><span class="jc-no">' + (i + 1) + '</span><p>' + (INL ? inl(t, i) : esc(p)) + '</p>' +
+        return '<div class="jc-par" id="par' + (i + 1) + '"><span class="jc-no">' + (i + 1) + '</span><p>' + (INL ? NoteTip.wrap(p, JC.marks(t, i)) : esc(p)) + '</p>' +
           (BH && t.bh ? '<p class="jc-bh">' + esc(t.bh[i]) + '</p>' : '') +
           (ns.length ? '<ul class="jc-notes">' + ns.map(function (n) { return '<li><b>' + esc(n.w) + '</b>' + (n.zy ? '<small>' + esc(n.zy) + '</small>' : '') + '：' + esc(n.d) + '</li>'; }).join('') + '</ul>' : '') + '</div>';
       }).join('') + '<p class="jc-pd" id="jc-pd">' + esc(JC.TXT.pd(t.author, JC.pdWhen(t))) + '</p></article>';
@@ -377,9 +341,7 @@
 
   // ---------- 事件 ----------
   document.addEventListener('click', function (e) {
-    var t = e.target, pk = t.closest && t.closest('[data-pick]'), qk = t.closest && t.closest('[data-qk]'), j = t.closest && t.closest('[data-j]'), nt = ntOf(e);
-    if (nt) { if (tipFor === nt && tipPin) tipHide(); else tipShow(nt, true); return; }   // 點一下顯示（iPad／手機沒有 hover）、再點一下關
-    if (tipFor) tipHide();   // 點別處關
+    var t = e.target, pk = t.closest && t.closest('[data-pick]'), qk = t.closest && t.closest('[data-qk]'), j = t.closest && t.closest('[data-j]');   // 點標註／點別處關小卡在 note-tip.js（捕獲階段先處理）
     if ((pk || qk) && R) {
       var card = (pk || qk).closest('.zr-q'), i = +card.getAttribute('data-i'), it = R.items[i]; if (!it || it.done) return;
       if (pk) { it.pick = +pk.getAttribute('data-pick'); answered(i, it.pick === it.mc.a); return; }

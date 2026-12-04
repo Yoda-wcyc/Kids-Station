@@ -64,20 +64,21 @@
   function wrap(h) { box.innerHTML = '<div class="er-wrap">' + h + '</div>'; }
 
   // ---------- 文章 ----------
-  function glossHTML(text, gl) {
-    var h = esc(text);
-    Object.keys(gl || {}).forEach(function (k) { h = h.replace(new RegExp('(^|[^A-Za-z&#])(' + k + '(?:e?s)?)(?=[^A-Za-z]|$)', 'gi'), '$1<span class="er-gl" title="' + esc(gl[k]) + '">$2</span>'); });
-    return h;
+  // 行內注釋（12-04i）：這篇的生字（gloss）＋字表裡等級 2 以上的字詞直接標在文章裡（找字 ../en-notes.js、小卡 ../note-tip.js）；同段同詞只標一次；字義題考的字不標（小卡會直接給答案）
+  function vocabSkip(a) { return (a.qs || []).filter(function (q) { return q.k === 'vocab'; }).map(function (q) { var m = /["“]([^"”]+)["”]/.exec(q.q); return m ? m[1] : ''; }).filter(Boolean); }
+  function noteHTML(text, a, seen) {
+    if (!window.EnNotes || !window.NoteTip) return esc(text);
+    return NoteTip.wrap(text, EnNotes.marks(text, { gloss: a.gloss, names: a.names, skip: vocabSkip(a), seen: seen }));
   }
   function bodyHTML(a) {
     var us = ER.units(a), out = '';
     a.body.forEach(function (b, bi) {
-      var mine = []; us.forEach(function (u, i) { if (u.b === bi) mine.push([u, i]); });
-      var sp = function (x) { return '<span class="er-s" data-u="' + x[1] + '">' + glossHTML(x[0].t, a.gloss) + '</span>'; };
+      var mine = [], seen = {}; us.forEach(function (u, i) { if (u.b === bi) mine.push([u, i]); });
+      var sp = function (x) { return '<span class="er-s" data-u="' + x[1] + '">' + noteHTML(x[0].t, a, seen) + '</span>'; };
       if (Array.isArray(b)) out += '<p>' + mine.map(sp).join(' ') + '</p>';
       else if (b.who) out += '<p class="er-who"><b>' + esc(b.who) + ':</b> ' + mine.map(sp).join(' ') + '</p>';
       else if (b.h) out += '<h3>' + mine.map(sp).join('') + '</h3>';
-      else if (b.table) out += '<div class="er-tw"><table>' + mine.map(function (x) { var tg = x[0].k === 'head' ? 'th' : 'td'; return '<tr class="er-s" data-u="' + x[1] + '">' + x[0].cells.map(function (c) { return '<' + tg + '>' + glossHTML(String(c), a.gloss) + '</' + tg + '>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+      else if (b.table) out += '<div class="er-tw"><table>' + mine.map(function (x) { var tg = x[0].k === 'head' ? 'th' : 'td'; return '<tr class="er-s" data-u="' + x[1] + '">' + x[0].cells.map(function (c) { return '<' + tg + '>' + noteHTML(String(c), a, seen) + '</' + tg + '>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
     });
     return out;
   }

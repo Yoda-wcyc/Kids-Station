@@ -43,7 +43,6 @@
 .er-s.er-saying, tr.er-s.er-saying td { background: #ffe9a8; }
 .er-s.er-ev { background: #c9f1d6; box-shadow: 0 0 0 2px #2fb36d; }
 tr.er-s.er-ev td { background: #c9f1d6; }
-.er-gl { border-bottom: 2px dotted #c08a00; }
 .er-glbox { font-size: .95rem; color: #5b4a1e; background: #fff4d6; border-radius: 8px; padding: 4px 10px; margin: 6px 0 0; }
 .er-hint { font-size: .85rem; color: #8a8f99; margin: 4px 0 0; }
 .er-tw { overflow-x: auto; }
