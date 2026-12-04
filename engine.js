@@ -45,9 +45,24 @@
   const wordKey = w => w.id || slug(w.w);
   // 2026-11-23 單字路徑（家長定）：等級 1 下架（資料、學會紀錄、錯題都留著），孩子不選等級／來源，自動 lv2 → lv3 → lv4（含 words-8 新字）
   // 家長頁可以指定範圍 scope：''＝自動全部、'tb'＝課本單元的字、'lv:<2|3|4>'＝只背那一級（2026-11-24）、'src:<來源>'＝只背那個來源；都在路徑裡（不含等級 1）
-  const wordInPath = w => !!w && w.lv !== 1;
-  function wordScopeOk(scope, w) {
-    if (!wordInPath(w)) return false;
+  // 2026-12-04 年級島（DECISIONS「英文四區」）：z＝島 'g5'|'g7'|'g8'＝主區，加 r＝複習、x＝延伸；沒給 z＝照舊（不含等級 1）。常數在 data/en-grade-map.js
+  // 主區：五六年級＝等級 1＋翰林五六年級課本字＋小學英檢／課本補充／補充字＋課文 lv2 25 字；國一＝en-g7 新字；國二＝en-g8 新字。國三那 392 字不在任何島（scope '*' 才看得到）
+  const GMAP = () => root.EN_GRADE_MAP || {};
+  const tbHas = (a, re) => (a || []).some(t => re.test(t));
+  function wordZones(w) {
+    const z = [], k = w.module === 'words' ? wordOfQ(w) : wordKey(w);   // 題目 meta 的 id 是 w:<字>:<題型>
+    if (w.lv === 1 || tbHas(w.tb, /^hanlin-/) || /^(geptkids|textbook|extra)$/.test(w.src) || ((GMAP().words || {}).g5txt || []).includes(k)) z.push('g5');
+    else if (w.src === 'gept1' && w.lv === 2) z.push('g5x');
+    if (tbHas(w.tb, /^en-g7/)) z.push('g7'); if (tbHas(w.tb7r, /^en-g7/)) z.push('g7r');
+    if (tbHas(w.tb, /^en-g8/)) z.push('g8'); if (tbHas(w.tb7r, /^en-g8/)) z.push('g8r');
+    if (w.src === 'cefrj-a2' || (w.src === 'gept1' && w.lv === 3)) z.push('g8x');
+    return z;
+  }
+  const wordInPath = (w, z) => !!w && (z ? wordZones(w).includes(z) : w.lv !== 1);
+  // scope '*'＝不分年級（全部的字，不看島）；其他＝島 ∩ 家長範圍
+  function wordScopeOk(scope, w, z) {
+    if (scope === '*') return !!w;
+    if (!wordInPath(w, z)) return false;
     if (!scope) return true;
     if (scope === 'tb') return !!(w.tb && w.tb.length);
     const l = /^lv:(\d)$/.exec(scope); if (l) return String(w.lv) === l[1];
@@ -56,12 +71,21 @@
   // 2026-11-24（家長定）lv2 : lv3 : lv4 = 3 : 2 : 1 依位置輪替（每 6 張 3 張 lv2、2 張 lv3、1 張 lv4）；某級出完就跳過它的位置＝權重分給剩下的；
   // 每級裡照傳進來的順序（卡片＝資料原順序，由易到難）；start＝從輪替的第幾格開始（出題時每個題型錯開，整回才湊得出 3:2:1）
   const LV_CYCLE = [2, 3, 2, 4, 2, 3];
-  function lvWeave(ws, start) {
-    const b = {}, rest = [], out = [];
-    ws.forEach(w => (LV_CYCLE.includes(w.lv) ? (b[w.lv] = b[w.lv] || []) : rest).push(w));
-    for (let i = start || 0, n = ws.length - rest.length; out.length < n; i++) { const q = b[LV_CYCLE[i % 6]]; if (q && q.length) out.push(q.shift()); }
+  // 五六年級島（2026-12-04）：lv1 : lv2 = 2 : 1，lv3／lv4 的 21 字排最後；國一、國二沿用 3:2:1
+  const zoneCycle = z => (/^g5/.test(z || '') ? [1, 1, 2, 1, 1, 2] : LV_CYCLE);
+  function lvWeave(ws, start, cyc) {
+    const C = cyc || LV_CYCLE, b = {}, rest = [], out = [];
+    ws.forEach(w => (C.includes(w.lv) ? (b[w.lv] = b[w.lv] || []) : rest).push(w));
+    for (let i = start || 0, n = ws.length - rest.length; out.length < n; i++) { const q = b[C[i % C.length]]; if (q && q.length) out.push(q.shift()); }
     return out.concat(rest);
   }
+  // 片語分島：lv1→g5、lv2→g7、lv3→g8，課本往前拉的 23 個看 EN_GRADE_MAP.phrases.up；z 加 r＝那座島的「課本複習」。p 可以是片語資料或 {id, lv}
+  const phraseGrade = p => ((GMAP().phrases || {}).up || {})[p.id] || ['', 'g5', 'g7', 'g8'][p.lv] || '';
+  const phraseIn = (p, z) => (!z ? true : /r$/.test(z) ? ((((GMAP().phrases || {}).rev || {})[z.slice(0, -1)]) || []).includes(p.id) : phraseGrade(p) === z);
+  // 目前在哪座島（介面合約 KidsGrades.island()）；沒載 grades.js 的頁、node＝''＝照舊不分島
+  const island = () => { const G = root.KidsGrades; return G && G.island ? G.island() : ''; };
+  // 文法、字根分島（data/en-grade-map-gr.js 的 EN_GRADE_MAP.grammar／.roots）：表上有的照表，沒列的新內容看冊別前綴（g7a-／g8b-…），其他＝五六年級
+  function grIsland(kind, key) { const m = /^g([78])[ab]-/.exec(key); return ((GMAP()[kind] || {}).island || {})[key] || (m ? 'g' + m[1] : 'g5'); }
   // 單字題的字（w:<字>:<題型> → <字>）；不是單字題回傳 false。一回一個字只出一題用（buildQuiz、單字卡 🎯／🎤）
   const wordOfQ = m => !!m && m.module === 'words' && m.id.split(':')[1];
 
@@ -188,7 +212,12 @@
   const gatePassed = (gate, correct) => !!gate && correct >= gate.need;
   // 取消學會：留墓碑 {removedAt}（裝置同步時「最新的事件」勝，取消才會傳到別台、不會被救回）；沒給時間就直接刪
   function unsetLearned(L, itemId, iso) { const o = Object.assign({}, L); if (iso) o[itemId] = { removedAt: iso }; else delete o[itemId]; return o; }
-  const wordItemId = w => 'word:' + wordKey(w), patternItemId = p => 'pattern:' + p.id, grammarItemId = g => 'grammar:' + g.id, rootItemId = r => 'root:' + slug(r.p), phraseItemId = p => 'phrase:' + p.id;
+  // 字根 key：舊 34 個＝slug(p)；國中新字根有 id（g7b-ous、g8b-ment…）就用 id，例字題號也帶同一個冊別前綴（r:g8b-basement:word），同步才分得進 jen（grammar-roots.md §3-2）
+  const rootKey = r => r.id || slug(r.p), rwKey = (r, w) => (r.id ? (/^g\d[ab]-/.exec(r.id) || [''])[0] : '') + slug(w.w);
+  // 「意思」選擇題的近義組：同組的字根不互當干擾（做…的人、不／相反、在下面、變名詞、變形容詞，意思太像會兩個都對）
+  const ROOT_SYN = [['-er', '-or', '-ist', '-ian'], ['un-', 'dis-', 'im-/in-'], ['sub-', 'under-'], ['-ion', '-ation', '-ness', '-ment', '-ity', '-ence', '-ship'], ['-ful', '-ous', '-al', '-ive', '-y']];
+  const rootSyn = (a, b) => ROOT_SYN.some(g => g.includes(a.p) && g.includes(b.p));
+  const wordItemId = w => 'word:' + wordKey(w), patternItemId = p => 'pattern:' + p.id, grammarItemId = g => 'grammar:' + g.id, rootItemId = r => 'root:' + rootKey(r), phraseItemId = p => 'phrase:' + p.id;
   const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   // 片語在例句裡的位置（例句填空打字用）：照 form／p 找整個字（前後不能接字母），只出現一次才回傳 {answer＝例句裡的原樣, prompt＝挖空的例句}；
   // 出現 0 次或 2 次以上回傳 null（答案不唯一，不出這題）
@@ -241,7 +270,7 @@
         return [lv.filter(x => (x.tags || []).some(t => (w.tags || []).includes(t))).map(f), lv.filter(x => x.pos === w.pos).map(f), lv.map(f), others.map(f)];
       };
       const why = `${w.w} ${w.ipa || ''} ＝ ${w.zh}`;
-      const base = { module: 'words', topic, lv: w.lv, src: w.src || 'moe', tb: w.tb, title: `${w.w}　${w.zh}` };
+      const base = { module: 'words', topic, lv: w.lv, src: w.src || 'moe', tb: w.tb, tb7r: w.tb7r, title: `${w.w}　${w.zh}` };
       add(Object.assign({ id: `w:${key}:listen`, type: 'listen-choose' }, base), () => ({ prompt: '聽聽看，是哪一個字？', options: choice(w.w, tiers(x => x.w)), answer: w.w, speakText: w.w, auto: true, play: true, why }));
       add(Object.assign({ id: `w:${key}:zh2en`, type: 'zh2en' }, base), () => ({ prompt: w.zh, options: choice(w.w, tiers(x => x.w)), answer: w.w, speakText: w.w, why }));
       add(Object.assign({ id: `w:${key}:en2zh`, type: 'en2zh' }, base), () => ({ prompt: w.w, en: true, play: true, options: choice(w.zh, tiers(x => x.zh)), answer: w.zh, speakText: w.w, why }));
@@ -311,13 +340,13 @@
     // ---- 字根字首 ----
     D.roots.forEach(r => {
       const ex = r.words[0];
-      add({ id: `r:${slug(r.p)}:meaning`, module: 'roots', topic: r.t, type: 'root-meaning', title: `${r.p}　${r.m}` }, () => ({
+      add({ id: `r:${rootKey(r)}:meaning`, module: 'roots', topic: r.t, type: 'root-meaning', title: `${r.p}　${r.m}` }, () => ({
         prompt: `${r.p} 是什麼意思？`, sub: r.words.map(x => x.w).join(', '), subEn: true,
-        options: choice(r.m, [D.roots.filter(x => x !== r && x.t === r.t).map(x => x.m), D.roots.filter(x => x !== r).map(x => x.m)]),
+        options: choice(r.m, [D.roots.filter(x => x !== r && x.t === r.t && !rootSyn(r, x)).map(x => x.m), D.roots.filter(x => x !== r && !rootSyn(r, x)).map(x => x.m)]),
         answer: r.m, speakText: ex.w, why: `${r.p} ＝ ${r.m}。例：${ex.parts.join(' + ')} ＝ ${ex.w}（${ex.zh}）`
       }));
       r.words.forEach(w => {
-        add({ id: `r:${slug(w.w)}:word`, module: 'roots', topic: r.t, type: 'root-word', title: `${w.w}　${w.zh}` }, () => ({
+        add({ id: `r:${rwKey(r, w)}:word`, module: 'roots', topic: r.t, type: 'root-word', title: `${w.w}　${w.zh}` }, () => ({
           prompt: `「${w.zh}」英文怎麼說？`, sub: `提示：${r.p}（${r.m}）`,
           options: choice(w.w, [r.words.filter(x => x !== w).map(x => x.w), D.roots.filter(x => x !== r && x.t === r.t).flatMap(x => x.words.map(y => y.w)), D.roots.flatMap(x => x.words.map(y => y.w))]),
           answer: w.w, speakText: w.w, why: `${w.parts.join(' + ')} ＝ ${w.w}（${r.p} ＝ ${r.m}）`
@@ -326,7 +355,7 @@
       // 字根拼字（打字）：輪流藏起一個部分當提示，要打出整個字
       r.words.forEach((w, i) => {
         const hide = w.parts.length - 1 - (i % w.parts.length), hint = w.parts.map((x, k) => (k === hide ? '___' : x)).join(' + ');
-        add({ id: `r:${slug(w.w)}:type`, module: 'roots', topic: r.t, type: 'root-type', title: `${w.w}　${w.zh}` }, () => ({
+        add({ id: `r:${rwKey(r, w)}:type`, module: 'roots', topic: r.t, type: 'root-type', title: `${w.w}　${w.zh}` }, () => ({
           prompt: `${w.zh} ＝ ${hint}`, sub: '打出整個英文字', input: 'type', options: null, answer: w.w, alts: [], speakText: w.w,
           why: `${w.parts.join(' + ')} ＝ ${w.w}（${r.p} ＝ ${r.m}）`
         }));
@@ -339,7 +368,7 @@
         return { w, hide: ri >= 0 && ri !== hid ? ri : (hid + 1) % L, pri: ri >= 0 && ri !== hid ? 0 : 1, i };
       }).filter(x => x.w.parts.length >= 2).sort((a, b) => a.pri - b.pri || a.i - b.i).slice(0, Math.max(0, 3 - r.words.length)).forEach(({ w, hide }) => {
         const hint = w.parts.map((x, k) => (k === hide ? '___' : x)).join(' + ');
-        add({ id: `r:${slug(w.w)}:type2`, module: 'roots', topic: r.t, type: 'root-type', title: `${w.w}　${w.zh}`, setOnly: true }, () => ({
+        add({ id: `r:${rwKey(r, w)}:type2`, module: 'roots', topic: r.t, type: 'root-type', title: `${w.w}　${w.zh}`, setOnly: true }, () => ({
           prompt: `${w.zh} ＝ ${hint}`, sub: '打出整個英文字', input: 'type', options: null, answer: w.w, alts: [], speakText: w.w,
           why: `${w.parts.join(' + ')} ＝ ${w.w}（${r.p} ＝ ${r.m}）`
         }));
@@ -348,7 +377,7 @@
       // 例字不足 2 個：第 2 題用同一個例字，提示改成「幾個部分、幾個字母」
       [r.words[0], r.words[1]].forEach((w, i) => {
         const same = !w, x = w || r.words[0];
-        add({ id: `r:${slug(r.p)}:zh${i + 1}`, module: 'roots', topic: r.t, type: 'zh2en-type', title: `${x.w}　${x.zh}`, setOnly: true }, () => ({
+        add({ id: `r:${rootKey(r)}:zh${i + 1}`, module: 'roots', topic: r.t, type: 'zh2en-type', title: `${x.w}　${x.zh}`, setOnly: true }, () => ({
           prompt: x.zh, sub: same ? `打出含「${r.p}」的英文字（${x.parts.length} 個部分、${x.w.length} 個字母）` : `打出含「${r.p}」（${r.m}）的英文字`, input: 'type', options: null,
           answer: x.w, alts: r.words.filter(y => y !== x && y.zh === x.zh).map(y => y.w), speakText: x.w, why: `${x.parts.join(' + ')} ＝ ${x.w}（${r.p} ＝ ${r.m}）`
         }));
@@ -482,7 +511,7 @@
     // 片語（2026-10-23 起）：選擇 4 題 → 打字 3 題（中翻英打字 → 例句填空打字 → 聽寫片語）；舊 5 題 id 不變，新加的 2 題要再答對一次
     D.phrases.forEach(ph => { this.sets[phraseItemId(ph)] = keep(['listen', 'zh2en', 'en2zh', 'fill', 'type', 'filltype', 'dict', 'extype'].map(t => `ph:${ph.id}:${t}`)); }); // 2026-10-25 加例句中翻英 extype
     // 字根（2026-10-23 起打字至少 3 題）：意思 → 組單字 → 字根拼字（打字）→ 補的換藏法打字（:type2，新 id 要再答對一次；舊進度、學會紀錄不動）
-    D.roots.forEach(r => { this.sets[rootItemId(r)] = keep([`r:${slug(r.p)}:meaning`].concat(r.words.map(x => `r:${slug(x.w)}:word`), r.words.map(x => `r:${slug(x.w)}:type`), r.words.map(x => `r:${slug(x.w)}:type2`), [`r:${slug(r.p)}:zh1`, `r:${slug(r.p)}:zh2`])); }); // 2026-10-25 加中翻英 2 題
+    D.roots.forEach(r => { this.sets[rootItemId(r)] = keep([`r:${rootKey(r)}:meaning`].concat(r.words.map(x => `r:${rwKey(r, x)}:word`), r.words.map(x => `r:${rwKey(r, x)}:type`), r.words.map(x => `r:${rwKey(r, x)}:type2`), [`r:${rootKey(r)}:zh1`, `r:${rootKey(r)}:zh2`])); }); // 2026-10-25 加中翻英 2 題
     // 文法：打字題＝原有的中翻英打字 → 不夠 5 題時把填空題換成「打出空格裡的字」（從最後一題填空往前換）→ 還不夠才換改錯句（打字）
     D.grammar.forEach(g => {
       const typed = (g.typed || []).map((t, k) => `g:${g.id}:t${k}`);
@@ -542,8 +571,9 @@
     tbUnit(unitId) { return this.D.textbook.find(u => u.id === unitId) || null; },
     // 本課的單字／片語／句型／文法：照各資料檔的 tb 標記（同一個字不重複新增，id 不變）
     tbItems(unitId) {
-      const has = x => (x.tb || []).includes(unitId), D = this.D;
-      return { words: D.words.filter(has), phrases: D.phrases.filter(has), patterns: D.patterns.filter(has), grammar: D.grammar.filter(has) };
+      const has = x => (x.tb || []).includes(unitId), D = this.D, ug = (this.tbUnit(unitId) || {}).grammar || [];
+      // 文法另外認單元的 grammar 連結（國一、國二單元連到前面年級學過的主題＝複習；2026-12-04 年級島）
+      return { words: D.words.filter(has), phrases: D.phrases.filter(has), patterns: D.patterns.filter(has), grammar: D.grammar.filter(g => has(g) || ug.includes(g.id)) };
     },
     // 從某幾類專屬題隨機挑 n 題（前一類不夠再用下一類）；同一輪裡同一個 card（同一句）不重複，重組和中翻英不會剛好是同一句、互相洩答案
     tbPick(unitId, fams, n, used, f, strictOnly) {
@@ -636,7 +666,7 @@
     // ---- 打字保底（2026-10-25）：題號 → 學習項目；項目 → 打字題（zh＝中翻英打字、typed＝其他打字）----
     itemOfQ(id) {
       const m = /^(w|ph|r|g|p|tb):([^:]+):/.exec(id || ''); if (!m) return null;
-      if (m[1] === 'r') { const r = this.D.roots.find(x => slug(x.p) === m[2] || x.words.some(y => slug(y.w) === m[2])); return r ? rootItemId(r) : null; }
+      if (m[1] === 'r') { const r = this.D.roots.find(x => rootKey(x) === m[2] || x.words.some(y => rwKey(x, y) === m[2])); return r ? rootItemId(r) : null; }
       return { w: 'word:', ph: 'phrase:', g: 'grammar:', p: 'pattern:', tb: 'tb:' }[m[1]] + m[2];
     },
     typedPool(itemId) {
@@ -644,7 +674,7 @@
       let zh = [], typed = [];
       if (kind === 'word') zh = [`w:${key}:type`, `w:${key}:extype`], typed = ['spell', 'gap1', 'gap2'].map(t => `w:${key}:${t}`);
       else if (kind === 'phrase') zh = [`ph:${key}:type`, `ph:${key}:extype`], typed = [`ph:${key}:filltype`, `ph:${key}:dict`];
-      else if (kind === 'root') { const r = D.roots.find(x => slug(x.p) === key); if (r) zh = [`r:${key}:zh1`, `r:${key}:zh2`], typed = r.words.flatMap(x => [`r:${slug(x.w)}:type`, `r:${slug(x.w)}:type2`]); }
+      else if (kind === 'root') { const r = D.roots.find(x => rootKey(x) === key); if (r) zh = [`r:${key}:zh1`, `r:${key}:zh2`], typed = r.words.flatMap(x => [`r:${rwKey(r, x)}:type`, `r:${rwKey(r, x)}:type2`]); }
       else if (kind === 'grammar') { const g = D.grammar.find(x => x.id === key); if (g) zh = (g.typed || []).map((t, k) => `g:${key}:t${k}`), typed = g.q.map((q, i) => `g:${key}:${i}:type`); }
       else if (kind === 'pattern') { const p = D.patterns.find(x => x.id === key); if (p) zh = (p.typed || []).map((t, k) => `p:${key}:t${k}`).concat((p.extra || []).map((e, k) => `p:${key}:x${k}:type`), p.ex.map((e, j) => `p:${key}:${j}:type`)); }
       else if (kind === 'tb') { const F = this.tbq[key] || {}; zh = (F.zh || []).concat(F.dlty || []); typed = Object.keys(F).filter(f => /T$/.test(f) || f === 'anst' || f === 'ask').flatMap(f => F[f]); }
@@ -739,7 +769,7 @@
       if (ph) ids = ok([`ph:${ph.id}:dict`, `ph:${ph.id}:type`, `ph:${ph.id}:extype`]), need = 3;
       if (w) { const k = wordKey(w); ids = ok([`w:${k}:spell`, `w:${k}:type`, `w:${k}:extype`]); need = 3; }
       else if (r) {
-        const z = [`r:${slug(r.p)}:zh1`, `r:${slug(r.p)}:zh2`], used = z.map(id => this.byId[id].title);
+        const z = [`r:${rootKey(r)}:zh1`, `r:${rootKey(r)}:zh2`], used = z.map(id => this.byId[id].title);
         const rest = r.words.filter(x => !used.includes(`${x.w}　${x.zh}`)), one = pick(rest.length ? rest : r.words, 1)[0];
         ids = [`r:${slug(one.w)}:type`].concat(z); need = 3;
       }
@@ -756,14 +786,15 @@
     // 單字這組順序固定（選 → 選 → 🎤 → 填空 → 填空 → 打字），不洗牌
     drill(itemId, correct, o) { const qs = this.drillIds(itemId, o).filter(id => !correct.has(id)).map(id => this.get(id)).filter(Boolean); return /^word:/.test(itemId) ? qs : drillOrder(qs); },
     topicLabel(tkey) { const m = tkey.split(':')[0]; const t = this.topics(m).find(x => x.key === tkey); return t ? (t.group && m === 'phrases' ? `${t.group}・${t.label}` : t.label) : tkey; },
-    // f: {modules, topics(tkey 陣列), types, src, lv, allowSpeak, ids, withSetOnly}
+    // f: {modules, topics(tkey 陣列), types, src, lv, allowSpeak, ids, withSetOnly, phz（片語只留這座島／課本複習，見 phraseIn）}
     // 只在題組出的題（setOnly：填空拼字、文法打字版、句型加練句打字）一般練習不出；給 ids 或 withSetOnly 才列
     list(f) {
       f = f || {};
       const src = f.src && f.src.length ? [].concat(f.src) : null;
       return this.meta.filter(m => (!f.ids || f.ids.includes(m.id)) && (!m.setOnly || f.withSetOnly || !!f.ids) && (!f.modules || f.modules.includes(m.module)) && (!f.topics || f.topics.includes(m.tkey)) &&
         (!f.types || f.types.includes(m.type)) && (f.allowSpeak || m.type !== 'speak') &&
-        (m.module !== 'words' || ((!src || src.includes(m.src)) && (!f.lv || String(m.lv) === String(f.lv)))));
+        (m.module !== 'words' || ((!src || src.includes(m.src)) && (!f.lv || String(m.lv) === String(f.lv)))) &&
+        (m.module !== 'phrases' || !f.phz || phraseIn({ id: m.id.split(':')[1], lv: m.lv }, f.phz)));
     },
     // cfg: list 的條件 + count, mistakeRatio(0~1；1 = 只練錯題), mistakes(錯題 id 陣列)
     buildQuiz(cfg) {
@@ -771,7 +802,8 @@
       const count = cfg.count || 10, ratio = cfg.mistakeRatio || 0, mset = new Set(cfg.mistakes || []);
       // 2026-11-23 單字自動路徑：等級 1 不出、家長範圍（cfg.scope）以外不出；2026-11-24 起 lv2:lv3:lv4 = 3:2:1 交錯（見下面的分組輪流）
       // 錯題一律可以練：錯題不看等級、來源、家長範圍（等級 1 的錯題照樣出），只看單元／主題／題型
-      const pathOk = m => m.module !== 'words' || wordScopeOk(cfg.scope, m);
+      // 2026-12-04 cfg.zone＝島（'g5'|'g7'|'g8'，加 r／x＝複習／延伸）；沒給＝照舊
+      const pathOk = m => m.module !== 'words' || wordScopeOk(cfg.scope, m, cfg.zone);
       const pool = this.list(cfg).filter(pathOk);
       let mpool = this.list(Object.assign({}, cfg, { lv: '', src: null })).filter(m => mset.has(m.id));
       if (ratio >= 1 && !mpool.length) mpool = [...mset].map(id => this.byId[id]).filter(m => m && (cfg.allowSpeak || m.type !== 'speak'));
@@ -786,7 +818,7 @@
         const isOld = m => (this.old && this.old.has(m.id)) || learnedW(m), isW = g => g.length && g[0].module === 'words';
         pool.forEach(m => { if (!taken.has(m.id)) (groups[m.module + '|' + m.type] = groups[m.module + '|' + m.type] || []).push(m); });
         const gs0 = shuffle(Object.values(groups).map(g => (isW(g) ? g : shuffle(g))));
-        let wj = 0; const off = gs0.map(g => (isW(g) ? wj++ : 0)), easyLast = (g, j) => (isW(g) ? lvWeave(g, off[j]).reverse() : g);
+        let wj = 0; const off = gs0.map(g => (isW(g) ? wj++ : 0)), easyLast = (g, j) => (isW(g) ? lvWeave(g, off[j], zoneCycle(cfg.zone)).reverse() : g);
         const seenW = new Set(), later = [];
         const take = g => { while (g.length) { const m = g.pop(), k = wordOfQ(m); if (k && seenW.has(k)) { later.push(m); continue; } if (k) seenW.add(k); chosen.push(m); return; } };
         [gs0.map((g, j) => easyLast(g.filter(m => !isOld(m)), j)), gs0.map((g, j) => easyLast(isW(g) ? shuffle(g.filter(isOld)) : g.filter(isOld), j))].forEach(gs => {
@@ -821,7 +853,7 @@
     return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
 
-  const KE = { Engine, phraseInEx, REVIEW_DAYS, reviewDue, wordKey, wordInPath, wordScopeOk, lvWeave, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, slug };
+  const KE = { Engine, phraseInEx, REVIEW_DAYS, reviewDue, wordKey, wordInPath, wordScopeOk, wordZones, lvWeave, zoneCycle, phraseGrade, phraseIn, island, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, rootKey, grIsland, slug };
   if (typeof module !== 'undefined' && module.exports) module.exports = KE;
   root.KE = KE;
 })(typeof window !== 'undefined' ? window : globalThis);

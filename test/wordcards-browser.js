@@ -1,7 +1,7 @@
 // test/wordcards-browser.js — 單字卡改版（2026-11-23）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰線上同步）。改自 test/norepeat-browser.js。
 // 用法：node test/wordcards-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]；環境變數 WC_PS／WC_PD 換 port
 // iPad 820×1180：
-//   1. 單字卡頁沒有等級、來源選單、卡片沒有等級標籤；第一張卡是等級 2；「x/路徑字數 已學會」；首頁沒先載音節資料，進單字卡才載
+//   1. 單字卡頁沒有等級、來源選單、卡片沒有等級標籤；第一張卡是等級 1（12-04 五六年級島主區放回等級 1，lv1:lv2＝2:1）；「x/島主區字數 已學會」；首頁沒先載音節資料，進單字卡才載
 //   2. 音節底線：ability＝a／bi／li／ty 四段、相鄰顏色不同、線之間有空隙；cat 一段
 //   3. 片語卡、課本單字卡、字根例字、gept/words.html 都有底線
 //   4. 拼字題（聽寫拼字）題目上沒有底線；答錯後的解答畫面（正確拼法）有底線、答對也秀畫好底線的字（2026-11-24）
@@ -54,13 +54,16 @@ async function run() {
   const W = await ev(`const first = document.querySelector('#wl .card .w').textContent, w = DATA_WORDS.find(x => x.w === first); const path = DATA_WORDS.filter(x => x.lv !== 1).length;
     return { flv: !!document.getElementById('flv'), fsrc: !!document.getElementById('fsrc'), lvb: document.querySelectorAll('#wl .lvb').length, first, lv: w && w.lv, prog: document.getElementById('prog').textContent, path, ftag: !!document.getElementById('ftag'), new8: DATA_WORDS.filter(x => x.src === 'cefrj-a2').length }`);
   assert(!W.flv && !W.fsrc && W.lvb === 0, 'word cards: no level / source select, no level badge on cards ' + JSON.stringify(W));
-  assert(W.lv === 2, 'first card is level 2: ' + W.first + ' lv' + W.lv);
+  assert(W.lv === 1, 'first card is level 1 (12-04 五六年級島主區放回等級 1): ' + W.first + ' lv' + W.lv);
   const lvs = await ev(`return [...document.querySelectorAll('#wl .card .w')].slice(0, 12).map(e => DATA_WORDS.find(x => x.w === e.textContent).lv).join('')`);
-  assert(lvs === '232423232423', 'auto path cards interleave lv2:lv3:lv4 = 3:2:1 (2026-11-24): ' + lvs);
-  assert(W.prog === `單字 ⭐ 學會了 0/${W.path}` && W.path === 2382 && W.new8 === 519, 'progress denominator = words in the path (no lv1, with words-8): ' + W.prog);
+  assert(lvs === '112112112112', 'g5 island cards interleave lv1:lv2 = 2:1 (2026-12-04): ' + lvs);
+  assert(W.prog === '單字 ⭐ 學會了 0/499' && W.new8 === 519, 'progress denominator = g5 island main zone 499 words (DECISIONS 英文四區): ' + W.prog);
   await shot('1-word-cards');
 
   // ---- 2. ability、cat ----
+  // 12-04 年級島：ability、seventy 不在五六年級島的主區 → 音節／拼字這幾段改用家長範圍「不分年級」（'*'），只測底線，不測分島（分島在 en-grade-words.test.js）
+  await ev(`const s = JSON.parse(localStorage.getItem('ke_settings') || '{}'); s.wordScope = '*'; localStorage.setItem('ke_settings', JSON.stringify(s)); return 1`);
+  await go('/index.html?all=1#learn/words'); await ev(HOOK); await ev(painted);
   await ev(`const q = document.getElementById('fq'); q.value = 'ability'; q.dispatchEvent(new Event('input')); return 1`); await sleep(500); await ev(painted);
   const ab = await ev(syls('#wl .card .w'));
   assert(ab && ab.map(s => s.t).join('/') === 'a/bi/li/ty', 'ability → a/bi/li/ty ' + JSON.stringify(ab && ab.map(s => s.t)));
@@ -150,25 +153,27 @@ async function run() {
   assert(!gd.inp || gd.sy === 0, 'gept dictation question: no syllable lines ' + JSON.stringify(gd));
 
   // ---- 5. 練習設定、家長範圍 ----
-  await go('/index.html#practice'); await ev(HOOK);
+  await ev(`const s = JSON.parse(localStorage.getItem('ke_settings') || '{}'); delete s.wordScope; localStorage.setItem('ke_settings', JSON.stringify(s)); return 1`);   // 回到自動（照目前的島）
+  await go('/index.html?auto=1#practice'); await ev(HOOK);
   const pr = await ev(`return { lv: document.querySelectorAll('input[name="lv"]').length, src: document.querySelectorAll('input[name="src"]').length, auto: (document.getElementById('wauto') || {}).textContent || '' }`);
   assert(pr.lv === 0 && pr.src === 0 && /自動由易到難/.test(pr.auto), 'practice page: no level / source choice, says automatic ' + JSON.stringify(pr));
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   const opts = await ev(`const s = document.getElementById('wsc'); return s ? [...s.options].map(o => o.value + '=' + o.textContent) : null`);
-  assert(opts && opts[0].startsWith('=自動') && opts.some(o => o.startsWith('tb=')) && opts.some(o => o.startsWith('src:gept1=')) && opts.some(o => o.startsWith('src:cefrj-a2=')), 'parent page: word scope select ' + JSON.stringify(opts));
+  assert(opts && opts[0].startsWith('=自動') && opts.some(o => o.startsWith('tb=')) && opts.some(o => o.startsWith('src:gept1=')) && !opts.some(o => o.startsWith('src:cefrj-a2=')) && opts[opts.length - 1].startsWith('*=不分年級'), 'parent page: word scope select (12-04 五六年級島：範圍＝島 ∩ 家長範圍，0 字的來源不列；最後是「不分年級」) ' + JSON.stringify(opts));
   assert(['lv:2=只背等級 2', 'lv:3=只背等級 3', 'lv:4=只背國中（lv4）'].every(t => opts.some(o => o.startsWith(t))) && !opts.some(o => o.startsWith('lv:1')), 'parent page: single-level options lv2 / lv3 / lv4 (no lv1) ' + JSON.stringify(opts.filter(o => /^lv:/.test(o))));
+  const cnt = v => +(/（(\d+) 字）$/.exec(opts.find(o => o.startsWith(v + '=')) || '') || [0, -1])[1];   // 選項後面的字數＝這座島上的範圍字數
   await ev(`document.getElementById('wscope').scrollIntoView({ block: 'center' }); return 1`); await sleep(150); await shot('5a-parent-scope', '#wscope');
   await ev(`const s = document.getElementById('wsc'); s.value = 'lv:3'; s.dispatchEvent(new Event('change')); return 1`);
   await go('/index.html#learn/words'); await sleep(300);
-  const l3 = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.lv === 3).length;
+  const l3 = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = ${cnt('lv:3')};
     return { all: cards.length > 0 && cards.every(w => w && w.lv === 3), prog: document.getElementById('prog').textContent, n }`);
-  assert(l3.all && l3.prog === `單字 ⭐ 學會了 0/${l3.n}`, 'scope lv:3 → only level-3 cards, denominator = level-3 words ' + JSON.stringify(l3));
+  assert(l3.all && l3.prog === `單字 ⭐ 學會了 0/${l3.n}`, 'scope lv:3 → only level-3 cards, denominator = level-3 words on this island ' + JSON.stringify(l3));
   await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
   await ev(`const s = document.getElementById('wsc'); s.value = 'src:gept1'; s.dispatchEvent(new Event('change')); return 1`);
   await go('/index.html#learn/words'); await sleep(300);
-  const sc = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = DATA_WORDS.filter(x => x.src === 'gept1' && x.lv !== 1).length;
+  const sc = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = ${cnt('src:gept1')};
     return { all: cards.every(w => w && w.src === 'gept1' && w.lv !== 1), lv: cards[0] && cards[0].lv, prog: document.getElementById('prog').textContent, n, note: (document.getElementById('wscope-note') || {}).textContent || '' }`);
-  assert(sc.all && sc.lv === 2 && sc.prog === `單字 ⭐ 學會了 0/${sc.n}` && /爸爸媽媽設定的範圍/.test(sc.note), 'scope src:gept1 → only gept1 cards, lv2 first, denominator follows ' + JSON.stringify(sc));
+  assert(sc.all && sc.lv === 2 && sc.prog === `單字 ⭐ 學會了 0/${sc.n}` && /爸爸媽媽設定的範圍/.test(sc.note), 'scope src:gept1 → only gept1 cards, lv2 first, denominator = gept1 words on this island ' + JSON.stringify(sc));
   await shot('5b-word-cards-parent-scope');
   await go('/index.html#learn/words/moe800'); await sleep(300);
   const u = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); return { all: cards.length && cards.every(w => w && w.src === 'moe800'), note: (document.getElementById('wscope-note') || {}).textContent || '' }`);

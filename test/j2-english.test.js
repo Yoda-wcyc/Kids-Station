@@ -253,7 +253,7 @@ function checkAll(S) {
   });
   // ⑦ app.js 接線（國二題 trackOf＝J2 → rec 第 5 參數自動帶 'J2'；tbHidden 照登記檔 ready 擋）
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\)\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑦ app.js：rec 第 5 參數＝trackOf（國二題 → J2）');
+  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), q\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑦ app.js：rec 第 5 參數＝trackOf（國二題 → J2）；第 7 參數＝題目 meta（12-04 國二島四區算國二英文）');
   ok(/const tbHidden = id => \{ const t = tbTrack\(id\); return !!t && t !== 'G5' && !KidsGrades\.ready\('english', t\); \}/.test(app) && /G7\.MOCKS/.test(app), '⑦ app.js：國二單元照登記檔 ready 擋（ready:false 不顯示）、段考模擬讀 G7.MOCKS（extend 已併進）');
   if (!/-g\[78\]\[ab\]-/.test(app)) (REG.ready ? ok(false, '⑦ app.js 單字複習正規式要放寬成 /-g[78][ab]-/（§3-3 #2）') : W('⑦ 待 E8-0 第 3 輪：app.js 單字複習正規式 /-g7[ab]-/ → /-g[78][ab]-/、標題「國一／國二單字複習」'));
 }

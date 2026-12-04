@@ -142,6 +142,8 @@
     save('ke_mistakes', m);
   }
   const mistakeIds = () => Object.keys(S.mistakes).filter(id => !S.mistakes[id].d && E.byId[id] && (canSpeak || E.byId[id].type !== 'speak'));
+  // 🏝️ 孩子看到的題數、練習加錯題：只留目前這座島＋不分年級的（同 #mistakes）；家長頁的總數照舊用 mistakeIds
+  const islIds = () => { const KM = window.KidsMistakes; return mistakeIds().filter(id => !KM || KM._core.inIsl(window.KidsGrades, 'english', id)); };
 
   // ---------- 路由 ----------
   let rendered = '', Q = null, redraw = null;
@@ -292,12 +294,12 @@
     const A = window.KidsAuth, inn = !!(A && A.configured() && A.isLoggedIn()), KM = window.KidsMistakes;
     guest.hidden = inn || !A || !A.configured();
     guest.innerHTML = guest.hidden ? '' : `<h2>🎯 今天要做什麼？</h2><p>登入後，這裡會有今天的清單：英文、數學、閱讀、歷史、地理，做完自動打勾。</p><a class="btn primary big" href="${esc(A.loginUrl(location.href))}">🔑 去登入</a>`;
-    let due = 0, mk = mistakeIds().length;
-    try { if (KM) { due = KM.due('social').length + KM.due('science').length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k), 0); } } catch (e) { }
+    let due = 0, mk = islIds().length;   // 🏝️ 首頁＝主年級的島：題數照島算（同錯題本）
+    try { if (KM) { due = KM.due('social', '', true).length + KM.due('science', '', true).length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k, '', true), 0); } } catch (e) { }
     const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
     side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', '📸', '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
       + big('ht-mistakes', 'c3', 'mistakes.html', '📕', '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
-      + big('ht-all', 'c4', '#all', '📚', '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
+      + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', '📚', '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', !PHOTO_ON);
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
@@ -310,10 +312,14 @@
   // 2026-11-23 單字卡（家長定）：孩子不選等級、來源。路徑＝等級 2 → 3 → 進階（國中，含 words-8 新字），沒學會的在前；等級 1 下架（紀錄都留著）
   // 家長頁可以指定範圍（S.settings.wordScope：''＝自動、'tb'＝課本、'lv:2|3|4'＝單一等級、'src:<來源>'）；#learn/words/<來源>（全民英檢準備區連結）這一次只看那個來源
   // 2026-11-24 自動＝等級 2、3、國中三級交錯（3:2:1），不再整個 lv2 背完才到 lv3；最高到國中（lv4）
+  // 2026-12-04 年級島：實際範圍＝島 ∩ 家長範圍（wordScope 全站一個值，不新增 key）；'*'＝不分年級（不看島）。z＝島（KE.island()），加 r／x＝複習／延伸（不進自動出題）
+  // 家長範圍在這座島是 0 字 → 先照島出（islandScope），家長的設定不改
   const wordScope = () => S.settings.wordScope || '';
-  const pathWords = scope => D.words.filter(w => KE.wordScopeOk(scope == null ? wordScope() : scope, w));
+  const pathWords = (scope, z) => D.words.filter(w => KE.wordScopeOk(scope == null ? wordScope() : scope, w, z == null ? KE.island() : z));
+  const islandScope = () => { const s = wordScope(); return s && s !== '*' && !pathWords(s).length ? '' : s; };
   const SCOPE_LV = { 'lv:2': '只背等級 2', 'lv:3': '只背等級 3', 'lv:4': '只背國中（lv4）' };
-  const scopeName = sc => !sc ? '自動（等級 2、3、國中交錯，由易到難）' : sc === 'tb' ? '課本單元的字' : SCOPE_LV[sc] || srcLabel(sc.slice(4));
+  const scopeName = sc => !sc ? '自動（照目前的島，由易到難）' : sc === '*' ? '不分年級（全部的字）' : sc === 'tb' ? '課本單元的字' : SCOPE_LV[sc] || srcLabel(sc.slice(4));
+  const ZONE_NAME = { '': '新字', r: '複習', x: '延伸' };
   function pLearn(sub, sub2) {
     if (sub === 'words') return pWords(sub2);   // #learn/words/<來源>：從全民英檢準備區直接開某個來源（moe1200、moe800、gept1）
     if (sub === 'roots') return pRoots();
@@ -326,15 +332,21 @@
     const srcs = E.sources();
     if (src && srcs.includes(src) && LF.src !== src) Object.assign(LF, { tag: '', q: '', page: 0 });
     LF.src = src && srcs.includes(src) ? src : '';
-    const scope = LF.src ? 'src:' + LF.src : wordScope(), all = pathWords(scope), tags = [...new Set(all.flatMap(w => w.tags || []))];
-    const note = LF.src ? `📚 只看「${esc(srcLabel(LF.src))}」<a href="#learn/words">看全部單字</a>` : scope ? `📚 爸爸媽媽設定的範圍：${esc(scopeName(scope))}` : '';
-    app.innerHTML = top('單字卡', '#s/english/learn') + `<div class="filters">
+    // 年級島：新字／複習／延伸分頁（這座島有的才列）；英檢準備區連進來（LF.src）、不分年級（'*'）不看島
+    const isl = LF.src ? '' : KE.island(), zs = LF.src || wordScope() === '*' ? [''] : ['', 'r', 'x'].filter(s => !s || D.words.some(w => KE.wordInPath(w, isl + s)));
+    if (!zs.includes(LF.z)) LF.z = '';
+    const z = isl + (LF.z || ''), sc0 = LF.src ? 'src:' + LF.src : wordScope();
+    let scope = sc0, all = pathWords(scope, z);
+    if (!LF.src && scope && !all.length) { scope = ''; all = pathWords('', z); }   // 家長範圍在這一區是 0 字：先照島出
+    const tags = [...new Set(all.flatMap(w => w.tags || []))];
+    const note = LF.src ? `📚 只看「${esc(srcLabel(LF.src))}」<a href="#learn/words">看全部單字</a>` : scope !== sc0 ? `📚 這座島沒有「${esc(scopeName(sc0))}」的字，先照島出` : scope ? `📚 爸爸媽媽設定的範圍：${esc(scopeName(scope))}` : '';
+    app.innerHTML = top('單字卡', '#s/english/learn') + (zs.length > 1 ? radios('wz', zs.map(s => [s, ZONE_NAME[s]]), LF.z || '') : '') + `<div class="filters">
       <input id="fq" class="search" type="search" placeholder="🔍 搜尋英文或中文" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="搜尋單字">
       <select id="ftag" aria-label="主題"><option value="">全部主題</option>${tags.map(t => `<option value="${esc(t)}">${esc(KE.TAGS[t] || t)}</option>`).join('')}</select>
       <button class="btn primary" id="pw">🎯 練這些字</button><button class="btn" id="ps" ${canSpeak ? '' : 'disabled'} title="${canSpeak ? '用說的練這些字' : NO_SPEAK_MSG}">🎤 說說看</button></div>${canSpeak ? '' : `<p class="muted" id="psno">🎤 ${NO_SPEAK_MSG}</p>`}${note ? `<p class="muted" id="wscope-note">${note}</p>` : ''}${lfBar('words')}<p class="muted" id="wn"></p><div class="cards" id="wl"></div><div class="pager" id="wp"></div>`;
     const qOk = w => { const q = LF.q.trim().toLowerCase(); return !q || w.w.toLowerCase().includes(q) || w.zh.includes(LF.q.trim()); };
     // 卡片照 lv2:lv3:lv4 = 3:2:1 交錯排（KE.lvWeave）；按了「學會了」的卡留在原位（不會一按就跳到最後一頁），要只看沒學會的用上面的「未學會」
-    const pick = () => KE.lvWeave(all.filter(w => (!LF.tag || (w.tags || []).includes(LF.tag)) && qOk(w) && lfPass('words', KE.wordItemId(w))));
+    const pick = () => KE.lvWeave(all.filter(w => (!LF.tag || (w.tags || []).includes(LF.tag)) && qOk(w) && lfPass('words', KE.wordItemId(w))), 0, KE.zoneCycle(z));
     // 🎯／🎤：照順序取前 10 個還有新題（學過不到 2 次）的字，由易到難；都學過了就用前 10 個；一回一個字最多一題（oneWord）
     const fresh = () => { const L = pick(), f = L.filter(w => !isL(KE.wordItemId(w)) && ['listen', 'zh2en', 'en2zh', 'spell', 'type'].some(t => !E.old.has(`w:${KE.wordKey(w)}:${t}`))); return (f.length ? f : L).slice(0, 10); };
     const draw = () => {
@@ -346,48 +358,61 @@
       $('#wp').innerHTML = pages > 1 ? `<button class="btn" data-pg="-1" ${LF.page ? '' : 'disabled'}>⬅️ 上一頁</button><span>${LF.page + 1} / ${pages}</span><button class="btn" data-pg="1" ${LF.page < pages - 1 ? '' : 'disabled'}>下一頁 ➡️</button>` : '';
       $$('#wp [data-pg]').forEach(b => b.onclick = () => { LF.page += +b.dataset.pg; draw(); window.scrollTo(0, 0); });
     };
+    $$('input[name="wz"]').forEach(el => el.onchange = () => { LF.z = el.value; LF.page = 0; pWords(LF.src); });
     const ft = $('#ftag'); if (!tags.includes(LF.tag)) LF.tag = ''; ft.value = LF.tag; ft.onchange = () => { LF.tag = ft.value; LF.page = 0; draw(); };
     const fq = $('#fq'); let qt = null; fq.value = LF.q; fq.oninput = () => { clearTimeout(qt); qt = setTimeout(() => { if (!fq.isConnected) return; /* 0.2 秒內已切頁：舊搜尋框不在畫面上，略過 */ LF.q = fq.value; LF.page = 0; draw(); }, 200); };
     $('#pw').onclick = () => { const ids = fresh().flatMap(w => ['listen', 'zh2en', 'en2zh', 'spell', 'type'].map(t => `w:${KE.wordKey(w)}:${t}`)); startQuiz({ ids, count: 10, mode: 'words', oneWord: true }); };
     $('#ps').onclick = () => { if (!canSpeak) return; startQuiz({ ids: fresh().map(w => `w:${KE.wordKey(w)}:speak`), count: 10, mode: 'speak', allowSpeak: true, oneWord: true }); };
-    bindLf('words', '單字', all.map(KE.wordItemId), draw);   // 分母＝目前路徑的字數（不含等級 1、含新字）
+    bindLf('words', '單字', all.map(KE.wordItemId), draw);   // 分母＝目前島這一區的字數
   }
+  // 2026-12-04 年級島：字根、文法只列目前這座島的（KE.grIsland，表在 data/en-grade-map-gr.js）；文法另列前面年級學過的「🔁 複習」。四區不上章節鎖
+  const enIsl = () => KE.island() || 'g5';
   function pRoots() {
+    const isl = enIsl(), RS = D.roots.filter(r => KE.grIsland('roots', KE.rootKey(r)) === isl);
     app.innerHTML = top('字根字首', '#s/english/learn') + `<p class="muted">把長長的單字拆開，就像拼樂高一樣！</p><button class="btn primary" data-act="pr">🎯 練字根字首</button>${lfBar('roots')}<div class="cards" id="rl"></div>`;
     const draw = () => {
-      $('#rl').innerHTML = D.roots.filter(r => lfPass('roots', KE.rootItemId(r))).map(r => `<div class="card root ${isL(KE.rootItemId(r)) ? 'is-learned' : ''}"><div class="rh"><b class="en">${esc(r.p)}</b><span class="tag">${KE.ROOT_T[r.t]}</span></div><div class="rm">＝ ${esc(r.m)}</div><ul>${r.words.map(w => `<li><span class="en say" data-say="${esc(w.w)}">${w.parts.map(esc).join(' <i>+</i> ')} ＝ <b class="syl">${esc(w.w)}</b></span> <span class="zh">${esc(w.zh)}</span></li>`).join('')}</ul>${learnUI(KE.rootItemId(r))}</div>`).join('');
+      $('#rl').innerHTML = RS.filter(r => lfPass('roots', KE.rootItemId(r))).map(r => `<div class="card root ${isL(KE.rootItemId(r)) ? 'is-learned' : ''}"><div class="rh"><b class="en">${esc(r.p)}</b><span class="tag">${KE.ROOT_T[r.t]}</span></div><div class="rm">＝ ${esc(r.m)}</div><ul>${r.words.map(w => `<li><span class="en say" data-say="${esc(w.w)}">${w.parts.map(esc).join(' <i>+</i> ')} ＝ <b class="syl">${esc(w.w)}</b></span> <span class="zh">${esc(w.zh)}</span></li>`).join('')}</ul>${learnUI(KE.rootItemId(r))}</div>`).join('');
     };
-    $('[data-act="pr"]').onclick = () => startQuiz({ modules: ['roots'], count: 10, mode: 'roots' });
-    bindLf('roots', '字根', D.roots.map(KE.rootItemId), draw);
+    $('[data-act="pr"]').onclick = () => startQuiz({ ids: RS.flatMap(r => E.sets[KE.rootItemId(r)] || []).filter(id => E.byId[id] && !E.byId[id].setOnly), count: 10, mode: 'roots' });
+    bindLf('roots', '字根', RS.map(KE.rootItemId), draw);
   }
   function pGrammar() {
-    app.innerHTML = top('文法', '#s/english/learn') + `${lfBar('grammar')}<div id="gl"></div>`;
+    const isl = enIsl(), M = (window.EN_GRADE_MAP || {}).grammar || {}, dp = M.deeper || {}, gOf = id => D.grammar.find(g => g.id === id);
+    const GS = D.grammar.filter(g => KE.grIsland('grammar', g.id) === isl), rev = ((M.review || {})[isl] || []).map(gOf).filter(Boolean);
+    app.innerHTML = top('文法', '#s/english/learn') + `${lfBar('grammar')}<div id="gl"></div><div id="grv"></div>`;
     const draw = () => {
       const open = new Set($$('#gl details[open]').map(d => d.dataset.id));
-      $('#gl').innerHTML = D.grammar.filter(g => lfPass('grammar', KE.grammarItemId(g))).map(g => `<details class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}" data-id="${esc(g.id)}" ${open.has(g.id) ? 'open' : ''}><summary><b>${isL(KE.grammarItemId(g)) ? '⭐ ' : ''}${esc(g.title)}</b></summary><ul class="rules">${g.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="exs">${g.ex.map(e => `<div><span class="en say">${esc(e.en)}</span><small>${esc(e.zh)}</small></div>`).join('')}</div><div class="row wrap"><button class="btn primary" data-g="${esc(g.id)}">🎯 練這個文法</button>${learnUI(KE.grammarItemId(g))}</div></details>`).join('');
+      $('#gl').innerHTML = GS.filter(g => lfPass('grammar', KE.grammarItemId(g))).map(g => `<details class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}" data-id="${esc(g.id)}" ${open.has(g.id) ? 'open' : ''}><summary><b>${isL(KE.grammarItemId(g)) ? '⭐ ' : ''}${gOf(dp[g.id]) ? '<span class="tag">加深</span> ' : ''}${esc(g.title)}</b></summary>${gOf(dp[g.id]) ? `<p class="muted">接續「${esc(gOf(dp[g.id]).title)}」，再往下學一層</p>` : ''}<ul class="rules">${g.rules.map(r => `<li>${esc(r)}</li>`).join('')}</ul><div class="exs">${g.ex.map(e => `<div><span class="en say">${esc(e.en)}</span><small>${esc(e.zh)}</small></div>`).join('')}</div><div class="row wrap"><button class="btn primary" data-g="${esc(g.id)}">🎯 練這個文法</button>${learnUI(KE.grammarItemId(g))}</div></details>`).join('');
+      $('#grv').innerHTML = rev.length ? `<section class="card" id="grev"><h2>🔁 複習（前面年級學過的）</h2><div class="row wrap">${rev.map(g => `<button class="btn" data-g="${esc(g.id)}">${isL(KE.grammarItemId(g)) ? '⭐ ' : ''}🎯 ${esc(g.title)}</button>`).join('')}</div></section>` : '';
       $$('[data-g]').forEach(b => b.onclick = () => startQuiz({ modules: ['grammar'], topics: ['grammar:' + b.dataset.g], count: 10, allowSpeak: canSpeak, mode: 'grammar' }));
     };
-    bindLf('grammar', '文法', D.grammar.map(KE.grammarItemId), draw);
+    bindLf('grammar', '文法', GS.map(KE.grammarItemId), draw);
   }
   // ---------- 片語 ----------
-  const PHF = { lv: '', tag: '' };
+  // 2026-12-04 年級島：只列這座島的片語（KE.phraseIn）；國一、國二多一個「課本複習」分頁（不進自動出題）；等級單選變成島內再篩
+  const PHF = { lv: '', tag: '', z: '' };
   function pPhrases() {
-    const tags = [...new Set(D.phrases.map(p => p.tag))];
-    app.innerHTML = top('片語', '#s/english/learn') + `${radios('phlv', [['', '全部等級'], ['1', '必會' + lvMark('ph:1')], ['2', '基本' + lvMark('ph:2')], ['3', '進階' + lvMark('ph:3')]], PHF.lv)}
+    const isl = KE.island(), zs = ['', 'r'].filter(s => !s || D.phrases.some(p => KE.phraseIn(p, isl + s)));
+    if (!zs.includes(PHF.z)) PHF.z = '';
+    const phz = isl + PHF.z, mine = D.phrases.filter(p => KE.phraseIn(p, phz)), lvs = [1, 2, 3].filter(l => mine.some(p => p.lv === l));
+    if (PHF.lv && !lvs.includes(+PHF.lv)) PHF.lv = '';
+    const tags = [...new Set(mine.map(p => p.tag))];
+    app.innerHTML = top('片語', '#s/english/learn') + (zs.length > 1 ? radios('phz', [['', '新片語'], ['r', '課本複習']], PHF.z) : '') + `${radios('phlv', [['', '全部等級']].concat(lvs.map(l => [String(l), KE.PHRASE_LV[l] + lvMark('ph:' + l)])), PHF.lv)}
       <div class="filters"><select id="phtag" aria-label="類別"><option value="">全部類別</option>${tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>
       <button class="btn primary big" id="phgo">🎯 隨機練 10 題片語</button><p class="muted">今日清單的片語題：照上面選的等級、類別出題</p>
       ${lfBar('phrases')}<p class="muted" id="phn"></p><div class="cards" id="phl"></div>`;
     // 今日清單「片語」的入口：一回 10 題（mode practice＝學習幣白名單裡的一般練習；不出 🎤，iPad 上比較順）
     // lk＝做過幾次的等級（kids-lock.js；選「全部等級」不算、不鎖）
-    $('#phgo').onclick = () => startQuiz({ modules: ['phrases'], topics: [...new Set(D.phrases.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag)).map(p => 'phrases:' + p.lv + '|' + p.tag))], count: 10, allowSpeak: false, mode: 'practice', lk: PHF.lv ? 'ph:' + PHF.lv : '' });
+    $('#phgo').onclick = () => startQuiz({ modules: ['phrases'], topics: [...new Set(mine.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag)).map(p => 'phrases:' + p.lv + '|' + p.tag))], phz, count: 10, allowSpeak: false, mode: 'practice', lk: PHF.lv ? 'ph:' + PHF.lv : '' });
     const draw = () => {
-      const L = D.phrases.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag) && lfPass('phrases', KE.phraseItemId(p)));
+      const L = mine.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag) && lfPass('phrases', KE.phraseItemId(p)));
       $('#phn').textContent = `這裡有 ${L.length} 個片語，點英文就會唸`;
       $('#phl').innerHTML = L.map(p => `<div class="card word phrase ${isL(KE.phraseItemId(p)) ? 'is-learned' : ''}"><span class="lvb lv${p.lv}">${KE.PHRASE_LV[p.lv]}</span> <span class="tag">${esc(p.tag)}</span><div class="w en say syl">${esc(p.p)}</div><div class="zh">${esc(p.zh)}</div><div class="ex en say">${esc(p.ex)}</div><div class="exzh">${esc(p.exZh)}</div>${learnUI(KE.phraseItemId(p))}</div>`).join('');
     };
     $$('input[name="phlv"]').forEach(el => el.onchange = () => { PHF.lv = el.value; draw(); });
-    const t = $('#phtag'); t.value = PHF.tag; t.onchange = () => { PHF.tag = t.value; draw(); };
-    bindLf('phrases', '片語', D.phrases.map(KE.phraseItemId), draw);
+    $$('input[name="phz"]').forEach(el => el.onchange = () => { PHF.z = el.value; pPhrases(); });
+    const t = $('#phtag'); if (!tags.includes(PHF.tag)) PHF.tag = ''; t.value = PHF.tag; t.onchange = () => { PHF.tag = t.value; draw(); };
+    bindLf('phrases', '片語', mine.map(KE.phraseItemId), draw);
   }
   // 練習設定的主題勾選：有分組（句型的簡單／基本／進階）就分組顯示
   function topicChecks(m, L) {
@@ -589,7 +614,7 @@
       <section class="card"><h2>1. 選單元</h2>${mods.map(m => `<div class="mod"><label class="ck"><input type="checkbox" name="mod" value="${m}" ${L.mods.includes(m) ? 'checked' : ''}> ${KE.MODULES[m]}</label><details><summary>選主題</summary>${topicChecks(m, L)}</details></div>`).join('')}</section>
       <section class="card"><h2>2. 選題型</h2><div class="wrap">${types.map(y => `<label class="ck"><input type="checkbox" name="typ" value="${y}" ${L.offY.includes(y) ? '' : 'checked'}> ${KE.TYPES[y]}</label>`).join('')}<label class="ck${canSpeak ? '' : ' off'}"><input type="checkbox" name="typ" value="speak" ${canSpeak && L.speak ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}> ${KE.TYPES.speak}</label></div><p class="muted" id="spnote">${canSpeak ? '🎤 說說看：可以只選它，也可以跟其他題型一起練（單字、片語、文法、句型都有）。要用麥克風，第一次會請爸爸媽媽同意。' : '🎤 ' + NO_SPEAK_MSG}</p></section>
       <section class="card" id="wauto"><h2>3. 單字</h2><p class="muted">不用選：單字會自動由易到難，先出還沒學會的字${wordScope() ? `（爸爸媽媽設定的範圍：${esc(scopeName(wordScope()))}）` : ''}</p></section>
-      <section class="card"><h2>4. 題數和錯題</h2>${radios('count', [['10', '10 題'], ['20', '20 題'], ['30', '30 題']], L.count)}${radios('ratio', [['0', '不加錯題'], ['0.3', '加 30% 錯題'], ['1', '只練錯題']], L.ratio)}<p class="muted">錯題庫目前有 ${mistakeIds().length} 題</p><p class="muted" id="typednote">每回最後至少 3 題打字（含 2 題中翻英）</p></section>
+      <section class="card"><h2>4. 題數和錯題</h2>${radios('count', [['10', '10 題'], ['20', '20 題'], ['30', '30 題']], L.count)}${radios('ratio', [['0', '不加錯題'], ['0.3', '加 30% 錯題'], ['1', '只練錯題']], L.ratio)}<p class="muted">錯題庫目前有 ${islIds().length} 題</p><p class="muted" id="typednote">每回最後至少 3 題打字（含 2 題中翻英）</p></section>
       ${voiceCard()}<button class="btn primary big wide" id="start">開始 🚀</button>`;
     bindVoice();
     $('#start').onclick = () => {
@@ -599,7 +624,7 @@
       const last = { mods: vals('mod'), offT: allT.filter(t => !onT.includes(t)), offY: types.filter(y => !onY.includes(y)), count: +val('count') || 10, ratio: +val('ratio') || 0, speak: spk };
       S.settings.last = last; saveSettings();
       if (!last.mods.length || !onY.length) { alert('請至少選一個單元和一個題型喔！'); return; }
-      startQuiz({ modules: last.mods, topics: onT, types: onY, count: last.count, mistakeRatio: last.ratio, mistakes: mistakeIds(), scope: wordScope(), allowSpeak: spk, mode: spk && onY.length === 1 ? 'speak' : 'practice' });
+      startQuiz({ modules: last.mods, topics: onT, types: onY, count: last.count, mistakeRatio: last.ratio, mistakes: islIds(), scope: islandScope(), zone: wordScope() === '*' ? '' : KE.island(), phz: KE.island(), allowSpeak: spk, mode: spk && onY.length === 1 ? 'speak' : 'practice' });
     };
   }
 
@@ -739,7 +764,7 @@
     if (window.KidsCoins) skipped ? KidsCoins.activity('english') : KidsCoins.answer(res.ok, 'english');
     // 第 5 參數＝年級（GRADE_SWITCH §1-7）：國一課本題 J1；在國一單元裡出的單字題也算 J1；其他不傳＝G5
     const trk = window.KidsGrades ? KidsGrades.trackOf('english', q.id) || (Q.cfg && Q.cfg.tb ? tbTrack(Q.cfg.tb) : '') : '';
-    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined, enUnit(q)) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算
+    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined, enUnit(q), q) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算
     if (counted === false) Q.oldN = (Q.oldN || 0) + 1;
     Q.answers.push({ q, ok: res.ok, skip: !!skipped, input });
     // 📝 考試：不給回饋、不唸答案，直接下一題；全部答完才看結果
@@ -813,12 +838,11 @@
 
   // ---------- 錯題庫 ----------
   // #mistakes/go（2026-12-02）：一鍵直達＝打開清單直接按「只練錯題」（登入、額度照舊）；網址先換回 #mistakes，練完按上一頁回清單、不會又開始
-  // 🎓 年級（GRADE_SWITCH §1-6）：全部年級都出、目前檢視年級排前面；網址帶 &t=J1（例 #mistakes/go&t=J1）才只出該年級
+  // 🏝️ 三座島（12-04）：只出目前這座島＋不分年級的（KidsMistakes._core.inIsl → KidsGrades.only）；網址帶 &t=J1（錯題本「國一英文課本」組，例 #mistakes/go&t=J1）＝只出該年級
   function pMistakes(sub, t) {
-    const KG = window.KidsGrades, tr = id => (KG ? KG.trackOf('english', id) : ''), m = /^go(?:&t=(\w+))?$/.exec(sub || '');
+    const KG = window.KidsGrades, KM = window.KidsMistakes, tr = id => (KG ? KG.trackOf('english', id) : ''), m = /^go(?:&t=(\w+))?$/.exec(sub || '');
     if (m) { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes('', m[1]); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
-    let ids = mistakeIds().filter(id => !t || tr(id) === t).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);
-    if (KG) ids = KG.order(ids, tr);
+    const ids = mistakeIds().filter(id => t ? tr(id) === (t === 'any' ? '' : t) : !KM || KM._core.inIsl(KG, 'english', id)).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);   // &t=any＝只出不分年級的（錯題本國中島的英文主組）
     app.innerHTML = top('錯題庫', '#s/english/mistakes') + `<div class="card"><p>答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓</p><button class="btn primary big" id="onlym" ${ids.length ? '' : 'disabled'}>只練錯題（${ids.length} 題）</button></div>
       ${ids.length ? `<ul class="list card">${ids.map(id => { const m = E.byId[id], s = S.mistakes[id]; return `<li><span class="badge">${KE.TYPES[m.type]}</span> <span>${esc(m.title)}</span> <span class="dots">${'●'.repeat(s.c)}${'○'.repeat(3 - s.c)}</span> <small class="muted">錯 ${s.w} 次</small></li>`; }).join('')}</ul>` : '<p class="center muted">太棒了，目前沒有錯題！🎉</p>'}`;
     $('#onlym').onclick = () => startQuiz({ ids, count: 30, mode: 'mistakes' });
@@ -879,7 +903,7 @@
   window.KEApp = {
     reload() { loadAll(); if (/^#quiz/.test(location.hash)) return; const y = window.scrollY; render(); window.scrollTo(0, y); },
     reloadData() { loadAll(); },
-    mistakeN: () => mistakeIds().length,   // 英文科頁「📕 這科錯題」的題數（subjects.js）
+    mistakeN: () => islIds().length,   // 英文科頁「📕 這科錯題」的題數（subjects.js）＝#mistakes/go 會出的題（照島）
     enTwo: () => E.old.size,   // ⭐ 學會了：英文答對 2 次的題＋以前按過「學會了」的項目的每一題（E.old；subjects.js 頂列「我」、英文科目頁）
     render() { const y = window.scrollY; render(); window.scrollTo(0, y); }
   };
@@ -894,6 +918,7 @@
   }
   window.addEventListener('kids-sync-updated', syncRender);
   window.addEventListener('kids-grade-changed', () => pHome());   // 🎓 切換年級：首頁「全部科目」小字跟著換（grades.js）
+  window.addEventListener('kids:island', () => { if (location.hash === '#mistakes') pMistakes(''); });   // 🏝️ 換島：英文錯題庫只列新島的
   document.addEventListener('focusout', () => { if (syncRedraw) setTimeout(() => { if (syncRedraw) syncRender(); }, 0); });
   // 🎤 說說看：說明（不需要同意；要關麥克風請用 iPad 設定）
   function speakCard() {
@@ -901,9 +926,9 @@
   }
   // 家長指定單字卡範圍（2026-11-23：孩子的畫面不放等級、來源選單）
   function scopeCard() {
-    const cur = wordScope(), opts = [['', scopeName('')], ['tb', '課本單元的字']].concat(Object.entries(SCOPE_LV), E.sources().map(s => ['src:' + s, '只背：' + srcLabel(s)])).map(([v, t]) => [v, t, pathWords(v).length]).filter(o => o[2] || o[0] === cur);
+    const cur = wordScope(), opts = [['', scopeName('')], ['tb', '課本單元的字']].concat(Object.entries(SCOPE_LV), E.sources().map(s => ['src:' + s, '只背：' + srcLabel(s)])).map(([v, t]) => [v, t, pathWords(v).length]).filter(o => o[2] || o[0] === cur).concat([['*', scopeName('*'), D.words.length]]);
     return `<section class="card" id="wscope"><h2>🔤 單字卡範圍</h2><select id="wsc" aria-label="單字卡範圍">${opts.map(([v, t, n]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}（${n} 字）</option>`).join('')}</select>
-      <p class="muted">預設「自動」：孩子不用選，等級 2、等級 3、國中三級交錯出（大約 3 : 2 : 1），每一級裡由易到難、先出還沒學會的字；某一級學完就換另外兩級（等級 1 已下架，學會紀錄和錯題都留著，錯題庫照樣可以練）。想只背課本、某一級或某一個來源的字，在這裡選；單字卡和練習都照這個範圍。</p></section>`;
+      <p class="muted">預設「自動」：孩子不用選，只出目前這座島的新字，每一級裡由易到難、先出還沒學會的字（五六年級島含等級 1；國一、國二島的複習字、延伸字在單字卡的「複習」「延伸」分頁，不混進自動出題）。想只背課本、某一級或某一個來源的字，在這裡選：實際範圍＝這座島 ∩ 你選的範圍（括號是這座島的字數；換到沒有這個範圍的島會先照島出，設定不會改）。「不分年級」＝全部的字、不看島。學會紀錄和錯題都留著，錯題庫照樣可以練。</p></section>`;
   }
   // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
   // 先驗家長密碼（parent-pin.js 的 ks_parent_pin，跟勇者島同一組）；沒設過＝先設定。打開後只在這一頁有效：離開 #parent、重新整理、按「鎖上」就鎖回去
