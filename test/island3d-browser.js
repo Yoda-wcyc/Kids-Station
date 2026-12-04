@@ -158,6 +158,17 @@ async function run() {
         return { px: Math.min(...[...sv.querySelectorAll('.isl-lb text')].map(t => parseFloat(getComputedStyle(t).fontSize) * k)), ov, hs: document.documentElement.scrollWidth - innerWidth }`);
       assert(r.px >= 11 && r.ov === 0 && r.hs <= 0, `flat ${g} ${w}px: 名牌字 ${r.px.toFixed(1)}px ≥ 11、不重疊、沒有左右捲動 ` + JSON.stringify(r));
     } }
+  // 5c. 3D 廣場牌（課程地圖、家長屋）手機 375：字 ≥ 13px、跟島名牌兩兩不重疊（12-04）
+  await ipad(375, 812);
+  for (const [g, n] of [['g5', 10], ['g7', 5]]) {
+    await go(`/index.html?pl=${g}#island/${g}`);
+    if (await ev('return KidsIsland.island()') !== g) await ev(`document.querySelector('#nb-grade [data-grade="${TR[g]}"]').click(); return 1`);
+    await until(`return KidsIsland.island() === '${g}' && document.querySelectorAll('.i3-lb').length === ${n}`, 5000, `3D ${g} 375`); await waitOn(); await sleep(400);
+    const r = await ev(`const R = [...document.querySelectorAll('.i3-lb,.i3-pl')].filter(e => e.style.visibility !== 'hidden').map(e => e.getBoundingClientRect());
+      let ov = 0; R.forEach((a, i) => R.slice(i + 1).forEach(b => { ov += Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)); }));
+      return { px: Math.min(...[...document.querySelectorAll('.i3-pl')].map(e => parseFloat(getComputedStyle(e).fontSize))), ov: Math.round(ov) }`);
+    assert(r.px >= 13 && r.ov === 0, `3D ${g} 375px: 廣場牌字 ${r.px}px ≥ 13、跟島名牌不重疊 ` + JSON.stringify(r));
+  }
   await ipad(820, 1180);
 
   // ---- 6. 減少動態效果 → 只有靜態橫幅 ----
