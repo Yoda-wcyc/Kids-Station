@@ -399,13 +399,13 @@
     const phz = isl + PHF.z, mine = D.phrases.filter(p => KE.phraseIn(p, phz)), lvs = [1, 2, 3].filter(l => mine.some(p => p.lv === l));
     if (PHF.lv && !lvs.includes(+PHF.lv)) PHF.lv = '';
     const tags = [...new Set(mine.map(p => p.tag))];
-    app.innerHTML = top('片語', '#s/english/learn') + (zs.length > 1 ? radios('phz', [['', '新片語'], ['r', '課本複習']], PHF.z) : '') + `${radios('phlv', [['', '全部等級']].concat(lvs.map(l => [String(l), KE.PHRASE_LV[l] + lvMark('ph:' + l)])), PHF.lv)}
+    app.innerHTML = top('片語', '#s/english/learn') + (zs.length > 1 ? radios('phz', [['', '新片語'], ['r', '課本複習']], PHF.z) : '') + `${radios('phlv', [['', '全部等級']].concat(lvs.map(l => [String(l), KE.PHRASE_LV[l]])), PHF.lv)}
       <div class="filters"><select id="phtag" aria-label="類別"><option value="">全部類別</option>${tags.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')}</select></div>
       <button class="btn primary big" id="phgo">🎯 隨機練 10 題片語</button><p class="muted">今日清單的片語題：照上面選的等級、類別出題</p>
       ${lfBar('phrases')}<p class="muted" id="phn"></p><div class="cards" id="phl"></div>`;
     // 今日清單「片語」的入口：一回 10 題（mode practice＝學習幣白名單裡的一般練習；不出 🎤，iPad 上比較順）
-    // lk＝做過幾次的等級（kids-lock.js；選「全部等級」不算、不鎖）
-    $('#phgo').onclick = () => startQuiz({ modules: ['phrases'], topics: [...new Set(mine.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag)).map(p => 'phrases:' + p.lv + '|' + p.tag))], phz, count: 10, allowSpeak: false, mode: 'practice', lk: PHF.lv ? 'ph:' + PHF.lv : '' });
+    // 12-04 年級島：英文四區（單字、片語、文法、字根字首）不上章節鎖、不數練習輪數＝不帶 lk（句型照舊帶 pat:）
+    $('#phgo').onclick = () => startQuiz({ modules: ['phrases'], topics: [...new Set(mine.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag)).map(p => 'phrases:' + p.lv + '|' + p.tag))], phz, count: 10, allowSpeak: false, mode: 'practice' });
     const draw = () => {
       const L = mine.filter(p => (!PHF.lv || String(p.lv) === PHF.lv) && (!PHF.tag || p.tag === PHF.tag) && lfPass('phrases', KE.phraseItemId(p)));
       $('#phn').textContent = `這裡有 ${L.length} 個片語，點英文就會唸`;
@@ -753,7 +753,7 @@
     }
     if (Q.exam && q.hear) hear(q, 2); else if (q.auto) (q.parts ? hear(q, 1) : speak(q.speakText));
   }
-  // 家長頁「📖 各科練習範圍」的單元（KidsDaily.rec 第 6 參數）：課本題＝那一課（kids-lock 的 tb:）、句型片語隨機 10 題＝那一級、其他＝題庫的主題（module:topic）
+  // 家長頁「📖 各科練習範圍」的單元（KidsDaily.rec 第 6 參數）：課本題＝那一課（kids-lock 的 tb:）、句型隨機 10 題＝那一級、其他＝題庫的主題（module:topic）
   const enUnit = q => { try { if (Q.cfg && Q.cfg.tb) return { id: 'tb:' + Q.cfg.tb, name: tbName(Q.cfg) }; if (Q.cfg && Q.cfg.lk) return { id: Q.cfg.lk }; return q && q.tkey ? { id: q.tkey, name: E.topicLabel(q.tkey) } : null; } catch (e) { return null; } };   // lk 不帶 name：家長頁用 kids-lock 的課名（例「句型隨機 10 題：簡單」），不顯示 pat:1
   function answer(q, input, skipped) {
     if (Q.answered) return;
@@ -766,7 +766,7 @@
     if (window.KidsCoins) skipped ? KidsCoins.activity('english') : KidsCoins.answer(res.ok, 'english');
     // 第 5 參數＝年級（GRADE_SWITCH §1-7）：國一課本題 J1；在國一單元裡出的單字題也算 J1；其他不傳＝G5
     const trk = window.KidsGrades ? KidsGrades.trackOf('english', q.id) || (Q.cfg && Q.cfg.tb ? tbTrack(Q.cfg.tb) : '') : '';
-    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined, enUnit(q), q) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算
+    const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined, enUnit(q), E.byId[q.id] || q) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算。第 7 參數傳題庫 meta（有 lv／tb／src，E.get 出來的題目沒有）：國二主年級才判得出單字、片語在不在國二島
     if (counted === false) Q.oldN = (Q.oldN || 0) + 1;
     Q.answers.push({ q, ok: res.ok, skip: !!skipped, input });
     // 📝 考試：不給回饋、不唸答案，直接下一題；全部答完才看結果

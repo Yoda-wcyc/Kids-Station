@@ -338,11 +338,19 @@
     });
 
     // ---- 字根字首 ----
+    // 意思題干擾 3 個：同主題優先、再全部；跟正解、跟已挑的干擾都不能同一組近義（ROOT_SYN），同組最多一個（12-04 實測：-al 題同時出 -or／-er）
+    const rootDistract = r => {
+      const out = [], seen = new Set([r.m]);
+      for (const tier of [D.roots.filter(x => x.t === r.t), D.roots]) for (const x of shuffle(tier)) {
+        if (out.length < 3 && x !== r && !seen.has(x.m) && ![r].concat(out).some(y => rootSyn(x, y))) { seen.add(x.m); out.push(x); }
+      }
+      return out.map(x => x.m);
+    };
     D.roots.forEach(r => {
       const ex = r.words[0];
       add({ id: `r:${rootKey(r)}:meaning`, module: 'roots', topic: r.t, type: 'root-meaning', title: `${r.p}　${r.m}` }, () => ({
         prompt: `${r.p} 是什麼意思？`, sub: r.words.map(x => x.w).join(', '), subEn: true,
-        options: choice(r.m, [D.roots.filter(x => x !== r && x.t === r.t && !rootSyn(r, x)).map(x => x.m), D.roots.filter(x => x !== r && !rootSyn(r, x)).map(x => x.m)]),
+        options: shuffle([r.m].concat(rootDistract(r))),
         answer: r.m, speakText: ex.w, why: `${r.p} ＝ ${r.m}。例：${ex.parts.join(' + ')} ＝ ${ex.w}（${ex.zh}）`
       }));
       r.words.forEach(w => {

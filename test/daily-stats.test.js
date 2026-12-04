@@ -552,7 +552,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const R = 'KidsDaily.rec(';
     const ENTRIES = [
       // 英文：題型、課本、口語考試、學會小測驗、練這組、錯題回合都走 app.js answer()
-      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級；第 7 個傳題目 meta＝國二島四區算國二英文）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), q\) : null/],
+      ['英文 全部題型（句型、片語另記子目標；學過 2 次的傳 prev；國一題第 5 個參數傳年級；第 7 個傳題目 meta＝國二島四區算國二英文）', 'app.js', /const counted = !skipped && window\.KidsDaily \? KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), (?:E\.byId\[q\.id\] \|\| )?q\) : null/],
       ['數學 國一（math/grade.js MG.answer；第 5 個參數傳年級，先修記 y）', 'math/grade.js', /KidsDaily\.rec\('math', !!ok, null, n, tk, \{ id: 'mg:' \+ Q\.u, name: label\(Q\.u\) \}\)/],
       // 數學：一題記一次，掛在第一次答錯／一路沒錯做完（錯題庫同一點）；考卷每題也走 mkRec
       ['數學 天平換你算', 'math/balance.html', /function mkRec\(q, ok\)\{\s*if \(window\.KidsDaily\) KidsDaily\.rec\('math', ok, null, null, null, \{ id: 'math:balance'/],

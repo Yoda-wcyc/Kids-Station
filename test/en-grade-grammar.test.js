@@ -73,6 +73,23 @@ Object.keys(M.grammar.deeper).forEach(d => ok(KE.grIsland('grammar', d) >= KE.gr
 // ⑥ 近義字根不互當干擾
 const people = ['-er', '-or', '-ist', '-ian'].map(p => R.find(r => r.p === p)).filter(Boolean);
 people.forEach(r => { const ms = people.filter(x => x !== r).map(x => x.m); for (let k = 0; k < 30; k++) ok(!E.get(`r:${KE.rootKey(r)}:meaning`).options.some(o => ms.includes(o)), '⑥ 意思題干擾不含同組：' + r.p); });
+// ⑥b（12-04 正式站實測）干擾選項彼此也不能同組近義（-al 題同時出 -or／-er）：46 個字根各抽 200 次，四個選項裡任兩個都不同組
+{
+  const SYN = [['-er', '-or', '-ist', '-ian'], ['un-', 'dis-', 'im-/in-'], ['sub-', 'under-'], ['-ion', '-ation', '-ness', '-ment', '-ity', '-ence', '-ship'], ['-ful', '-ous', '-al', '-ive', '-y']];
+  const grp = p => SYN.findIndex(g => g.includes(p)), byM = m => R.filter(x => x.m === m);
+  let bad = 0, short = 0, ex = '';
+  R.forEach(r => { for (let k = 0; k < 200; k++) {
+    const o = E.get(`r:${KE.rootKey(r)}:meaning`).options;
+    if (o.length !== 4 || new Set(o).size !== 4 || !o.includes(r.m)) short++;
+    const gs = o.map(m => (m === r.m ? [r] : byM(m)).map(x => grp(x.p)).filter(g => g >= 0));
+    const clash = gs.some((a, i) => gs.some((b, j) => j > i && a.some(g => b.includes(g))));
+    if (clash) { bad++; if (!ex) ex = r.p + '：' + o.join('／'); }
+  } });
+  ok(R.length === 46, '⑥b 字根 46 個（舊 34＋新 12）：' + R.length);
+  ok(SYN.flat().every(p => R.some(r => r.p === p)), '⑥b 近義組裡的字根都在題庫');
+  ok(!short, '⑥b 每題 4 個不重複選項、含正解：壞 ' + short);
+  ok(!bad, '⑥b 46 個 × 200 次：選項裡沒有兩個同組近義字根，違規 ' + bad + (ex ? '（例 ' + ex + '）' : ''));
+}
 // ⑦ 頁面接線：新內容檔放在原檔後面、分島表在文法字根之後；app.js 用 KE.grIsland 篩
 ['index.html', 'map.html', 'mistakes.html', 'assistant.html'].forEach(f => {
   const h = fs.readFileSync(path.join(root, f), 'utf8'), at = n => h.indexOf('<script src="data/' + n + '.js');

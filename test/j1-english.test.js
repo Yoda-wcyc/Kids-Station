@@ -271,7 +271,7 @@ function checkAll() {
 
   // ⑧ app.js／subjects.js 接線
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
-  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), q\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑧ KidsDaily.rec 第 5 參數＝年級（國一題 J1）；第 7 參數＝題目 meta（12-04 國二島四區）');
+  ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), E\.byId\[q\.id\] \|\| q\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑧ KidsDaily.rec 第 5 參數＝年級（國一題 J1）；第 7 參數＝題目 meta（12-04 國二島四區）');
   ok(/G7\.MOCKS/.test(app) && /tbKaokao\(/.test(app) && /tbMock\(/.test(app) && /kind !== 'kaokao'/.test(app), '⑧ app.js 接 tbKaokao／tbMock（G7.MOCKS）、會考小考不記完成');
   ok(/tbTrack\(Q\.cfg\.tb\) === 'G5' \? \(window\.KidsDone && KidsDone\.record\('tb'/.test(app) && /function j1DoneRecord\(key, pct\)[\s\S]{0,300}cur\.j1done = [\s\S]{0,120}save\('ke_settings', cur\)/.test(app) && /'tbv'\]\.concat\('j1done'\)/.test(app) && /function j1DoneRecord\(key, pct\) \{\s*try \{ const JH = window\.KidsJH; if \(JH && JH\.put && JH\.put\('en', 'tb', key, pct\)\) return;/.test(app) && !/kids_done_j1/.test(app),
     '⑧ 國一 done.tb 走 j1DoneRecord（有 KidsJH → kids_done.tb、同步進國中分區；舊版 sync.js 才退回本機 ke_settings.j1done、saveSettings 不蓋掉），五年級照舊 KidsDone.record');

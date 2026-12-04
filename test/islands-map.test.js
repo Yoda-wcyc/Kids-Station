@@ -70,7 +70,7 @@ const mk = main => {
   vm.runInContext(read('data/en-grade-map.js'), sb); vm.runInContext(read('engine.js'), sb); vm.runInContext(read('grades.js'), sb);
   const g = sb.KidsGrades; g.main = () => main; g.isPrep = () => false; g.tracks = () => [main];
   vm.runInContext(read('kids-daily.js'), sb);
-  return { KDw: sb.KidsDaily, sum: () => SM.ddSum(JSON.parse(st.kids_daily || '{}'))[SM.ddDay(Date.now())] || {}, st };
+  return { sb, KDw: sb.KidsDaily, sum: () => SM.ddSum(JSON.parse(st.kids_daily || '{}'))[SM.ddDay(Date.now())] || {}, st };
 };
 const QS = {
   w8: { id: 'w:zz8:listen', module: 'words', lv: 4, src: 'moe', tb: ['en-g8a-u1'] }, w5: { id: 'w:zz5:listen', module: 'words', lv: 1, src: 'moe' }, w7: { id: 'w:zz7:listen', module: 'words', lv: 2, tb: ['en-g7a-u1'] },
@@ -92,6 +92,23 @@ const QS = {
   ok(!B.sum().z && B.sum().e[0] === 2, '國一主年級：國二島的題不記 z（國一照舊數 e）');
   B = mk('J2'); B.KDw.rec('english', true, 'word', 0, undefined, null);   // 沒傳題目（遊戲、舊頁面）＝照舊不記 z
   ok(!B.sum().z && B.sum().e[0] === 1, '沒傳題目 meta：照舊只記 e');
+  // 12-04 正式站實測：app.js 傳的是 E.get() 出來的題目（沒有 lv／tb）→ 國二單字、片語 0→0。改傳題庫 meta E.byId[id]
+  ok(read('app.js').includes("enUnit(q), E.byId[q.id] || q)"), 'app.js：KidsDaily.rec 第 7 參數傳 E.byId[q.id]（有 lv／tb）');
+}
+{
+  // 用同一個沙箱的 engine 產生題目：E.byId meta 算 z，E.get() 題目（舊寫法）不算；五六年級、國一主年級照舊數 e、不記 z
+  const run = (main, pick) => {
+    const B = mk(main), sb = B.sb;
+    const E = new sb.KE.Engine({ words: [{ w: 'zzadult', zh: '大人', pos: 'n', lv: 4, src: 'moe', tb: ['en-g8a-u1'], ex: 'He is a zzadult.', exZh: '他是大人。' }],
+      phrases: [{ id: 'zz-rid-of', p: 'zz rid of', zh: '擺脫', lv: 3, tag: '動詞片語', ex: 'I zz rid of it.', exZh: '我擺脫它。' }] });
+    ['w:zzadult:zh2en', 'ph:zz-rid-of:zh2en'].forEach(id => { const q = E.get(id); sb.KidsDaily.rec('english', true, sb.KE.dailyKind(q), 0, undefined, null, pick(E, q)); });
+    return B.sum();
+  };
+  const meta = (E, q) => E.byId[q.id] || q, made = (E, q) => q;
+  const s2 = run('J2', meta), s2old = run('J2', made), s5 = run('G5', meta), s1 = run('J1', meta);
+  ok(s2.z && s2.z[0] === 2 && s2.e[0] === 2, '國二主年級：國二單字＋國二片語（傳 E.byId meta）各記 z ' + JSON.stringify(s2));
+  ok(!s2old.z && s2old.e[0] === 2, '對照：傳 E.get() 題目（沒有 lv／tb）＝不記 z（正式站 0→0 的原因） ' + JSON.stringify(s2old));
+  ok(!s5.z && s5.e[0] === 2 && !s1.z && s1.e[0] === 2, '五六年級、國一主年級：英文列照舊數全部英文題（e），不記 z ' + JSON.stringify([s5, s1]));
 }
 
 // ---------- 3. 熱度圖分島：hide(id, 科) 由 rangeHtml 給；切換鈕 ----------
