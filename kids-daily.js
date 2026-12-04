@@ -441,14 +441,19 @@
   const K_RANGE = 'kids_daily_range';
   // q（第 7 個，12-04 年級島）：英文題目的 meta（engine 的 {id, module, lv, tb, topic…}）；enInIsl 判它在不在某座島四區的主區
   //   單字 KE.wordZones、片語 KE.phraseGrade（E 包）；文法、字根 KE.grIsland（F 包；沒有＝看冊別前綴 g8b-…，KidsGrades.islandOfKey）
-  //   shortcut: 字根「拆出來的字」題（r:<字>:word）的 key 是字不是字根，F 包的表查不到＝當五六年級；要準就讓 engine 匯出題號→字根
+  //   舊字根（沒有 id）的例字題 r:<字>:word／type 的 key 是例字 → 在 DATA_ROOTS 找回它的字根再查島（同 engine itemOfQ）
   function enInIsl(q, isl) {
     try {
       const E = G.KE, g = KG(), id = String(obj(q).id || ''), key = id.split(':')[1] || '';
       if (!q || !isl) return false;
       if (q.module === 'words') return !!(E && E.wordZones) && E.wordZones(q).indexOf(isl) >= 0;
       if (q.module === 'phrases') return !!(E && E.phraseGrade) && E.phraseGrade({ id: key, lv: q.lv }) === isl;
-      if (q.module === 'grammar' || q.module === 'roots') { const k = q.module === 'grammar' ? q.topic || key : key; return (E && E.grIsland ? E.grIsland(q.module, k) : g && g.islandOfKey ? g.islandOfKey(k) : '') === isl; }
+      if (q.module === 'grammar' || q.module === 'roots') {
+        let k = q.module === 'grammar' ? q.topic || key : key;
+        const r = q.module === 'roots' && E && E.slug && (G.DATA_ROOTS || []).find(x => !x.id && (x.words || []).some(w => E.slug(w.w) === key));
+        if (r) k = E.rootKey(r);
+        return (E && E.grIsland ? E.grIsland(q.module, k) : g && g.islandOfKey ? g.islandOfKey(k) : '') === isl;
+      }
     } catch (e) { }
     return false;
   }

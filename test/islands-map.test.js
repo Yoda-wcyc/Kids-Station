@@ -94,6 +94,10 @@ const QS = {
   ok(!B.sum().z && B.sum().e[0] === 1, '沒傳題目 meta：照舊只記 e');
   // 12-04 正式站實測：app.js 傳的是 E.get() 出來的題目（沒有 lv／tb）→ 國二單字、片語 0→0。改傳題庫 meta E.byId[id]
   ok(read('app.js').includes("enUnit(q), E.byId[q.id] || q)"), 'app.js：KidsDaily.rec 第 7 參數傳 E.byId[q.id]（有 lv／tb）');
+  // 12-04 正式站實測：舊字根例字題（r:<例字>:word，沒有冊別前綴）要找回字根查島：dis-＝國二島記 z、re-＝五六年級島不記
+  const rw = (main, id) => { const B = mk(main); vm.runInContext(read('data/roots.js'), B.sb); vm.runInContext(read('data/en-grade-map-gr.js'), B.sb); B.KDw.rec('english', true, 'word', 0, undefined, null, { id, module: 'roots', type: 'root-word' }); return B.sum(); };
+  const rd = rw('J2', 'r:dislike:word'), rr = rw('J2', 'r:redo:word'), r1 = rw('J1', 'r:dislike:word');
+  ok(rd.z && rd.z[0] === 1 && !rr.z && rr.e[0] === 1 && !r1.z && r1.e[0] === 1, '國二主年級：舊字根 dis-（國二島）例字題記 z；re-（五六年級島）不記；國一主年級不記 z ' + JSON.stringify([rd, rr, r1]));
 }
 {
   // 用同一個沙箱的 engine 產生題目：E.byId meta 算 z，E.get() 題目（舊寫法）不算；五六年級、國一主年級照舊數 e、不記 z
