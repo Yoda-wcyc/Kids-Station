@@ -5,6 +5,8 @@ const root = path.join(__dirname, '..');
 const ctx = { window: {} }; vm.createContext(ctx);
 ['words', 'words-2', 'words-3', 'words-4', 'words-5', 'words-6', 'words-7', 'words-8', 'phrases', 'phrases-2', 'roots', 'grammar', 'patterns', 'patterns-2', 'textbook', 'oral'].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), ctx, { filename: n + '.js' }));
 const W = ctx.window.DATA_WORDS, PH = ctx.window.DATA_PHRASES, R = ctx.window.DATA_ROOTS, G = ctx.window.DATA_GRAMMAR, P = ctx.window.DATA_PATTERNS, TBK = ctx.window.DATA_TEXTBOOK;
+// 2026-12-04 年級島：國一、國二文法新主題（push 進 DATA_GRAMMAR）另外載入一份只做格式檢查；G 照舊是原本 19 個（題組、同步預算的斷言以它為準）。檔案還沒到就略過
+const GJ = (() => { const c = { window: { DATA_GRAMMAR: [] } }; vm.createContext(c); ['grammar-g7', 'grammar-g8-1', 'grammar-g8-2', 'grammar-g8-3', 'grammar-g8-4'].filter(n => fs.existsSync(path.join(root, 'data', n + '.js'))).forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), c, { filename: n + '.js' })); return c.window.DATA_GRAMMAR; })();
 const KE = require(path.join(root, 'engine.js'));
 let checks = 0; const ok = (c, m) => { checks++; assert.ok(c, m); };
 const mmUnitFiles = k => [...fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8').matchAll(/src="data\/(\w+\/unit[\w-]*\.js)/g)].map(m => m[1]);   // 心智圖單元資料檔＝頁面實際載入的，加單元不用改測試
@@ -59,12 +61,16 @@ R.forEach(r => {
   r.words.forEach(w => ok(w.zh && w.parts.join('') === w.w, 'parts ' + w.w));
 });
 ok(G.length === 19, 'grammar topics'); // 2026-10-18 +do-does-on（翰林五 Unit 2）；2026-10-25 第 2 批 +place、suggest
-G.forEach(g => {
+ok(new Set(G.concat(GJ).map(g => g.id)).size === 19 + GJ.length && GJ.every(g => /^g[78][ab]-/.test(g.id)), 'grammar: 19 + ' + GJ.length + ' 國中新主題, ids unique, 冊別前綴'); // 2026-12-04 年級島
+G.concat(GJ).forEach(g => {
   ok(g.id && g.title && g.rules.length && g.ex.length >= 2, 'grammar ' + g.id);
   ok(g.q.length === 30, 'grammar q count ' + g.id); // 原 12 個主題 13 題、10-18 起新增主題 15 題；11-01 第 6 批每個主題補到 30 題
   // 11-01 第 6 批：追加的只能是改錯題（題組固定拿「最後 3 題填空」轉打字，尾端加填空會換掉題組）；打錯句原樣不能判對
-  const n0 = G.indexOf(g) < 12 ? 13 : 15;
-  g.q.slice(n0).forEach(q => ok(q.type === 'fix' && KE.typeNorm(KE.expandContr(q.wrong)) !== KE.typeNorm(KE.expandContr(q.right)) && !/,/.test(q.right), 'batch6 fix only, wrong ≠ right when typed, no comma: ' + g.id + ' ' + q.right));
+  const i0 = G.indexOf(g), n0 = i0 >= 0 && i0 < 12 ? 13 : 15;   // 國中新主題（不在 G）照 15
+  // 附加問句（g8b-tag）一定有逗號：只豁免這一個主題（題目已收不打逗號的寫法）
+  // 國中新主題沒有舊題組要保：16～30 題可以有填空，只檢查其中的改錯題
+  g.q.slice(n0).filter(q => i0 >= 0 || q.type === 'fix').forEach(q => ok(q.type === 'fix' && KE.typeNorm(KE.expandContr(q.wrong)) !== KE.typeNorm(KE.expandContr(q.right)) && (g.id === 'g8b-tag' || !/,/.test(q.right)), 'batch6 fix only, wrong ≠ right when typed, no comma: ' + g.id + ' ' + q.right));
+  g.q.forEach((q, i) => { if (q.alts) ok(q.type === 'fill' ? q.alts.every(a => !q.opts.includes(a) && a !== q.a) : q.alts.every(a => a !== q.right), 'grammar alts not in opts: ' + g.id + ':' + i); });
   ok(Array.isArray(g.typed) && g.typed.length === 2 && g.typed.every(t => t.zh && t.en), 'grammar typed ' + g.id);
   g.q.forEach(q => {
     ok(q.why, 'why ' + g.id);
@@ -80,7 +86,7 @@ P.filter(p => p.tb).forEach(p => { const z = p.ex.concat(p.extra).map(e => e.zh)
 ['there-is', 'want-to', 'like-ing', 'time-to', 'how-many', 'can-you', 'lets', 'have-to', 'it-is-to', 'what-do', 'i-think', 'dont'].forEach(id => ok(P.find(p => p.id === id && p.lv === 2), 'original pattern kept as 基本: ' + id));
 P.forEach(p => { const all = p.ex.concat(p.extra).map(e => e.en); ok(new Set(all).size === all.length, 'no duplicate sentences in ' + p.id); });
 P.forEach(p => p.typed.concat(p.extra).forEach(t => (t.alts || []).forEach(a => ok(a !== t.en && /^[A-Z]/.test(a), 'alt ok ' + a))));
-G.forEach(g => (g.typed || []).forEach(t => (t.alts || []).forEach(a => ok(a !== t.en && /^[A-Z]/.test(a), 'grammar alt ok ' + a))));
+G.concat(GJ).forEach(g => (g.typed || []).forEach(t => (t.alts || []).forEach(a => ok(a !== t.en && /^[A-Z]/.test(a), 'grammar alt ok ' + a))));
 // 10-18 校對：新句型的打字題（typed＋extra）有縮寫就要收展開版（反之亦然）
 const EXPAND = [[/\bI'm\b/g, 'I am'], [/\bIt's\b/g, 'It is'], [/\bWhat's\b/g, 'What is'], [/\bdon't\b/g, 'do not'], [/\bdoesn't\b/g, 'does not'], [/\bdidn't\b/g, 'did not'], [/\bshouldn't\b/g, 'should not'], [/\bI'll\b/g, 'I will'], [/\b(I|We)'d like\b/g, '$1 would like']];
 // 2026-10-25 豁免白名單：Why don't we …? 展開成「Why do not we」不合文法，不要求收（只限這 4 句，其他句照舊檢查）
@@ -1090,6 +1096,16 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     let sd = 20261203; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }, g8agg = {}, g8l = {};
     proj.forEach(q => { const c = Math.floor(rnd() * 3); g8agg[q] = c === 2 ? { n: 99, k: 99, fc: 1.8e12 } : c === 1 ? { n: 9, k: 1, fc: 1.8e12 } : { n: 5, k: 0 }; });
     g8u.forEach(u => { g8l['tb:' + u] = { at: new Date(1.77e12 + Math.floor(rnd() * 6e10)).toISOString(), score: (1 + Math.floor(rnd() * 15)) + '/15' }; });
+    // 2026-12-04 jen rev 2（三座年級島）：國一、國二新文法主題、字根（g7a-…g8b-）的 ke 進 jen d.xa／xl。題庫裡已經有的真項目照算，不夠的照 grammar-roots §3-3 補到 21 主題＋12 字根：
+    //   文法照 past 的題號換 id（g:past:… → g:g8b-x<i>:…）、字根照 un- 換（r:un:… → r:g8a-x<i>:…、例字 r:unhappy:… → r:g8a-unhappy<i>:…）；亂數另一條（上面國二 tb 的數字不變）
+    const GX = SM.JH_PARTS.jen.codec.gx, xIds = E.meta.map(m => m.id).filter(GX), xItems = new Set(xIds.map(q => E.itemOfQ(q)).filter(Boolean));
+    const xTop = [...xItems].filter(k => /^grammar:/.test(k)).length, xRoot = [...xItems].filter(k => /^root:/.test(k)).length, tplG = E.meta.map(m => m.id).filter(q => /^g:past:/.test(q)), tplR = E.meta.map(m => m.id).filter(q => E.itemOfQ(q) === 'root:un');
+    for (let i = 0; i < Math.max(0, 21 - xTop); i++) { const t = 'g' + (i < 2 ? 7 : 8) + (i % 2 ? 'b' : 'a') + '-x' + i; tplG.forEach(q => xIds.push(q.replace(/^g:past:/, 'g:' + t + ':'))); xItems.add('grammar:' + t); }
+    for (let i = 0; i < Math.max(0, 12 - xRoot); i++) { const t = (i < 4 ? 'g7b' : 'g8b') + '-x' + i; tplR.forEach(q => xIds.push(/^r:un:/.test(q) ? q.replace(/^r:un:/, 'r:' + t + ':') : q.replace(/^r:([-a-z0-9]+):/, 'r:' + t.slice(0, 4) + '$1' + i + ':'))); xItems.add('root:' + t); }
+    let sx = 20261204; const rx = () => { sx = (sx * 1103515245 + 12345) & 0x7fffffff; return sx / 0x7fffffff; };
+    xIds.forEach(q => { const c = Math.floor(rx() * 3); g8agg[q] = c === 2 ? { n: 99, k: 99, fc: 1.8e12 } : c === 1 ? { n: 9, k: 1, fc: 1.8e12 } : { n: 5, k: 0 }; });
+    xItems.forEach(k => { g8l[k] = { at: new Date(1.77e12 + Math.floor(rx() * 6e10)).toISOString(), score: (1 + Math.floor(rx() * 15)) + '/15' }; });
+    ok(tplG.length >= 90 && tplR.length >= 9 && xIds.every(GX) && [...xItems].every(GX) && xItems.size >= 33, 'jen rev 2 worst inputs: ' + xIds.length + ' 題、' + xItems.size + ' 項（真項目 ' + xTop + ' 主題＋' + xRoot + ' 字根，其餘照 past ' + tplG.length + ' 題／un- ' + tplR.length + ' 題模擬）');
     const ZC = SM.JH_PARTS.jzh.codec, ZCAT = require(path.join(root, 'chinese', 'jh', 'data', 'catalog.js')), zhD = ZC.worst(ZCAT), soD = SM.JH_PARTS.jso.codec.worst(), scD = SM.JH_PARTS.jsc.codec.worst();
     const sp = SM.splitJH(SM.normalize(Object.assign({}, all, { agg: g8agg, learned: g8l })), ['jzh', 'jen', 'jso', 'jsc']), sz = {};
     sp.parts.jzh = SM.normPart({ mk: all.mk, d: zhD }, 'jzh');   // 跟 sync.js readJH 一樣：錯題照 id 切＋kids_jh_<科碼> 經 codec（d 只在分區）
@@ -1100,7 +1116,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'jzh (on) worst with the real codec: d ' + SM.bytes(zhD) + ' B（' + Object.keys(zhD).length + ' 冊，規格估 2,300）＋mk 60＋150 ＝ ' + sz.jzh + ' B ≤ 38,000 B；d never in main');
     ok(SM.JH_PARTS.jso.on && SM.canon(sp.parts.jso.d) === SM.canon(soD) && Object.keys(soD.done).length === 154 + 74 && sz.jso <= 38000 && sz.jso <= SM.JH_PART_MAX, 'jso (on) worst with the real codec SO: d ' + SM.bytes(soD) + ' B（154 完成＋37 單元 kids-lock n／b 各 99＋1,719 題全 2；規格估 3,000）＋mk 150＋150 ＝ ' + sz.jso + ' B ≤ 38,000 B（S0 估 32,738）');
     ok(SM.JH_PARTS.jsc.on && SM.canon(sp.parts.jsc.d) === SM.canon(scD) && scD.s7a.split('|').length === 21 && scD.s7b.split('|').length === 20 && sz.jsc <= 38000 && sz.jsc <= SM.JH_PART_MAX, 'jsc (on) worst with the real codec SC: d ' + SM.bytes(scD) + ' B（41 節全滿；規格估 2,285）＋mk 60＋150 ＝ ' + sz.jsc + ' B ≤ 38,000 B（規格估 29,295）');
-    ok(proj.length === 5052 && Object.keys(g8back).length === 5052 && Object.keys(g8back).every(q => Math.min(2, g8agg[q].k) === g8back[q].k) && sz.jen <= 38000 && sz.jen <= SM.JH_PART_MAX, 'jen worst: tb ' + Object.keys(sp.parts.jen.done.tb).length + ' 筆＋國二目標 ' + proj.length + ' 題 ke（d ' + g8B + ' B，每題狀態一題不少）＝ ' + sz.jen + ' B ≤ 38,000 B（G8 brief 估 19,100）');
+    const xB = SM.bytes({ xa: sp.parts.jen.d.xa, xl: sp.parts.jen.d.xl }), g8L = SM.JH_PARTS.jen.codec.unpack(sp.parts.jen.d).learned;
+    ok(proj.length === 5052 && Object.keys(g8back).length === 5052 + xIds.length && Object.keys(g8back).every(q => Math.min(2, g8agg[q].k) === g8back[q].k) && SM.canon(g8L) === SM.canon(g8l) && sp.parts.jen.d.xa && sp.parts.jen.d.xl && sz.jen <= 38000 && sz.jen <= SM.JH_PART_MAX,
+      'jen worst (rev 2): tb ' + Object.keys(sp.parts.jen.done.tb).length + ' 筆＋國二目標 ' + proj.length + ' 題 ke＋新文法字根 ' + xIds.length + ' 題／' + xItems.size + ' 項（d ' + g8B + ' B，其中 xa／xl ' + xB + ' B；每題狀態、每個學會一個不少）＝ ' + sz.jen + ' B ≤ 38,000 B（rev 1 21,264 B；grammar-roots §3-3 估 ≈27,442）');
     ok(SM.bytes(sp.main) === SM.bytes(worstDoc) && SM.bytes(SM.packDoc(sp.main, null, 0)) === SM.bytes(worstWire) && !Object.keys(sp.main.agg).length && !Object.keys(sp.main.learned).length, 'main doc +0 B once 國中 items move to their parts, G8 ke main +0 B (原寫法 ' + SM.bytes(sp.main) + ' B、上傳的樣子 ' + SM.bytes(SM.packDoc(sp.main, null, 0)) + ' B, same as before)');
     const cnt = (P, s) => [Object.values(sp.parts[P].mk[s]).filter(e => !e.d).length, Object.values(sp.parts[P].mk[s]).filter(e => e.d).length].join('+');
     ok(Object.keys(sp.parts.jen.done.tb).length === 2 * (G7.UNITS.length + G7.MOCKS.length) && cnt('jzh', 'chinese') === '60+150' && cnt('jso', 'social') === SM.JH_PARTS.jso.mkLive + '+150' && cnt('jsc', 'science') === '60+150',
@@ -1492,6 +1510,8 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   const syncJs = fs.readFileSync(path.join(root, 'sync.js'), 'utf8');
   ok(syncJs.includes("K_DONE = 'kids_done'") && syncJs.includes('done: ld(K_DONE, {})') && /WATCH = \[[^\]]*K_DONE\]/.test(syncJs), 'sync.js: kids_done synced (read, write, watch)');
   require('./completion.test.js');
+  // 三座年級島 WP-I（12-04）：課程地圖分島、catalog() 不篩、國二英文算國二島四區、熱度圖分島、同步 +0 B → test/islands-map.test.js
+  require('./islands-map.test.js');
   // 單元做過幾次＋做滿 2 次上鎖（2026-11-16，kids-lock.js）：計數、鎖、安全閥、找下一個、合併、解鎖、回推、網址、頁面接線 → test/kids-lock.test.js
   require('./kids-lock.test.js');
   // 每日清單「學過 2 次就不算」（2026-11-21）：計入／不計入、答錯不算、錯題重練、優先出新題、全部學會、跨裝置、舊日期不重算 → test/norepeat.test.js
@@ -1570,7 +1590,7 @@ require('./flashcards.test.js');
 require('./syllables.test.js');   // 音節底線（2026-11-23）
 require('./spaced-review.test.js');
 // 首頁學習島（2026-11-16，island.js／island.css）：時段、任務對應島、成長階段、連續天數、首頁接線 → test/island.test.js；
-// 首頁結構（2026-12-02 新地圖）：#assist 在 #home 裡、學習島在 #all；island.js 在 app.js 後面
+// 首頁結構（2026-12-02 新地圖）：#assist 在 #home 裡、學習島在 #island/g5|g7|g8（12-04 三座年級島；舊 #all 自動導向目前的島）；island.js 在 app.js 後面
 require('./island.test.js');
 // 🤖 AI・機器人實驗室（2026-12-02，ailab/）：規則、直譯器、判定、每關正解、進度、程式庫、pg Bs1～3 → test/ailab.test.js
 require('./ailab.test.js');
