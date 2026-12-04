@@ -181,7 +181,7 @@
         ] }
     ],
     patterns: ['when-is', 'whats-the-date', 'what-month', 'what-day', 'whose-is-this', 'whose-are-these'],
-    grammar: ['prep', 'wh', 'pronoun']
+    grammar: ['prep', 'wh', 'pronoun', 'g7b-possessive']
   });
 
   // ===================== 七下 Unit 5 How Much? How Many? =====================

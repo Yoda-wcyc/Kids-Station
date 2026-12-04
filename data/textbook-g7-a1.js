@@ -251,7 +251,7 @@
             { q: 'Mr. Ko is ___.', opts: ['funny', 'young', 'a student', 'fifteen'], a: 0, ev: 6, why: '第 7 句說他不年輕，但很有趣。' }
           ] }
       ],
-      patterns: ['who-is', 'this-is'], grammar: ['be', 'wh']
+      patterns: ['who-is', 'this-is'], grammar: ['be', 'wh', 'g7b-possessive']
     });
   })();
 
@@ -373,7 +373,7 @@
             { q: '"Teeth" means more than one ___.', opts: ['tooth', 'foot', 'mouse', 'child'], a: 0, ev: 8, why: 'teeth 是 tooth 的複數。' }
           ] }
       ],
-      patterns: ['what-is-this', 'what-are-these', 'is-this-your'], grammar: ['plural', 'article']
+      patterns: ['what-is-this', 'what-are-these', 'is-this-your'], grammar: ['plural', 'article', 'g7a-this-that']
     });
   })();
 })();

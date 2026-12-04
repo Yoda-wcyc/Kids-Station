@@ -10,6 +10,7 @@
   const U5 = 'en-g8a-u5';
   G7.unit({
     id: U5,
+    grammar: ['place'],
     gram: [
       { h: '交通方式：take／ride／drive／by／on foot', rules: ['take＋a／the＋交通工具：take a bus、take the MRT、take a taxi', 'ride＋a／my＋腳踏車或機車：ride a bike、ride his scooter', 'drive＋(人)＋to 地方：My dad drives me to school.', '＝go to 地方＋by＋交通工具（by 後面不加 a／the）：by bus、by train', '走路：walk to 地方＝go to 地方 on foot（不說 by foot）'],
         ex: [{ en: 'Ben takes the MRT to the zoo.', zh: 'Ben 搭捷運去動物園。' }, { en: 'My aunt goes to work on foot.', zh: '我阿姨走路去上班。' }], tip: 'by 後面只放交通工具本身；前面用 take／ride，就要加 a、the 或 my。' },
@@ -105,6 +106,7 @@
   const U6 = 'en-g8a-u6';
   G7.unit({
     id: U6,
+    grammar: ['future', 'g8a-spend'],
     gram: [
       { h: '未來式：will 和 be going to', rules: ['will＋原形動詞：I will help you.（否定 won\'t＝will not）', 'be going to＋原形：主詞配 am／is／are：She is going to sell cookies.', '問句：Will you…? → Yes, I will.／No, I won\'t.；Are you going to…? → Yes, I am.／No, I\'m not.', '常配的時間：tomorrow、next Saturday、this weekend、tonight、in two days'],
         ex: [{ en: 'We will open our stand at nine.', zh: '我們九點會開攤。' }, { en: 'Lily is going to sell paper flowers.', zh: 'Lily 打算賣紙花。' }], tip: 'will 和 going to 後面都只接原形；兩個不要疊在一起用。' },

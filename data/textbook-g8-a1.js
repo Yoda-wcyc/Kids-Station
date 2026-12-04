@@ -10,6 +10,7 @@
   const U1 = 'en-g8a-u1';
   G7.unit({
     id: U1,
+    grammar: ['g8a-give', 'g7b-possessive'],
     gram: [
       { h: '天氣怎麼說：形容詞、動詞、名詞', rules: ['形容詞：It is cloudy now.／It was snowy last winter.', '動詞：It rains a lot here.／It snowed on the hill.（rain、snow 當動詞要配時態）', '名詞：There was a lot of rain.（rain、snow 不可數，不加 s）', '問過去的天氣：How was the weather …? → It was＋形容詞'],
         ex: [{ en: 'It snowed on the hills near our town last month.', zh: '上個月我們鎮附近的山丘下雪了。' }, { en: 'There was a lot of rain on the coast last spring.', zh: '去年春天海岸下了很多雨。' }], tip: '看到 a lot of 就用名詞 rain／snow；看到時間（yesterday、last…）就把動詞改過去式。' },
@@ -105,6 +106,7 @@
   const U2 = 'en-g8a-u2';
   G7.unit({
     id: U2,
+    grammar: ['past', 'g8a-time-clause'],
     gram: [
       { h: '過去式總整理', rules: ['規則動詞加 -ed：join → joined、stop → stopped、study → studied', '不規則動詞要背：go → went、take → took、choose → chose', '否定、問句用 did／didn\'t＋原形：Did you join a club? → Yes, I did.'],
         ex: [{ en: 'Kevin chose the jazz band last semester.', zh: 'Kevin 上學期選了爵士樂團。' }, { en: 'Did Ivy print the poster? No, she didn\'t.', zh: 'Ivy 有印海報嗎？沒有。' }], tip: '句子裡有 did，後面的動詞就回到原形。' },

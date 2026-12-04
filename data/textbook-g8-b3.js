@@ -10,6 +10,7 @@
   let U = 'en-g8b-u5';
   G7.unit({
     id: U,
+    grammar: ['g8b-indef', 'g8b-although'],
     gram: [
       { h: '不定代名詞：動詞跟誰走', rules: ['all／most／some／many／both of＋複數名詞＋複數動詞：Most of us eat breakfast.', 'each／one of＋複數名詞＋單數動詞：Each of the girls has a cup.', 'every／each＋單數名詞＋單數動詞；everyone、someone、nobody 也當單數', 'both 只用在「兩個」；可數用 many／few，不可數用 much／little'],
         ex: [{ en: 'Most of the girls in my class drink milk in the morning.', zh: '我們班大部分女生早上喝牛奶。' }, { en: 'Each of my cousins has a water bottle.', zh: '我的堂表兄弟姊妹每個人都有一個水壺。' }], tip: '先找「真正的主詞」：each／one 是單數，all／most／both 是複數。' },
@@ -104,6 +105,7 @@
   U = 'en-g8b-u6';
   G7.unit({
     id: U,
+    grammar: ['g8b-tag', 'g8b-that'],
     gram: [
       { h: '附加問句：…，對吧？', rules: ['前面肯定 → 後面否定：Amy is kind, isn\'t she?', '前面否定 → 後面肯定：Tom doesn\'t cook, does he?', '助動詞照前句（be／do／does／did／can／will）；主詞換代名詞（Tom → he、there → there）', '回答照事實：是就 Yes＋肯定，不是就 No＋否定'],
         ex: [{ en: "Girls can play soccer, can't they?", zh: '女生也可以踢足球，對吧？' }, { en: "Your brother doesn't cook, does he?", zh: '你哥哥不煮飯，對吧？' }], tip: '附加問句的主詞一定是代名詞，不寫人名。' },

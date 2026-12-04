@@ -10,6 +10,7 @@
   let U = 'en-g8b-u3';
   G7.unit({
     id: U,
+    grammar: ['g8b-adverb', 'g8b-causative'],
     gram: [
       { h: '形容詞變副詞', rules: ['副詞修飾動詞，放在動詞（或受詞）後面：She sings well.／He opens the gate slowly.', '一般加 ly：quick → quickly；子音＋y 改 ily：easy → easily；le 去 e 加 y：gentle → gently', '不變的：fast、hard、late、early（hardly、lately 是別的意思）', 'good 的副詞是 well', '名詞前面還是用形容詞：a careful worker'],
         ex: [{ en: 'The farmer feeds the goats carefully every morning.', zh: '農夫每天早上小心地餵山羊。' }, { en: 'My uncle works hard on his farm.', zh: '我叔叔在他的農場努力工作。' }], tip: '先找它修飾誰：修飾名詞用形容詞，修飾動詞用副詞。' },
@@ -108,6 +109,7 @@
   U = 'en-g8b-u4';
   G7.unit({
     id: U,
+    grammar: ['g8b-causative', 'g8b-should-must', 'g8b-if'],
     gram: [
       { h: '感官動詞＋受詞＋原形／V-ing', rules: ['see／hear／watch／feel／notice＋受詞＋原形：看到／聽到整件事', 'see／hear／watch／feel／notice＋受詞＋V-ing：看到／聽到正在進行', '受詞用受格（him、her、them）；後面的動詞不加 to'],
         ex: [{ en: 'I heard the wind blow against the windows all night.', zh: '我整晚聽到風吹打窗戶。' }, { en: 'Mom noticed water coming under the door.', zh: '媽媽注意到水正從門下流進來。' }], tip: '感官動詞後面：原形＝整件事，V-ing＝正在做；兩種都不加 to。' },

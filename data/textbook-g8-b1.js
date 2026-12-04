@@ -10,6 +10,7 @@
   let U = 'en-g8b-u1';
   G7.unit({
     id: U,
+    grammar: ['compare', 'g8b-linking', 'g8b-as-as'],
     gram: [
       { h: '形容詞比較級：比較兩個', rules: ['短字加 -er：cheap → cheaper；字尾 e 加 -r：nice → nicer', '子音＋y 改 i 加 -er：easy → easier；短母音＋子音雙寫：hot → hotter、big → bigger', '長字前面加 more：more expensive、more delicious（不加 -er）', '不規則：good → better、bad → worse、many／much → more', 'A＋be＋比較級＋than＋B；than 後面的代名詞用 me／him 或 I am 都可以'],
         ex: [{ en: 'The beef soup is hotter than the corn soup.', zh: '牛肉湯比玉米湯燙。' }, { en: 'This dish is more delicious than that one.', zh: '這道菜比那道好吃。' }], tip: '有 than 就用比較級；more 和 -er 只能選一個。' },
@@ -111,6 +112,7 @@
   U = 'en-g8b-u2';
   G7.unit({
     id: U,
+    grammar: ['compare', 'g8b-reflexive'],
     gram: [
       { h: '形容詞最高級：三個以上比較', rules: ['the＋最高級：tall → the tallest、big → the biggest、easy → the easiest', '長字用 the most：the most beautiful、the most expensive', '不規則：good → the best、bad → the worst、many／much → the most', '範圍：of＋數量（of the three）、in＋地方／團體（in our class、in the world）', '比較兩個用比較級＋than，三個以上才用最高級'],
         ex: [{ en: 'The blue whale is the biggest animal in the world.', zh: '藍鯨是世界上最大的動物。' }, { en: 'The path by the river is the safest of the three.', zh: '三條路裡面，河邊那條最安全。' }], tip: '最高級前面一定有 the；most 和 -est 只能選一個。' },

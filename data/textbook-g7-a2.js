@@ -235,7 +235,7 @@
           { q: 'Why is a hat important for the picnic?', opts: ['The sun is very strong.', 'It is very cold.', 'It is a game.', 'Amy has no hat.'], a: 0, ev: 7, why: '下一句說公園的太陽很大，所以要戴帽子。' }
         ] }
     ],
-    patterns: ['lets', 'dont', 'be-imperative', 'dont-forget', 'help-me'], grammar: ['suggest', 'pronoun']
+    patterns: ['lets', 'dont', 'be-imperative', 'dont-forget', 'help-me'], grammar: ['suggest', 'pronoun', 'g7a-imperative']
   });
 
   // ======================= u5 I Can Do It =======================

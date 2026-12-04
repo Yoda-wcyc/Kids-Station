@@ -10,6 +10,7 @@
   const U3 = 'en-g8a-u3';
   G7.unit({
     id: U3,
+    grammar: ['g8a-past-prog'],
     gram: [
       { h: '過去進行式：那時候正在做', rules: ['was／were＋V-ing＝過去某個時間點正在做的事', 'I／he／she／it／單數 → was；you／we／they／複數 → were', '否定：wasn\'t／weren\'t＋V-ing；問句：Was／Were 搬到最前面', '常配的時間：at nine last night、at that time、at this time yesterday'],
         ex: [{ en: 'Mom was ironing shirts at eight last night.', zh: '昨晚八點媽媽正在燙襯衫。' }, { en: 'Were the kids sleeping at that time?', zh: '那時候孩子們在睡覺嗎？' }], tip: '先找「過去哪一個時間點」，再用 was／were＋V-ing。' },
@@ -102,6 +103,7 @@
   const U4 = 'en-g8a-u4';
   G7.unit({
     id: U4,
+    grammar: ['g8a-to-ving'],
     gram: [
       { h: '動詞後面接 to V 還是 V-ing？', rules: ['只接 to＋原形：want、hope、plan、decide、need', '只接 V-ing：enjoy、finish、keep、practice、mind', '兩種都可以：like、love、start、begin', 'want to be＋職業＝想當…'],
         ex: [{ en: 'My cousin hopes to be a scientist.', zh: '我表哥希望當科學家。' }, { en: 'Tina enjoys drawing animals.', zh: 'Tina 喜歡畫動物。' }], tip: '把三組動詞分開背：想要、計畫的接 to V；喜歡做、做完、一直做的接 V-ing。' },
