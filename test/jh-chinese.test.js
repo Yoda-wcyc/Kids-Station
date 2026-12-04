@@ -221,5 +221,21 @@ function store() { const m = {}; return { getItem: k => (k in m ? m[k] : null), 
   ok(B.every(b => JC.bookLabel(b) === '📙 國文 ' + b.name + '（' + JC.PUB[b.pub] + '）'), '冊名一律標版本名');
 }
 
+// 國二行內注釋（12-04g）：JC.marks 比對規則
+{
+  const W = (t, i) => JC.marks(t, i).map(m => t.body[i].slice(m.s, m.e) + '@' + m.s).join();
+  const t = { body: ['學而時習之，不亦說乎？學而時習之。', '時習之，學而。'], notes: [{ p: 1, w: '學而時習', d: 'a' }, { p: 1, w: '說', d: 'b' }, { p: 2, w: '學', d: 'c' }],
+    vocab: [{ w: '時習', d: 'v1' }, { w: '說', d: 'v2' }, { w: '學而', d: 'v3' }] };
+  ok(W(t, 0) === '學而時習@0,說@8,學而@11,時習@13', '長詞優先、不重疊不巢狀；短詞取第一個沒被蓋到的位置；同段同詞只標一次（注釋優先）：' + W(t, 0));
+  ok(JC.marks(t, 0).filter(m => m.n.w === '說')[0].n.d === 'b', '注釋跟 vocab 同詞：用段落注釋');
+  ok(W(t, 1) === '時習@0,學而@4', '段落注釋只標在自己那段（p:1 的「學而時習」不跑到第 2 段）；vocab 每段都標；長的 vocab「學而」蓋掉第 2 段注釋「學」：' + W(t, 1));
+  ok(JC.marks({ body: ['無懷氏之民歟？葛天氏之民歟？'], notes: [{ p: 1, w: '無懷氏、葛天氏', d: 'x' }] }, 0).map(m => m.s).join() === '0,7', '並列注釋「甲、乙」整串找不到 → 各標各的');
+  ok(JC.marks({ body: ['a<b>c'], vocab: [{ w: '<b>', d: '<i>' }, { w: '', d: '空' }] }, 0).map(m => m.s + '-' + m.e).join() === '1-4' && JC.marks({}, 0).length === 0, '回傳原文位置（HTML 由頁面逐段 esc）、空詞跳過、沒資料回空');
+  // 頁面：國二才用行內標註，國一照舊有「看注釋」；年級照單元 id（JC.track），共用課〈五柳先生傳〉兩邊各自判斷
+  const js = read('chinese/jh/jh.js');
+  ok(/INL = JC\.track\(u\.id\) === 'J2'/.test(js) && /data-j="notes"/.test(js) && /JC\.marks\(t, i\)/.test(js), 'jh.js：國二（JC.track＝J2）行內標註、國一保留看注釋按鈕');
+  ok(JC.track('kh-g8a-u4') === 'J2' && JC.track('hl-g7b-u7') === 'J1' && JC.unit(CAT, 'kh-g8a-u4').tid === JC.unit(CAT, 'hl-g7b-u7').tid, '共用課 wuliu：八上算國二、七下算國一');
+}
+
 console.log(`jh-chinese: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

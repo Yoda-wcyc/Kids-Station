@@ -1,5 +1,5 @@
 // test/jh-browser.js — 國中國文頁面 headless Chrome 實測（CDP；本機靜態伺服器；JH_CHINESE_SPEC §7-3 #6；JC-0）
-// 範例課〈論語選〉（hl-g7a-u4）：學（全文、看注釋、看白話、公版註明逐字）→ 練（一輪 15 題全對 → kids_jh_zh best 100）→ 考（交卷前不顯示對錯、交卷後記分）。
+// 範例課〈論語選〉（hl-g7a-u4）：學（全文、看注釋、看白話、公版註明逐字）；國二行內注釋（12-04g，〈五柳先生傳〉國二 vs 國一）→ 練（一輪 15 題全對 → kids_jh_zh best 100）→ 考（交卷前不顯示對錯、交卷後記分）。
 // 家長貼上流程用 hl-g7a-u2（wuxin）：不管 repo 裡有沒有這課的資料檔，伺服器一律回一份「測試用假資料」（自編字詞、pd:false，不寫進 repo）；
 //   貼上的課文是測試現場亂數產生的假課文（不是任何真的課文）。著作權固定文字逐字比對；貼上要家長密碼；存進 kids_jh_zh_text；
 //   解鎖對照課文練習；答錯一題 → 錯題只有固定字樣、其他 key 找不到假課文的任何 8 字片段；刪除 → key 消失、練習鎖回去。
@@ -53,6 +53,52 @@ async function answerAll(wrong) {
     if (it.order) { const ord = wrong ? it.pool.slice() : [...Array(it.n).keys()]; for (const k of ord) await press(`#jq${i} [data-qk="oPick"][data-v="${k}"]`); await press(`#jq${i} [data-qk="oCheck"]`); }
     else await press(`#jq${i} [data-pick="${wrong ? (it.a + 1) % 4 : it.a}"]`);
   }
+}
+
+// 國二行內注釋（12-04g）：〈五柳先生傳〉是共用課——國二單元 kh-g8a-u4 注釋標在課文裡（移上去／點一下／Tab 看小卡），國一單元 hl-g7b-u7 照舊「看注釋」
+async function hover(x, y) { await cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x: Math.round(x), y: Math.round(y) }); await sleep(80); }
+async function touch(x, y) { await cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: Math.round(x), y: Math.round(y) }] }); await cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await sleep(150); }
+const ntAt = k => ev(`const e = document.querySelectorAll('#art .jc-nt')[${k}]; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]`);
+const TIP = `const e = document.getElementById('jc-tip'); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, txt: e.textContent, html: e.innerHTML, iw: document.documentElement.clientWidth, ih: innerHeight, open: document.querySelectorAll('.jc-nt[aria-expanded="true"][aria-describedby="jc-tip"]').length }`;
+const inView = p => p && p.l >= 0 && p.r <= p.iw && p.t >= 0 && p.b <= p.ih && p.open === 1;
+async function inlineNotes() {
+  await size(1180, 820); await go('/chinese/jh/jh.html?u=kh-g8a-u4');
+  const I = await ev(`const t = JCPage.text(); let want = 0; t.body.forEach((p, i) => want += JC.marks(t, i).length); const ns = [...document.querySelectorAll('#art .jc-nt')];
+    return { n: ns.length, want, notes: t.notes.filter(n => n.p).length, btn: !!document.querySelector('[data-j="notes"]'), list: document.querySelectorAll('.jc-notes').length, bh: !!document.querySelector('[data-j="bh"]'),
+      a11y: ns.every(e => e.tabIndex === 0 && e.getAttribute('role') === 'button'), same: [...document.querySelectorAll('#art .jc-par p')].map(p => p.textContent).join('') === t.body.join(''), first: ns[0].textContent }`);
+  assert(I.n === I.want && I.n >= I.notes && !I.btn && !I.list && I.bh && I.a11y && I.same, '國二〈五柳先生傳〉：行內標註數＝應標數、不少於段落注釋數、沒有看注釋按鈕和段下列表、看白話還在、可 Tab、課文字一字不差 ' + JSON.stringify(I));
+  // 桌機：移上去顯示、移開關；點一下釘住、移開還在、點別處關
+  let c = await ntAt(0); await hover(c[0], c[1]); let p = await ev(TIP);
+  assert(inView(p) && p.txt.indexOf(I.first) === 0 && /：/.test(p.txt), '桌機滑鼠移上去 → 小卡（字詞：意思）在畫面內 ' + JSON.stringify(p));
+  await shot('1180x820-g8-inline-hover.png');
+  await hover(5, 5); assert(!(await ev(TIP)), '滑鼠移開 → 小卡關');
+  await hover(c[0], c[1]); await tap(c[0], c[1]); await hover(5, 5); assert(inView(await ev(TIP)), '點一下釘住 → 滑鼠移開還在');
+  await tap(5, 300); assert(!(await ev(TIP)), '點別處 → 小卡關');
+  // 鍵盤：聚焦顯示、Esc 關
+  await ev(`document.querySelectorAll('#art .jc-nt')[1].focus(); return 1`); assert(inView(await ev(TIP)), 'Tab 聚焦 → 小卡');
+  await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(80);
+  assert(!(await ev(TIP)), 'Esc → 小卡關');
+  // 375 手機：點一下開、再點一下關、點別處關；最靠右的字詞小卡也不出畫面
+  await size(375, 812); await go('/chinese/jh/jh.html?u=kh-g8a-u4'); await layout('375 國二行內注釋');
+  c = await ntAt(0); await touch(c[0], c[1]); p = await ev(TIP); assert(inView(p), '375 點一下 → 小卡在畫面內 ' + JSON.stringify(p));
+  await shot('375x812-g8-inline-tap.png');
+  await touch(c[0], c[1]); assert(!(await ev(TIP)), '375 再點一下 → 關');
+  await touch(c[0], c[1]); const h2 = await ev(`const r = document.querySelector('#art h2').getBoundingClientRect(); return [r.left + 10, r.top + r.height / 2]`); await touch(h2[0], h2[1]); assert(!(await ev(TIP)), '375 點別處（課名）→ 關');
+  const k = await ev(`let b = 0, x = -1; document.querySelectorAll('#art .jc-nt').forEach((e, i) => { const r = e.getBoundingClientRect(); if (r.right > x && e.getClientRects().length === 1) { x = r.right; b = i; } }); return b`);
+  c = await ntAt(k); await touch(c[0], c[1]); p = await ev(TIP); assert(inView(p) && p.r <= p.iw - 7, '375 最靠右的字詞：小卡夾在畫面內 ' + JSON.stringify(p));
+  await shot('375x812-g8-inline-right-edge.png');
+  // 字詞含 < 之類：照字顯示、不變成標籤（先 esc 再插標記）
+  await ev(`const t = JCPage.text(); t.body[0] = '<img src=x id=xss onerror="window.__x=1">' + t.body[0]; t.vocab.push({ w: '<img', d: '<b id=xb>壞</b>&amp;' }); return 1`);
+  await press('[data-j="tab"][data-v="learn"]'); await sleep(150);
+  const X = await ev(`const m = [...document.querySelectorAll('#art .jc-nt')].filter(e => e.textContent === '<img')[0]; if (m) m.focus(); const tp = document.getElementById('jc-tip');
+    return { img: !!document.getElementById('xss') || !!document.querySelector('#art img'), fired: !!window.__x, mark: !!m, b: !!document.getElementById('xb'), tip: tp && tp.textContent, p1: document.querySelector('#par1 p').textContent.slice(0, 12) }`);
+  assert(!X.img && !X.fired && X.mark && !X.b && X.tip === '<img：<b id=xb>壞</b>&amp;' && X.p1 === '<img src=x i', '含 < 的字詞與課文：照字顯示、沒有變成標籤 ' + JSON.stringify(X));
+  // 國一：同一篇〈五柳先生傳〉照舊
+  await size(820, 1180); await go('/chinese/jh/jh.html?u=hl-g7b-u7');
+  assert(await ev(`return !!document.querySelector('[data-j="notes"]') && !document.querySelector('.jc-nt') && !document.querySelector('.jc-notes')`), '國一〈五柳先生傳〉：有看注釋按鈕、沒有行內標註');
+  await press('[data-j="notes"]'); const n1 = await ev(`return document.querySelectorAll('.jc-notes li').length`);
+  assert(n1 >= 19 && !(await ev(`return !!document.querySelector('.jc-nt')`)), '國一按看注釋 → 段下列表 ' + n1 + ' 條');
+  await shot('820x1180-g7-wuliu-notes.png');
 }
 
 async function run() {
@@ -145,6 +191,7 @@ async function run() {
   // 製作中的單元
   await size(820, 1180); await go('/chinese/jh/jh.html?u=hl-g7a-u1');
   assert(await ev(`return !!document.getElementById('jh-wip')`), '還沒有資料檔的單元 → 製作中');
+  await inlineNotes();
 }
 
 (async () => {

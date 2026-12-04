@@ -203,6 +203,25 @@
     return out;
   }
 
+  // 國二行內注釋（12-04g，jh.js 用）：公版課文第 i 段（0 起）要標的字詞 → [{s, e, n}]（照位置排；s／e 是原文字串位置，HTML 由 jh.js 逐段 esc 後組）。
+  // 候選＝該段的段落注釋（n.p＝i+1）＋全篇 vocab；同一個詞同段只標一次（注釋優先）；長詞優先、各取第一個不跟已標重疊的位置（不重疊、不巢狀）。
+  function marks(t, i) {
+    var p = String(((t && t.body) || [])[i] || ''), seen = {}, out = [];
+    ((t && t.notes) || []).filter(function (n) { return n && n.p === i + 1; }).concat((t && t.vocab) || [])
+      .filter(function (n) { var w = n && n.w; if (!w || seen[w]) return false; seen[w] = 1; return true; })
+      .map(function (n, k) { return { n: n, k: k }; })
+      .sort(function (a, b) { return b.n.w.length - a.n.w.length || a.k - b.k; })
+      .forEach(function (c) {
+        // 「無懷氏、葛天氏」這種並列注釋：整串找不到就各標各的（同一條注釋）
+        (p.indexOf(c.n.w) < 0 && c.n.w.indexOf('、') > 0 ? c.n.w.split('、') : [c.n.w]).forEach(function (w) {
+          var s = w ? p.indexOf(w) : -1;
+          while (s >= 0 && out.some(function (m) { return s < m.e && s + w.length > m.s; })) s = p.indexOf(w, s + 1);
+          if (s >= 0) out.push({ s: s, e: s + w.length, n: c.n });
+        });
+      });
+    return out.sort(function (a, b) { return a.s - b.s; });
+  }
+
   var JC = { RANGE: RANGE, NAME: NAME, CFG: CFG, PUB: PUB, PUBV: PUBV, RHET: RHET, PASS: PASS, ROUND: ROUND, ROUND_Z: ROUND_Z, TEST_N: TEST_N, MOCK_N: MOCK_N,
     PASTE_ONE: PASTE_ONE, PASTE_ALL: PASTE_ALL, UNIT_RE: UNIT_RE, QID_RE: QID_RE, MOCK_RE: MOCK_RE, TXT: TXT, T: T, QK: QK,
     pdWhen: pdWhen, hash: hash, rng: rng, shuffle: shuffle, plain: plain, cjk: cjk, death: death, text: text,
@@ -210,7 +229,7 @@
     bank: bank, qOf: qOf, psgOf: psgOf, prompt: prompt, ctx: ctx, toMc: toMc, answerText: answerText, mkP: mkP,
     pickRound: pickRound, pickMock: pickMock, roundSize: roundSize, hasTest: hasTest, grade: grade,
     norm: norm, rec: rec, okN: okN, bumpOk: bumpOk, unitDone: unitDone, roundDone: roundDone, testDone: testDone, mockDone: mockDone,
-    paras: paras, sentences: sentences, genPaste: genPaste };
+    paras: paras, sentences: sentences, genPaste: genPaste, marks: marks };
   if (typeof module !== 'undefined' && module.exports) module.exports = JC;
   root.JC = JC;
 })(typeof window !== 'undefined' ? window : globalThis);
