@@ -167,15 +167,18 @@
     return n;
   }
 
+  /* 🏝️ 三座島（12-04 DECISIONS）：這題在不在島上（本島＋不分年級；國二島數學借國一，都交給 KG.only）。isl＝島 id（沒給＝目前所在的島）；沒有 KG.only（舊宿主）＝都在 */
+  function inIsl(KG, subj, id, isl) { return !KG || !KG.only || KG.only([id], null, { subject: subj, island: isl }).length > 0; }
+
   /* 🎓 數學錯題分組加國一（七上、七下…，GRADE_SWITCH_SPEC §1-6）：ulist（subjects.js MATH_UNITS）沒有的登記檔單元接在後面——不看 ready（答錯過就要分得到冊）；
-     目前檢視年級的冊排前面（KG.order，其他年級照樣列）。KG＝window.KidsGrades，沒有＝原樣；v＝檢視年級（測試用，沒給＝KG.view()） */
+     12-04 三座島：只留這座島的冊（KG.only，國二島借國一）。KG＝window.KidsGrades，沒有＝原樣；v＝島 id（測試用，沒給＝目前所在的島） */
   var CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
   function gradeUlist(ulist, KG, v) {
     var out = (ulist || []).slice(), have = {};
     if (!KG || !KG.entries) return out;
     out.forEach(function (x) { have[x[0]] = 1; });
     KG.entries('math').forEach(function (e) { (e.books || []).forEach(function (b) { (b.units || []).forEach(function (u, i) { if (!have[u[0]]) out.push([u[0], u[1], b.name + ' 單元' + CN[i]]); }); }); });
-    return KG.order(out, function (x) { return KG.bookTrack((x[2] || '五上').split(' ')[0]); }, v);
+    return KG.only ? KG.only(out, function (x) { return KG.bookTrack((x[2] || '五上').split(' ')[0]); }, { subject: 'math', island: v }) : out;
   }
 
   /* 🌏 國一社會錯題（id 's7:<題目id>'，p 只有 {ty:'s7', b, k}、沒有題目文字，G7_SOCIAL_SPEC §1）：清單上用登記檔的課名＋第幾題（KG＝window.KidsGrades，沒有就只寫第幾題） */
@@ -189,7 +192,7 @@
     return (nm ? nm + '・' : '') + { p: '練習', t: '單元測驗', x: '補充題' }[m[2]] + '第 ' + (+m[3]) + ' 題';
   }
 
-  var core = { s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
+  var core = { inIsl: inIsl, s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { _core: core }; return; }
 
   // ================= 瀏覽器：存取 =================
@@ -223,9 +226,11 @@
       return n;
     } catch (e) { return 0; }
   }
-  function list(subj, unit) { return liveList(loadAll()[subj], unit); }
-  function count(subj, unit) { return list(subj, unit).length; }
-  function due(subj, unit) { return spaced(subj) ? dueList(loadAll()[subj], now(), unit) : []; }   // 🔁 今天要複習（社會、自然）
+  // 🏝️ here＝true：只留目前這座島＋不分年級的（inIsl；iframe 子頁沒載 grades.js 就借首頁的 KidsGrades）。孩子看到的題數、按下去出的題都帶；家長專區的總數、查單題不帶
+  function here_(subj, l, here) { var KG = G.KidsGrades || (topWin() || {}).KidsGrades; return here ? l.filter(function (e) { return inIsl(KG, subj, e.id); }) : l; }
+  function list(subj, unit, here) { return here_(subj, liveList(loadAll()[subj], unit), here); }
+  function count(subj, unit, here) { return list(subj, unit, here).length; }
+  function due(subj, unit, here) { return spaced(subj) ? here_(subj, dueList(loadAll()[subj], now(), unit), here) : []; }   // 🔁 今天要複習（社會、自然）
 
   // ================= 瀏覽器：畫面（首頁 #s/<科>/mistakes） =================
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -258,7 +263,7 @@
   /* 📝 紙本錯題區（2026-11-03）：只有這個帳號加過紙本錯題（錯題本有 pp: 開頭的題，墓碑也算，跟著同步走）才出現；別的帳號看不到 */
   function paperOf(k) {
     if (k !== 'math') return null;
-    if (!hasPaper(loadAll().math)) return null;
+    if (!hasPaper(loadAll().math) || !inIsl(G.KidsGrades, 'math', 'pp:')) return null;   // 紙本錯題是五六年級的：別座島整區不出
     return list('math').filter(function (e) { return e.p.type === 'paper'; });
   }
   function paperBox(items, ulist) {
@@ -297,10 +302,11 @@
   }
 
   /* page(box, {k, n, i, units:[[id,標題]], unit, ulist, back}) — 錯題清單（免登入）；按「只練錯題」才要登入＋練習額度，通過就 location.hash＝'#s/<k>/mistakes-go[-<單元>]'
-     units＝上方的單元篩選鈕（社會、自然）；清單依「冊 → 單元」分組（ulist，沒給就用 units；數學由 subjects.js 給 MATH_UNITS） */
+     units＝上方的單元篩選鈕（社會、自然）；清單依「冊 → 單元」分組（ulist，沒給就用 units；數學由 subjects.js 給 MATH_UNITS）
+     🏝️ 12-04：只列目前這座島＋不分年級的錯題（inIsl） */
   function page(box, o) {
     if (o.k === 'math') seedPaper();   // 同步剛把 pp: 帶進來的裝置，不用重開首頁
-    var k = o.k, unit = o.unit || '', paper = paperOf(k), all = list(k).filter(function (e) { return e.p.type !== 'paper'; }), items = unit ? all.filter(function (e) { return e.p.u === unit; }) : all;
+    var k = o.k, unit = o.unit || '', paper = paperOf(k), all = list(k).filter(function (e) { return e.p.type !== 'paper' && inIsl(G.KidsGrades, k, e.id); }), items = unit ? all.filter(function (e) { return e.p.u === unit; }) : all;
     var nums = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'], ulab = {};
     (o.units || []).forEach(function (x, i) { ulab[x[0]] = x[2] || '單元' + nums[i]; });   // x[2]＝資料的 label（五下「五下 單元一」、六上「六上 單元一」）
     var filt = (o.units && o.units.length) ? '<div class="seg mk-units" role="group" aria-label="依單元篩選">' +
@@ -344,7 +350,7 @@
   var MATH_MK = [['eq', '天平', 'balance.html?mistakes=1'], ['gcd', '短除法', 'short-division.html?mistakes=1'], ['gcdword', '應用題', 'short-division.html?mistakes=word'],
     ['multiples', '倍數', 'multiples.html?mistakes=1'], ['multiply', '乘法', 'multiply.html?mistakes=1'], ['fraction', '分數', 'fraction.html?mistakes=1'], ['fracadd', '異分母加減', 'fracadd.html?mistakes=1'], ['grade', '線對稱・五下～六下', 'grade.html?mistakes=1']];
   function mathType(p) { var t = p && p.type; return t === 'paper' || t === 'gcd' || t === 'gcdword' || t === 'multiples' || t === 'multiply' || t === 'fraction' || t === 'fracadd' || t === 'grade' ? t : 'eq'; }
-  function mathCount(type) { return list('math').filter(function (e) { return mathType(e.p) === type; }).length; }
+  function mathCount(type) { return list('math', '', true).filter(function (e) { return mathType(e.p) === type; }).length; }
   // grade（五下～六下，math/grade.html，2026-11-06）、fracadd（異分母加減，2026-11-09）：各頁沒列的一律自動接上；self＝這頁自己的 type 不列（grade 頁傳 true＝'grade'）
   function mathMore(types, self) {
     var me = self === true ? 'grade' : self;

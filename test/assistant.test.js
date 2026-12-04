@@ -371,5 +371,18 @@ const MANY = snap({
   ok(allLinks(all).every(routeOk) && all.tasks.concat(all.next).every(t => !lockedHref.includes(t.href)), 'lock: all links valid, no task / next points at a locked unit ' + JSON.stringify(all.tasks.concat(all.next).map(t => t.href)));
 }
 
+// 🏝️ 12-04「只練X錯題（N 題）」：N 照島算（KidsMistakes 的 here）；n（快照／家長統計）照舊算全部
+{
+  const had = globalThis.KidsMistakes;
+  globalThis.KidsMistakes = { _core: { inIsl: (KG, s, id) => !/^w:cat/.test(id) }, count: (k, u, here) => (k === 'math' && here ? 2 : 99) };
+  try {
+    const r = KA.analyze(MANY), m = r._.cand.find(t => t.k === 'math' && t.kind === 'mistakes'), e = r._.cand.find(t => t.k === 'english' && t.kind === 'mistakes');
+    ok(m && /（2 題）/.test(m.title) && /有 2 題/.test(m.why) && m.n === 5, 'island: math 只練錯題 shows this island\'s count, n stays total ' + JSON.stringify(m));
+    ok(e && /（4 題）/.test(e.title) && e.n === 5, 'island: english 只練錯題 counts ke_mistakes on this island ' + JSON.stringify(e));
+    globalThis.KidsMistakes._core.inIsl = () => false;
+    ok(!KA.analyze(MANY)._.cand.some(t => t.k === 'english' && t.kind === 'mistakes'), 'island: 0 on this island → no 只練錯題 task');
+  } finally { if (had) globalThis.KidsMistakes = had; else delete globalThis.KidsMistakes; }
+}
+
 console.log(`assistant: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

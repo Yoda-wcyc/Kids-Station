@@ -326,6 +326,9 @@
     { const n = live(mk.ai).length; if (n) groups.push({ k: 'ai', kind: 'ai', n, title: 'AI・挑戰題', unitHref: SBY.ai.home, mkHref: SBY.ai.mk, extra: '' }); }
 
     // ---------- 今日任務 ----------
+    // 🏝️ 孩子看到的「只練X錯題（N 題）」：N 只算目前這座島＋不分年級的（同錯題本，KidsMistakes 的 here）；快照、家長統計照舊算全部。Node／沒載 KidsMistakes＝照舊
+    const hereN = (k, n) => { const KM = root.KidsMistakes, KG = KGx(); if (!KM || !KM._core || !KG || !KG.only) return n;
+      return k === 'english' ? live(keMk).filter(id => KM._core.inIsl(KG, 'english', id)).length : KM.count(k, '', true); };
     let cand = [];
     SUBJ.forEach(s => {
       const S = SB[s.k], us = U[s.k], list = [];
@@ -335,7 +338,7 @@
       const grad = SPACED.includes(s.k) ? '隔 1、3、7 天各答對一次就畢業 🎓' : '同一題連續答對 3 次就畢業 🎓';
       if (nDue) list.push({ kind: 'review', icon: '🔁', title: `今天有 ${nDue} 題到期該複習`, why: `${s.name}的錯題和閃卡隔 1、3、7 天再考一次，到期答對就往下一關`, href: `index.html#s/${s.k}/review`, n: nDue });
       else if (unitG) list.push({ kind: 'mistakes', icon: '📕', title: `只練〈${mmTitle(s.k, unitG.unit)}〉的錯題（${unitG.n} 題）`, why: `這個單元錯了 ${unitG.n} 題，${grad}`, href: unitG.mkHref, n: unitG.n });
-      else if (S.mistakes >= RULES.MK_SUBJ) list.push({ kind: 'mistakes', icon: '📕', title: `只練${s.name}錯題（${S.mistakes} 題）`, why: `${s.name}錯題庫有 ${S.mistakes} 題，${grad}`, href: s.mk, n: S.mistakes });
+      else if (S.mistakes >= RULES.MK_SUBJ) { const nH = hereN(s.k, S.mistakes); if (nH) list.push({ kind: 'mistakes', icon: '📕', title: `只練${s.name}錯題（${nH} 題）`, why: `${s.name}錯題庫有 ${nH} 題，${grad}`, href: s.mk, n: S.mistakes }); }
       // ③ 很久沒碰：回到最近在做（或最後完成）的單元
       // 單元鎖住了（做滿 2 次）→ 改去挑戰下一個（lockOf）
       const lockWhy = x => `〈${x.from.title}〉已經練 ${x.n} 次了，去挑戰更難的下一個`;

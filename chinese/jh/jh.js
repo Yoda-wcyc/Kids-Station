@@ -4,7 +4,7 @@
    - 單元 ?u=<單元id>&tab=learn|prac|test：📖 學（公版：全文＋看注釋／看白話＋公版註明；有版權：著作權固定文字＋家長貼上）、
      ✏️ 練（一輪 15 題，自學 10 題；貼了課文另有「對照課文練習」）、📝 考（單元測驗 20 題，交卷才看對錯；本冊段考模擬入口）、📕 這科錯題（連到 ?mistakes=1）。
    - 段考模擬 ?mock=<出版社>-<冊>-m1～m3：範圍單元輪流抽 30 題，只記最高分。
-   - 錯題重練 ?mistakes=1：國文（jc:）錯題，全部年級都出、目前檢視排前面；&t=J1 只出該年級；對照課文題在沒貼課文的裝置上只顯示提示、不出題也不畢業。
+   - 錯題重練 ?mistakes=1：國文（jc:）錯題，只出目前這座島的（12-04 KidsGrades.only）；&t=J1 只出該年級；對照課文題在沒貼課文的裝置上只顯示提示、不出題也不畢業。
    全站機制（沒載入就跳過）：每題 KidsCoins.answer(ok,'chinese')＋KidsDaily.rec('chinese', ok, 'jc', 這題之前答對幾次, 單元年級)＋KidsMistakes.record('chinese', 'jc:<單元>:<碼>', ok, p)；
      練習一輪 practice_round 'chinese:jc'、單元測驗／段考模擬 'chinese:jc-test'、錯題一輪 'chinese:mistakes'。
    進度 kids_jh_zh：saveZh 走 KidsJH.put('zh', 'u'|'m', id, 那一筆)（國中分區 jzh），沒有 KidsJH 或不收就只存本機（test/jh-sync.test.js）；錯題照舊 KidsMistakes（jc: 開頭，同步時照 id 切進 jzh）；完成判定 JC.unitDone（completion.js 由 JC-W 接）。 */
@@ -282,7 +282,8 @@
     try { L = KidsMistakes.list('chinese').filter(function (e) { var q = e.p && JC.parseQid(e.id), u = q && JC.unit(CAT, q.u); return u && open_(u.book); }); } catch (e) { }   // 還沒開放的冊不出題
     var kg = KG(), v = kg ? kg.view() : '', tOf = function (e) { return JC.track(JC.parseQid(e.id).u); };
     if (/^J[1-3]$/.test(TF)) L = L.filter(function (e) { return tOf(e) === TF; });
-    else if (v) L = L.filter(function (e) { return tOf(e) === v; }).concat(L.filter(function (e) { return tOf(e) !== v; }));   // 目前檢視排前面（穩定）
+    else if (kg && kg.only && kg.entries('chinese', kg.view()).length) L = kg.only(L, tOf, { subject: 'chinese' });   // 🏝️ 沒帶 &t=、目前的島有國文：只出這座島的（同錯題本的國文組）；停在五六年級島直接開＝照舊全出、目前檢視排前面
+    else if (v) L = L.filter(function (e) { return tOf(e) === v; }).concat(L.filter(function (e) { return tOf(e) !== v; }));   // 舊宿主（沒有 only）：目前檢視排前面（穩定）
     L = L.slice(0, 30);
     var us = L.map(function (e) { return JC.unit(CAT, JC.parseQid(e.id).u); }), tids = us.filter(Boolean).map(function (u) { return u.tid; }).filter(function (x, i, a) { return a.indexOf(x) === i; });
     Promise.all(tids.map(loadText)).then(function () {
@@ -295,7 +296,7 @@
         if (q) { var it = item(u, t, q, 'mk' + Date.now()); items.push(it); }
       });
       R = { mode: 'mk', items: items, round: 1, grad: 0 };
-      box.innerHTML = '<div class="zr-wrap">' + top('📕 國文錯題', back) + '<p class="muted">答錯的題目會來這裡；同一題連續答對 3 次就畢業。' + (TF ? '' : '目前年級的題排前面。') + '</p><section id="qs" class="zr-qs"></section></div>';
+      box.innerHTML = '<div class="zr-wrap">' + top('📕 國文錯題', back) + '<p class="muted">答錯的題目會來這裡；同一題連續答對 3 次就畢業。</p><section id="qs" class="zr-qs"></section></div>';
       paintRound();
     });
   }

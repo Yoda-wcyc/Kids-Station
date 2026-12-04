@@ -236,7 +236,7 @@
       box.innerHTML = '<div class="zr-wrap">' + top('📕 國語錯題練習', back) + '<div class="card center"><p>要先登入，才可以練錯題喔！</p><button type="button" class="btn primary" data-z="mkLogin">🔑 登入後開始</button></div></div>';
       return;
     }
-    var L = []; try { L = KidsMistakes.list('chinese').filter(function (e) { return !/^jc:/.test(e.id); }); } catch (e) { }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
+    var L = []; try { L = KidsMistakes.list('chinese', '', true).filter(function (e) { return !/^jc:/.test(e.id); }); } catch (e) { }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
     // 只載前 30 題錯題用到的檔：閱讀照 catalog.js；成語先載成語目錄 idioms/data/catalog.js，再交給 ZhIdiom.need（只載 READY、每檔一次）
     var top30 = L.filter(function (e) { return e.p; }).slice(0, 30), cyIds = top30.map(function (e) { return e.p.a; }).filter(function (a) { return /^cy/.test(a); });
     var src = {}; top30.forEach(function (e) { if (setSrc(e.p.a)) src[setSrc(e.p.a)] = 1; });

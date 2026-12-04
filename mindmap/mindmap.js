@@ -1117,7 +1117,7 @@ function mkQ(e){
 }
 var TRK = (function(){ var m = /[?&]t=([A-Za-z0-9]+)/.exec(location.search); return m ? m[1].toUpperCase() : ''; })();   // &t=J1：只出那個年級的錯題（G7_SCIENCE_SPEC S8）
 function startMk(){
-  var K = KMx(), L = K ? (RVMODE ? K.due(SUBJ) : K.list(SUBJ)).filter(function(e){ return (!ONLY || e.p.u === ONLY) && (!TRK || trk(e.id) === TRK); }) : [], items = [];
+  var K = KMx(), L = K ? (RVMODE ? K.due(SUBJ, '', !TRK) : K.list(SUBJ, '', !TRK)).filter(/* 🏝️ 沒帶 &t=：只出目前這座島的 */function(e){ return (!ONLY || e.p.u === ONLY) && (!TRK || trk(e.id) === TRK); }) : [], items = [];
   if(JHP) L = L.map(function(e, i){ return {e:e, k:[isJ(e.id) ? 0 : 1, i]}; }).sort(function(a, b){ return a.k[0] - b.k[0] || a.k[1] - b.k[1]; }).map(function(x){ return x.e; });   // 國一頁：國一的排前面
   L.forEach(function(e){ if(items.length >= ((K && K.ROUND) || 30)) return; var q = mkQ(e); if(!q) return; var o = prepQ(q); o.mk = e.id; o.mu = e.p.u; o.input = ''; items.push(o); });
   items = shuffle(items); if(JHP) items = items.filter(function(o){ return isJ(o.mu); }).concat(items.filter(function(o){ return !isJ(o.mu); }));

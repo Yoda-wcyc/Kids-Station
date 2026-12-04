@@ -234,6 +234,7 @@
     var L = [], KG = TOP('KidsGrades'), tOf = function (e) { try { return KG ? KG.trackOf('social', e.id) : 'J1'; } catch (x) { return 'J1'; } };
     try { L = KidsMistakes.list('social').filter(function (e) { return /^s7:/.test(e.id); }); } catch (e) { }
     if (/^J[1-3]$/.test(TF)) L = L.filter(function (e) { return tOf(e) === TF; });
+    else if (KG && KG.only && KG.entries('social', KG.view()).length) L = KG.only(L, tOf, { subject: 'social' });   // 🏝️ 沒帶 &t=、目前的島有國中社會：只出這座島的；停在沒有這頁內容的島（五六年級島直接開）就照舊全出、目前檢視排前面
     else { var v = KG ? KG.view() : ''; if (v) L = L.filter(function (e) { return tOf(e) === v; }).concat(L.filter(function (e) { return tOf(e) !== v; })); }   // 目前檢視排前面（穩定）
     L = L.slice(0, (window.KidsMistakes && KidsMistakes.ROUND) || 30);
     var ids = L.map(function (e) { return e.id.slice(3); }), need = [];

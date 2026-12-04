@@ -109,7 +109,7 @@ const subj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
 ok(/MK_SUBJ = \['chinese', 'social', 'science', 'math', 'ai', 'geo'\]/.test(subj) && subj.includes("id: 'paper-mk'") && subj.includes("id: 'review'"), 'subjects.js still routes mistakes-go / paper-mk / review');
 ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mistakes') === '1'") && fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8').includes("P.get('mistakes') === '1'"), 'gept / english-reading still accept ?mistakes=1');
 
-// ---- 🎓 年級（GRADE_SWITCH_SPEC WP5 §1-6；Yoda 12-03：全部年級都出、目前檢視排前面；?t= 才只看一個年級） ----
+// ---- 🏝️ 三座島（12-04 DECISIONS；推翻 12-03 不隱藏）：錯題本只列目前這座島＋不分年級的；篩選列只有各島、沒有「全部」；家長 island:'*' 看全部 ----
 {
   const had = global.KidsGrades, KG = (() => { const p = require.resolve(path.join(root, 'grades.js')); delete require.cache[p]; return require(p); })();   // 新的一份登記表；用完把 global.KidsGrades 還原
   KG.add(require(path.join(root, 'grades', 'j1-math.js'))); KG.add(require(path.join(root, 'grades', 'j1-english.js')));
@@ -123,35 +123,41 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   const gke = Object.assign({}, ke, { 'tb:en-g7a-u1:fill:3': { c: 0, w: 1, t: 990, u: 990 }, 'tb:hanlin-5-u1:ans:1': { c: 0, w: 1, t: 980, u: 980 } });
   const gby = Object.assign({}, byId, { 'tb:en-g7a-u1:fill:3': { type: 'fill', title: 'I ___ a student.' }, 'tb:hanlin-5-u1:ans:1': { type: 'ans', title: 'How are you?' } });
   const B = o => H.build({ kids: gk, ke: gke }, Object.assign({ now: NOW, en: { byId: gby, types, canSpeak: false }, grades: KG }, o));
-  const g5 = B({ view: 'G5' }), j1 = B({ view: 'J1' });
-  const mj = grp(g5, 'math', 'math-J1'), m5 = grp(g5, 'math', 'math');
-  ok(mj && mj.n === 2 && mj.label === '數學・國一（七上・七下）' && mj.go === 'math/grade.html?mistakes=1&t=J1' && mj.gate === 'math' && mj.track === 'J1' && mj.items.map(x => x.id).join() === 'mg:g7a3-eq05,mg:g7b1-x01',
-    'grade: 國一數學另成一組（冊別名從登記檔讀，畢業的不列）→ grade.html?mistakes=1&t=J1: ' + JSON.stringify(mj && [mj.label, mj.n, mj.go]));
-  ok(m5.n === 3 && m5.label === '數學・五六年級' && m5.items.every(x => !/g7/.test(x.id)) && tab(g5, 'math').total === 6, 'grade: 五年級數學組不含國一題（五下 grade 題留著），分頁總數 3+2+1');
-  ok(tab(g5, 'math').groups.map(g => g.key).join() === 'math,paper,math-J1' && tab(j1, 'math').groups.map(g => g.key).join() === 'math-J1,math,paper', 'grade: 目前檢視年級的組排前面（五年級／國一）: ' + tab(j1, 'math').groups.map(g => g.key));
-  const ej = grp(g5, 'english', 'english-J1'), e5 = grp(g5, 'english', 'english');
-  ok(ej && ej.n === 1 && ej.label === '國一英文課本' && ej.go === 'index.html#mistakes/go&t=J1' && e5.n === 3 && !e5.items.some(x => /g7/.test(x.id)), 'grade: 國一英文課本另成一組 → #mistakes/go&t=J1；五年級課本、單字留在英文主組');
-  ok(tab(j1, 'english').groups.map(g => g.key).join() === 'english-J1,english,gept-e,gept-i,reading' && tab(g5, 'english').groups.map(g => g.key).join() === 'english,gept-e,gept-i,reading,english-J1', 'grade: 英文分頁 目前檢視年級的組 → 不分年級的（單字主組、英檢、閱讀）→ 其他年級: ' + tab(g5, 'english').groups.map(g => g.key));
-  ok(tab(j1, 'chinese').groups.length === 1 && tab(j1, 'social').groups[0].n === 3 && j1.due === 2, 'grade: 國一檢視照樣看得到國語、社會（不隱藏）');
-  ok(g5.grades && g5.grades.show && g5.grades.cur === '' && g5.grades.list.map(x => x.t + ':' + x.c).join() === ':0,G5:' + (1 + 3 + 1 + 2 + 3) + ',J1:3', 'grade: 篩選列 全部｜五年級（題數）｜國一（題數）: ' + JSON.stringify(g5.grades.list));
-  const t1 = B({ view: 'G5', track: 'J1' });
-  ok(t1.grades.cur === 'J1' && grp(t1, 'math', 'math').n === 0 && grp(t1, 'math', 'math-J1').n === 2 && !grp(t1, 'math', 'paper') && grp(t1, 'chinese', 'chinese').n === 0, 'grade ?t=J1: 只剩國一數學（五年級數學、紙本、國語都不列）');
-  ok(grp(t1, 'english', 'english').n === 2 && grp(t1, 'english', 'english-J1').n === 1 && grp(t1, 'english', 'gept-e').n === 1 && grp(t1, 'explore', 'geo').n === 1 && grp(t1, 'explore', 'finance').n === 1, 'grade ?t=J1: 不分年級的（單字、英檢、地理、財商）照樣列');
-  ok(t1.due === 0 && grp(t1, 'social', 'social').due === 0, 'grade ?t=J1: 社會自然（五年級）今天要複習不算');
-  const t5 = B({ view: 'J1', track: 'G5' });
-  ok(!grp(t5, 'math', 'math-J1') && grp(t5, 'math', 'math').n === 3 && !grp(t5, 'english', 'english-J1') && t5.due === 2, 'grade ?t=G5: 國一的組不列，其他照舊');
-  ok(B({ view: 'G5', track: 'J9' }).grades.cur === '', 'grade: 不認得的 ?t= 當全部');
-  const only5 = H.build({ kids, ke }, { now: NOW, en: { byId, types }, grades: KG, view: 'G5' });
-  ok(!only5.grades.show && only5.grades.list.length === 2 && !grp(only5, 'math', 'math-J1') && grp(only5, 'math', 'math').label === '數學', 'grade: 只有五年級錯題、五年級檢視 → 不出篩選列，組名照舊');
-  ok(H.build({ kids, ke }, { now: NOW, grades: KG, view: 'J1' }).grades.show, 'grade: 切到國一檢視 → 篩選列出現（全部｜五年級｜國一）');
+  const g5 = B({ island: 'g5' }), g7 = B({ island: 'g7' }), all = B({ island: '*' });
+  const keys = (d, k) => tab(d, k).groups.map(g => g.key).join();
+  // 五六年級島：國一的組不列
+  ok(keys(g5, 'math') === 'math,paper' && grp(g5, 'math', 'math').n === 3 && grp(g5, 'math', 'math').label === '數學' && tab(g5, 'math').total === 4, '島 g5：數學只剩五六年級＋紙本（國一題不列）: ' + keys(g5, 'math'));
+  ok(keys(g5, 'english') === 'english,gept-e,gept-i,reading' && grp(g5, 'english', 'english').n === 3 && !grp(g5, 'english', 'english').items.some(x => /g7/.test(x.id)), '島 g5：英文主組＝五年級課本＋共用單字，國一課本不列');
+  ok(grp(g5, 'chinese', 'chinese').n === 1 && grp(g5, 'social', 'social').n === 3 && g5.due === 2, '島 g5：國語、社會照列，今天要複習 2');
+  // 國一島：五六年級的組（數學、紙本、國語、社會）不列；共用的（單字、英檢、地理、財商）照列
+  const mj = grp(g7, 'math', 'math-J1');
+  ok(keys(g7, 'math') === 'math-J1' && mj.n === 2 && mj.label === '數學・國一（七上・七下）' && mj.go === 'math/grade.html?mistakes=1&t=J1' && mj.items.map(x => x.id).join() === 'mg:g7a3-eq05,mg:g7b1-x01', '島 g7：數學只剩國一（畢業的不列）: ' + keys(g7, 'math'));
+  ok(keys(g7, 'english') === 'english-J1,english,gept-e,gept-i,reading' && grp(g7, 'english', 'english-J1').go === 'index.html#mistakes/go&t=J1' && grp(g7, 'english', 'english').n === 2, '島 g7：本島的組排前面 → 共用（單字主組、英檢、閱讀）: ' + keys(g7, 'english'));
+  ok(tab(g7, 'chinese').total === 0 && tab(g7, 'chinese').groups.length === 1 && tab(g7, 'social').total === 0 && g7.due === 0 && grp(g7, 'explore', 'geo').n === 1 && grp(g7, 'explore', 'finance').n === 1, '島 g7：國語、社會（五年級）不列、不算今天要複習；地理、財商照列');
+  // 篩選列：只有各島（沒有「全部」），題數只算有年級的
+  ok(g5.grades.show && g5.grades.cur === 'g5' && g5.grades.list.map(x => x.t + ':' + x.c).join() === 'g5:10,g7:3' && !g5.grades.list.some(x => x.t === '' || x.n === '全部') && g7.grades.cur === 'g7', '篩選列 五六年級島｜國一島（拿掉全部）: ' + JSON.stringify(g5.grades.list));
+  ok(g5.grades.list[0].n === '五六年級島' && g5.grades.list[1].n === '國一島', '篩選列用島名');
+  ok(B({}).grades.cur === KG.island() && B({ island: 'J9' }).grades.cur === KG.island(), '沒給／不認得的島 → 目前所在的島');
+  // 家長：island:'*' 看全部
+  ok(keys(all, 'math') === 'math,math-J1,paper' && tab(all, 'math').total === 6 && grp(all, 'english', 'english-J1').n === 1 && grp(all, 'chinese', 'chinese').n === 1 && all.due === 2, "家長 island:'*'：全部年級都列: " + keys(all, 'math'));
   ok(!('grades' in d) && !('track' in grp(d, 'math', 'math')) && !grp(H.build({ kids: gk }, { now: NOW }), 'math', 'math-J1') && grp(H.build({ kids: gk }, { now: NOW }), 'math', 'math').n === 5, 'grade: 沒給 grades（舊宿主）＝跟以前一樣不分年級');
-  // kids-mistakes：數學錯題庫按冊分組加七上、七下（登記檔，不看 ready）；國一題的單元碼
+  // inIsl（kids-mistakes、app.js 英文重練共用）：本島＋共用；國二島數學借國一；國中文法、字根冊別前綴 → 對的島
+  const I = K.inIsl;
+  ok(I(KG, 'math', 'mg:g7a3-x', 'g7') && !I(KG, 'math', 'mg:g7a3-x', 'g5') && I(KG, 'math', 'eq:2x=4', 'g5') && !I(KG, 'math', 'eq:2x=4', 'g7') && I(KG, 'math', 'mg:g7a3-x', 'g8'), 'inIsl：數學分島；國二島借國一');
+  ok(I(KG, 'finance', 'f1u1-p03', 'g7') && I(KG, 'english', 'w:cat:spell', 'g8') && I(null, 'math', 'mg:g7a3-x', 'g5'), 'inIsl：共用科、共用單字每座島都在；沒有 KidsGrades＝都在');
+  ok(I(KG, 'english', 'g:g8b-should-must:12:speak', 'g8') && !I(KG, 'english', 'g:g8b-should-must:12:speak', 'g7') && I(KG, 'english', 'r:g7b-famous:word', 'g7') && !I(KG, 'english', 'r:g7b-famous:word', 'g5') && !I(KG, 'english', 'tb:hanlin-5-u1:ans:1', 'g7'), 'inIsl：國中文法 g8b-、字根 g7b- 前綴歸對島；五年級課本只在 g5');
+  // kids-mistakes：數學錯題庫分組只留本島的冊；國一題的單元碼
   ok(K.unitOf('math', 'mg:g7a3-eq05', { type: 'grade' }) === 'g7a3' && K.unitOf('math', 'mg:g7b14-v2', { type: 'grade' }) === 'g7b14' && K.unitOf('math', 'mg:g5b1-a01', { type: 'grade' }) === 'g5b1', 'unitOf: 國一 grade 題 → g7a3、g7b14');
-  const UL = [['g5a1', '多位小數與加減'], ['g5b1', '體積', '五下 單元一']], u5 = K.gradeUlist(UL, KG, 'G5'), u7 = K.gradeUlist(UL, KG, 'J1');
-  ok(u5.length === 2 + 11 + 14 && u5[0][0] === 'g5a1' && u5.find(x => x[0] === 'g7b14')[2] === '七下 單元十四' && u5.find(x => x[0] === 'g7a1')[2] === '七上 單元一', 'gradeUlist: 接上七上 11、七下 14 單元（單元十四）');
-  ok(u7[0][0] === 'g7a1' && u7[24][0] === 'g7b14' && u7[25][0] === 'g5a1', 'gradeUlist: 國一檢視 → 七上、七下排前面，五年級的冊照樣列在後面');
+  const UL = [['g5a1', '多位小數與加減'], ['g5b1', '體積', '五下 單元一']], u5 = K.gradeUlist(UL, KG, 'g5'), u7 = K.gradeUlist(UL, KG, 'g7');
+  ok(u5.map(x => x[0]).join() === 'g5a1,g5b1', 'gradeUlist 島 g5：只留五六年級的冊');
+  ok(u7.length === 11 + 14 && u7[0][0] === 'g7a1' && u7[24][0] === 'g7b14' && u7[24][2] === '七下 單元十四' && !u7.some(x => /^g5/.test(x[0])) && K.gradeUlist(UL, KG, 'g8').length === 25, 'gradeUlist 島 g7：七上 11、七下 14（五年級不列）；國二島借國一');
   if (had) global.KidsGrades = had; else delete global.KidsGrades;
-  ok(K.gradeUlist(UL, null).length === 2 && K.gradeUlist(UL.concat([['g7a1', 'x', '七上 單元一']]), KG, 'G5').filter(x => x[0] === 'g7a1').length === 1, 'gradeUlist: 沒有 KidsGrades＝原樣；已經在清單的單元不重複');
+  ok(K.gradeUlist(UL, null).length === 2 && K.gradeUlist(UL.concat([['g7a1', 'x', '七上 單元一']]), KG, 'g7').filter(x => x[0] === 'g7a1').length === 1, 'gradeUlist: 沒有 KidsGrades＝原樣；已經在清單的單元不重複');
+  // app.js 英文錯題重練：沒帶 &t= 時照島篩（inIsl）、不再 KG.order；換島重畫；家長頁的錯題數照舊算全部
+  const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), pm = app.slice(app.indexOf('function pMistakes'), app.indexOf('// ---------- 家長 ----------'));
+  ok(/KM\._core\.inIsl\(KG, 'english', id\)/.test(pm) && !/KG\.order/.test(pm) && /addEventListener\('kids:island', \(\) => \{ if \(location\.hash === '#mistakes'\) pMistakes\(''\)/.test(app), 'app.js #mistakes：照島篩、聽 kids:island 重畫');
+  ok(/錯題庫 \$\{mistakeIds\(\)\.length\} 題/.test(app), 'app.js 家長頁：錯題數照舊算全部（mistakeIds 不篩島）');
+  ok(/addEventListener\('kids:island', render\)/.test(html), 'mistakes.html：聽 kids:island 重畫');
 }
 
 // ---- 🎓 國二英文課本（E8-D）：J2 線開了（國二英文登記檔 ready）→ 錯題另成「國二英文課本」組、篩選列多「國二」；寫法照國一 ----
@@ -165,9 +171,9 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
     const k2 = Object.assign({}, ke, { 'tb:en-g8a-u1:sn:3': { c: 0, w: 1, t: 995, u: 995 }, 'tb:en-g7a-u1:fill:3': { c: 0, w: 1, t: 990, u: 990 } });
     const b2 = Object.assign({}, byId, { 'tb:en-g8a-u1:sn:3': { type: 'fill', title: 'It rained yesterday.' }, 'tb:en-g7a-u1:fill:3': { type: 'fill', title: 'I ___ a student.' } });
     const B2 = o => H.build({ kids: {}, ke: k2 }, Object.assign({ now: NOW, en: { byId: b2, types, canSpeak: false }, grades: KG }, o));
-    const d2 = B2({ view: 'J2' }), e2 = grp(d2, 'english', 'english-J2');
-    ok(KG.TRACKS.join() === 'G5,J1,J2' && e2 && e2.n === 1 && e2.label === '國二英文課本' && e2.go === 'index.html#mistakes/go&t=J2' && tab(d2, 'english').groups[0].key === 'english-J2' && grp(d2, 'english', 'english-J1').n === 1, 'J2: 國二英文課本另成一組、J2 檢視排最前 → #mistakes/go&t=J2');
-    ok(d2.grades.show && d2.grades.list.map(x => x.t + ':' + x.c).join().includes('J2:1') && !grp(B2({ view: 'J2', track: 'J1' }), 'english', 'english-J2'), 'J2: 篩選列多「國二」；篩國一不列國二組 ' + JSON.stringify(d2.grades.list));
+    const d2 = B2({ island: 'g8' }), e2 = grp(d2, 'english', 'english-J2');
+    ok(KG.TRACKS.join() === 'G5,J1,J2' && e2 && e2.n === 1 && e2.label === '國二英文課本' && e2.go === 'index.html#mistakes/go&t=J2' && tab(d2, 'english').groups[0].key === 'english-J2' && !grp(d2, 'english', 'english-J1'), 'J2（國二島）: 國二英文課本另成一組排最前 → #mistakes/go&t=J2；國一課本不列');
+    ok(d2.grades.show && d2.grades.list.map(x => x.t + ':' + x.c).join() === 'g5:0,g7:1,g8:1' && d2.grades.cur === 'g8' && !grp(B2({ island: 'g7' }), 'english', 'english-J2') && grp(B2({ island: 'g7' }), 'english', 'english-J1').n === 1, 'J2: 篩選列多「國二島」；國一島不列國二組 ' + JSON.stringify(d2.grades.list));
   } finally { en2.ready = r2; if (had) global.KidsGrades = had; else delete global.KidsGrades; }
 }
 
@@ -186,17 +192,17 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   try {
     global.KidsGrades = KG; KG.add(require(path.join(root, 'grades', 'j1-chinese.js'))); KG.add(require(path.join(root, 'grades', 'j2-chinese.js')));
     // 12-04 四冊全開：照檔案國一兩冊、國二都成組；再模擬只開七上，七下、國二的錯題不列
-    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'J1' });
-    ok(grp(d, 'chinese', 'jc-J1').n === 2 && !grp(d, 'chinese', 'jc-J2') && grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J2').n === 1, 'jc: 照登記檔（四冊全開）→ 篩國一有七上七下 2 題、不篩時國二成組');
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, island: 'g7' });
+    ok(grp(d, 'chinese', 'jc-J1').n === 2 && !grp(d, 'chinese', 'jc-J2') && grp(H.build({ kids: zk }, { now: NOW, grades: KG, island: '*' }), 'chinese', 'jc-J2').n === 1, 'jc: 照登記檔（四冊全開）→ 篩國一有七上七下 2 題、不篩時國二成組');
     const zall = KG.entries('chinese').reduce((a, e) => a.concat(e.books), []), zr = zall.map(b => b.ready);
     zall.forEach(b => { b.ready = b.id === 'g7a'; });
-    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'J1' });
-    ok(grp(d, 'chinese', 'chinese').n === 0 && grp(d, 'chinese', 'jc-J1').n === 1 && grp(d, 'chinese', 'jc-J1').items[0].id === 'jc:hl-g7a-u1:p01' && !grp(d, 'chinese', 'jc-J2'), 'jc: 篩國一 → 只剩國一國文七上（七下沒開、國二的、國語的濾掉）');
-    ok(!grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J2'), 'jc: 有登記檔時，沒開的冊（國二）不成組');
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, island: 'g7' });
+    ok(!grp(d, 'chinese', 'chinese') && grp(d, 'chinese', 'jc-J1').n === 1 && grp(d, 'chinese', 'jc-J1').items[0].id === 'jc:hl-g7a-u1:p01' && !grp(d, 'chinese', 'jc-J2'), 'jc: 篩國一 → 只剩國一國文七上（七下沒開、國二的、國語的濾掉）');
+    ok(!grp(H.build({ kids: zk }, { now: NOW, grades: KG, island: '*' }), 'chinese', 'jc-J2'), 'jc: 有登記檔時，沒開的冊（國二）不成組');
     zall.forEach((b, i) => { if (zr[i] == null) delete b.ready; else b.ready = zr[i]; });   // 還原成登記檔原樣
-    d = H.build({ kids: zk }, { now: NOW, grades: KG, track: 'G5' });
+    d = H.build({ kids: zk }, { now: NOW, grades: KG, island: 'g5' });
     ok(grp(d, 'chinese', 'chinese').n === 1 && !grp(d, 'chinese', 'jc-J1'), 'jc: 篩五年級 → 只剩國語');
-    ok(grp(H.build({ kids: zk }, { now: NOW, grades: KG }), 'chinese', 'jc-J1').track === 'J1', 'jc: 組上標年級（篩選列計數用）');
+    ok(grp(H.build({ kids: zk }, { now: NOW, grades: KG, island: '*' }), 'chinese', 'jc-J1').track === 'J1', 'jc: 組上標年級（篩選列計數用）');
   } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
 }
 
@@ -210,7 +216,7 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   try {
     const sk = { social: { 'u1|q|a1': live(100, { k: 'q', s: '五年級社會題', u: 'u1' }), 's7:g7ag1-p03': live(300, { ty: 's7', b: '七上', k: 'g' }), 's7:g7bh2-t11': live(200, { ty: 's7', b: '七下', k: 'h' }), 's7:g7am1-s1a': live(150, { ty: 's7', b: '七上', k: 'm' }) },
       science: { 'n3|X|q1': live(100, { k: 'X', s: '五年級自然題', u: 'n3' }), 'g7a3|X|q2': live(300, { k: 'X', s: '細胞題', u: 'g7a3' }) } };
-    const d = H.build({ kids: sk }, { now: NOW, grades: KG, view: 'G5' });
+    const d = H.build({ kids: sk }, { now: NOW, grades: KG, island: '*' });   // 家長看全部：兩個年級的組都在
     ok(tab(d, 'social').groups.map(g => g.key).join() === 'social,social-J1' && grp(d, 'social', 'social').n === 1 && grp(d, 'social', 'social-J1').n === 3, 's7: 社會 1 題、國一社會 3 題另成一組 ' + tab(d, 'social').groups.map(g => g.key + ':' + g.n));
     const g7 = grp(d, 'social', 'social-J1'), it = g7.items.find(x => x.id === 's7:g7ag1-p03');
     ok(g7.label === '社會・國一' && g7.go === 'social7/unit.html?mistakes=1&t=J1' && g7.track === 'J1', 's7: 組名、重練連 social7/unit.html?mistakes=1');

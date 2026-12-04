@@ -8,7 +8,7 @@
 <meta name="format-detection" content="telephone=no">
 <title>我的錯題本 · 小朋友學習站</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%95%3C/text%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=b26d6c0fc5">
+<link rel="stylesheet" href="style.css">
 <style>
 /* 📕 我的錯題本（全科合一，2026-12-02）：讀取轉接在 mistakes-hub.js；重練一律接各科現有流程 */
 .mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
@@ -31,7 +31,7 @@
 .mh-row .big{flex:1 1 260px}
 @media (max-width:900px){.mh-tabs{grid-template-columns:repeat(3,1fr)}}
 </style>
-<script src="nocopy.js?v=3339ad6e06"></script>
+<script src="nocopy.js"></script>
 </head>
 <body>
 <header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
@@ -41,57 +41,65 @@
   <nav class="mh-tabs" id="mh-tabs" role="tablist" aria-label="分科"></nav>
   <section id="mh-pane" role="tabpanel"><p class="center muted">載入中…</p></section>
 </main>
-<script src="data/words.js?v=e9f4a12584"></script>
-<script src="data/words-2.js?v=0f919101d3"></script>
-<script src="data/words-3.js?v=35ba80ed16"></script>
-<script src="data/words-4.js?v=e250bdba75"></script>
-<script src="data/words-5.js?v=69b52ab0b8"></script>
-<script src="data/words-6.js?v=fd9cb63b43"></script>
-<script src="data/words-7.js?v=6ccd79782a"></script>
-<script src="data/words-8.js?v=3b653b967f"></script>
-<script src="data/phrases.js?v=903ca33528"></script>
-<script src="data/phrases-2.js?v=625311bc44"></script>
-<script src="data/roots.js?v=745ba139e8"></script>
-<script src="data/grammar.js?v=f3717a15da"></script>
-<script src="data/patterns.js?v=041ed5722a"></script>
-<script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=3f927f9ce5"></script>
-<script src="data/textbook-g7.js?v=d06ad2859a"></script>
-<script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
-<script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
-<script src="data/textbook-g7-a1.js?v=ce7c283f63"></script>
-<script src="data/textbook-g7-a2.js?v=284dff5649"></script>
-<script src="data/textbook-g7-a3.js?v=4acea39304"></script>
-<script src="data/textbook-g7-b1.js?v=e221dc7a27"></script>
-<script src="data/textbook-g7-b2.js?v=0962382d74"></script>
-<script src="data/textbook-g7-b3.js?v=766aba0b6d"></script>
-<script src="data/textbook-g7-listen.js?v=1f83c28cc7"></script>
-<script src="data/textbook-g8.js?v=3552959889"></script>
-<script src="data/textbook-g8-words-a.js?v=cb7a095d63"></script>
-<script src="data/textbook-g8-words-b.js?v=a62bfccd6e"></script>
-<script src="data/textbook-g8-a1.js?v=6a66810794"></script>
-<script src="data/textbook-g8-a2.js?v=d7aa950808"></script>
-<script src="data/textbook-g8-a3.js?v=20db9714a7"></script>
-<script src="data/textbook-g8-b1.js?v=b730fd1b1f"></script>
-<script src="data/textbook-g8-b2.js?v=347682a9da"></script>
-<script src="data/textbook-g8-b3.js?v=f8e5ee3e63"></script>
-<script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
-<script src="data/oral.js?v=0b25183302"></script>
-<script src="engine.js?v=d4d0616ffd"></script>
-<script src="kids-auth.js?v=ab09da02e0"></script>
-<script src="grades.js?v=bc85ebeb01"></script>
-<script src="grades/j1-math.js?v=85735ce7bd"></script>
-<script src="grades/j1-english.js?v=b9fff84f36"></script>
-<script src="grades/j2-english.js?v=9917eddabf"></script>
-<script src="grades/j1-chinese.js?v=4ab8ca257e"></script>
-<script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
-<script src="grades/j1-social.js?v=3cee8b32fd"></script>
-<script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="kids-mistakes.js?v=f6fc4e52bd"></script>
-<script src="syncmerge.js?v=fd6dd6d25f"></script>
-<script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=2b85cb8a9c"></script>
-<script src="mistakes-hub.js?v=6c34e29848"></script>
+<script src="data/words.js"></script>
+<script src="data/words-2.js"></script>
+<script src="data/words-3.js"></script>
+<script src="data/words-4.js"></script>
+<script src="data/words-5.js"></script>
+<script src="data/words-6.js"></script>
+<script src="data/words-7.js"></script>
+<script src="data/words-8.js"></script>
+<script src="data/phrases.js"></script>
+<script src="data/phrases-2.js"></script>
+<script src="data/en-grade-map.js"></script>
+<script src="data/roots.js"></script>
+<script src="data/roots-jh.js"></script>
+<script src="data/grammar.js"></script>
+<script src="data/grammar-g7.js"></script>
+<script src="data/grammar-g8-1.js"></script>
+<script src="data/grammar-g8-2.js"></script>
+<script src="data/grammar-g8-3.js"></script>
+<script src="data/grammar-g8-4.js"></script>
+<script src="data/en-grade-map-gr.js"></script>
+<script src="data/patterns.js"></script>
+<script src="data/patterns-2.js"></script>
+<script src="data/textbook.js"></script>
+<script src="data/textbook-g7.js"></script>
+<script src="data/textbook-g7-words-a.js"></script>
+<script src="data/textbook-g7-words-b.js"></script>
+<script src="data/textbook-g7-a1.js"></script>
+<script src="data/textbook-g7-a2.js"></script>
+<script src="data/textbook-g7-a3.js"></script>
+<script src="data/textbook-g7-b1.js"></script>
+<script src="data/textbook-g7-b2.js"></script>
+<script src="data/textbook-g7-b3.js"></script>
+<script src="data/textbook-g7-listen.js"></script>
+<script src="data/textbook-g8.js"></script>
+<script src="data/textbook-g8-words-a.js"></script>
+<script src="data/textbook-g8-words-b.js"></script>
+<script src="data/textbook-g8-a1.js"></script>
+<script src="data/textbook-g8-a2.js"></script>
+<script src="data/textbook-g8-a3.js"></script>
+<script src="data/textbook-g8-b1.js"></script>
+<script src="data/textbook-g8-b2.js"></script>
+<script src="data/textbook-g8-b3.js"></script>
+<script src="data/textbook-g8-listen.js"></script>
+<script src="data/oral.js"></script>
+<script src="engine.js"></script>
+<script src="kids-auth.js"></script>
+<script src="grades.js"></script>
+<script src="grades/j1-math.js"></script>
+<script src="grades/j1-english.js"></script>
+<script src="grades/j2-english.js"></script>
+<script src="grades/j1-chinese.js"></script>
+<script src="grades/j2-chinese.js"></script>
+<script src="grades/j1-social.js"></script>
+<script src="grades/j1-science.js"></script>
+<script src="kids-mistakes.js"></script>
+<script src="syncmerge.js"></script>
+<script src="syncauto.js"></script>
+<script src="sync.js"></script>
+<script src="mistakes-hub.js"></script>
 <script>
 /* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
    同步進來（kids-sync-updated）、別的分頁改了錯題（storage）、從重練頁按上一頁回來（pageshow）就重畫。 */
@@ -153,9 +161,10 @@
   window.addEventListener('storage', function (e) { if (!e.key || e.key === 'kids_mistakes' || e.key === 'ke_mistakes') soon(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) render(); });
   window.addEventListener('hashchange', render);
+  window.addEventListener('kids:island', render);   // 🏝️ 換島（換島列、別處的 setIsland）→ 只列新島的錯題
   render();
 })();
 </script>
-<script src="migrate/banner.js?v=d28990a5af"></script>
+<script src="migrate/banner.js"></script>
 </body>
 </html>
