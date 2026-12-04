@@ -31,18 +31,32 @@ ok(!/apple-touch-icon"[^>]*data:/.test(head), 'apple-touch-icon 不再用 data U
 ok(new RegExp(`<meta name="apple-mobile-web-app-title" content="${m.short_name}">`).test(head), 'apple-mobile-web-app-title＝manifest short_name');
 ok(/<meta name="theme-color"/.test(head), 'index.html 有 theme-color');
 
+// 3b. 分頁小圖示「學」（2026-12-04）：SVG＋32px PNG 備援在、首頁指向它們
+const fsvg = path.join(root, 'icons/favicon.svg');
+ok(fs.existsSync(fsvg) && /<svg[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(fs.readFileSync(fsvg, 'utf8')) && fs.readFileSync(fsvg, 'utf8').includes('學'), 'icons/favicon.svg 存在、是 SVG、字是「學」');
+const f32 = fs.existsSync(path.join(root, 'icons/favicon-32.png')) && png('icons/favicon-32.png');
+ok(f32 && f32.w === 32 && f32.h === 32, 'icons/favicon-32.png 要是 32x32 PNG');
+ok(/<link rel="icon" href="icons\/favicon\.svg" type="image\/svg\+xml">/.test(head), 'index.html 的 icon 指向 icons/favicon.svg');
+ok(/<link rel="icon" href="icons\/favicon-32\.png" sizes="32x32" type="image\/png">/.test(head), 'index.html 有 32px PNG 備援 icon');
+
 // 4. 沒有 service worker：上線的 html/js 都不准 register
 const SKIP = new Set(['node_modules', 'test', 'scratchpad', '.git', 'graphify-out', '考卷']);
-const sw = [];
+const sw = [], ab = [];
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     if (SKIP.has(e.name)) continue;
     const f = path.join(dir, e.name);
     if (e.isDirectory()) walk(f);
-    else if (/\.(html|js|mjs)$/.test(e.name) && /serviceWorker\s*\.\s*register/.test(fs.readFileSync(f, 'utf8'))) sw.push(path.relative(root, f));
+    else if (/\.(html|js|mjs)$/.test(e.name)) {
+      const s = fs.readFileSync(f, 'utf8'), rel = path.relative(root, f);
+      if (/serviceWorker\s*\.\s*register/.test(s)) sw.push(rel);
+      // 舊的「AB」SVG data URI 分頁圖示要全換掉（game\ 有自己的圖示、不管）
+      if (/\.html$/.test(e.name) && !/^game[\\/]/.test(rel) && s.includes('%3EAB%3C/text%3E')) ab.push(rel);
+    }
   }
 })(root);
 ok(!sw.length, '不准註冊 service worker：' + sw.join(', '));
+ok(!ab.length, '還有舊「AB」分頁圖示：' + ab.join(', '));
 
 console.log(`pwa: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;
