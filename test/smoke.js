@@ -1705,7 +1705,9 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
   ['game/hero-world/assets/hw.js', 'game/kids-town/assets/kt.js', 'game/hero-world/src/ui/quiz.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8').replace(/\s/g, ''); ok(!/buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],lv:1/.test(s) && /buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],count:1\}\)/.test(s), f + ': 錯題怪備援 buildQuiz 不指定 lv');
     // 2026-11-26 練習石碑、錯題怪第一順位（adaptiveQuiz）也不帶 lv；pool 先篩掉等級 1 單字，挑到的 id 才不會被 buildQuiz 丟掉
     // 2026-11-26 改成 wordScopeOk（等級 1 一樣篩掉，再加家長範圍 ke_settings.wordScope）＋ lvWeave 3:2:1；載入 lv4 字檔 words-5～8
-    ok(!/lv:["']?1\b/.test(s) && /\.filter\(\(?(\w+)\)?=>\1\.type!==["']speak["']&&\(\1\.module!==["']words["']\|\|[\w$]+\.wordScopeOk\((\w+)\.scope,\1\)\)\)/.test(s) && /\.lvWeave\(/.test(s) && /ke_settings/.test(s), f + ': 沒有 lv:1、adaptiveQuiz pool 篩 wordScopeOk（家長範圍）＋ lvWeave');
+    // 2026-12-04 年級島：第三個參數 cfg.zone（島）；方塊世界、小朋友鎮都要帶、要載 grades.js（家長選「只背等級 1」才抽得到字）
+    ok(/wordScopeOk\((\w+)\.scope,\w+,\1\.zone\)/.test(s) && s.includes('grades.js') && s.includes('textbook-g7-words-a.js'), f + ': adaptiveQuiz 帶島（cfg.zone）、載 grades.js＋國一國二單字標記');
+    ok(!/lv:["']?1\b/.test(s) && /\.filter\(\(?(\w+)\)?=>\1\.type!==["']speak["']&&\(\1\.module!==["']words["']\|\|[\w$]+\.wordScopeOk\((\w+)\.scope,\1(?:,\2\.zone)?\)\)\)/.test(s) && /\.lvWeave\(/.test(s) && /ke_settings/.test(s), f + ': 沒有 lv:1、adaptiveQuiz pool 篩 wordScopeOk（家長範圍）＋ lvWeave');
     ok(['words-5', 'words-6', 'words-7', 'words-8'].every(n => s.includes(`"data/${n}.js"`) || s.includes(`'data/${n}.js'`)), f + ': 載入 lv4 字檔 words-5～words-8');
     ok(!/lv:\w+\.lv\}/.test(s), f + ': 英文委託不帶 quest.lv（trades.json 寫等級 1，會回空）'); });
   // 遊戲照家長範圍：wordScopeOk 擋範圍外、lvWeave 3:2:1（遊戲端 200 回實測在 game/hero-world/src/test/m9e.test.js）
