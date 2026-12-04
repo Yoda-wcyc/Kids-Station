@@ -425,14 +425,17 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const fJ = KD.goalForm(GJ, true, 'J1'), fG = KD.goalForm(G4, true);
     ok(['dgE', 'dgW', 'dgJ', 'dgP', 'dgM', 'dgU', 'dgF', 'dgR', 'dgH', 'dgG', 'dgB', 'dgK', 'dgSave'].every(id => fJ.includes('id="' + id + '"')) && fJ.includes('<input id="dgU" type="hidden" value="0">') && !fJ.includes('其中乘法') && fJ.includes('國一數學') && fJ.includes('id="dgJ1"') && /id="dgR"[^>]*min="0"/.test(fJ), 'J1 goal form: 國一, math subs hidden as 0, reading min 0, all ids for bind()');
     ok(fG.includes('其中乘法') && !fG.includes('id="dgJ1"') && /id="dgR"[^>]*min="1"/.test(fG) && KD.cardHtml({ rows: [] }, J, false, GJ, 'J1').includes('國一英文'), 'G5 form unchanged; cardHtml passes main');
-    // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文、數學列叫「數學（借用國一）」（國二數學退回國一；12-04 跟國二島同一個說法）
+    // 主年級 J2（E8-D，G8_ENGLISH_SPEC §3-2）：照 J1 同一套預設；英文列叫國二英文；12-04 再追加：國二數學不借用國一 → 不列數學
     { const c2 = KD.checkDay({ e: [26, 26], z: [20, 20], m: [5, 5] }, 0, KD.goalOn({}, J, 'J2'), null, J, 'J2'), f2 = KD.goalForm(GJ, true, 'J2');
       // 國二英文 20 只數國二英文題（代碼 z）：e 再多也不算；J1 照舊數 e、不看 z
       const c2n = KD.checkDay({ e: [30, 30], z: [12, 10], m: [5, 5] }, 0, GJ, null, J, 'J2'), c1z = KD.checkDay({ e: [20, 20], z: [3, 3] }, 0, GJ, null, J, 'J1');
       ok(KD.EN2 === 'z' && c2n.rows[0].n === 12 && !c2n.rows[0].done && c2n.rows[0].left === 8 && c1z.rows[0].n === 20 && c1z.rows[0].done && KD.checkDay({ e: [30, 30] }, 0, GJ, null, J, 'J2').rows[0].n === 0, 'J2 list: 國二英文 counts only z (J2-track English); J1 still counts e');
       ok(same(KD.goalOn({}, J, 'J2'), GJ) && same(KD.goalOn(sDef, J, 'J2'), GJ) && same(KD.goalOn(sJ, J, 'J2'), GJ) && same(KD.goalOn({}, before, 'J2'), G4) && same(KD.validGoal(GJ.map(String), 'J2'), GJ), 'J2 main: J1 default goals (from J1_FROM), saved G5 default → J2 default, reading 0 ok');
-      ok(c2.rows.map(r => r.name).join() === '國二英文,數學（借用國一）,英文閱讀' && c2.rows[0].done && !c2.rows[1].subs && KD.checkText(c2).startsWith('完成 1/3 項：國二英文 ✓、數學（借用國一） 5/20'), 'J2 list: 國二英文、數學（借用國一）、英文閱讀 ' + KD.checkText(c2));
-      ok(f2.includes('國二英文') && f2.includes('數學（借用國一）') && !f2.includes('國一數學') && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文＋數學（借用國一）, no math subs, reading min 0'); }
+      ok(c2.rows.map(r => r.name).join() === '國二英文,英文閱讀' && c2.rows[0].done && KD.checkText(c2).startsWith('完成 1/2 項：國二英文 ✓、') && KD.checkText(c2).includes('英文閱讀 0/1') && !KD.checkText(c2).includes('借用'), 'J2 list: 國二英文、英文閱讀（12-04 再追加：國二數學不借用國一 → 不列） ' + KD.checkText(c2));
+      const cH = KD.checkDay({}, 0, GJ.slice(0, 7).concat([1, 1], GJ.slice(9, 11), [1]), null, J, 'J1');
+      ok(!cH.rows.some(r => /history|geo|finance/.test(r.k)) && cH.rows.some(r => r.k === 'math'), 'J1 list: 歷史、地理、財商就算目標 > 0 也不列（只在五六年級島）；國一數學照列 ' + cH.rows.map(r => r.k).join());
+      ok(f2.includes('國二英文') && !f2.includes('數學') && !f2.includes('借用') && /<input id="dgM" type="hidden" value="20">/.test(f2) && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文；12-04 再追加：沒有數學那格、說明也不提數學（dgM 隱藏值照存）, reading min 0');
+      ok(KD.goalForm(GJ, true, 'J1').includes('國一數學') && /id="dgM" type="number"/.test(KD.goalForm(GJ, true, 'J1')) && KD.goalForm(GJ, true).includes('數學有設「其中」'), 'J1／五年級表單照舊有數學'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
     ok(KD.prepOf({}, [], {}) === null && same(KD.prepOf({}, ['J1'], { J1: '國一' }), { n: 0, track: 'J1', name: '國一', href: 'index.html#s/math' }) && KD.prepOf({ y: [8, 8] }, [], null).n === 8, 'prep row: only with a prep track or prep answers today');
     // 家長：每日紀錄「其中先修」、這週報告「🚀 國一先修」一列（本週／前週），題數不重複加
@@ -501,6 +504,12 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       const L = { st: id => (/^mg:/.test(id) ? { n: id === 'mg:g5b1' ? 2 : 1, locked: id === 'mg:g5b1', title: id, book } : null), path: id => (id === 'math:五下' ? items : null), bar: b => `<div class="kl-bw">${b.done}/${b.total} 章練滿</div>` };
       const v = KD.rangeView(Q, tod, L), m = v.find(s => s.k === 'math'), c = v.find(s => s.k === 'chinese');
       ok(v.map(s => s.k).join() === 'math,chinese' && m.n === 10 && m.units.length === 2 && !m.units.some(u => u.id === 'mg:g5b9'), 'rangeView: last 14 days only, subjects in site order');
+      { // 12-04 再追加：熱力圖照島（rangeHtml 的 hide＝KG.only）→ 國二島沒有數學格（國一數學不借）、國一島照列
+        const gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp], had = global.KidsGrades; delete require.cache[gp];
+        const G8 = require(gp); if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp];
+        const Q8 = RA(Q, tod, t0, 'math', { id: 'mg:g7a1', name: '負數' }, true), hid = isl => ({ hide: (id, sk) => !G8.only([id], x => x, { subject: sk, island: isl }).length });
+        ok(!KD.rangeView(Q8, tod, hid('g8')).some(s => s.k === 'math') && KD.rangeView(Q8, tod, hid('g7')).find(s => s.k === 'math').units.map(u => u.id).join() === 'mg:g7a1', 'rangeView 島 g8：沒有數學（不借國一）；g7 只剩國一數學');
+      }
       const u1 = m.units[0], u2 = m.units[1];
       ok(u1.id === 'mg:g5b1' && u1.days === 5 && u1.rep && u2.days === 1 && u2.share === 0.5 && !u2.rep && u2.pct === 80, '重複: ≥ 4 different days → 重複; sorted by days; 50% on 1 day → not 重複; accuracy from graded questions');
       ok(c.units[0].id === 'zh1-01' ? c.units[0].rep && !c.units[1].rep : c.units[1].rep, '重複: ≥ 60% of the subject questions (15/20, ≥2 chapters, ≥20 questions) → 重複');
@@ -526,7 +535,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(keys({ view: 'G5', off: [] }) === 'tb:hanlin-5-u1|tb:hanlin-5-u1,tb:hanlin-6-u1,tb:en-g7a-u1' && nextEn({ view: 'G5', off: [] }) === 'Hello' && nextEn(null) === 'Hello', 'G5 view / no grade info: unchanged order');
     ok(!keys({ view: 'J1', off: ['english:J1'] }).includes('g7a') && nextEn({ view: 'J1', off: ['english:J1'] }) === 'Hello', 'off (not ready / no access): never suggested, not counted');
     const GR = KA._.gradeOf({ grade: { view: 'J1', off: [] } });
-    ok(same(GR.pref('math', [{ key: 'mg:g6a1' }, { key: 'mg:g7a1' }]).map(u => u.key), ['mg:g7a1']) && same(GR.pref('math', [{ key: 'mg:g6a1' }]).map(u => u.key), ['mg:g6a1']) && GR.mine('ai', { key: 'ai:x' }), 'doing/stale prefer the view track; fall back to any; shared subjects always mine');
+    ok(same(GR.pref('math', [{ key: 'mg:g6a1' }, { key: 'mg:g7a1' }]).map(u => u.key), ['mg:g7a1']) && same(GR.pref('math', [{ key: 'mg:g6a1' }]).map(u => u.key), ['mg:g6a1']) && !GR.mine('ai', { key: 'ai:x' }) && KA._.gradeOf({ grade: { view: 'G5', off: [] } }).mine('ai', { key: 'ai:x' }), 'doing/stale prefer the view track; fall back to any; AI＝五六年級島的區（12-04 再追加：沒有共用），國一檢視不算 mine');
     ok(read('assistant-ui.js').includes('grade: grade()') && read('assistant-ui.js').includes('kids-grade-changed') && read('assistant-ui.js').includes('id="td-prep"'), 'assistant-ui passes grade info, redraws on grade change, draws the prep row');
   }
   // ---------- 小助理看清單 ----------

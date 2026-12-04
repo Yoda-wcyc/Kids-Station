@@ -513,7 +513,7 @@ if (MK) {
   try { viewT = kg && kg.view ? kg.view() : ''; } catch (e) { }
   var tOf = function (id) { try { if (kg && kg.trackOf) return kg.trackOf('math', id); } catch (e) { } return M.track(id); };
   if (onlyT) items = items.filter(function (Q) { return tOf(Q.id) === onlyT; });
-  else if (kg && kg.only) items = kg.only(items, function (Q) { return tOf(Q.id); }, { subject: 'math' });   // 🏝️ 沒帶 &t=：只出目前這座島的（國二島借國一）
+  else if (kg && kg.only) items = kg.only(items, function (Q) { return tOf(Q.id); }, { subject: 'math' });   // 🏝️ 沒帶 &t=：只出目前這座島的（12-04 再追加：國二島不借國一）
   else if (viewT) items = items.filter(function (Q) { return tOf(Q.id) === viewT; }).concat(items.filter(function (Q) { return tOf(Q.id) !== viewT; }));
   items = items.slice(0, 30);
   document.title = '數學錯題練習';

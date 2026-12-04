@@ -252,7 +252,7 @@
   const starLine = (k, s) => { const n = starsBy()[k]; return n == null ? '' : `<p class="subj-star" id="subj-star" style="margin:.4em 0 .6em;font-weight:700">⭐ ${esc(s.n)}學會了 ${n} 題 <small class="muted" style="font-weight:400">（同一題答對 2 次就算學會，不用自己按）</small></p>`; };
   function star() { const el = $id('me-star'); if (!el) return; const n = stars(); el.textContent = '⭐ ' + n; el.title = '⭐ 學會了：同一題答對 2 次'; el.setAttribute('aria-label', `學會了 ${n} 題（同一題答對 2 次）`); }
   function nav(view, s) {
-    const isl = KG ? KG.ISLANDS.find(x => x.id === KG.island()) : null, iN = isl ? isl.name : '學習島';   // 12-04：← 回目前所在的島
+    const isl = KG ? KG.ISLANDS.find(x => x.id === (s && (KG.G5_ONLY || []).indexOf(s.k) >= 0 ? 'g5' : KG.island())) : null, iN = isl ? isl.name : '學習島';   // 12-04：← 回目前所在的島；只在五六年級島的區（地理、歷史漫畫、AI、遊樂園…，KG.G5_ONLY）→ 回五六年級島
     const back = $id('nb-back'), B = view === 'all' ? ['#home', '← 回首頁'] : view === 'subj' ? ['#island/' + (isl ? isl.id : 'g5'), '← 回' + iN] : null;
     $id('nb-brand').hidden = !!B; back.hidden = !B;
     if (B) { back.setAttribute('href', B[0]); back.textContent = B[1]; }
@@ -260,12 +260,12 @@
     star();
     if (view === 'all' && isl) allRow(isl.track);
   }
-  // 島上的直達列（index.html #all-row）：只列這座島有的科（英文有共用題庫，每島都有；國二島數學借用國一；還沒做好的不列）；🧩 探索照留
+  // 島上的直達列（index.html #all-row）：只列這座島有的科（五六年級島全列；國中島只列這個年級做好的科，12-04 再追加：國二數學不借用）；🧩 探索（只在五六年級島）由 island.js head() 藏
   function allRow(t) {
     const el = $id('all-row'), ex = el && el.querySelector('details'); if (!el) return;
-    const has = k => t === 'G5' || k === 'english' || k === 'math' || KG.ready(k, t), bor = t === 'J2' && !KG.ready('math', 'J2');
+    const has = k => t === 'G5' || KG.ready(k, t);
     el.innerHTML = [['chinese', '📝', t === 'G5' ? '國語' : '國文'], ['math', '🔢', '數學'], ['english', '🔤', '英文'], ['social', '🌏', '社會'], ['science', '🔬', '自然']].filter(x => has(x[0]))
-      .map(([k, i, n]) => `<a href="#s/${k}/practice">${i} ${n}${k === 'math' && bor ? ' <small>借用國一</small>' : ''}</a>`).join('') + (ex ? ex.outerHTML : '');
+      .map(([k, i, n]) => `<a href="#s/${k}/practice">${i} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
   }
 
   // ---------- 科目頁四分頁：內容目錄（只列有內容的單元；照課本走的分冊收合，其他照主題分組） ----------
@@ -300,13 +300,12 @@
     if (paper) secs.push({ t: '📋 期中考類題（紙本）', key: 'g5a', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
     return byGrade(secs, 'math', '數學');
   }
-  // 🏝️ 三座島不混（12-04 DECISIONS）：區塊 key＝冊別碼（g5a、g7a…），沒 key＝不分年級；KG.only 只留目前這座島的冊＋不分年級的（國二島數學借用國一，only 照合約處理）
-  //   借用國一 → 最前面標「借用國一」；目前年級還沒做好 → 只放「製作中」占位（不再列別年級的冊）
+  // 🏝️ 三座島不混（12-04 DECISIONS）：區塊 key＝冊別碼（g5a、g7a…），沒 key＝不分年級；KG.only 只留目前這座島的冊＋不分年級的
+  //   目前年級還沒做好 → 只放「製作中」占位（不再列別年級的冊；12-04 再追加：國二數學也不借用國一）
   function byGrade(secs, k, nm) {
     if (!KG) return secs;
-    const v = KG.view(), vf = KG.viewFor(k), out = KG.only ? KG.only(secs, s => s.key, { subject: k }) : secs;   // shortcut: 沒有 only()（舊 grades.js）＝不篩
-    if (k === 'math' && vf !== v) out.unshift({ t: `📗 借用${KG.NAMES[vf]}數學`, note: `${KG.NAMES[v]}數學還沒做，這裡借用${KG.NAMES[vf]}的數學。` });
-    else if (v !== 'G5' && !KG.ready(k, v)) out.unshift({ t: `🚧 ${KG.NAMES[v]}${nm}`, note: KG.wipText(nm) });
+    const v = KG.view(), out = KG.only ? KG.only(secs, s => s.key, { subject: k }) : secs;   // shortcut: 沒有 only()（舊 grades.js）＝不篩
+    if (v !== 'G5' && !KG.ready(k, v)) out.unshift({ t: `🚧 ${KG.NAMES[v]}${nm}`, note: KG.wipText(nm) });
     return out;
   }
   function mmCat(k) {

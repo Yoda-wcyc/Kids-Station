@@ -1,8 +1,8 @@
 /* grades.js — 🎓 年級切換平台核心（GRADE_SWITCH_SPEC WP0，kids-member/docs/GRADE_SWITCH_SPEC.md；後端 API docs/GRADE_API.md）
    年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）、J2＝國二（八上 g8a、八下 g8b；任何一科的國二登記檔有 ready 的冊才開線，12-03 JC-W）；J3 先留代碼。
-   國二線開了：註冊國二／國三的主年級＝J2；國二沒有的科（數學、國二英文做好前的英文）經 viewFor(科) 退回國一。
+   國二線開了：註冊國二／國三的主年級＝J2；國二英文做好前的英文經 viewFor(科) 退回國一（12-04 再追加：數學不借用，國二數學做好前國二島沒有數學）。
    Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）。
-   12-04 三座年級島（GRADE_ISLANDS_SPEC.md，推翻 12-03「年級不隱藏任何內容」）：島 g5＝G5、g7＝J1、g8＝J2；島上只顯示本年級＋不分年級的內容（only()），國二島的數學借用國一。
+   12-04 三座年級島（GRADE_ISLANDS_SPEC.md，推翻 12-03「年級不隱藏任何內容」）：島 g5＝G5、g7＝J1、g8＝J2；島上只顯示本年級的內容（only()）。12-04 再追加：三座島各自獨立、沒有共用港口（地理、歷史漫畫、小銀行、AI、遊樂園、Scratch＝G5_ONLY 只在五六年級島），國二數學不借用國一。
      目前的島＝ke_settings.gview（沿用，不新增欄位）；回首頁自動回主年級的島（subjects.js route）。
    島的介面（合約，別包照這份、不准寫死 track 碼）：island() setIsland(g) only(陣列, keyFn, {subject, island}) islandOfKey(key[, 科]) ISLANDS mainIsland()
      事件 'kids:island'（detail.island）；setIsland 也會發 'kids-grade-changed'。
@@ -18,7 +18,9 @@
   'use strict';
   var NAMES = { G5: '五年級', J1: '國一', J2: '國二', J3: '國三' };
   var TRACKS = ['G5', 'J1'];   // 有內容線、能切換的年級（同後端 TRACK_CODES）
-  var SHARED = ['geo', 'history', 'finance', 'ai', 'game', 'scratch'];   // 不分年級的科（共用港口）；英文的單字、片語、文法等也不分（trackOf 裡判斷）
+  var SHARED = [];   // 不分年級的科：12-04 再追加取消共用港口 → 沒有了（留著給讀 KG.SHARED 的舊呼叫端）；英文的單字、片語、文法等照舊不分（trackOf 裡判斷）
+  // 12-04 Yoda：地理、歷史漫畫（國小程度）、小銀行、AI 機器人實驗室、遊樂園（含 Scratch）只放五六年級島 → trackOf＝G5（國中島、課程地圖、錯題本、每日清單經 only() 一起拿掉）；學習幣、遊戲時間照舊跟著孩子走
+  var G5_ONLY = ['geo', 'history', 'finance', 'ai', 'game', 'scratch'];
   // 三座島（12-04 合約）：島 id ↔ track 碼的唯一對照；別包一律經這裡換算
   var ISLANDS = [{ id: 'g5', name: '五六年級島', color: 'green', track: 'G5', icon: '🌴' }, { id: 'g7', name: '國一島', color: 'blue', track: 'J1', icon: '⚓' }, { id: 'g8', name: '國二島', color: 'purple', track: 'J2', icon: '🔭' }];   // icon＝頁首／島頁標題（跟布景一致）
   var SLUG = { G5: 'g5', J1: 'g7', J2: 'g8', J3: 'g9' }, ISL_TR = { g5: 'G5', g7: 'J1', g8: 'J2' };   // J3 沒有島：g9 永遠篩不到
@@ -35,6 +37,7 @@
   }
   // 題目 id／完成碼 → 年級（合約 §1-1：id 以單元 id 開頭；數學 g7a3-…、mg:g7a3；英文 tb:en-g7a-u2:…）
   function trackOf(subj, id) {
+    if (G5_ONLY.indexOf(subj) >= 0) return 'G5';
     if (SHARED.indexOf(subj) >= 0) return '';
     var s = String(id == null ? '' : id), m = /(?:^|[:\-])g(\d)[ab]/.exec(s);
     if (m) return byNum(+m[1]);
@@ -57,10 +60,11 @@
   }
   function entries(subj, track) { return REG.filter(function (e) { return (!subj || e.subj === subj) && (!track || e.track === track); }); }
   function ready(subj, track) { return entries(subj, track).some(anyReady); }
-  // 這一科在目前檢視要用哪個年級的內容：檢視年級沒有 ready 的登記檔 → 往下找最近一個有的（J2 數學 → J1；G8_ENGLISH_SPEC §3-2 ②）；都沒有＝檢視年級（顯示製作中）
+  // 這一科在目前檢視要用哪個年級的內容：檢視年級沒有 ready 的登記檔 → 往下找最近一個有的（G8_ENGLISH_SPEC §3-2 ②）；都沒有＝檢視年級（顯示製作中）
+  //   12-04 再追加：數學不借用（國二數學做好前＝國二、顯示製作中）
   function viewFor(subj, v) {
     v = v || view();
-    if (v === 'G5' || ready(subj, v)) return v;
+    if (v === 'G5' || subj === 'math' || ready(subj, v)) return v;
     for (var i = TRACKS.indexOf(v) - 1; i > 0; i--) if (ready(subj, TRACKS[i])) return TRACKS[i];
     return v;
   }
@@ -132,11 +136,10 @@
   }
   // keyFn 的回傳可以是 track 碼（G5/J1/J2，舊 order 的寫法）、島 id、''／'any'（共用）或題目 key（交給 islandOfKey）
   function islOf(v, subj) { return v == null || v === '' || v === 'any' ? 'any' : ISL_TR[v] ? v : SLUG[v] || islandOfKey(v, subj); }
-  // 只留目前島（opts.island 可指定）的＋共用的；opts.subject==='math' 在國二島改留國一（借用國一，只限數學、國二數學做好前）
+  // 只留目前島（opts.island 可指定）的＋不分年級的（英文共用單字等）；12-04 再追加：不借用別島（國二島數學不再改留國一）
   function only(items, keyFn, opts) {
     opts = opts || {};
     var tgt = ISL_TR[opts.island] ? opts.island : SLUG[opts.island] || island();
-    if (opts.subject === 'math' && tgt === 'g8' && !ready('math', 'J2')) tgt = 'g7';
     return (items || []).filter(function (x) { var g = islOf(keyFn ? keyFn(x) : x, opts.subject); return g === 'any' || g === tgt; });
   }
 
@@ -152,8 +155,8 @@
   // 註冊年級比主年級高（國二線還沒開、國三）→「國二內容製作中，先給你國一的內容。」
   function madeNote() { var m = member(), g = String((m && m.grade) || ''), t = main(); return (g === 'J2' || g === 'J3') && g !== t && /^J/.test(t) ? NAMES[g] + '內容製作中，先給你' + NAMES[t] + '的內容。' : ''; }
   function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。'; }
-  // 首頁「全部科目」磚的小字：國中檢視；國文 ready 後加「國文」（JH_CHINESE_SPEC §5-2）、社會／自然 ready 後加（G7_SOCIAL_SPEC §1、G7_SCIENCE_SPEC §1-3）
-  function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : (ready('chinese', v) ? '國文・' : '') + '數學・英文・' + (ready('social', v) ? '社會・' : '') + (ready('science', v) ? '自然・' : '') + '探索'; }
+  // 首頁「全部科目」磚的小字：國中檢視＝這個年級 ready 的科（JH_CHINESE_SPEC §5-2、G7_SOCIAL_SPEC §1、G7_SCIENCE_SPEC §1-3）
+  function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : [['chinese', '國文'], ['math', '數學'], ['english', '英文'], ['social', '社會'], ['science', '自然']].filter(function (x) { return ready(x[0], v); }).map(function (x) { return x[1]; }).join('・') || '製作中'; }   // 12-04 再追加：國中島只列這個年級做好的科（沒有探索、國二沒有數學）
   var label = function (t) { return isPrep(t) ? '🚀 ' + NAMES[t] + '先修' : NAMES[t]; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
@@ -220,7 +223,7 @@
     root.addEventListener('storage', function (e) { if (!e.key || e.key === 'ke_settings' || e.key === 'kids_member') fire(); });   // 別的分頁改了
   }
 
-  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, viewFor: viewFor,
+  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, G5_ONLY: G5_ONLY, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, viewFor: viewFor,
     tracks: tracks, main: main, view: view, chosen: chosen, isPrep: isPrep, can: can, setView: setView, setMain: setMain,
     ISLANDS: ISLANDS, island: island, mainIsland: mainIsland, setIsland: setIsland, islandOfKey: islandOfKey, only: only,
     order: order, madeNote: madeNote, wipText: wipText, tileText: tileText, barHtml: barHtml, mountBar: mountBar, pick: pick, parentHtml: parentHtml, bindParent: bindParent };

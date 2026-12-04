@@ -19,7 +19,7 @@ ok(G.bookTrack('g7a') === 'J1' && G.bookTrack('g7b') === 'J1' && G.bookTrack('g8
 ok(G.bookTrack('七上') === 'J1' && G.bookTrack('七下') === 'J1' && G.bookTrack('五上') === 'G5' && G.bookTrack('六下') === 'G5' && G.bookTrack('習作') === 'G5' && G.bookTrack('') === 'G5', 'bookTrack 冊別名（認不得＝G5）');
 ok(G.trackOf('math', 'g7a3-eq05') === 'J1' && G.trackOf('math', 'mg:g7a3') === 'J1' && G.trackOf('math', 'mg:g7aR') === 'J1' && G.trackOf('math', 'g5b2-x1') === 'G5' && G.trackOf('math', 'gcd:12,18') === 'G5' && G.trackOf('math', 'multiples:3') === 'G5', 'trackOf 數學');
 ok(G.trackOf('english', 'tb:en-g7a-u2:fill:3') === 'J1' && G.trackOf('english', 'tb:hl-g7b-u1:ro:s1') === 'J1' && G.trackOf('english', 'en-g7a-u1') === 'J1' && G.trackOf('english', 'tb:hanlin-5-u1:fill:2') === 'G5' && G.trackOf('english', 'hanlin-6-u3') === 'G5', 'trackOf 英文課本');
-ok(G.trackOf('english', 'word:apple') === '' && G.trackOf('english', 'phrase:look-up') === '' && G.trackOf('geo', 'm1') === '' && G.trackOf('finance', 'f1u1') === '' && G.trackOf('history', 'v1e1') === '' && G.trackOf('ai', 'x') === '', 'trackOf 不分年級（題庫字詞、地理、財商、歷史、AI）');
+ok(G.trackOf('english', 'word:apple') === '' && G.trackOf('english', 'phrase:look-up') === '' && G.trackOf('geo', 'm1') === 'G5' && G.trackOf('finance', 'f1u1') === 'G5' && G.trackOf('history', 'v1e1') === 'G5' && G.trackOf('ai', 'x') === 'G5' && G.trackOf('game', 'x') === 'G5' && G.trackOf('scratch', 'x') === 'G5' && G.SHARED.length === 0, 'trackOf 不分年級＝題庫字詞；地理、歷史漫畫、財商、AI、遊樂園、Scratch＝G5（12-04 再追加：只在五六年級島，沒有共用港口）');
 ok(G.trackOf('chinese', 'zh1-01') === 'G5' && G.trackOf('social', 'u3') === 'G5', 'trackOf 國語社會＝G5');
 
 // 登記檔
@@ -89,7 +89,7 @@ ok(G.order(L, x => x.tr, 'G5').map(x => x.t).join('') === 'abdc' && G.order(L, x
 reset();
 ok(G.tileText() === '國語・數學・英文<br>社會・自然・探索', '五年級首頁小字不變');
 G.setView('J1');
-ok(G.tileText() === '數學・英文・探索' && /國一數學內容製作中/.test(G.wipText('數學')), '國一首頁小字、製作中字樣');
+ok(G.tileText() === '數學・英文' && /國一數學內容製作中/.test(G.wipText('數學')), '國一首頁小字（12-04 再追加：只列國一 ready 的科，國一數學、英文登記檔 ready；沒有探索）、製作中字樣');
 ok(G.barHtml().includes('國一島<small>先修</small>') && /aria-pressed="true">國一島/.test(G.barHtml()),'主年級 G5 看 J1：切換鈕顯示「國一島」＋小字「先修」');
 ok(/data-gmain="G5"/.test(G.parentHtml()) && /data-gmain="J1"/.test(G.parentHtml()) && /不用家長密碼/.test(G.parentHtml()), '家長卡兩顆按鈕');
 
@@ -112,7 +112,7 @@ const zr0 = zh1.books.concat(zh2.books).map(b => b.ready);   // 測完照這份�
 zh2.books.forEach(b => { b.ready = false; });   // 先模擬國二國文還沒開，測「沒 ready 冊不開 J2 線」；真實狀態在還原後另驗
 G.add(zh1); G.add(zh2);
 reset(); G.setView('J1');
-ok(G.TRACKS.join() === 'G5,J1' && G.ready('chinese', 'J1') && !G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '模擬國二國文沒開：國一有國文（首頁小字加國文）、國二沒有、不開 J2 線');
+ok(G.TRACKS.join() === 'G5,J1' && G.ready('chinese', 'J1') && !G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文', '模擬國二國文沒開：國一有國文（首頁小字加國文）、國二沒有、不開 J2 線');
 ok(G.bookReady({ ready: false }, { ready: true }) && !G.bookReady({ ready: true }, { ready: false }) && G.bookReady({ ready: true }, {}) && !G.bookReady({}, {}), 'bookReady：冊有寫照冊、沒寫跟登記檔');
 // 模擬國文上線（測完還原）：J1 只開七上、J2 只開八上。線是 add 時決定的 → 改完 ready 再 add 一支探針登記
 ok(G.entries('chinese').length === 2, '國文兩支登記');
@@ -122,8 +122,8 @@ G.add({ track: 'J2', subj: 'probe-none', ready: false, books: [{ id: 'g8a' }] })
 ok(G.TRACKS.indexOf('J2') < 0, '沒有 ready 冊的登記不開 J2 線');
 G.add({ track: 'J2', subj: 'probe', ready: false, books: [{ id: 'g8a', ready: true }] });
 ok(G.TRACKS.join() === 'G5,J1,J2', '任一科國二有 ready 的冊 → 開 J2 線（排在 J1 後）');
-ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文・探索', '國文一冊 ready 就算這年級有國文；首頁小字加「國文」');
-ok(G.viewFor('math', 'J2') === 'J1' && G.viewFor('english', 'J2') === 'J1' && G.viewFor('chinese', 'J2') === 'J2' && G.viewFor('math', 'J1') === 'J1' && G.viewFor('math', 'G5') === 'G5', 'viewFor：國二數學英文退回國一、國文用國二');
+ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2') && G.tileText() === '國文・數學・英文', '國文一冊 ready 就算這年級有國文；首頁小字加「國文」');
+ok(G.viewFor('math', 'J2') === 'J2' && G.viewFor('english', 'J2') === 'J1' && G.viewFor('chinese', 'J2') === 'J2' && G.viewFor('math', 'J1') === 'J1' && G.viewFor('math', 'G5') === 'G5', 'viewFor：國二英文退回國一、國文用國二；數學不借用（12-04 再追加，國二數學＝J2 製作中）');
 reset();
 store.kids_member = JSON.stringify({ exp: 9, grade: 'J2' });
 global.KidsAuth = { configured: () => true, isLoggedIn: () => true, member: () => JSON.parse(store.kids_member), token: () => 't', api: () => ({ then: (f, r) => r(new Error('network')) }) };
@@ -143,7 +143,7 @@ ok(G.ready('chinese', 'J1') && G.ready('chinese', 'J2'), '測完還原：國一�
 // 國二英文登記檔（E8-P）：ready 跟著登記檔；ready 後 J2 檢視英文用國二、數學照樣退回國一
 const en2 = require(path.join(root, 'grades', 'j2-english.js'));
 G.add(en2);
-ok(en2.track === 'J2' && en2.subj === 'english' && en2.books.map(b => b.id).join() === 'g8a,g8b' && G.ready('english', 'J2') === !!en2.ready && G.viewFor('english', 'J2') === (en2.ready ? 'J2' : 'J1') && G.viewFor('math', 'J2') === 'J1' && G.trackOf('english', 'tb:en-g8b-u6:x') === 'J2' && G.bookTrack('八上') === 'J2', '國二英文登記檔：ready:' + en2.ready + '、J2 英文 → ' + G.viewFor('english', 'J2') + '、數學 → J1');
+ok(en2.track === 'J2' && en2.subj === 'english' && en2.books.map(b => b.id).join() === 'g8a,g8b' && G.ready('english', 'J2') === !!en2.ready && G.viewFor('english', 'J2') === (en2.ready ? 'J2' : 'J1') && G.viewFor('math', 'J2') === 'J2' && G.trackOf('english', 'tb:en-g8b-u6:x') === 'J2' && G.bookTrack('八上') === 'J2', '國二英文登記檔：ready:' + en2.ready + '、J2 英文 → ' + G.viewFor('english', 'J2') + '、數學 → J1');
 // 宿主頁：index.html 載入兩支國文登記檔（grades.js 之後、subjects.js 之前）
 {
   const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = s => h.indexOf(`src="${s}`);

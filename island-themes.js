@@ -1,7 +1,7 @@
 /* island-themes.js — 三座年級島的布景（2026-12-04 Yoda：色系和布景要明顯不一樣，不能只換草地和一個地標）。island.js（平面 SVG）、island3d.js（3D）共用，要在兩支前面載入。
    - 🟢 g5 熱帶小島（白天晴空、椰子樹、花圃、彩色積木屋、暖黃沙灘）／🔵 g7 海港學院（清晨、松樹、鐘樓、深藍石板屋頂、深藍海、礁石浮標）／🟣 g8 山丘天文台（傍晚到初夜、星空、櫻花紫藤、紫屋頂）。
    - pal＝把建築、島身原本的色碼換成這座島的；island.js 和 island3d.js 的建築用同一組色碼，所以一張表兩邊通用（沒列到的顏色照舊）。
-   - sn＝這座島的科名（國中島「國文」，跟科目頁一致）；beam＝燈塔光一直亮；glow3d＝3D 發光布景。
+   - sn＝這座島的科名（國中島「國文」，跟科目頁一致）；bn＝這座島的建築名＋一句話（國一社會、自然跟五六年級分開）；beam＝燈塔光一直亮；glow3d＝3D 發光布景。
    - time＝「自動」時段時這座島的天色；sky＝3D 背景 [頂, 地平線]；stars＝3D 海面星點；light＝3D 光色 [天光, 陽光]（沒給＝照時段）。
    - 畫法：ART.tree／mark 回平面 SVG 字串，ART.tree3d、deco3d 用 island3d.js 的 kit（K.box/cyl/cone/ball）疊進既有的 mesh，不另開物件（換島物件數不變）。 */
 (function (G) {
@@ -11,7 +11,8 @@
     g5: { time: 'day', tree: 'palm', mark: 'fountain', sea: '#3fc4c0', shal: '#a8f0dc', grass: '#8fd16a', forest: '#5fb84a', sky: ['#5fc2ff', '#eafcff'], stars: 0,
       pal: { '#b5835a': '#d79a55', '#f3e2b0': '#ffe08a', '#b5ebee': '#a8f0dc', '#efe3cf': '#fff1c4', '#c8553d': '#ff6f59', '#9e3f2c': '#e0503a', '#6c5aa8': '#ffb703', '#4e3f82': '#e39a00',
         '#3d6fb4': '#20b8aa', '#2b5390': '#178f85', '#f4e2c3': '#fff3a0', '#d7bd95': '#f2d566', '#e9d2ad': '#ffcfe2', '#c9ab7f': '#f2a6c6', '#ffe7c2': '#c4f0ff', '#e8c48f': '#93d6ee', '#9cc7e8': '#b8f0a0', '#6aa3cf': '#86d06a' } },
-    g7: { sn: { chinese: { n: '國文' } }, time: 'dawn', tree: 'pine', mark: 'clock', sea: '#2a68ad', shal: '#5f9bd2', grass: '#7cbf9c', forest: '#3f8f74', sky: ['#4a8ee0', '#ffe2cc'], stars: 0,
+    g7: { sn: { chinese: { n: '國文' }, social: { n: '史地公' }, science: { n: '生物' } }, time: 'dawn',
+      bn: { social: ['時代學堂', '國一社會：歷史、地理、公民，照課本七上、七下一課一課練。'], science: ['生物實驗室', '國一自然（生物）：細胞、養分、遺傳、生態系，七上、七下。'] }, tree: 'pine', mark: 'clock', sea: '#2a68ad', shal: '#5f9bd2', grass: '#7cbf9c', forest: '#3f8f74', sky: ['#4a8ee0', '#ffe2cc'], stars: 0,
       pal: { '#b5835a': '#7a8593', '#f3e2b0': '#e4ded0', '#b5ebee': '#5f9bd2', '#efe3cf': '#dde2e8', '#c8553d': '#2c4f88', '#9e3f2c': '#1f3a68', '#e0614f': '#3b6db3', '#b8493a': '#294f8a',
         '#6c5aa8': '#56606f', '#4e3f82': '#424a57', '#d6634a': '#56606f', '#f4e2c3': '#eef1f5', '#d7bd95': '#c6cfdb', '#e9d2ad': '#dce2ea', '#c9ab7f': '#b4bfcd', '#ffe7c2': '#e2ebf5',
         '#e8c48f': '#b5c6d9', '#fdf0d0': '#eef3f8', '#e3c98f': '#c0cddb', '#ffd36b': '#cfe0f2', '#e8b53f': '#9fb8d4' } },

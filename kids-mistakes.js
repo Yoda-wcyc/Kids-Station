@@ -167,11 +167,11 @@
     return n;
   }
 
-  /* 🏝️ 三座島（12-04 DECISIONS）：這題在不在島上（本島＋不分年級；國二島數學借國一，都交給 KG.only）。isl＝島 id（沒給＝目前所在的島）；沒有 KG.only（舊宿主）＝都在 */
+  /* 🏝️ 三座島（12-04 DECISIONS）：這題在不在島上（本島＋不分年級，都交給 KG.only；12-04 再追加：國二島數學不借國一）。isl＝島 id（沒給＝目前所在的島）；沒有 KG.only（舊宿主）＝都在 */
   function inIsl(KG, subj, id, isl) { return !KG || !KG.only || KG.only([id], null, { subject: subj, island: isl }).length > 0; }
 
   /* 🎓 數學錯題分組加國一（七上、七下…，GRADE_SWITCH_SPEC §1-6）：ulist（subjects.js MATH_UNITS）沒有的登記檔單元接在後面——不看 ready（答錯過就要分得到冊）；
-     12-04 三座島：只留這座島的冊（KG.only，國二島借國一）。KG＝window.KidsGrades，沒有＝原樣；v＝島 id（測試用，沒給＝目前所在的島） */
+     12-04 三座島：只留這座島的冊（KG.only；12-04 再追加：國二島不借國一）。KG＝window.KidsGrades，沒有＝原樣；v＝島 id（測試用，沒給＝目前所在的島） */
   var CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];
   function gradeUlist(ulist, KG, v) {
     var out = (ulist || []).slice(), have = {};

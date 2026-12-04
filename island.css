@@ -33,9 +33,8 @@ svg[data-z=game] .isl-portals{opacity:1;pointer-events:auto}
 /* 拉近時：別的島淡一點，看得出鏡頭在哪 */
 svg[data-z]:not([data-z=""]) .isl-i{transition:opacity .5s}
 svg[data-z=chinese] .isl-i:not([data-k=chinese]),svg[data-z=math] .isl-i:not([data-k=math]),svg[data-z=social] .isl-i:not([data-k=social]),svg[data-z=history] .isl-i:not([data-k=history]),svg[data-z=geo] .isl-i:not([data-k=geo]),svg[data-z=science] .isl-i:not([data-k=science]),svg[data-z=english] .isl-i:not([data-k=english]),svg[data-z=ai] .isl-i:not([data-k=ai]),svg[data-z=game] .isl-i:not([data-k=game]),svg[data-z=finance] .isl-i:not([data-k=finance]){opacity:.55}
-/* 三座年級島（12-04）：說明卡「借用國一」一句；換島在最上面的頂列（grades.js），島頁不再放 ⛵ */
-#all-row a[hidden]{display:none}
-.isl-gn{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#eef1f4;color:#3c4a5a;font-size:.98rem;line-height:1.45}
+/* 三座年級島（12-04）：換島在最上面的頂列（grades.js），島頁不再放 ⛵；直達列藏這座島沒有的科 */
+#all-row [hidden]{display:none}
 /* 生活感：都是 CSS 動畫（頁面隱藏時 .isl-pause 暫停；減少動態效果時全部關掉） */
 .isl-p{animation:isl-walk 12s ease-in-out infinite alternate}
 @keyframes isl-walk{from{transform:translate(0,0)}to{transform:translate(var(--dx),var(--dy))}}

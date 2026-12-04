@@ -303,7 +303,8 @@
     side.classList.toggle('n2', !PHOTO_ON);
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
-    corner.innerHTML = `<details class="park" id="hc-park"><summary class="btn">🎮 遊樂園</summary><div class="park-in">${games}</div></details><a class="btn" id="hs-parent" href="#parent">👪 家長區 🔒</a>`;
+    const park = !window.KidsGrades || KidsGrades.mainIsland() === 'g5';   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口
+    corner.innerHTML = (park ? `<details class="park" id="hc-park"><summary class="btn">🎮 遊樂園</summary><div class="park-in">${games}</div></details>` : '') + `<a class="btn" id="hs-parent" href="#parent">👪 家長區 🔒</a>`;
   }
 
   // ---------- 學習 ----------
@@ -840,10 +841,12 @@
   // ---------- 錯題庫 ----------
   // #mistakes/go（2026-12-02）：一鍵直達＝打開清單直接按「只練錯題」（登入、額度照舊）；網址先換回 #mistakes，練完按上一頁回清單、不會又開始
   // 🏝️ 三座島（12-04）：只出目前這座島＋不分年級的（KidsMistakes._core.inIsl → KidsGrades.only）；網址帶 &t=J1（錯題本「國一英文課本」組，例 #mistakes/go&t=J1）＝只出該年級
-  function pMistakes(sub, t) {
-    const KG = window.KidsGrades, KM = window.KidsMistakes, tr = id => (KG ? KG.trackOf('english', id) : ''), m = /^go(?:&t=(\w+))?$/.exec(sub || '');
-    if (m) { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes('', m[1]); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
-    const ids = mistakeIds().filter(id => t ? tr(id) === (t === 'any' ? '' : t) : !KM || KM._core.inIsl(KG, 'english', id)).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);   // &t=any＝只出不分年級的（錯題本國中島的英文主組）
+  //   &k=g／&k=r（12-04）＝錯題本國中島的「英文文法」「字根字首」組，只出 g:／r: 的題；&t=J1／J2 沒帶 &k＝「英文課本」組，不含 g:／r:（看到幾題＝出幾題）
+  function pMistakes(sub, t, k) {
+    const KG = window.KidsGrades, KM = window.KidsMistakes, tr = id => (KG ? KG.trackOf('english', id) : ''), m = /^go(?:&t=(\w+))?(?:&k=([gr]))?$/.exec(sub || '');
+    if (m) { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes('', m[1], m[2]); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
+    const kindOk = id => (k ? id.indexOf(k + ':') === 0 : !t || t === 'any' || !/^[gr]:/.test(id));
+    const ids = mistakeIds().filter(id => (t ? tr(id) === (t === 'any' ? '' : t) : !KM || KM._core.inIsl(KG, 'english', id)) && kindOk(id)).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);   // &t=any＝只出不分年級的（錯題本國中島的英文主組）
     app.innerHTML = top('錯題庫', '#s/english/mistakes') + `<div class="card"><p>答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓</p><button class="btn primary big" id="onlym" ${ids.length ? '' : 'disabled'}>只練錯題（${ids.length} 題）</button></div>
       ${ids.length ? `<ul class="list card">${ids.map(id => { const m = E.byId[id], s = S.mistakes[id]; return `<li><span class="badge">${KE.TYPES[m.type]}</span> <span>${esc(m.title)}</span> <span class="dots">${'●'.repeat(s.c)}${'○'.repeat(3 - s.c)}</span> <small class="muted">錯 ${s.w} 次</small></li>`; }).join('')}</ul>` : '<p class="center muted">太棒了，目前沒有錯題！🎉</p>'}`;
     $('#onlym').onclick = () => startQuiz({ ids, count: 30, mode: 'mistakes' });

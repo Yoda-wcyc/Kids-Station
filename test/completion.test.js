@@ -332,6 +332,7 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
     setReady('english', true);
     const en = KC.catalog(D7).find(s => s.k === 'english').units.find(u => u.key === 'tb:en-g7a-u1');
     ok(en && en.group === '七上' && en.title === 'Unit 1 Nice to Meet You' && KC.build(D7, {}).subjects.map(s => s.k).slice(0, 2).join() === 'english,math', 'g7: 國一英文 ready → 課本列出（冊別七上、標題去掉冊名），國一檢視英文、數學都排前面');
+    ok(!KC.build(D7, {}, 'g8').subjects.some(s => s.k === 'math') && KC.build(D7, {}, 'g7').subjects.some(s => s.k === 'math') && KC.catalog(D7).find(s => s.k === 'math').units.some(u => /^mg:g7/.test(u.key)), '12-04 再追加：國二島課程地圖沒有數學（不借國一）；國一島照列；catalog() 不篩年級');
     ['math', 'english'].forEach((s, i) => KG.entries(s, 'J1').forEach((e, j) => { e.ready = r0[i][j]; }));
   } finally { if (had) global.KidsGrades = had; else delete global.KidsGrades; }
   ok(KC.catalog(D7).find(s => s.k === 'english').units.some(u => u.key === 'tb:en-g7a-u1'), 'g7: 沒有 KidsGrades → 課本照資料全部列（跟以前一樣）');

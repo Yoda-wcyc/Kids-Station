@@ -55,6 +55,9 @@ async function run() {
   assert(park.includes('game/hero-island/') && park.includes('game/hero-world/') && park.includes('game/kids-town/') && park.includes('#s/game/scratch-td'), '🎮 遊樂園：勇者島、方塊世界、小朋友鎮、Scratch 塔防 ' + JSON.stringify(park));
   await ev(`document.getElementById('hc-park').open = false; return 1`);
   await shot('home-landscape');
+  // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一的首頁沒有 🎮 入口；換回五六年級又出現
+  const pk = await ev(`const has = () => !!document.getElementById('hc-park') && !!document.getElementById('hs-parent'); KidsGrades.setMain('J1'); await new Promise(r => setTimeout(r, 100)); const j1 = [KidsGrades.mainIsland(), !document.getElementById('hc-park'), !!document.getElementById('hs-parent')]; KidsGrades.setMain('G5'); location.hash = '#home'; await new Promise(r => setTimeout(r, 300)); return { j1, g5: has() }`);
+  assert(pk.j1[0] === 'g7' && pk.j1[1] && pk.j1[2] && pk.g5, '主年級國一：首頁沒有 🎮 遊樂園（👪 家長區還在）；換回五六年級又出現 ' + JSON.stringify(pk));
 
   // ---- 2. 舊網址轉址（MAPPING.md §0）＋不變的舊路由 ----
   const RD = [['#en', '#s/english/learn'], ['#learn', '#s/english/learn'], ['#tb', '#s/english/learn'], ['#s/chinese', '#s/chinese/practice'], ['#s/math', '#s/math/practice'], ['#s/english', '#s/english/practice'],

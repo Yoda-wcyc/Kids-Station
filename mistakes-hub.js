@@ -46,7 +46,7 @@
   /* build({kids, ke}, {now, en:{byId, types, canSpeak}, grades, track, view}) → { due, dueBy:[{k,n,href}], tabs:[{k, n, i, total, due, groups:[…]}], grades }
      kids＝JSON.parse(kids_mistakes)、ke＝JSON.parse(ke_mistakes)（壞掉、null 都當空的）
      🏝️ 三座島（12-04 DECISIONS，推翻 12-03 不隱藏）：grades＝window.KidsGrades（沒給＝跟以前一樣不分年級）。
-       只列目前這座島＋不分年級的錯題（KidsMistakes._core.inIsl → KG.only；國二島數學借國一）；數學、英文課本的國中題照舊另成一組（重練接 &t=J1＝只出該年級）。
+       只列目前這座島＋不分年級的錯題（KidsMistakes._core.inIsl → KG.only；12-04 再追加：國二島數學不借國一、島上還沒做的科沒有分頁、國中島沒有 🧩 探索分頁）；數學、英文課本的國中題照舊另成一組（重練接 &t=J1＝只出該年級）。
        island＝島 id（沒給＝grades.island()）；本島的組排前面；回傳 grades＝{cur, show, list:[{t:島 id, n, c}]}（篩選列只列開了的島，沒有「全部」）。家長要看全部：island:'*' */
   var TSUBJ = { gept: 'english' };   // 英檢、英文閱讀＝英文的不分年級（trackOf 回 ''）
   function build(raw, opt) {
@@ -89,7 +89,9 @@
       return grp('math-' + t, '數學・' + KG.NAMES[t] + books(t), 'math', math.filter(function (e) { return e.p.type !== 'paper' && trOf('math', e.id) === t; }), 'math/grade.html?mistakes=1&t=' + t, 'math', hub + 'math/mistakes', tk(t));
     }).filter(function (g) { return g.n; });
     var enG = function (key, label, xs, go, t) { var g = { key: key, label: label, n: xs.length, round: Math.min(xs.length, ROUND), items: xs.slice(0, RECENT), go: go, gate: '', all: 'index.html#mistakes' }; if (KG) g.track = t; return g; };
-    var enUp = up.map(function (t) { return enG('english-' + t, KG.NAMES[t] + '英文課本', enLive.filter(function (x) { return trOf('english', x.id) === t; }), 'index.html#mistakes/go&t=' + t, t); }).filter(function (g) { return g.n; });
+    // 國中英文：課本、文法（g:）、字根（r:）各一組（12-04 正式站實測：文法、字根原本混在「英文課本」）；文法、字根的重練帶 &k=g／&k=r（app.js #mistakes/go 要認 &k 才只出那一種）
+    var EK = [['', '英文課本', function (id) { return !/^[gr]:/.test(id); }], ['g', '英文文法', function (id) { return /^g:/.test(id); }], ['r', '字根字首', function (id) { return /^r:/.test(id); }]];
+    var enUp = [].concat.apply([], up.map(function (t) { return EK.map(function (k) { return enG('english-' + (k[0] ? k[0] + '-' : '') + t, KG.NAMES[t] + k[1], enLive.filter(function (x) { return trOf('english', x.id) === t && k[2](x.id); }), 'index.html#mistakes/go&t=' + t + (k[0] ? '&k=' + k[0] : ''), t); }); })).filter(function (g) { return g.n; });
     var enRest = enLive.filter(function (x) { return up.indexOf(trOf('english', x.id)) < 0; });
     // 📙 國中國文（jc:<單元>:<碼>，JH_CHINESE_SPEC §6）：照單元的年級各一組（看 id 裡的 -g7a- 等，不看年級線開了沒）→ chinese/jh/jh.html?mistakes=1&t=<年級>
     // 還沒開放的冊（登記檔 bookReady 為 false）的錯題不列；沒給登記檔（KG）就不濾
@@ -119,7 +121,8 @@
       if (KG) { var by = function (f) { return gs.filter(function (g) { return f(!!g.track); }); };   // 篩過只剩本島＋不分年級：本島的組 → 不分年級的（各自照原順序）
         gs = by(function (t) { return t; }).concat(by(function (t) { return !t; })); }
       return { k: t[0], n: t[1], i: t[2], total: gs.reduce(function (s, g) { return s + g.n; }, 0), due: gs.reduce(function (s, g) { return s + (g.due || 0); }, 0), groups: gs };
-    });
+    }).filter(function (t) { return t.k !== 'explore' || ['geo', 'ai', 'finance'].some(function (k) { return inI(k, '-', I); }); })   // 12-04 再追加：地理、AI、財商只在五六年級島 → 國中島沒有 🧩 探索分頁
+      .filter(function (t) { var x = t.k !== 'explore' && ISL.filter(function (y) { return y.id === I; })[0]; return !x || x.track === 'G5' || !KG.ready || KG.ready(t.k, x.track); });   // 12-04 再追加：這座島還沒做的科（國二數學、社會、自然）沒有分頁，不借國一
     var dueBy = [['social', '社會', soc.length], ['science', '自然', sci.length]].filter(function (x) { return x[2]; }).map(function (x) { return { k: x[0], n: x[1], due: x[2], href: hub + x[0] + '/review' }; });
     var out = { due: soc.length + sci.length, dueBy: dueBy, tabs: tabs };
     if (KG) out.grades = { cur: I, show: ISL.length > 1, list: ISL.map(function (x) { return { t: x.id, n: x.name, c: seen[x.id] || 0 }; }) };

@@ -90,28 +90,28 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(/G\.KidsIsland = \{[^\n]*BY, PZ, PORTALS, SUBJ/.test(js) && !/'(chinese|math|english)'/.test(j3.replace(/BUILD = \{[\s\S]*?\n    \};/, '').replace(/k === 'science'|'game'|'geo'/g, '')), '3D reads islands from island.js (no own subject list)');
 }
 
-// ---------- 三座年級島（12-04 DECISIONS；真的 grades.js＋登記檔）：各島畫哪些小島、借用國一、進度分島算、換島接線 ----------
+// ---------- 三座年級島（12-04 DECISIONS；真的 grades.js＋登記檔）：各島畫哪些小島、進度分島算、換島接線（12-04 再追加：三座島各自獨立，沒有共用港口、不借用） ----------
 {
   const fresh = () => { const p = require.resolve(path.join(root, 'grades.js')), m = require.cache[p], had = global.KidsGrades; delete require.cache[p]; const g = require(p); if (m) require.cache[p] = m; if (had) global.KidsGrades = had; else delete global.KidsGrades; return g; };   // 新的一份登記表：smoke 同程序裡別支測試登記的不算進來
   const freshReq = p => { const r = require.resolve(p), m = require.cache[r]; delete require.cache[r]; const e = require(r); if (m) require.cache[r] = m; else delete require.cache[r]; return e; };   // 登記檔新讀一份：smoke 同程序裡別支測試改過 ready（completion.test 收尾設成 false）的不算
   const REGS = ['j1-math', 'j1-english', 'j1-chinese', 'j1-social', 'j1-science', 'j2-chinese', 'j2-english'].map(f => freshReq(path.join(root, 'grades', f + '.js')));
   const KG = fresh(); REGS.forEach(e => KG.add(e));
-  const names = (kg, g) => I.isles(kg, g).map(x => x.k + (x.from ? '<' + x.from : '')).join();
-  ok(names(KG, 'g5') === 'chinese,math,social,science,english,history,geo,ai,game,finance', '五六年級島：五科＋共用港口 ' + names(KG, 'g5'));
-  ok(names(KG, 'g7') === 'chinese,math,social,science,english,history,geo,ai,game,finance', '國一島：五科（國一社會、自然、英文已 ready）＋港口 ' + names(KG, 'g7'));
-  ok(names(KG, 'g8') === 'chinese,math<g7,english,history,geo,ai,game,finance', '國二島：國文、英文＋數學借用國一＋港口；國二社會自然沒有 → 不畫 ' + names(KG, 'g8'));
+  const names = (kg, g) => I.isles(kg, g).map(x => x.k).join();
+  ok(names(KG, 'g5') === 'chinese,math,social,science,english,history,geo,ai,game,finance', '五六年級島：五科＋港口（地理、歷史漫畫、AI、遊樂園、小銀行） ' + names(KG, 'g5'));
+  ok(names(KG, 'g7') === 'chinese,math,social,science,english', '國一島：五科（國一社會、自然、英文已 ready），沒有港口那幾區 ' + names(KG, 'g7'));
+  ok(names(KG, 'g8') === 'chinese,english', '國二島：國文、英文；數學不借用國一、國二社會自然沒有、沒有港口 → 都不畫 ' + names(KG, 'g8'));
   const KG2 = fresh(); REGS.forEach(e => KG2.add(e.subj === 'english' && e.track === 'J2' ? Object.assign({}, e, { ready: false }) : e));
-  ok(names(KG2, 'g8') === 'chinese,math<g7,history,geo,ai,game,finance', '資料決定：國二英文 ready:false → 國二島不畫英文（也不借用） ' + names(KG2, 'g8'));
-  ok(['g5', 'g7', 'g8'].every(g => I.PORT.every(k => I.isles(KG, g).some(x => x.k === k))) && I.isles(null, 'g7').length === 10, '共用港口每座島都有；沒載 grades.js → 全部畫');
-  ok(I.islTracks('social', KG).join() === 'G5,J1' && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('chinese', KG).join() === 'G5,J1,J2' && I.islTracks('english', KG).join() === 'G5,J1,J2' && I.islTracks('geo', KG) === null && I.islTracks('social', KG2).join() === 'G5,J1' && I.islTracks('english', KG2).join() === 'G5,J1', 'islTracks 只算已開放的冊（ready:false 的國二英文不算）');
+  ok(names(KG2, 'g8') === 'chinese', '資料決定：國二英文 ready:false → 國二島不畫英文（也不借用） ' + names(KG2, 'g8'));
+  ok(I.PORT.every(k => I.isles(KG, 'g5').some(x => x.k === k)) && ['g7', 'g8'].every(g => !I.isles(KG, g).some(x => I.PORT.indexOf(x.k) >= 0)) && I.isles(null, 'g7').length === 10, '港口那幾區（地理、歷史漫畫、AI、遊樂園、小銀行）只在五六年級島；沒載 grades.js → 全部畫');
+  ok(I.islTracks('social', KG).join() === 'G5,J1' && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('chinese', KG).join() === 'G5,J1,J2' && I.islTracks('english', KG).join() === 'G5,J1,J2' && I.islTracks('geo', KG).join() === 'G5' && I.islTracks('finance', KG).join() === 'G5' && I.islTracks('social', KG2).join() === 'G5,J1' && I.islTracks('english', KG2).join() === 'G5,J1', 'islTracks 只算已開放的冊（ready:false 的國二英文不算）');
   ok(KG.ISLANDS.every(x => I.THEME[x.id]) && new Set(KG.ISLANDS.map(x => I.THEME[x.id].grass)).size === 3 && new Set(KG.ISLANDS.map(x => I.THEME[x.id].mark)).size === 3, '外觀表：三座島各自的草地色、地標');
   // 進度分島算
   const subs = [{ k: 'math', units: [{ key: 'mg:g5a1', status: 'done' }, { key: 'math:balance', status: 'todo' }, { key: 'mg:g7a1', pct: 40 }, { key: 'mg:g7aR', status: 'todo' }] },
     { k: 'english', units: [{ key: 'tb:hanlin-5-u1', status: 'done' }, { key: 'tb:en-g7a-u1', pct: 60 }] }, { k: 'scratch', units: [{ key: 'scratch:1', status: 'done' }] }, { k: 'chinese', units: [{ key: 'zh:L1', status: 'done' }] }];
   ok(JSON.stringify(I.pctOf(subs)) === '{"math":35,"english":80,"game":100,"chinese":100}', 'no KG → all units ' + JSON.stringify(I.pctOf(subs)));
-  ok(JSON.stringify(I.pctOf(subs, KG, 'g5')) === '{"math":50,"english":100,"game":100,"chinese":100}', '五六年級島：只算國小單元＋共用 ' + JSON.stringify(I.pctOf(subs, KG, 'g5')));
-  ok(JSON.stringify(I.pctOf(subs, KG, 'g7')) === '{"math":20,"english":60,"game":100}', '國一島：只算國一單元＋共用 ' + JSON.stringify(I.pctOf(subs, KG, 'g7')));
-  ok(JSON.stringify(I.pctOf(subs, KG, 'g8')) === '{"math":20,"game":100}', '國二島：數學算國一（借用）、英文不算國一 ' + JSON.stringify(I.pctOf(subs, KG, 'g8')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g5')) === '{"math":50,"english":100,"game":100,"chinese":100}', '五六年級島：只算國小單元＋遊樂園（Scratch） ' + JSON.stringify(I.pctOf(subs, KG, 'g5')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g7')) === '{"math":20,"english":60}', '國一島：只算國一單元（遊樂園只在五六年級島） ' + JSON.stringify(I.pctOf(subs, KG, 'g7')));
+  ok(JSON.stringify(I.pctOf(subs, KG, 'g8')) === '{}', '國二島：數學不借用國一、英文不算國一、沒有遊樂園 ' + JSON.stringify(I.pctOf(subs, KG, 'g8')));
   const L = { 'w:apple': { at: 1 }, 'tb:hanlin-5-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:1': { at: 1 }, 'tb:en-g7a-u1:fill:2': { at: 1, removedAt: 2 } };
   ok(I.learnedN(L) === 3 && I.learnedN(L, KG, 'g5') === 2 && I.learnedN(L, KG, 'g7') === 2 && I.learnedN(L, KG, 'g8') === 1, '學會數分島算：共用單字每島都算、課本只算自己的島');
   const g = I.growth({ pct: { chinese: 100, math: 80 }, days: {}, streak: 3, off: ['social', 'science'] });

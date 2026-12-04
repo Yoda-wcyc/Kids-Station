@@ -82,7 +82,7 @@ async function run() {
   await shot('01-pick-ipad-portrait');
   await ev(`document.querySelector('#g-pick [data-pick="J1"]').click(); return 1`); await sleep(300);
   s = await ev(ST);
-  assert(!s.pick && s.view === 'J1' && s.main === 'J1' && s.gtrack === 'J1' && s.gview === 'J1' && s.tile === '數學・英文・社會・自然・探索' && /國一島/.test(s.on), '選國一：卡片關掉、ke_settings gtrack/gview＝J1、首頁小字「數學・英文・社會・自然・探索」（國一社會、自然已 ready）、頂列國一島亮 ' + JSON.stringify(s));
+  assert(!s.pick && s.view === 'J1' && s.main === 'J1' && s.gtrack === 'J1' && s.gview === 'J1' && s.tile === '社會・自然' && /國一島/.test(s.on), '選國一：卡片關掉、ke_settings gtrack/gview＝J1、首頁小字只列國一做好的科「社會・自然」（這段假裝數學、英文、國文沒 ready；12-04 再追加：沒有探索）、頂列國一島亮 ' + JSON.stringify(s));
   await go('/index.html#home'); await sleep(500);
   assert(!(await ev(ST)).pick, '重新整理：選過不再問');
   await shot('02-home-j1-ipad-portrait');
@@ -106,7 +106,7 @@ async function run() {
   assert(s.view === 'G5' && s.main === 'J1' && !s.wip && /每日快算/.test(s.first) && s.open.length === 1, '頂列切五年級（不用密碼）：只換檢視、主年級不變；數學沒有占位、每日快算在最前、打開一冊 ' + JSON.stringify(s));
   await shot('04-math-g5-ipad-portrait');
   await hash('#home'); s = await ev(ST);
-  assert(s.view === 'J1' && s.main === 'J1' && s.tile !== '國語・數學・英文<br>社會・自然・探索' && /數學・英文/.test(s.tile), '12-04 回首頁＝回主年級的島（國一）：檢視切回國一、首頁小字是國一的 ' + JSON.stringify({ view: s.view, tile: s.tile }));
+  assert(s.view === 'J1' && s.main === 'J1' && s.tile !== '國語・數學・英文<br>社會・自然・探索' && /社會・自然/.test(s.tile), '12-04 回首頁＝回主年級的島（國一）：檢視切回國一、首頁小字是國一的 ' + JSON.stringify({ view: s.view, tile: s.tile }));
   await shot('05-home-g5-ipad-portrait');
   await size(1180, 820); await sleep(300);
   await shot('06-home-g5-ipad-landscape');
@@ -173,7 +173,7 @@ async function run() {
     localStorage.setItem('kids_jh_zh', JSON.stringify({ u: { 'hl-g7a-u1': { ok: 15, best: 90, test: 85, n: 1, at: 1 }, 'hl-g7a-u2': { best: 90, n: 1 } }, m: {} })); return 1`);
   await go('/index.html?zh=1#home'); await sleep(500);
   s = await ev(ST);
-  assert(s.tile === '國文・數學・英文・社會・自然・探索' && s.sw === 3 && s.main === 'J1', '國文 ready：首頁小字加「國文」（國一社會、自然也已 ready）、頂列多出國二（任一科國二 ready 就開線） ' + JSON.stringify(s));
+  assert(s.tile === '國文・數學・英文・社會・自然' && s.sw === 3 && s.main === 'J1', '國文 ready：首頁小字加「國文」（國一社會、自然也已 ready）、頂列多出國二（任一科國二 ready 就開線） ' + JSON.stringify(s));
   await shot('12-home-zh-ipad-portrait');
   await hash('#s/chinese/practice'); let z = await ev(BK);
   assert(z.books[0] === '📙 國文 七上（翰林）完成 1/15' && /^📙 國文 七下（翰林）完成 0\/15/.test(z.books[1]) && z.books.length === 2 && z.open[0] === z.books[0] && !z.wip && !z.tbv.length,
@@ -194,11 +194,11 @@ async function run() {
     '國二・國文：八上、八下（康軒）在前；選翰林但國二沒有翰林 → 頂端說明 ' + JSON.stringify({ z, on: s.on }));
   await shot('14-zh-j2-ipad-portrait');
   await hash('#s/math/practice'); z = await ev(BK);
-  assert(z.wip === '國二數學還沒做，這裡借用國一的數學。' && z.books.map(b => b.replace(/\d+ 個單元$/, '')).join() === '📗 七上,📗 七下' && /借用國一數學/.test(await ev(`return document.querySelector('#tab-body .gradeh').textContent`)), '國二・數學：標「借用國一數學」、只列七上、七下 ' + JSON.stringify(z));
+  assert(/國二數學內容製作中/.test(z.wip) && !/借用/.test(z.wip) && !z.books.some(b => /^📗/.test(b)), '國二・數學（12-04 再追加：不借國一）：製作中占位、不列七上七下 ' + JSON.stringify(z));
   await hash('#s/english/practice'); z = await ev(BK);
-  assert(z.wip === '國二英文內容製作中，做好就會出現在這裡。' && !z.books.some(b => /課本/.test(b)), '國二・英文（國二課本還沒上線）：製作中占位、不借國一課本（借用只限數學） ' + JSON.stringify(z));
+  assert(z.wip === '國二英文內容製作中，做好就會出現在這裡。' && !z.books.some(b => /課本/.test(b)), '國二・英文（國二課本還沒上線）：製作中占位、不借國一課本 ' + JSON.stringify(z));
   await hash('#home'); s = await ev(ST);
-  assert(s.tile === '國文・數學・英文・探索', '國二首頁小字 ' + s.tile);
+  assert(s.tile === '國文', '國二首頁小字（只列國二做好的科；這支假裝國二英文沒 ready、國二數學沒有） ' + s.tile);
   // 國文錯題：國語錯題庫列出、「📙 練國文錯題」開 jh.html?mistakes=1；錯題本（mistakes.html）國文組照年級
   await go('/index.html'); await ev(`const t = Date.now(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' }));
     localStorage.setItem('kids_mistakes', JSON.stringify({ chinese: { 'jc:hl-g7a-u1:p01': { c: 0, w: 1, t, u: t, p: { s: '夏夜題' } }, 'jc:kh-g8a-u7:p02': { c: 0, w: 1, t: t - 1, u: t - 1, p: { s: '愛蓮說題' } } } })); return 1`);
@@ -216,7 +216,7 @@ async function run() {
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/index.html?zh=0#s/chinese/practice'); z = await ev(BK); await hash('#home'); s = await ev(ST);
   const ZB = ['七上（翰林）', '七下（翰林）'], zb = z => z.books.filter(b => /📙/.test(b));
-  assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && !z.wip && s.sw === 3 && s.tile === '國文・數學・英文・社會・自然・探索', '國文四冊全開：國一島只列國一兩冊、多國二鈕、首頁小字加國文（國一社會、自然已 ready） ' + JSON.stringify({ z, s }));
+  assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && !z.wip && s.sw === 3 && s.tile === '國文・社會・自然', '國文四冊全開：國一島只列國一兩冊、多國二鈕、首頁小字加國文（國一社會、自然已 ready） ' + JSON.stringify({ z, s }));
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1', tbv: 'k0000' })); return 1`);
   await go('/index.html?zh=k#s/chinese/practice'); z = await ev(BK);
   assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && /康軒版國一國文還沒做，先給你翰林版/.test(z.note), '選康軒＋國一：國一沒有康軒冊 → 只列翰林七上七下＋頂端說明 ' + JSON.stringify(z));

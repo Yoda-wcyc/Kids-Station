@@ -246,7 +246,7 @@
       if (cur && BY[cur]) { const c = C3(cur), xs = IS.actsOf(cur).slice(0, 6), n = xs.length;
         xs.forEach((a, i) => { if (PORTALS.some(pt => pt[0] === a.id)) return; const t = Math.PI / 180 * (n > 1 ? 200 + 140 * i / (n - 1) : 270);
           tag(`<a class="i3-pin" href="${esc(IS.hrefOf(cur, a))}" aria-label="${i + 1}. ${esc(a.title)}">${i + 1}</a>`, c.X + Math.cos(t) * c.rx * 0.82, H + 0.4, c.Z + Math.sin(t) * c.rz * 0.78); }); }
-      const ok = Q.next || (Q.all ? 'geo' : null);
+      const ok = Q.next || (Q.all ? (KEYS().indexOf('geo') < 0 ? KEYS()[0] : 'geo') : null);
       if (ok && KEYS().indexOf(ok) >= 0) { const c = C3(ok), all = Q.all;
         tag(`<a class="i3-owl" href="${esc(IS.owlHref())}" aria-label="${all ? '🦉 今天的清單全部完成了！' : '🦉 接著做：' + esc((D.T && D.T.next && D.T.next.name) || '')}"><span class="i3-o">🦉</span><b>${all ? '全部完成！' : '接著做！'}</b></a>`, c.X - c.rx * 1.0, H + 2, c.Z - c.rz * 0.6); }
       dirty = true;
@@ -276,8 +276,8 @@
       if (rebuilt) buildGlow();
       // 海、背景＝這座島的顏色；手動切到比這座島預設更暗的時段才再壓暗
       const dk = th.sea ? Math.max(0, t[6] - (TIME[th.time] || TIME.day)[6]) * 0.5 : 0;
-      scene.background = col(th.sky ? th.sky[1] : t[0]); seaMat.color.copy(col(th.sea || t[1])).lerp(NIGHT, dk); starMat.opacity = th.stars ? 0.95 : 0; hemi.intensity = t[2]; hemi.color.setHex(th.light ? th.light[0] : t[3]); sun.intensity = t[4]; sun.color.setHex(th.light ? th.light[1] : t[5]);   // light＝這座島自己的光色（國二：紫粉色的暮光，不用橘色夕陽把紫色染髒） GLOW.opacity = t[6]; glowMesh.visible = t[6] > 0;
-      beam.userData.on = !!(D.Q && D.Q.all) || !!th.beam; beam.children[0].material.opacity = beam.userData.on ? 0.35 : 0;   // 國一島燈塔光一直亮
+      scene.background = col(th.sky ? th.sky[1] : t[0]); seaMat.color.copy(col(th.sea || t[1])).lerp(NIGHT, dk); starMat.opacity = th.stars ? 0.95 : 0; hemi.intensity = t[2]; hemi.color.setHex(th.light ? th.light[0] : t[3]); sun.intensity = t[4]; sun.color.setHex(th.light ? th.light[1] : t[5]); GLOW.opacity = t[6]; if (glowMesh) glowMesh.visible = t[6] > 0;   // light＝這座島自己的光色（國二：紫粉色的暮光，不用橘色夕陽把紫色染髒）
+      beam.userData.on = KEYS().indexOf('geo') >= 0 && (!!(D.Q && D.Q.all) || !!th.beam); beam.children[0].material.opacity = beam.userData.on ? 0.35 : 0;   // 燈塔在地理島上：國中島沒有地理 → 不亮；國一島燈塔光一直亮
       GLOWS.forEach(m => { m.material.opacity = m.userData.th === th ? 1 : 0; });
       // 任務旗（3D 旗桿＋布；上面的 ！／✓ 在 HTML 那層）
       flags.children.slice().forEach(m => { flags.remove(m); m.geometry.dispose(); });

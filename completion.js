@@ -390,7 +390,7 @@
       mk('patterns', '句型', '💬', 'index.html#learn/patterns', data.patterns || [], KE.patternItemId, p => p.lv || 2, lv => (KE.PATTERN_LV && KE.PATTERN_LV[lv]) || '等級 ' + lv)
     ];
   }
-  // isl（12-04 三座年級島，'g5'|'g7'|'g8'）：給了＝島的完成度，各科只留這座島＋共用的單元（KidsGrades.only；國二島數學借用國一），沒單元的科拿掉、完成數重算；沒給＝全部（照舊）
+  // isl（12-04 三座年級島，'g5'|'g7'|'g8'）：給了＝島的完成度，各科只留這座島的單元（KidsGrades.only；12-04 再追加：沒有共用、國二島數學不借用國一），沒單元的科拿掉、完成數重算；沒給＝全部（照舊）
   //   篩在這裡、不在 catalog()：kids-lock.js paths() 靠 catalog 排「一冊一條」的鎖路徑，篩了會亂
   function build(data, ctx, isl) {
     const G = isl ? KG() : null, keep = G && G.only ? s => G.only(s.units, u => u.key, { subject: s.k, island: isl }) : s => s.units;

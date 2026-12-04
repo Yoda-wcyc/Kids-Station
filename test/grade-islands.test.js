@@ -40,7 +40,7 @@ ok(G.setIsland('g9') === false && G.setIsland('J1') === false && G.island() === 
 // islandOfKey
 ok(G.islandOfKey('mg:g7a3') === 'g7' && G.islandOfKey('tb:en-g8b-u6:x') === 'g8' && G.islandOfKey('g8b-tag') === 'g8' && G.islandOfKey('tb:hanlin-5-u1:fill:2') === 'g5', 'islandOfKey：冊別碼、五年級課本');
 ok(G.islandOfKey('word:apple') === 'any' && G.islandOfKey('') === 'any' && G.islandOfKey(null) === 'any', 'islandOfKey：題庫字詞＝any');
-ok(G.islandOfKey('gcd:12,18', 'math') === 'g5' && G.islandOfKey('m1-p01', 'geo') === 'any' && G.islandOfKey('x', 'scratch') === 'any', 'islandOfKey 帶科：數學沒冊別碼＝g5、地理／Scratch＝any');
+ok(G.islandOfKey('gcd:12,18', 'math') === 'g5' && G.islandOfKey('m1-p01', 'geo') === 'g5' && G.islandOfKey('v1e1', 'history') === 'g5' && G.islandOfKey('x', 'scratch') === 'g5' && G.islandOfKey('f1u1', 'finance') === 'g5', 'islandOfKey 帶科：數學沒冊別碼＝g5；地理、歷史漫畫、Scratch、財商＝g5（12-04 再追加：只在五六年級島）');
 
 // only()：三座島各自的篩選
 const L = [{ id: 'a', tr: 'G5' }, { id: 'b', tr: 'J1' }, { id: 'c', tr: 'J2' }, { id: 'd', tr: '' }, { id: 'e', tr: 'J3' }];
@@ -54,16 +54,18 @@ const K = ['mg:g7a3', 'tb:hanlin-5-u1:fill:2', 'word:apple', 'g8b-tag', 'tb:en-g
 ok(G.only(K).join() === 'mg:g7a3,word:apple' && G.only(K, null, { island: 'g8' }).join() === 'word:apple,g8b-tag,tb:en-g8a-u1:x', 'keyFn 省略＝陣列本身就是 key（交給 islandOfKey）');
 ok(G.only(null).length === 0, 'null 不報錯');
 
-// 國二島借用國一數學（只限數學）
+// 國二島數學不借用國一（12-04 再追加）：國二數學做好前，國二島沒有數學
 const M = [{ id: 'g5b2-x1' }, { id: 'g7a3-eq05' }, { id: 'mg:g7b1' }];
-ok(!G.ready('math', 'J2') && ids(G.only(M, x => x.id, { subject: 'math', island: 'g8' })) === 'g7a3-eq05,mg:g7b1', 'g8 島數學：留國一的冊（借用國一）');
+ok(!G.ready('math', 'J2') && ids(G.only(M, x => x.id, { subject: 'math', island: 'g8' })) === '', 'g8 島數學：不借用國一＝空的');
 ok(ids(G.only(M, x => x.id, { subject: 'math', island: 'g5' })) === 'g5b2-x1' && ids(G.only(M, x => x.id, { subject: 'math', island: 'g7' })) === 'g7a3-eq05,mg:g7b1', 'g5／g7 島數學照常');
 const E = [{ id: 'tb:en-g7a-u1:x' }, { id: 'tb:en-g8a-u1:x' }, { id: 'word:apple' }];
-ok(ids(G.only(E, x => x.id, { subject: 'english', island: 'g8' })) === 'tb:en-g8a-u1:x,word:apple', 'g8 島英文不借用（只限數學）');
+ok(ids(G.only(E, x => x.id, { subject: 'english', island: 'g8' })) === 'tb:en-g8a-u1:x,word:apple', 'g8 島英文：國二課本＋不分年級的單字');
 
-// 共用內容三座島都看得到
+// 12-04 再追加：沒有共用港口 → 地理、歷史漫畫、小銀行、AI、遊樂園、Scratch 只在五六年級島
 const S = [{ k: 'geo', id: 'm1-p01' }, { k: 'history', id: 'v1e1' }, { k: 'finance', id: 'f1u1' }, { k: 'ai', id: 'x' }, { k: 'game', id: 'y' }, { k: 'scratch', id: 'td' }];
-['g5', 'g7', 'g8'].forEach(g => ok(S.every(s => G.only([s], x => x.id, { subject: s.k, island: g }).length === 1), g + ' 島：歷史、地理、小銀行、AI、遊樂園、Scratch 都在'));
+const inI = (s, g) => G.only([s], x => x.id, { subject: s.k, island: g }).length === 1;
+ok(S.every(s => inI(s, 'g5')), 'g5 島：歷史、地理、小銀行、AI、遊樂園、Scratch 都在');
+['g7', 'g8'].forEach(g => ok(!S.some(s => inI(s, g)), g + ' 島：歷史漫畫、世界地理、小銀行、AI、遊樂園、Scratch 都不在'));
 
 // order() 先保留（deprecated），行為不變
 ok(G.order(L, x => x.tr, 'G5').length === L.length, 'order 仍在、不丟東西');

@@ -45,7 +45,7 @@ ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/每日�
 s = show('g7', 'math');
 ok(books(s, /^📗/).join() === '七上,七下' && s.has(/國一段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下＋國一段考模擬，沒有國小冊 ' + s.list);
 s = show('g8', 'math');
-ok(s.has(/^📗 借用國一數學$/) && /借用國一/.test(s.wip) && /^<p class="tabhint">[^]*?<h2 class="gradeh">📗 借用國一數學/.test(el('tab-body').innerHTML.replace(/<details[^]*/, '')) && books(s, /^📗 [七八]/).join() === '七上,七下' && !s.has(/五上/), '國二島・數學：標「借用國一」、內容是七上、七下 ' + JSON.stringify(s));
+ok(!s.list.some(x => /借用/.test(x)) && !/借用/.test(s.wip) && /國二數學內容製作中/.test(s.wip) && !books(s, /^📗/).length && !s.has(/五上|七上|段考模擬/), '國二島・數學：12-04 再追加不借國一 → 沒有冊、只有「國二數學製作中」占位 ' + JSON.stringify(s));
 
 // ---- 英文（共用的單字・片語・閱讀・英檢三島都有） ----
 s = show('g5', 'english');

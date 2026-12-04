@@ -33,15 +33,15 @@ const SM = require(path.join(root, 'syncmerge.js'));
     ['G5', 'J1', 'J2'].forEach(v => { view(v); ok(JSON.stringify(KC.catalog(D)) === cat0[v], 'catalog(): build(…, 島) 之後輸出跟之前相同 ' + v); });
     view('J1'); ok(keys(KC.build(D, {}).subjects).join() === keys(KC.catalog(D)).join(), 'build 不帶島＝全部（舊呼叫不變）');
     const subj = i => M[i].subjects.map(s => s.k), ks = (i, k) => (M[i].subjects.find(s => s.k === k) || { units: [] }).units.map(u => u.key);
-    // 各島只留自己的＋共用（國二島數學借用國一）
+    // 各島只留自己的＋不分年級的（12-04 再追加：國二島數學不借國一）
     ['g5', 'g7', 'g8'].forEach(i => M[i].subjects.forEach(s => s.units.forEach(u => {
-      const g = KG.islandOfKey(u.key, s.k), want = s.k === 'math' && i === 'g8' && !KG.ready('math', 'J2') ? 'g7' : i;
+      const g = KG.islandOfKey(u.key, s.k), want = i;
       if (!(g === 'any' || g === want)) ok(false, i + ' 島混到別島的單元 ' + u.key + '（' + g + '）');
     })));
     ok(['chinese', 'idioms', 'english', 'social', 'science', 'math', 'geo', 'ai', 'scratch'].every(k => subj('g5').includes(k)) && !subj('g5').includes('jc') && !keys(M.g5.subjects).some(k => /g[78][ab]/.test(k)), '五六年級島：國語閱讀、成語、英文、社會、自然、數學＋共用；沒有國文、沒有國中冊 ' + subj('g5'));
     ok(subj('g7').includes('jc') && !subj('g7').includes('chinese') && !subj('g7').includes('idioms') && ks('g7', 'english').length && ks('g7', 'english').every(k => /en-g7/.test(k)) && ks('g7', 'math').length && ks('g7', 'math').every(k => /g7/.test(k)), '國一島：國文、國一英文、國一數學；沒有國語閱讀、成語、五年級冊 ' + subj('g7'));
-    ok(ks('g8', 'english').length && ks('g8', 'english').every(k => /en-g8/.test(k)) && ks('g8', 'math').join() === ks('g7', 'math').join() && ks('g8', 'jc').every(k => /g8/.test(k)) && !subj('g8').includes('social') && !subj('g8').includes('science'), '國二島：國二英文、國文八上下、數學借用國一；沒有社會、自然 ' + subj('g8'));
-    ok(['g5', 'g7', 'g8'].every(i => ['geo', 'ai', 'scratch'].every(k => ks(i, k).join() === ks('g5', k).join() && ks(i, k).length)), '共用（地理、AI、Scratch）三座島都一樣');
+    ok(ks('g8', 'english').length && ks('g8', 'english').every(k => /en-g8/.test(k)) && !subj('g8').includes('math') && ks('g8', 'jc').every(k => /g8/.test(k)) && !subj('g8').includes('social') && !subj('g8').includes('science'), '國二島：國二英文、國文八上下；沒有數學（不借國一）、社會、自然 ' + subj('g8'));
+    ok(['ai', 'scratch', 'geo'].every(k => ks('g5', k).length && !subj('g7').includes(k) && !subj('g8').includes(k)), '12-04 再追加（沒有共用）：AI、Scratch、地理只在五六年級島');
     ok(['g5', 'g7', 'g8'].every(i => M[i].total === M[i].subjects.reduce((n, s) => n + s.units.length, 0) && M[i].subjects.every(s => s.total > 0)), '島的完成度只算這座島的單元；沒單元的科拿掉');
     // 三座島合起來蓋住 catalog 全部單元（國語閱讀以外沒有單元掉進縫裡；國三先不算）
     const all = new Set(keys(JSON.parse(cat0.J1))), cov = new Set(['g5', 'g7', 'g8'].flatMap(i => keys(M[i].subjects)));
@@ -86,7 +86,7 @@ const QS = {
   const s = B.sum();
   ok(s.z && s.z[0] === 6 && s.z[1] === 5 && s.e[0] === 10, '國二主年級：國二島四區主區（單字、片語、文法、字根）＋國二課本記 z；五年級、國一的字不記 ' + JSON.stringify(s));
   const c = KD.checkDay(s, 0, KD.GOAL_J1, null, KD.J1_FROM, 'J2');
-  ok(c.rows[0].name === '國二英文' && c.rows[0].n === 6 && c.rows[1].name === '數學（借用國一）', '清單：國二英文 6 題（四區＋課本）、數學列叫「數學（借用國一）」 ' + c.rows.map(r => r.name + r.n).join());
+  ok(c.rows[0].name === '國二英文' && c.rows[0].n === 6 && !c.rows.some(r => r.key === 'm' || /數學|借用/.test(r.name)), '清單：國二英文 6 題（四區＋課本）；國二數學不借國一 → 不列數學 ' + c.rows.map(r => r.name + r.n).join());
   ok(Object.keys(s).every(k => 'edprz'.includes(k)), '只用既有代碼（e d p r z），沒有新代碼 ' + Object.keys(s));
   B = mk('J1'); B.KDw.rec('english', true, 'word', 0, undefined, null, QS.w8); B.KDw.rec('english', true, null, 0, undefined, null, QS.g8);
   ok(!B.sum().z && B.sum().e[0] === 2, '國一主年級：國二島的題不記 z（國一照舊數 e）');
@@ -103,7 +103,7 @@ const QS = {
   if (had) global.KidsGrades = had; else delete global.KidsGrades; if (hadMod) require.cache[gp] = hadMod; else delete require.cache[gp];
   const keepIn = isl => ({ hide: (id, sk) => !G2.only([id], x => x, { subject: sk, island: isl }).length });
   const ids = isl => KD.rangeView(R, tod, keepIn(isl)).flatMap(s => s.units.map(u => u.id)).sort().join();
-  ok(ids('g5') === 'geo:m1,mg:g5b1,tb:hanlin-5-u1' && ids('g7') === 'geo:m1,mg:g7a1' && ids('g8') === 'geo:m1,mg:g7a1,tb:en-g8a-u1', '熱度圖：各島只列自己的章＋共用（國二島數學借用國一） ' + [ids('g5'), ids('g7'), ids('g8')].join(' | '));
+  ok(ids('g5') === 'geo:m1,mg:g5b1,tb:hanlin-5-u1' && ids('g7') === 'mg:g7a1' && ids('g8') === 'tb:en-g8a-u1', '熱度圖：各島只列自己的章＋不分年級的（國二島數學不借國一；地理只在五六年級島） ' + [ids('g5'), ids('g7'), ids('g8')].join(' | '));
   ok(KD.rangeView(R, tod, {}).flatMap(s => s.units).length === 5, '沒給 hide（全部）＝跟以前一樣');
   const h = KD.rangeCard(KD.rangeView(R, tod, {}), tod, { isls: [{ id: 'g5', name: '五六年級島', on: true }, { id: 'g7', name: '國一島' }, { id: '', name: '全部' }] });
   ok(/id="rgIsl"/.test(h) && /data-rg-isl="g5"[^>]*aria-pressed="true"/.test(h) && /data-rg-isl=""/.test(h), '家長熱度圖：島的切換鈕（含全部）');
