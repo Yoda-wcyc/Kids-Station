@@ -43,6 +43,7 @@ const levels = fs.readdirSync(path.join(root, 'ailab/levels')).filter(f => /^ch\
 ok(levels.length > 0, 'ailab levels exist');
 levels.forEach(f => ok(deployed.has('ailab/levels/' + f), 'fetched level deployed: ' + f));
 ok(deployed.has('finance/data/cpi-tw.json'), 'finance/data/cpi-tw.json deployed');
+['manifest.webmanifest', 'icons/apple-touch-icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-512-maskable.png'].forEach(f => ok(deployed.has(f), 'PWA file deployed: ' + f));
 [...deployed].filter(f => /\.(js|html)$/.test(f)).forEach(f => {
   const src = fs.readFileSync(path.join(root, f), 'utf8');
   ok(!/fetch\(\s*['"`][^'"`]*\.md\b/i.test(src), f + ' does not fetch a .md');
