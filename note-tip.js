@@ -14,11 +14,13 @@
     });
     return h + esc(p.slice(at));
   }
+  // 12-04j：n.sub＝[{w, zy, d}]（國文：被這個長詞包住、沒另標的注釋）→ 小卡原注釋下面逐條「・w：d」
+  function line(n) { return '<b>' + esc(n.w) + '</b>' + (n.zy ? '<small>' + esc(n.zy) + '</small>' : '') + '：' + esc(n.d); }
   function tipShow(el, pin) {
     var n = NT[+el.getAttribute('data-nt')]; if (!n) return;
     if (!tipEl) { tipEl = document.createElement('div'); tipEl.id = 'jc-tip'; tipEl.className = 'jc-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
     if (tipFor && tipFor !== el) { tipFor.setAttribute('aria-expanded', 'false'); tipFor.removeAttribute('aria-describedby'); }
-    tipEl.innerHTML = '<b>' + esc(n.w) + '</b>' + (n.zy ? '<small>' + esc(n.zy) + '</small>' : '') + '：' + esc(n.d);
+    tipEl.innerHTML = line(n) + (n.sub || []).map(function (x) { return '<span class="jc-sub">・' + line(x) + '</span>'; }).join('');
     tipEl.hidden = false; tipFor = el; tipPin = !!pin; el.setAttribute('aria-expanded', 'true'); el.setAttribute('aria-describedby', 'jc-tip');
     tipPlace();
   }

@@ -231,6 +231,26 @@ function store() { const m = {}; return { getItem: k => (k in m ? m[k] : null), 
   ok(W(t, 1) === '時習@0,學而@4', '段落注釋只標在自己那段（p:1 的「學而時習」不跑到第 2 段）；vocab 每段都標；長的 vocab「學而」蓋掉第 2 段注釋「學」：' + W(t, 1));
   ok(JC.marks({ body: ['無懷氏之民歟？葛天氏之民歟？'], notes: [{ p: 1, w: '無懷氏、葛天氏', d: 'x' }] }, 0).map(m => m.s).join() === '0,7', '並列注釋「甲、乙」整串找不到 → 各標各的');
   ok(JC.marks({ body: ['a<b>c'], vocab: [{ w: '<b>', d: '<i>' }, { w: '', d: '空' }] }, 0).map(m => m.s + '-' + m.e).join() === '1-4' && JC.marks({}, 0).length === 0, '回傳原文位置（HTML 由頁面逐段 esc）、空詞跳過、沒資料回空');
+  // 12-04j：因為不巢狀而沒標的（整個被較長標註包住），併進包住它那張卡 n.sub（照文中位置）；n 換新物件、原資料不動
+  const t3 = { body: ['簞食瓢飲，人不堪其憂。'], notes: [{ p: 1, w: '簞食瓢飲', d: 'L' }, { p: 1, w: '簞', d: 's1' }], vocab: [{ w: '瓢', zy: 'ㄆㄧㄠˊ', d: 's2' }, { w: '憂', d: 'v' }] };
+  const M3 = JC.marks(t3, 0);
+  ok(M3.map(m => t3.body[0].slice(m.s, m.e)).join() === '簞食瓢飲,憂' && M3[0].n.w === '簞食瓢飲' && M3[0].n.d === 'L' && M3[0].n.sub.map(x => x.w + x.d).join() === '簞s1,瓢s2' && M3[0].n.sub[1].zy === 'ㄆㄧㄠˊ' && !t3.notes[0].sub && !M3[1].n.sub && M3[1].n === t3.vocab[1],
+    '被包住的注釋、vocab 併進長詞卡（照位置；注音帶著）；沒包住東西的卡照舊用原物件');
+  const t4 = { body: ['學而時習之，學而。'], notes: [{ p: 1, w: '學而時習', d: 'a' }], vocab: [{ w: '學而', d: 'b' }, { w: '習', d: 'c' }] };
+  ok(W(t4, 0) === '學而時習@0,學而@6' && JC.marks(t4, 0)[0].n.sub.map(x => x.w).join() === '習' && !JC.marks(t4, 0)[1].n.sub, '段裡還有沒被蓋到的位置 → 照舊另標、不進卡；只有完全沒標的才併');
+  ok(!JC.marks(t, 0).some(m => m.n.sub) && W(t, 1) === '時習@0,學而@4' && JC.marks(t, 1)[1].n.sub.map(x => x.d).join() === 'c', '原本的例子位置不變；第 2 段被「學而」蓋掉的注釋「學」進「學而」的卡');
+  // 全部國二課：段裡出現的注釋／vocab，不是自己有標，就是在包住它那張卡裡（一個都不漏）；〈五柳先生傳〉簞進「簞瓢屢空」
+  const J2T = [...new Set(US.filter(u => JC.track(u.id) === 'J2').map(u => u.tid))].map(tid => { try { require(path.join(root, 'chinese', 'jh', 'data', 't', tid + '.js')); } catch (e) { } return JC.T[tid]; }).filter(x => x && x.body);
+  let lost = [], nsub = 0;
+  J2T.forEach(tx => tx.body.forEach((p, i) => {
+    const M = JC.marks(tx, i); M.forEach(m => nsub += (m.n.sub || []).length);
+    (tx.notes || []).filter(n => n.p === i + 1).concat(tx.vocab || []).forEach(n => {
+      if (!n.w || n.w.indexOf('、') >= 0 || p.indexOf(n.w) < 0) return;
+      if (!M.some(m => m.n.w === n.w || (m.n.sub || []).some(x => x.w === n.w))) lost.push(tx.id + '#' + (i + 1) + ':' + n.w);
+    });
+  }));
+  const wl = JC.T.wuliu, wm = wl && [].concat(...wl.body.map((p, i) => JC.marks(wl, i))).filter(m => m.n.w === '簞瓢屢空')[0];
+  ok(J2T.length >= 5 && !lost.length && nsub >= 7 && wm && wm.n.sub.some(x => x.w === '簞'), '國二 ' + J2T.length + ' 課：注釋／vocab 一個都不漏（併進卡 ' + nsub + ' 條）' + lost.join());
   // 頁面：國二才用行內標註，國一照舊有「看注釋」；年級照單元 id（JC.track），共用課〈五柳先生傳〉兩邊各自判斷
   const js = read('chinese/jh/jh.js');
   ok(/INL = JC\.track\(u\.id\) === 'J2'/.test(js) && /data-j="notes"/.test(js) && /JC\.marks\(t, i\)/.test(js), 'jh.js：國二（JC.track＝J2）行內標註、國一保留看注釋按鈕');

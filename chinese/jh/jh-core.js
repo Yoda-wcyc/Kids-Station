@@ -205,6 +205,7 @@
 
   // 國二行內注釋（12-04g，jh.js 用）：公版課文第 i 段（0 起）要標的字詞 → [{s, e, n}]（照位置排；s／e 是原文字串位置，HTML 由 jh.js 逐段 esc 後組）。
   // 候選＝該段的段落注釋（n.p＝i+1）＋全篇 vocab；同一個詞同段只標一次（注釋優先）；長詞優先、各取第一個不跟已標重疊的位置（不重疊、不巢狀）。
+  // 12-04j：因為不巢狀而沒標的（整個被較長的標註包住），併進包住它那張卡：n 換成 {w, zy, d, sub:[被包住的注釋…]}（照文中位置），小卡列在原注釋下面。
   function marks(t, i) {
     var p = String(((t && t.body) || [])[i] || ''), seen = {}, out = [];
     ((t && t.notes) || []).filter(function (n) { return n && n.p === i + 1; }).concat((t && t.vocab) || [])
@@ -214,12 +215,21 @@
       .forEach(function (c) {
         // 「無懷氏、葛天氏」這種並列注釋：整串找不到就各標各的（同一條注釋）
         (p.indexOf(c.n.w) < 0 && c.n.w.indexOf('、') > 0 ? c.n.w.split('、') : [c.n.w]).forEach(function (w) {
-          var s = w ? p.indexOf(w) : -1;
+          var s = w ? p.indexOf(w) : -1, s0 = s;
           while (s >= 0 && out.some(function (m) { return s < m.e && s + w.length > m.s; })) s = p.indexOf(w, s + 1);
-          if (s >= 0) out.push({ s: s, e: s + w.length, n: c.n });
+          if (s >= 0) return out.push({ s: s, e: s + w.length, n: c.n });
+          for (s = s0; s >= 0; s = p.indexOf(w, s + 1)) {
+            var box = out.filter(function (m) { return m.s <= s && s + w.length <= m.e; })[0];
+            if (!box) continue;
+            box.sub = box.sub || [];
+            if (box.n !== c.n && !box.sub.some(function (x) { return x.n === c.n; })) box.sub.push({ s: s, n: c.n });
+            break;
+          }
         });
       });
-    return out.sort(function (a, b) { return a.s - b.s; });
+    return out.map(function (m) {
+      return m.sub && m.sub.length ? { s: m.s, e: m.e, n: { w: m.n.w, zy: m.n.zy, d: m.n.d, sub: m.sub.sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.n; }) } } : { s: m.s, e: m.e, n: m.n };
+    }).sort(function (a, b) { return a.s - b.s; });
   }
 
   var JC = { RANGE: RANGE, NAME: NAME, CFG: CFG, PUB: PUB, PUBV: PUBV, RHET: RHET, PASS: PASS, ROUND: ROUND, ROUND_Z: ROUND_Z, TEST_N: TEST_N, MOCK_N: MOCK_N,

@@ -78,6 +78,14 @@ async function inlineNotes() {
   await ev(`document.querySelectorAll('#art .jc-nt')[1].focus(); return 1`); assert(inView(await ev(TIP)), 'Tab 聚焦 → 小卡');
   await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await sleep(80);
   assert(!(await ev(TIP)), 'Esc → 小卡關');
+  // 12-04j：被長詞整個包住、沒另標的單字併進長詞卡（簞 →「簞瓢屢空」）；國文小卡沒有 🔊、點了不念
+  await ev(`window.__said = []; if (window.speechSynthesis) speechSynthesis.speak = u => __said.push(u.text); return 1`);
+  const kb = await ev(`return [...document.querySelectorAll('#art .jc-nt')].findIndex(e => e.textContent === '簞瓢屢空')`);
+  c = await ntAt(kb); await tap(c[0], c[1]); p = await ev(TIP);
+  const S = await ev(`const e = document.getElementById('jc-tip'); return { sub: [...e.querySelectorAll('.jc-sub')].map(x => x.textContent), say: !!e.querySelector('.jc-say') || /🔊/.test(e.textContent), said: __said.length }`);
+  assert(kb >= 0 && inView(p) && p.txt.indexOf('簞瓢屢空') === 0 && S.sub.some(x => /^・簞[ㄅ-ㄩˊˇˋ˙]*：/.test(x)) && !S.say && !S.said, '長詞卡下面列被包住的單字、沒有 🔊、點了不念 ' + JSON.stringify(S));
+  await shot('1180x820-g8-inline-sub.png');
+  await tap(5, 300);
   // 375 手機：點一下開、再點一下關、點別處關；最靠右的字詞小卡也不出畫面
   await size(375, 812); await go('/chinese/jh/jh.html?u=kh-g8a-u4'); await layout('375 國二行內注釋');
   c = await ntAt(0); await touch(c[0], c[1]); p = await ev(TIP); assert(inView(p), '375 點一下 → 小卡在畫面內 ' + JSON.stringify(p));
