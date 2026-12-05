@@ -14,6 +14,8 @@ const srv = http.createServer((req, res) => {
   fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
 });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// 等畫面真的到了那個狀態才檢查（重來／執行前的 3D 地圖 view.load 要等 worker，忙的時候超過幾百毫秒）；等不到就照樣讓下一行的 assert 報錯
+const until = (p, fn, ...a) => p.waitForFunction(fn, { timeout: 15000 }, ...a).catch(() => { });
 const log = []; let n = 0;
 const assert = (c, m) => { if (!c) throw new Error('FAIL: ' + m); n++; log.push('ok ' + m); console.log('ok', m); };
 const HOOK = `window.__rep = []; window.__ans = [];
@@ -62,7 +64,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
     await runAndWait();
     assert(await p.evaluate(() => /游泳/.test(document.getElementById('lv-card').textContent) && document.querySelectorAll('.alp-err').length === 1 && !JSON.parse(localStorage.getItem('kids_lab') || '{}').s), 'wrong program: card says 小方不會游泳, the failing block is red, nothing recorded');
     assert(await p.evaluate(() => __ans.length === 1 && __ans[0][0] === false && __ans[0][1] === 'ai' && __rep.length === 0), 'every run: KidsCoins.answer(false, "ai"); no lab_level coins on fail');
-    await p.click('[data-act=redo]'); await sleep(600);
+    await p.click('[data-act=redo]'); await until(p, () => { const b = LabPage.view().info().bot; return b.x === 1.5 && b.z === 1.5; });
     assert(await p.evaluate(() => { const b = LabPage.view().info().bot; return b.x === 1.5 && b.z === 1.5 && !document.querySelector('.alp-err') && document.getElementById('lv-card').hidden; }), '↺ reset: Cubo back at the start, red mark cleared');
     assert(await p.evaluate(() => { const i = LabPage.view().info(); return i.cam.pitch === 0.75 && i.cam.yaw === -0.6 && i.hat === false; }), 'level 1: usual slanted camera, no graduation cap yet');
     // 正解
@@ -130,8 +132,8 @@ const HOOK = `window.__rep = []; window.__ans = [];
       await go('/ailab/index.html?lv=30&test=1'); await ready(); assert(await p.evaluate(() => !document.querySelector('[data-act=code]') && !document.querySelector('[data-act=step]')), 'L30: no </> and no ⏭ yet');
       // ⏭ 一步一步（第 49 關起）：每按一下做一步
       await go('/ailab/index.html?lv=49&test=1'); await ready();
-      await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await p.tap('[data-act=step]'); await sleep(200);
-      const st1 = await p.evaluate(() => LabPage.S.steps); await p.tap('[data-act=step]'); await sleep(200); const st2 = await p.evaluate(() => LabPage.S.steps);
+      await p.evaluate(() => LabPage.panel().loadAst(LabPage.lv.solution)); await p.tap('[data-act=step]'); await until(p, () => !!LabPage.S.waitStep);
+      const st1 = await p.evaluate(() => LabPage.S.steps); await p.tap('[data-act=step]'); await until(p, s => LabPage.S.steps > s && (!!LabPage.S.waitStep || !LabPage.S.busy), st1); const st2 = await p.evaluate(() => LabPage.S.steps);
       assert(st1 >= 1 && st2 === st1 + 1, '⏭ step: one action per tap (' + st1 + ' → ' + st2 + ')');
       // 觀念課連結（第 92、94、99 關）
       for (const [n, c] of [[92, 'ask-well'], [94, 'hallucinate'], [99, 'secrets']]) { await go('/ailab/index.html?lv=' + n + '&test=1'); await ready(); assert(await p.evaluate(c => !!document.querySelector('.lv-top a[data-act=concept][href="../ai/' + c + '.html"]'), c), 'L' + n + ': 📖 idea lesson link → ai/' + c); }
