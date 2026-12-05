@@ -66,6 +66,31 @@ ok(/const j2n = tbTrack\(u\.id\) === 'J2' && window\.EnNotes && window\.NoteTip;
 const jj = read('chinese/jh/jh.js'), jh = read('chinese/jh/jh.html'), jc = read('chinese/jh/jh.css'), nc = read('note-tip.css');
 ok(/NoteTip\.wrap\(p, JC\.marks\(t, i\)\)/.test(jj) && !/function tipShow|function inl\(/.test(jj) && jh.indexOf('note-tip.js') > 0 && jh.indexOf('note-tip.js') < jh.indexOf('jh.js"') && jh.indexOf('note-tip.css') > jh.indexOf('jh.css'), '國文 jh.js／jh.html 改用 note-tip.js（同一份元件）');
 ok(!/\.jc-nt[{:[]|\.jc-tip[{[ ]/.test(jc) && /\.jc-nt\{border-bottom:2px dotted #c08a00/.test(nc) && /\.jc-tip\{position:fixed/.test(nc), '小卡樣式搬到 note-tip.css（國文樣式不變）');
+// 8. 12-04j 發音：NoteTip.wrap(文字, marks, {say})：點一下／Enter／空白鍵開小卡才念（念小卡上的 n.w）、小卡有 🔊；滑鼠移上去、Tab 聚焦不念；沒給 say（國文）沒 🔊、不念
+{
+  const H = {}, tip = { style: {}, innerHTML: '', setAttribute() { }, insertAdjacentHTML(p, h) { this.innerHTML += h; }, offsetWidth: 100, offsetHeight: 30 };
+  const c2 = { console, innerHeight: 800, addEventListener() { }, document: { addEventListener: (t, f) => { H[t] = f; }, createElement: () => tip, body: { appendChild() { } }, documentElement: { clientWidth: 375 } } };
+  c2.window = c2; vm.createContext(c2); vm.runInContext(read('note-tip.js'), c2, { filename: 'note-tip.js' });
+  const N = c2.NoteTip, said = [], M = [{ s: 7, e: 12, n: { w: 'plum', zy: '名詞', d: '李子' } }];
+  const h1 = N.wrap('I like plums.', M, { say: w => said.push(w) }), h2 = N.wrap('學而', [{ s: 0, e: 2, n: { w: '學而', d: 'x' } }]);
+  const el = k => { const o = { getAttribute: a => (a === 'data-nt' ? String(k) : null), setAttribute() { }, removeAttribute() { }, contains: () => false, getBoundingClientRect: () => ({ left: 0, right: 10, top: 0, bottom: 10, width: 10, height: 10 }) }; o.closest = () => o; return o; };
+  const E0 = el(0), E1 = el(1), fire = (t, target, o) => H[t](Object.assign({ target, stopPropagation() { }, preventDefault() { } }, o || {}));
+  const shown = () => !tip.hidden, icon = () => /class="jc-say"[^>]*>🔊/.test(tip.innerHTML);
+  ok(h1.replace(/data-nt="\d+"/, '') === N.wrap('I like plums.', M).replace(/data-nt="\d+"/, '') &&!/🔊/.test(h1 + h2), 'wrap 的 HTML 跟沒給 say 一樣（🔊 只在小卡上）');
+  fire('pointerover', E0, { pointerType: 'mouse' });
+  ok(shown() && icon() && /<b>plum<\/b>/.test(tip.innerHTML) && !said.length, '英文：滑鼠移上去 → 小卡有 🔊、不念');
+  fire('click', E0); ok(said.join() === 'plum', '英文：點一下 → 念小卡上的字（原形 plum，不是文中的 plums）');
+  fire('click', E0); ok(!shown() && said.length === 1, '再點一下 → 關、不念');
+  fire('focusin', E0); ok(shown() && said.length === 1, 'Tab 聚焦 → 開、不念');
+  fire('keydown', E0, { key: 'Enter' }); ok(said.length === 2, '聚焦後按 Enter → 念');
+  fire('keydown', E0, { key: 'Escape' }); fire('keydown', E0, { key: ' ' }); ok(shown() && said.length === 3, '空白鍵開 → 也念');
+  fire('click', E1); ok(shown() && !icon() && /<b>學而<\/b>/.test(tip.innerHTML) && said.length === 3, '國文（沒給 say）：點一下開小卡、沒有 🔊、不念');
+  N.reset(); N.wrap('plums', [{ s: 0, e: 5, n: M[0].n }]); fire('click', { closest: () => null }); fire('click', E0); ok(!icon() && said.length === 3, 'reset 後重包沒給 say → 不念、沒 🔊');
+}
+const rj2 = read('english-reading/reading.js'), app2 = read('app.js'), jj2 = read('chinese/jh/jh.js');
+ok(/\{ say: TTS \? sayWord : null \}/.test(rj2) && /function sayWord\(w\) \{ sayStop\(\); TTS\.speak\(w, 'N'\); \}/.test(rj2), 'reading.js：小卡發音用站上的 GeptTTS（先停句子朗讀）');
+ok(/NoteTip\.wrap\(t, EnNotes\.marks\(t\), \{ say: speak \}\)/.test(app2) && /function speak\(text\)/.test(app2), 'app.js：國二對話小卡發音用首頁的 speak()（口音、語速設定照舊）');
+ok(!/say:/.test(jj2) && /NoteTip\.wrap\(p, JC\.marks\(t, i\)\)/.test(jj2), '國文 jh.js 不給 say（沒有 🔊、不念）');
 // 7. 不碰出題、計分、每日清單、同步：兩支新檔不讀寫 localStorage、不呼叫 KidsDaily／KidsCoins／KESync
 const nf = read('en-notes.js') + read('note-tip.js');
 ok(!/localStorage|sessionStorage|KidsDaily|KidsCoins|KESync|KidsMistakes/.test(nf), 'en-notes.js、note-tip.js 不碰存檔、每日清單、學習幣、同步');

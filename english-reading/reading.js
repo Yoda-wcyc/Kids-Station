@@ -68,8 +68,10 @@
   function vocabSkip(a) { return (a.qs || []).filter(function (q) { return q.k === 'vocab'; }).map(function (q) { var m = /["“]([^"”]+)["”]/.exec(q.q); return m ? m[1] : ''; }).filter(Boolean); }
   function noteHTML(text, a, seen) {
     if (!window.EnNotes || !window.NoteTip) return esc(text);
-    return NoteTip.wrap(text, EnNotes.marks(text, { gloss: a.gloss, names: a.names, skip: vocabSkip(a), seen: seen }));
+    return NoteTip.wrap(text, EnNotes.marks(text, { gloss: a.gloss, names: a.names, skip: vocabSkip(a), seen: seen }), { say: TTS ? sayWord : null });
   }
+  // 12-04j：點一下／Enter 開小卡時念小卡上的字（原形，跟小卡標題一樣）；先停掉正在念的句子
+  function sayWord(w) { sayStop(); TTS.speak(w, 'N'); }
   function bodyHTML(a) {
     var us = ER.units(a), out = '';
     a.body.forEach(function (b, bi) {

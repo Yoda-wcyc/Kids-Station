@@ -525,7 +525,7 @@
     const dl = u.dialog, side = (l, i) => l.side || (i % 2 ? 'r' : 'l');   // 國一的對話行沒有 side／who：一左一右輪流
     // 國二單元的情境對話（12-04i）：字表裡等級 2 以上的字詞直接標在句子裡（找字 en-notes.js、小卡 note-tip.js；點標註只開小卡、點句子其他地方照樣念）
     const j2n = tbTrack(u.id) === 'J2' && window.EnNotes && window.NoteTip; if (j2n) { NoteTip.hide(); NoteTip.reset(); }
-    const enN = t => j2n ? NoteTip.wrap(t, EnNotes.marks(t)) : esc(t);
+    const enN = t => j2n ? NoteTip.wrap(t, EnNotes.marks(t), { say: speak }) : esc(t);   // 12-04j：點一下／Enter 開小卡時念小卡上的字（原形）
     const dialog = dl ? `<div class="tb-dialog">${dl.lines.map((l, i) => `<div class="tb-line ${side(l, i)}"><span class="tb-who">${side(l, i) === 'r' ? '👦' : '👧'} ${esc(l.who)}</span><div class="tb-bubble"><span class="en say">${enN(l.en)}</span>${sayBtn(l.en)}<small>${esc(l.zh)}</small></div></div>`).join('')}</div><button type="button" class="btn" id="tbplay">▶ 播放整段對話</button>` : '';
     // 國一（G7_ENGLISH_SPEC §6-1、§4、§5-2）：三家版本對照＋已會字診斷（現算不存）、觀念卡 gram、常見錯誤 errs、國小複習組（tb7r，不算本課新字）
     const VS = u.versions, VN = { kh: '康軒', hl: '翰林', ny: '南一' }, known = it.words.filter(w => isL(KE.wordItemId(w))).length;

@@ -27,7 +27,7 @@ let ws, seq = 0; const pend = new Map(), errors = [], log = [];
 function cdp(method, params = {}) { const id = ++seq; ws.send(JSON.stringify({ id, method, params })); return new Promise((ok, no) => pend.set(id, { ok, no, method })); }
 async function ev(expr) { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error('eval: ' + JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result.value; }
 const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; }
-  window.__said = []; if (window.GeptTTS) GeptTTS.speak = function (t) { __said.push(t); return Promise.resolve(); }; window.speechSynthesis && (speechSynthesis.speak = function (u) { __said.push(u.text); }); return 1`;
+  window.__said = []; if (window.GeptTTS) window.__ttsSpeak = GeptTTS.speak, GeptTTS.speak = function (t) { __said.push(t); return Promise.resolve(); }; window.speechSynthesis && (speechSynthesis.speak = function (u) { __said.push(u.text); }); return 1`;
 async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); await sleep(300); for (let i = 0; i < 60 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(350); await ev(HOOK); }
 async function size(w, h) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await sleep(150); }
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
@@ -57,10 +57,16 @@ async function reading() {
   await shot('1180x820-en-hover.png');
   await hover(5, 5); assert(!(await ev(TIP)), '滑鼠移開 → 小卡關');
   await ev('__said.length = 0; return 1');
-  await hover(c[0], c[1]); await tap(c[0], c[1]); await hover(5, 5); assert(inView(await ev(TIP)), '點一下釘住 → 滑鼠移開還在');
-  assert(!(await ev('return __said.length')), '點標註只開小卡、不念句子');
+  await hover(c[0], c[1]); p = await ev(TIP); assert(!(await ev('return __said.length')) && p && /🔊$/.test(p.txt) && (await ev(`return getComputedStyle(document.getElementById('jc-tip')).pointerEvents`)) === 'none', '滑鼠移上去：小卡有 🔊（小卡照舊 pointer-events:none）、不念 ' + JSON.stringify(p));
+  await tap(c[0], c[1]); await hover(5, 5); assert(inView(await ev(TIP)), '點一下釘住 → 滑鼠移開還在');
+  let S = await ev(`return { said: __said.slice(), w: document.querySelector('#jc-tip b').textContent }`);
+  assert(S.said.length === 1 && S.said[0] === S.w, '點標註：念小卡上的字（原形）一次、不念句子 ' + JSON.stringify(S));
   await tap(5, 600); assert(!(await ev(TIP)), '點別處 → 小卡關');
-  await ev(`document.querySelectorAll('${ART}')[1].focus(); return 1`); assert(inView(await ev(TIP)), 'Tab 聚焦 → 小卡');
+  await ev('__said.length = 0; return 1');
+  await ev(`document.querySelectorAll('${ART}')[1].focus(); return 1`); assert(inView(await ev(TIP)) && !(await ev('return __said.length')), 'Tab 聚焦 → 小卡、不念');
+  for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }); await sleep(80);
+  S = await ev(`return { said: __said.slice(), w: document.querySelector('#jc-tip b').textContent }`);
+  assert(S.said.length === 1 && S.said[0] === S.w, '聚焦後按 Enter → 念小卡上的字 ' + JSON.stringify(S));
   await esc(); assert(!(await ev(TIP)), 'Esc → 小卡關');
   // 句子沒標的地方照樣點一下念一句
   const s = await ev(`const e = document.querySelector('#er-art .er-s'); const r = document.createRange(); r.setStart(e.firstChild, 0); r.setEnd(e.firstChild, 2); const b = r.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]`);
@@ -69,7 +75,10 @@ async function reading() {
   // 375 手機
   await size(375, 812); await go('/english-reading/index.html?a=j061&preview=1');
   assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), '375：不左右捲');
+  await ev('GeptTTS.speak = __ttsSpeak; __said.length = 0; return 1');   // 這段走站上真的 GeptTTS → speechSynthesis.speak（mock）
   c = await ntAt(ART, 0); await touch(c[0], c[1]); p = await ev(TIP); assert(inView(p), '375 點一下 → 小卡在畫面內 ' + JSON.stringify(p));
+  S = await ev(`return { said: __said.slice(), w: document.querySelector('#jc-tip b').textContent }`);
+  assert(S.said.length === 1 && S.said[0] === S.w, '375 觸控點一下 → GeptTTS 呼叫 speechSynthesis 念小卡上的字 ' + JSON.stringify(S));
   await shot('375x812-en-tap.png');
   await touch(c[0], c[1]); assert(!(await ev(TIP)), '375 再點一下 → 關');
   await touch(c[0], c[1]); const t = await ev(`const r = document.querySelector('#er-art .er-title').getBoundingClientRect(); return [r.left + 5, r.top + r.height / 2]`); await touch(t[0], t[1]); assert(!(await ev(TIP)), '375 點別處（標題）→ 關');
@@ -80,7 +89,7 @@ async function reading() {
   await size(820, 1180); await go('/english-reading/index.html?a=j061&preview=1&xss=1'); await tap(5, 5);
   const X = await ev(`const m = [...document.querySelectorAll('${ART}')].filter(e => e.textContent === 'plums')[0]; if (m) m.focus(); const tp = document.getElementById('jc-tip');
     return { img: !!document.getElementById('xss') || !!document.querySelector('#er-art img'), fired: !!window.__x, mark: !!m, b: !!document.getElementById('xb'), tip: tp && !tp.hidden && tp.textContent, s1: document.querySelector('#er-art .er-s').textContent.slice(0, 14) }`);
-  assert(!X.img && !X.fired && X.mark && !X.b && X.tip === 'plum：<b id=xb>壞</b>' && X.s1 === '<img src=x id=', '含 < 的文章與生字：照字顯示、沒有變成標籤 ' + JSON.stringify(X));
+  assert(!X.img && !X.fired && X.mark && !X.b && X.tip === 'plum：<b id=xb>壞</b>🔊' && X.s1 === '<img src=x id=', '含 < 的文章與生字：照字顯示、沒有變成標籤 ' + JSON.stringify(X));
 }
 
 async function textbook() {
@@ -93,7 +102,8 @@ async function textbook() {
     return { n: ns.length, lines: lines.length, other: document.querySelectorAll('#tbbody .jc-nt').length - ns.length, view: KidsGrades.view() }`);
   assert(D.lines >= 8 && D.n >= 5 && D.other === 0, '國二 U1 情境對話：行內標註 ' + D.n + ' 個（只在對話裡） ' + JSON.stringify(D));
   const c = await ntAt('.tb-dialog .jc-nt', 0); await ev('__said.length = 0; return 1'); await tap(c[0], c[1]); const p = await ev(TIP);
-  assert(inView(p) && !(await ev('return __said.length')), '國二對話：點標註開小卡、不念句子 ' + JSON.stringify(p));
+  const S = await ev(`return { said: __said.slice(), w: document.querySelector('#jc-tip b').textContent }`);
+  assert(inView(p) && /🔊$/.test(p.txt) && S.said.length === 1 && S.said[0] === S.w, '國二對話：點標註開小卡（有 🔊）、speechSynthesis 念小卡上的字、不念句子 ' + JSON.stringify([p, S]));
   await shot('820x1180-g8-dialog-tap.png');
   await size(375, 812); await go('/index.html#tb/en-g8a-u1/learn'); await sleep(300);
   assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), '375 國二對話：不左右捲');
