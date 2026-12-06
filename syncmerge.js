@@ -90,7 +90,7 @@
     mm:{'<科>:<單元>':{unlocked,best:{關:%},passedAt:{關:ms},lastPassAt,reviewStep}},      ← kids_mm_progress（社會／自然心智圖）
     mmBlanks:{'<科>:<單元>':{sess,w:{詞:{ok,wrong,streak,last?,lastShown?}},a:{節點:{…}},q?:{題目雜湊:1}}},  ← kids_mm_blanks（挖空／背架構加權；q＝練習題答對過）
     eq:{at,items:[{q,own,t}],del:{q:ms}},                                                  ← tianping-eq-list-v2（數學天平題目清單）
-    scratch:{'<會員>|<堂>':iso},                                                            ← kids_scratch_done（Scratch 我完成了）
+    scratch:{'<堂>':iso},                                                                   ← kids_scratch_done（Scratch 我完成了；本機 key '<帳號>|<堂>'，文件裡不放帳號：scrOut／scrIn，2026-12-06）
     ctr:{<裝置id>:{stars,quizzes}}}                                                         ← ke_progress（英文星星、完成回數）
    - log：每筆有固定 id（r），合併＝依 r 聯集；沒有 r 的舊紀錄用 雜湊(時間|題號|答案) 補，兩台算出來一樣
    - agg＋cut：太大時把最舊的紀錄壓成每題一筆（fc＝第一次答對的時間），t ≤ cut 的紀錄只留在 agg
@@ -254,6 +254,20 @@
   // ---- scratch：Scratch「我完成了」（聯集，留最早的時間）----
   const normScr = x => section(x, v => (typeof v === 'string' && v ? v : null));
   const earliest = (a, b) => { const ta = Date.parse(a), tb = Date.parse(b); if (ta !== tb && !(isNaN(ta) && isNaN(tb))) return isNaN(tb) || ta < tb ? a : b; return a <= b ? a : b; };
+  // 2026-12-06 同步文件不放帳號：本機 kids_scratch_done 的 key 是 '<帳號>|<堂>'（game/scratch-td 講義用 KidsCoins.mid() 寫；同一台不同帳號分開，本機照舊）。
+  //   同步文件本來就一個同步碼一份 → 上傳、合併前只留 '<堂>'（scrOut），寫回本機時再加上目前帳號的前綴（scrIn）。
+  //   ids＝目前帳號可能用過的前綴（票的 sub＝member_id、pub_id、email；'' 也算＝當時沒登入、不含識別）：在 ids 裡 → '<堂>'；不在 → 別人的，丟掉（不套用、不再上傳），drop 計數。
+  //   同一堂撞在一起（新舊 key、好幾個舊前綴）：都是「完成了」、進度一樣 → 留最早的完成時間（跟 scratch 合併規則 earliest 一樣，兩台算出來一致、不會來回 PUT）。
+  function scrOut(x, ids) {
+    const own = new Set([''].concat((ids || []).filter(Boolean).map(String))), o = {}; let drop = 0;
+    Object.keys(obj(x)).forEach(k => {
+      const v = x[k]; if (typeof v !== 'string' || !v) return;
+      const i = k.lastIndexOf('|'); if (i >= 0 && !own.has(k.slice(0, i))) { drop++; return; }
+      const it = k.slice(i + 1); if (it) o[it] = o[it] ? earliest(o[it], v) : v;
+    });
+    return { scratch: o, drop };
+  }
+  const scrIn = (x, cur) => { const o = {}; if (cur) Object.keys(obj(x)).forEach(k => { if (k.indexOf('|') < 0 && x[k]) o[cur + '|' + k] = x[k]; }); return o; };
   // ---- ctr：每台裝置的星星／回數 ----
   const normCtr = x => section(x, c => (c && typeof c === 'object' ? { stars: int0(c.stars), quizzes: int0(c.quizzes) } : null));
   const mergeCtr = (a, b) => ({ stars: Math.max(a.stars, b.stars), quizzes: Math.max(a.quizzes, b.quizzes) });
@@ -871,7 +885,8 @@
       const remote = pre || await io.get(code); pre = null;
       if (!remote) return { ok: false, notFound: true, puts, changedLocal };
       if (opts.lazy && i === 0 && remote.notModified) return { ok: true, notModified: true, puts, changedLocal };
-      const rdoc = normalize(remote.doc), merged = compact(merge(io.readLocal(), rdoc));
+      // opts.fix（sync.js）：遠端文件合併前先整理（scratch 拿掉帳號前綴）；下面「要不要 PUT」比的是沒整理的 rdoc → 雲端還有舊 key 就寫回新格式一次
+      const rdoc = normalize(remote.doc), merged = compact(merge(io.readLocal(), opts.fix ? opts.fix(rdoc) : rdoc));
       // 寫回本機前再跟「現在的本機」合一次，期間新增的作答不會被蓋掉
       const fresh = compact(merge(io.readLocal(), merged));
       if (canon(fresh) !== canon(normalize(io.readLocal()))) { io.writeLocal(fresh); changedLocal = true; }
@@ -1212,7 +1227,7 @@
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function normCode(s) { const c = String(s || '').toUpperCase().replace(/[\s-]/g, ''); return c.length === 8 && [...c].every(ch => ALPHA.includes(ch)) ? c.slice(0, 4) + '-' + c.slice(4) : null; }
 
-  const SM = { packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
+  const SM = { packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
   if (typeof module !== 'undefined' && module.exports) module.exports = SM;
   root.KESyncMerge = SM;
 })(typeof window !== 'undefined' ? window : globalThis);

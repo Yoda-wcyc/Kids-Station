@@ -39,7 +39,8 @@
    - 要跑哪幾份：之前寫過（有 etag）、該科國中年級登記檔有 ready、或本機有它的項目。後端是舊版（GET ?part= 回主文件）→ 這次不寫、1 小時後再試。
    - 主文件 PUT：某份分區在這個同步碼成功寫過一次（ke_sync_jh[P].ok）才拿掉它的項目；之前照舊帶著（不冒險）。本機永遠全部留著。
    - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, r:分區內容版次, off } }（C 類，不同步；換了同步碼就當沒寫過；r 比 JH_PARTS[P].rev 舊的 ok 不算）。
-   - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／put('zh','u'|'m',id,那一筆)／put('so','done'|'q',id,值)／put('sc','u',單元,那一筆)／get(科,節)／adopt(舊本機 key)／status()（見檔尾）。 */
+   - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／put('zh','u'|'m',id,那一筆)／put('so','done'|'q',id,值)／put('sc','u',單元,那一筆)／get(科,節)／adopt(舊本機 key)／status()（見檔尾）。
+   2026-12-06 同步文件不帶會員識別：Scratch 本機 key '<帳號>|<堂>' 上傳前拿掉前綴、寫回本機再加上目前帳號的（scrIds／scrStrip；雲端舊 key 經 opts.fix 併進來、下次 PUT 寫成新格式）。 */
 (function () {
   'use strict';
   // 子框（首頁裡的心智圖、天平）：首頁已經有 KESync 就借用它，不再自己跑一份
@@ -115,7 +116,7 @@
   const readLocal = () => {
     const a = ld('ke_agg', {}) || {};
     return { log: ld('ke_log', []), cut: a.cut || 0, agg: a.agg || {}, learned: ld('ke_learned', {}), mistakes: ld('ke_mistakes', {}),
-      mm: ld(K_MM, {}), mmBlanks: ld(K_MMB, {}), eq: localEq(), scratch: ld(K_SCR, {}), ctr: localCtr(), mk: ld(K_MK, {}), done: ld(K_DONE, {}), dd: ld(K_DD, {}), dg: ld(K_DG, {}), pg: SM.pgFromLocal(readPg()) };
+      mm: ld(K_MM, {}), mmBlanks: ld(K_MMB, {}), eq: localEq(), scratch: scrStrip(ld(K_SCR, {})), ctr: localCtr(), mk: ld(K_MK, {}), done: ld(K_DONE, {}), dd: ld(K_DD, {}), dg: ld(K_DG, {}), pg: SM.pgFromLocal(readPg()) };
   };
   function writeLocal(d) {
     sv('ke_log', d.log); sv('ke_agg', { cut: d.cut, agg: d.agg }); sv('ke_learned', d.learned); sv('ke_mistakes', d.mistakes);
@@ -130,7 +131,8 @@
       const want = eq.items.map(it => ({ q: it.q, own: !!it.own })), cur = ld(K_EQ, null);
       if (!(cur && Array.isArray(cur.items) && JSON.stringify(cur.items.map(it => ({ q: it && it.q, own: !!(it && it.own) }))) === JSON.stringify(want))) svIf(K_EQ, { v: 2, items: want });
     }
-    if (Object.keys(d.scratch || {}).length) { const s = ld(K_SCR, {}); svIf(K_SCR, Object.assign(isObj(s) ? s : {}, d.scratch)); }
+    const scr = SM.scrIn(d.scratch, scrIds().cur);   // 文件裡是 '<堂>'：加上目前帳號的前綴才是講義認得的 key（沒登入就不寫）
+    if (Object.keys(scr).length) { const s = ld(K_SCR, {}); svIf(K_SCR, Object.assign(isObj(s) ? s : {}, scr)); }
     // 錯題庫（社會／自然／數學／AI）：合併結果已含本機全部（聯集＋墓碑），整份換掉；本機沒有、合併後也是空的就不建
     if (Object.keys(d.mk || {}).length || has(K_MK)) svIf(K_MK, d.mk || {});
     // 單元完成紀錄：合併結果已含本機全部（取大／聯集），整份換掉；本機沒有、合併後也是空的就不建
@@ -172,6 +174,21 @@
       return !e || e > Date.now() / 1000 ? tokenSub(t) || 'me' : '';
     } catch (e) { return ''; }
   }
+  // Scratch 完成紀錄的帳號前綴（2026-12-06，syncmerge.js scrOut／scrIn）：cur＝講義現在寫的前綴（同 kids-coins.js curMid），ids＝這個帳號以前可能用過的前綴
+  function scrIds() {
+    if (!acctId()) return { cur: '', ids: [] };
+    let t = '', m = null; const a = KA();
+    try { if (a) { t = a.token(); m = a.member(); } else { t = localStorage.getItem('kids_jwt') || ''; m = ld('kids_member', null); } } catch (e) { }
+    const s = tokenSub(t), mm = isObj(m) ? m : {};
+    return { cur: s || String(mm.member_id || mm.pub_id || mm.email || ''), ids: [s, mm.member_id, mm.pub_id, mm.email] };
+  }
+  let scrDropLogged = false;   // 一頁只記一次（readLocal 一次同步會叫好幾次）；不印 key 本身（可能含 email）
+  function scrStrip(x) {
+    const r = SM.scrOut(x, scrIds().ids);
+    if (r.drop && !scrDropLogged) { scrDropLogged = true; try { console.info('[sync] Scratch 完成紀錄有 ' + r.drop + ' 筆不屬於目前帳號，不套用、也不上傳'); } catch (e) { } }
+    return r.scratch;
+  }
+  const scrFix = d => Object.assign({}, d, { scratch: scrStrip(d.scratch) });
 
   // ---------- 狀態 ----------
   let st = ld('ke_sync', {}) || {}, running = false, status = '', chain = Promise.resolve(), binding = null;
@@ -241,6 +258,7 @@
     };
     const k = cache && cache.code === code && cache.etag ? cache : null;
     const opts = mode === 'push' && k ? { cached: { doc: k.doc, etag: k.etag } } : mode === 'poll' ? { lazy: true } : {};
+    opts.fix = scrFix;   // 雲端文件裡舊的 '<帳號>|<堂>'：對到這個帳號的併進來，下一次 PUT 改寫成 '<堂>'；別人的丟掉
     const okParts = jhOkParts(code); if (okParts.length) opts.strip = d => SM.stripJH(d, okParts);   // 國中分區：成功寫過的才從主文件拿掉
     const r = await SM.syncOnce(io, code, opts);
     if (r.ok) { try { if (await syncParts(code)) r.changedLocal = true; } catch (e) { /* 分區失敗：主文件照舊帶著它的項目，下次再試 */ } }
