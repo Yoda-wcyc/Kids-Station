@@ -55,7 +55,8 @@
     });
     document.body.insertBefore(bar, document.body.firstChild);
     // index.html#home（子頁「回首頁」）：<main id="home"> 顯示出來時瀏覽器會跳過去，把公告捲出畫面 → 5 秒內、使用者還沒動過，第一次捲動拉回頂端
-    if (location.hash) {
+    // 只在 # 指到頁面上真的有的 id 時（瀏覽器才會跳）；#tb/…、#parent 這種路由不管，頁面自己捲（scrollIntoView）不能被拉回
+    if (location.hash.length > 1 && document.getElementById(location.hash.slice(1))) {
       let user = false; const t0 = Date.now(), mark = function () { user = true; };
       ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(function (t) { addEventListener(t, mark, { once: true, passive: true, capture: true }); });
       const back = function () { removeEventListener('scroll', back); if (!user && Date.now() - t0 < 5000 && document.body.contains(bar)) scrollTo(0, 0); };

@@ -53,6 +53,12 @@ async function run() {
     }
   }
   await cdp('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  // #home 那個「拉回頂端」只管瀏覽器跳到 id：#tb/…、#parent 這種路由，頁面自己捲（scrollIntoView）不能被拉回去（12-07a 正式站 N4 抓到）
+  for (const p of ['index.html?r=tb#tb/hanlin-5-u1/learn', 'index.html?r=pa#parent']) {
+    await go(NEW + p); await ev(`localStorage.removeItem('kids_notice_1214'); return 1`); await go(NEW + p.replace('?r=', '?r=2'));
+    const y = await ev(`document.body.style.minHeight = '3000px'; scrollTo(0, 120); await new Promise(r => setTimeout(r, 400)); return scrollY`);
+    assert(y === 120, `${p}：頁面自己捲到 120 不會被拉回（${y}）`);
+  }
   for (const p of ['account.html', 'terms.html', 'english-reading/index.html']) { await go(NEW + p); assert(!(await ev(PROBE)).has, `別的頁 ${p}：不出現`); }
   await go(NEW + 'index.html'); await ev(`const f = document.createElement('iframe'); f.src = 'index.html'; f.id = 'tf'; document.body.appendChild(f); await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 300)); return 1`);
   assert(await ev(`return !document.getElementById('tf').contentDocument.getElementById('kids-notice') && !!document.getElementById('kids-notice')`), 'iframe 裡不出現（外面那層有）');
