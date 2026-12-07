@@ -469,7 +469,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(T.prep && T.prep.n === 3 && T.prep.name === '國一' && T.main === 'G5' && !T.rows.some(r => r.key === 'y') && T.rows[1].name === '數學', 'today(): prep row 3 題 outside rows; G5 list unchanged');
     B = mk('J1'); B.KDw.rec('math', true, null, 0, 'J1'); B.KDw.rec('math', true, null, 0, 'G5');
     ok(same(B.sum(), { m: [2, 2] }) && B.KDw.today().prep === null && B.KDw.today().main === 'J1', 'J1 main: J1 / G5 questions are not prep; no prep row');
-    ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === '國一英文,國一數學,英文閱讀', 'J1 main today(): 國一 list');
+    ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === (SM.ddDay(Date.now()) >= KD.LN_FROM ? '國一英文,國一數學,🎧 英文聽力,英文閱讀' : '國一英文,國一數學,英文閱讀'), 'J1 main today(): 國一 list（12-06c 起多 🎧 英文聽力，排在英文閱讀前面）');
     B = mk('G5', true); B.KDw.rec('math', true, null, 0, 'J1');
     ok(same(B.sum(), { m: [1, 1] }) && B.KDw.today().prep === null, 'page without grades.js: no y, no prep row (old behavior)');
     // 國二英文題（track J2）另記 z；國一、五年級英文不記 z；舊題不記

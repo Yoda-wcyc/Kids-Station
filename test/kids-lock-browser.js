@@ -197,10 +197,11 @@ async function run() {
   await ev(`localStorage.setItem('kids_done', JSON.stringify({ bal: { b1: Date.now() - 864e5, b8: Date.now() - 864e5 } })); return 1`);
   const fl = await ev(`return KidsLock.state('math:balance')`);
   assert(fl.n <= 1 && !fl.locked, '舊紀錄（天平做完過）第一天：算 ≤1 次、不鎖 ' + JSON.stringify(fl.n));
-  // 每日清單 7 項都在
+  // 每日清單 7 項都在（12-06 起多 🎧 英文聽力 L＝8 項）
   await go('/index.html'); await ev(HOOK); await sleep(300);
   const T = await ev(`const T = KidsDaily.today(); return T.rows.map(r => r.key + ':' + r.href)`);
-  assert(T.length === 7, '每日清單 7 項都在：' + T.join(' '));
+  const NL = await ev(`return KidsDaily._core.LN_FROM ? 8 : 7`);
+  assert(T.length === NL && (NL === 7 || T.some(r => /^L:/.test(r))), '每日清單 ' + NL + ' 項都在：' + T.join(' '));
 
   // ---- 8. 家長頁「各科練習範圍」：14 天、4 科、重複章（⚠）、沒碰、🔒 與 ✓✓、這冊解鎖進度（820／375）----
   await go('/index.html'); await ev(SETPIN);
