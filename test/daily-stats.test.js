@@ -244,10 +244,10 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(tw.startsWith('完成 0/5 項：英文 22/30（單字 12/20、句型 5/5 ✓、片語 5/5 ✓）'), 'parent label with 單字 ' + tw);
     // 2026-11-24 第六列「英文閱讀 1 篇」：代碼 b（english-reading 第一次完成一篇 finish('er')），目標固定 1、k＝english（學習島港口）、不算英文題數；11/24 以前、沒給 day 不列
     { const cb = d => KD.checkDay({ e: [30, 30], j: [5, 5], p: [5, 5], d: [20, 20], b: [1, 1] }, 0, G3, null, d), r24 = cb('261124').rows, rb = r24.find(r => r.key === 'b');
-      ok(r24.length === 6 && rb === r24[5] && rb.k === 'english' && rb.name === '英文閱讀' && rb.goal === 1 && rb.n === 1 && rb.done && rb.unit === '篇' && rb.href === 'english-reading/index.html' && r24[0].n === 30, 'english reading row from 11/24: b 1/1 ✓, own href, english still 30 ' + JSON.stringify(rb));
+      ok(r24.length === 6 && rb === r24[5] && rb.k === 'english' && rb.name === '📖 英文閱讀' && rb.goal === 1 && rb.n === 1 && rb.done && rb.unit === '篇' && rb.href === 'english-reading/index.html' && r24[0].n === 30, 'english reading row from 11/24: b 1/1 ✓, own href, english still 30 ' + JSON.stringify(rb));
       ok(cb('261123').rows.length === 5 && cb().rows.length === 5 && !KD.checkDay({ e: [30, 30], d: [20, 20], j: [5, 5], p: [5, 5] }, 0, G3, null, '261124').rows.find(r => r.key === 'b').done, 'before 11/24 / no day → no row; no b → not done');
       const tb = KD.checkText(KD.checkDay({ e: [22, 20], d: [12, 12], j: [5, 5], p: [5, 5] }, 0, G3, null, '261124'));
-      ok(tb.startsWith('完成 0/6 項：英文 22/30') && tb.endsWith('、地理 0/1、英文閱讀 0/1'), 'parent label lists 英文閱讀 last: ' + tb);
+      ok(tb.startsWith('完成 0/6 項：英文 22/30') && tb.endsWith('、地理 0/1、📖 英文閱讀 0/1'), 'parent label lists 英文閱讀 last: ' + tb);
       const ddb = SM.ddAdd({}, 'iPad', NOW, 'b', true); ok(SM.ddSum(ddb)[today].b[0] === 1 && (view({ dd: ddb }).rows[0].subj || []).length === 0, 'b is counted for the list only, not as an english question'); }
     ok(KD.checkDay({ e: [30, 30], j: [5, 5], p: [5, 5], d: [3, 3] }, 0, G3, { d: true }).rows[0].done &&KD.fullOf({ left: { e: 5, d: 0, j: 3, p: 3 } }).d === true && KD.fullOf({ left: { e: 5, d: 2 } }).d === false, '單字 all learned (kids_daily_left d 0) → that sub-goal done');
     const sA = SM.ddAdd(SM.ddAdd({}, 'a', NOW, 'e', true), 'a', NOW, 'j', true), sB = SM.ddAdd(SM.ddAdd({}, 'b', NOW, 'e', true), 'b', NOW, 'j', true);
@@ -431,12 +431,12 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       const c2n = KD.checkDay({ e: [30, 30], z: [12, 10], m: [5, 5] }, 0, GJ, null, J, 'J2'), c1z = KD.checkDay({ e: [20, 20], z: [3, 3] }, 0, GJ, null, J, 'J1');
       ok(KD.EN2 === 'z' && c2n.rows[0].n === 12 && !c2n.rows[0].done && c2n.rows[0].left === 8 && c1z.rows[0].n === 20 && c1z.rows[0].done && KD.checkDay({ e: [30, 30] }, 0, GJ, null, J, 'J2').rows[0].n === 0, 'J2 list: 國二英文 counts only z (J2-track English); J1 still counts e');
       ok(same(KD.goalOn({}, J, 'J2'), GJ) && same(KD.goalOn(sDef, J, 'J2'), GJ) && same(KD.goalOn(sJ, J, 'J2'), GJ) && same(KD.goalOn({}, before, 'J2'), G4) && same(KD.validGoal(GJ.map(String), 'J2'), GJ), 'J2 main: J1 default goals (from J1_FROM), saved G5 default → J2 default, reading 0 ok');
-      ok(c2.rows.map(r => r.name).join() === '國二英文,英文閱讀' && c2.rows[0].done && KD.checkText(c2).startsWith('完成 1/2 項：國二英文 ✓、') && KD.checkText(c2).includes('英文閱讀 0/1') && !KD.checkText(c2).includes('借用'), 'J2 list: 國二英文、英文閱讀（12-04 再追加：國二數學不借用國一 → 不列） ' + KD.checkText(c2));
+      ok(c2.rows.map(r => r.name).join() === '國二英文,📖 英文閱讀' && c2.rows[0].done && KD.checkText(c2).startsWith('完成 1/2 項：國二英文 ✓、') && KD.checkText(c2).includes('英文閱讀 0/1') && !KD.checkText(c2).includes('借用'), 'J2 list: 國二英文、英文閱讀（12-04 再追加：國二數學不借用國一 → 不列） ' + KD.checkText(c2));
       const cH = KD.checkDay({}, 0, GJ.slice(0, 7).concat([1, 1], GJ.slice(9, 11), [1]), null, J, 'J1');
       ok(!cH.rows.some(r => /history|geo|finance/.test(r.k)) && cH.rows.some(r => r.k === 'math'), 'J1 list: 歷史、地理、財商就算目標 > 0 也不列（只在五六年級島）；國一數學照列 ' + cH.rows.map(r => r.k).join());
       // 12-04 todo7：家長頁那行也不寫這座島沒有的科（「數學 —、歷史 —、地理 —」）；目標 0 的閱讀照舊寫「—」；五六年級照舊
       const t2 = KD.checkText(KD.checkDay({ z: [5, 5], m: [4, 4] }, 0, GJ, null, J, 'J2')), t1 = KD.checkText(KD.checkDay({ e: [5, 5] }, 0, GJ, null, J, 'J1')), t5 = KD.checkText(KD.checkDay({}, 0, GJ, null, J, 'G5'));
-      ok(t2 === '完成 0/2 項：國二英文 5/20、閱讀 —、英文閱讀 0/1' && t1 === '完成 0/3 項：國一英文 5/20、國一數學 0/20、閱讀 —、英文閱讀 0/1' && /數學 .*歷史 —、地理 —/.test(t5), 'parent label: JH main drops off-island subjects ' + [t2, t1, t5].join(' ｜ '));
+      ok(t2 === '完成 0/2 項：國二英文 5/20、閱讀 —、📖 英文閱讀 0/1' && t1 === '完成 0/3 項：國一英文 5/20、國一數學 0/20、閱讀 —、📖 英文閱讀 0/1' && /數學 .*歷史 —、地理 —/.test(t5), 'parent label: JH main drops off-island subjects ' + [t2, t1, t5].join(' ｜ '));
       ok(f2.includes('國二英文') && !f2.includes('數學') && !f2.includes('借用') && /<input id="dgM" type="hidden" value="20">/.test(f2) && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文；12-04 再追加：沒有數學那格、說明也不提數學（dgM 隱藏值照存）, reading min 0');
       ok(KD.goalForm(GJ, true, 'J1').includes('國一數學') && /id="dgM" type="number"/.test(KD.goalForm(GJ, true, 'J1')) && KD.goalForm(GJ, true).includes('數學有設「其中」'), 'J1／五年級表單照舊有數學'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
@@ -469,7 +469,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(T.prep && T.prep.n === 3 && T.prep.name === '國一' && T.main === 'G5' && !T.rows.some(r => r.key === 'y') && T.rows[1].name === '數學', 'today(): prep row 3 題 outside rows; G5 list unchanged');
     B = mk('J1'); B.KDw.rec('math', true, null, 0, 'J1'); B.KDw.rec('math', true, null, 0, 'G5');
     ok(same(B.sum(), { m: [2, 2] }) && B.KDw.today().prep === null && B.KDw.today().main === 'J1', 'J1 main: J1 / G5 questions are not prep; no prep row');
-    ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === (SM.ddDay(Date.now()) >= KD.LN_FROM ? '國一英文,國一數學,🎧 英文聽力,英文閱讀' : '國一英文,國一數學,英文閱讀'), 'J1 main today(): 國一 list（12-06c 起多 🎧 英文聽力，排在英文閱讀前面）');
+    ok(KD.shift(SM.ddDay(Date.now()), 0) < J || B.KDw.today().rows.map(r => r.name).join() === (SM.ddDay(Date.now()) >= KD.LN_FROM ? '國一英文,國一數學,🎧 英文聽力,📖 英文閱讀' : '國一英文,國一數學,📖 英文閱讀'), 'J1 main today(): 國一 list（12-06c 起多 🎧 英文聽力，排在英文閱讀前面）');
     B = mk('G5', true); B.KDw.rec('math', true, null, 0, 'J1');
     ok(same(B.sum(), { m: [1, 1] }) && B.KDw.today().prep === null, 'page without grades.js: no y, no prep row (old behavior)');
     // 國二英文題（track J2）另記 z；國一、五年級英文不記 z；舊題不記

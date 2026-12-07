@@ -186,7 +186,7 @@
     const ma = ops ? row('m', 'math', '🧮 四則運算', Math.min(c('f'), OPS_N), goal[1] > 0 ? OPS_N : 0, '題', { href: HREF.ops }) : msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? MNAME(main) : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
     const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('L', 'english', '🎧 英文聽力', Math.min(+ln || 0, LN_GOAL), day >= LN_FROM && ln != null ? LN_GOAL : 0, '題', { href: HREF.listen }),
-      row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: day >= LN_FROM ? HREF.erDay : HREF.er }),
+      row('b', 'english', '📖 英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: day >= LN_FROM ? HREF.erDay : HREF.er }),
       row('k', 'finance', '財商', c(FIN.fin), day >= FIN_FROM ? (goal[11] == null ? FIN_GOAL : goal[11]) : 0, '單元')].filter(r => r.goal > 0 && !(j1 && JH_OFF[main].indexOf(r.k) >= 0));
     const doneN = rows.filter(r => r.done).length;
     return { rows, doneN, total: rows.length, allDone: doneN === rows.length, off: j1 ? JH_OFF[main] : [] };   // off＝這座島沒有的科（家長頁那行不寫「—」）
