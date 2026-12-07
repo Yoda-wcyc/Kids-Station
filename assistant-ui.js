@@ -47,7 +47,7 @@
     + '.td-r.cur{border-color:var(--pri);border-width:3px;background:#fff8ec}.td-r.done{background:transparent;border-color:transparent;color:var(--muted);min-height:44px;padding:2px 12px;margin-bottom:4px}'
     + '.td-i{width:30px;text-align:center;font-size:1.2rem}.td-r.cur .td-i{color:var(--pri)}.td-n{font-size:1.25rem;width:72px}.td-v{font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums}.td-r.done .td-n,.td-r.done .td-v{font-size:1.05rem;font-weight:600}'
     + '.td-subs{display:flex;flex-wrap:wrap;gap:8px;margin:-2px 0 10px 42px}.td-s{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);text-decoration:none;font-weight:700;font-variant-numeric:tabular-nums}a.td-s{border-color:var(--pri)}.td-s.ok{color:var(--muted);border-color:transparent;background:transparent;font-weight:600}'
-    + '.td-side{margin-left:auto;display:flex;align-items:center;gap:12px}.td-note{font-size:.95rem;color:var(--muted);white-space:nowrap}.td-go{min-height:44px;padding:4px 18px;box-shadow:none;font-size:1rem}.td-hint{flex-basis:100%;order:9;color:var(--muted);font-size:.82rem;padding-left:42px}'
+    + '.td-side{margin-left:auto;display:flex;align-items:center;gap:12px}.td-note{font-size:.95rem;color:var(--muted);white-space:nowrap}.td-go{min-height:44px;padding:4px 18px;box-shadow:none;font-size:1rem}.td-hint{flex-basis:100%;order:9;color:var(--muted);font-size:.82rem;padding-left:42px}.td-need{color:#7a3300;font-size:.95rem;font-weight:700}'
     + 'a.td-main{display:flex;width:100%;min-height:72px;font-size:1.35rem;font-weight:800;margin:6px 0 10px;border-radius:20px;white-space:normal;text-align:center}'
     + '.td-party{margin:6px 0 10px;padding:16px;text-align:center;font-size:1.35rem;font-weight:800;background:var(--ok-bg,#e6f8ee);color:#145c38;border-radius:20px}.td-party.pop{animation:td-pop .9s ease-out}'
     + '@keyframes td-pop{0%{transform:scale(.8);opacity:0}45%{transform:scale(1.07);opacity:1}70%{transform:scale(.98)}100%{transform:scale(1)}}@media (prefers-reduced-motion:reduce){.td-party.pop{animation:none}}'
@@ -101,7 +101,9 @@
   function rowHtml(r, cur) {
     // full＝這一項全部學過 2 次、沒有新的可學（2026-11-21）：算達成
     const side = r.full ? '<span class="td-note td-full">🎉 這裡全部學會了</span>' : r.done ? (r.over ? '<span class="td-note">今天超標了 🎉</span>' : '') : `<span class="td-note">${cur && r.left ? `還差 ${r.left} ${r.unit}` : ''}</span><span class="btn td-go">${r.n ? '繼續' : '開始'}</span>`;
-    const hint = r.done ? '' : r.subs && r.subs.length ? `<small class="td-hint">${esc(subLine(r))}</small>` : r.key === 'm' && r.mx ? '<small class="td-hint">⚡ 快算 3 題算 1 題</small>' : r.key === 'r' ? '<small class="td-hint">閱讀文章或成語故事，讀完一篇都算</small>' : '';
+    // 12-07b：總題數到了、「其中」沒到（英文 30 / 30 卻沒打勾）→ 寫出還差哪幾項，不只給灰色小字
+    const nd = r.n >= r.goal && window.KidsDaily && KidsDaily.need ? KidsDaily.need(r) : '';
+    const hint = r.done ? '' : nd ? `<small class="td-hint td-need">題數夠了，還要：${esc(nd)}</small>` : r.subs && r.subs.length ? `<small class="td-hint">${esc(subLine(r))}</small>` : r.key === 'm' && r.mx ? '<small class="td-hint">⚡ 快算 3 題算 1 題</small>' : r.key === 'r' ? '<small class="td-hint">閱讀文章或成語故事，讀完一篇都算</small>' : '';
     return `<a class="td-r ${r.done ? 'done' : cur ? 'cur' : ''}" data-key="${r.key}" href="${esc(link(r.href))}"><span class="td-i" aria-hidden="true">${r.done ? '✅' : cur ? '▶' : '○'}</span><b class="td-n">${esc(r.name)}</b><span class="td-v">${num(r)}</span>${hint}<span class="td-side">${side}</span></a>` + (cur ? subHtml(r) : '');
   }
   // 現在這一列下面一排按鈕（列本身是連結，不能再包連結）：沒達到的子目標點去練；閱讀兩種都能去

@@ -209,6 +209,9 @@
     const head = c.allDone ? '✓ 全部完成 ' + c.doneN + '/' + c.total : '完成 ' + c.doneN + '/' + c.total + ' 項';
     return head + '：' + ALL.filter(a => (c.off || []).indexOf(a[2]) < 0).map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.L ? '、' + item(by.L) : '') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文聽力（12-06c）排在英文閱讀前面   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
   }
+  // 12-07b「做完了還說沒做完」：有「其中」的列（英文、數學）總題數到了、子目標沒到 → 照舊不打勾（標準不放寬），畫面用這句寫出還差哪幾項。
+  //   12-06c 起聽力 20 題也算英文題數（只有聽單字算單字）→「英文 30 / 30 卻沒打勾」變常見。回 '' ＝沒有沒到的子目標
+  const need = r => (r && !r.done && Array.isArray(r.subs) ? r.subs.filter(s => s && !s.done).map(s => s.name + ' ' + s.left + ' 題').join('、') : '');
   // 慶祝一天只跳一次（這台）：stored＝上次跳的那天
   const partyDue = (stored, day, allDone) => !!allDone && stored !== day;
 
@@ -427,7 +430,7 @@
       + '<p class="muted">只記章節名稱和題數，不記題目內容；留 60 天。✓✓／🔒 跟「🔧 範圍與上鎖」是同一份紀錄（會同步）。</p></section>';
   }
 
-  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -603,5 +606,5 @@
   function lnGoal() { try { const SM = window.KESyncMerge; return lnOf(goalOn(ld(K_GOAL, {}), SM.ddDay(Date.now()), mainT())); } catch (e) { return LN_GOAL; } }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }
-  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, saveGoal, oldNote, geoQ, geoBump, fullNow, isNew, _core: core };
+  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, fullNow, isNew, _core: core };
 })(typeof window !== 'undefined' ? window : globalThis);
