@@ -135,7 +135,8 @@ if (!ONLY.length) {
   // 頁面：每題記每日題數、學習幣、錯題；完成紀錄
   ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
   const KM = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');
-  ok(KM.includes("t === 'grade' ? t : 'eq'") && KM.includes("['grade', '線對稱・五下～六下', 'grade.html?mistakes=1']") && sj.includes("'math/grade.html?mistakes=1'"), '錯題庫：grade 類型路由');
+  ok(KM.includes("t === 'grade' ? t : 'eq'") && KM.includes("['grade', '五上～六下', 'grade.html?mistakes=1']") && sj.includes("'math/grade.html?mistakes=1'"), '錯題庫：grade 類型路由');
+  ok(html.includes('📕 數學錯題練習（五上～六下）') && html.includes('📕 數學錯題練習（五上～國一）') && !/線對稱・五下/.test(html + KM), '12-07c 錯題頁標題、接著練按鈕看得出五上（五上～六下／五上～國一）');
 }
 if (ONLY.length) console.log(JSON.stringify(stats));
 console.log(fails ? fails + ' / ' + n + ' FAILED' : 'math-grade OK (' + n + ' checks)');

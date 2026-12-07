@@ -348,7 +348,7 @@
 
   /* 數學錯題分頁（2026-10-21）：type → 在哪一頁練。mathMore(types)＝「接著練…錯題」按鈕（math/ 底下的頁面用，href 相對於 math/）；eq＝天平（其他沒標 type 的） */
   var MATH_MK = [['eq', '天平', 'balance.html?mistakes=1'], ['gcd', '短除法', 'short-division.html?mistakes=1'], ['gcdword', '應用題', 'short-division.html?mistakes=word'],
-    ['multiples', '倍數', 'multiples.html?mistakes=1'], ['multiply', '乘法', 'multiply.html?mistakes=1'], ['fraction', '分數', 'fraction.html?mistakes=1'], ['fracadd', '異分母加減', 'fracadd.html?mistakes=1'], ['grade', '線對稱・五下～六下', 'grade.html?mistakes=1']];
+    ['multiples', '倍數', 'multiples.html?mistakes=1'], ['multiply', '乘法', 'multiply.html?mistakes=1'], ['fraction', '分數', 'fraction.html?mistakes=1'], ['fracadd', '異分母加減', 'fracadd.html?mistakes=1'], ['grade', '五上～六下', 'grade.html?mistakes=1']];
   function mathType(p) { var t = p && p.type; return t === 'paper' || t === 'gcd' || t === 'gcdword' || t === 'multiples' || t === 'multiply' || t === 'fraction' || t === 'fracadd' || t === 'grade' ? t : 'eq'; }
   function mathCount(type) { return list('math', '', true).filter(function (e) { return mathType(e.p) === type; }).length; }
   // grade（五下～六下，math/grade.html，2026-11-06）、fracadd（異分母加減，2026-11-09）：各頁沒列的一律自動接上；self＝這頁自己的 type 不列（grade 頁傳 true＝'grade'）

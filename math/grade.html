@@ -542,7 +542,7 @@ if (MK) {
   else if (viewT) items = items.filter(function (Q) { return tOf(Q.id) === viewT; }).concat(items.filter(function (Q) { return tOf(Q.id) !== viewT; }));
   items = items.slice(0, 30);
   document.title = '數學錯題練習';
-  $('title').textContent = items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（線對稱・五下～國一）' : '📕 數學錯題練習（線對稱・五下～六下）';
+  $('title').textContent = items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（五上～國一）' : '📕 數學錯題練習（五上～六下）';   // 12-07c 五上整冊上線（12-06d）：標題改成從五上起算（原本只寫線對稱和五下起），同 grades.js 島的年級範圍寫法
   $('lede').textContent = '答錯過的題目再做一次。同一題連續答對 3 次就會畢業 🎓';
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過

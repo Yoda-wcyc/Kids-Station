@@ -93,7 +93,7 @@ async function run() {
   // 重練：math/grade.html?mistakes=1 原題重出（圖＋題目一樣）；第 1 題用孩子的錯答 3 → 判錯、看解說；第 2 題答 4 → 對
   await go('/math/grade.html?mistakes=1'); await ev(HOOK);
   const R0 = await ev(`const P = MGPage.P(); return { ids: P.items.map(q => q.id), h1: document.getElementById('title').textContent, q: document.querySelector('#p-card .q-text').textContent, svg: document.querySelector('#p-card svg').textContent }`);
-  assert(R0.ids.join() === 'g5a7-pp1,g5a7-pp2' && /線對稱/.test(R0.h1) && /AH＝8 公分，AM 是幾公分/.test(R0.q) && /甲/.test(R0.svg) && /M/.test(R0.svg), 'mistakes replay: the 2 paper questions re-drawn: ' + JSON.stringify(R0));
+  assert(R0.ids.join() === 'g5a7-pp1,g5a7-pp2' && /五上～六下/.test(R0.h1) && /AH＝8 公分，AM 是幾公分/.test(R0.q) && /甲/.test(R0.svg) && /M/.test(R0.svg), 'mistakes replay: the 2 paper questions re-drawn: ' + JSON.stringify(R0));
   await shot('sym-mk-q1.png', '#p-card');
   await ev(`document.querySelector('#p-card input').value = '3'; return 1`); await press('#p-ok');
   const W1 = await ev(`return document.getElementById('p-fb').textContent`);
