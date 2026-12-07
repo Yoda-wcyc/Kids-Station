@@ -19,6 +19,26 @@
   var ARTS = window.DATA_ER || [], MAIN = ER.seq(ARTS), JA = ER.jArts(ARTS), ORDER = ER.order(MAIN);
   var box = document.getElementById('er');
   var P = new URLSearchParams(location.search), AID = P.get('a') || '', MK = P.get('mistakes') === '1', PREVIEW = P.get('preview') === '1';
+  // 📖 每日一篇（12-06c）：?daily=1＝每日清單「📖 英文閱讀」的入口 → 直接開今天這座島挑的那一篇（ER.daily：同一級、用到最多目前這一冊課本的字）；照順序的鎖只對這一篇放行
+  var DAILY = P.get('daily') === '1' && !AID && !MK ? dailyPick() : null;
+  if (DAILY) AID = DAILY.art.id;
+  function learnedUnits() {   // 答對過題目的課本單元（ke_log＋ke_agg，首頁英文的同步紀錄，這裡只讀）
+    var u = {}, add = function (id) { var m = /^tb:([^:]+):/.exec(id || ''); if (m) u[m[1]] = 1; };
+    try {
+      (JSON.parse(localStorage.getItem('ke_log')) || []).forEach(function (e) { if (e && e.ok) add(e.id); });
+      var g = (JSON.parse(localStorage.getItem('ke_agg')) || {}).agg || {}; Object.keys(g).forEach(function (id) { if (g[id] && (g[id].k > 0 || g[id].fc != null)) add(id); });
+    } catch (e) { }
+    return Object.keys(u);
+  }
+  function dailyPick() {
+    try {
+      var KG = window.KidsGrades, isl = KG ? KG.island() : 'g5', now = Date.now(), tr = function (a) { return ER.isJ(a) ? ER.jTerm(a.id).g : 'G5'; };   // 文章的年級：j 級照學期（JT.g），其他＝五六年級
+      var arts = KG ? KG.only(ARTS, tr, { island: isl }) : ARTS.filter(function (a) { return !ER.isJ(a); });
+      var track = KG ? (KG.ISLANDS.filter(function (x) { return x.id === isl; })[0] || {}).track : 'G5';
+      var book = ER.bookOf(window.ER_BOOKS || [], track, KG ? KG.bookTrack : function () { return 'G5'; }, learnedUnits(), now);
+      return ER.daily(arts, ld(), { seed: ER.dayOf(now) + '|' + isl, now: now, book: book, stems: window.GeptCore && GeptCore.stems });
+    } catch (e) { return null; }
+  }
   QK.css();
   var esc = QK.esc, R = null;
   var $ = function (id) { return document.getElementById(id); };
@@ -186,6 +206,7 @@
     if (!a) { wrap(top('找不到這篇文章') + '<p><a class="btn primary" href="index.html">📰 回閱讀首頁</a></p>'); return; }
     document.title = a.title + '｜英文閱讀測驗｜小朋友學習站';
     var s = ld(), st = PREVIEW ? 'ok' : ER.canOpen(ARTS, s, a.id), nx = nextOf(a, s);
+    if (st === 'ahead' && DAILY && DAILY.art === a) st = 'ok';   // 每日一篇：可以跳著讀（p 照舊只算照順序讀完的前幾篇）
     var go = nx ? '<a class="btn primary big" id="er-gonext" href="index.html?a=' + nx.id + '">去讀〈' + esc(nx.title) + '〉▶</a>' : '<a class="btn primary" href="index.html">📰 回閱讀首頁</a>';
     if (st === 'locked') { wrap(top('📰 英文閱讀測驗') + '<div class="card center er-lock" id="er-locked"><p>🔒 這篇你已經練 ' + ER.passes(s, a.id) + ' 次了，去挑戰下一篇吧！</p>' + go + '</div>'); return; }
     if (st === 'ahead') { wrap(top('📰 英文閱讀測驗') + '<div class="card center er-lock" id="er-ahead"><p>照順序來：先讀這一篇，讀完就會輪到後面的喔！</p>' + go + '</div>'); return; }

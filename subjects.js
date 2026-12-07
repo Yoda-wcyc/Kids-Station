@@ -325,7 +325,8 @@
   function enCat() {
     const bk = x => x.book || '課本', btr = b => (KG ? KG.bookTrack(b) : 'G5');
     const tb = (window.DATA_TEXTBOOK || []).filter(x => btr(bk(x)) === 'G5' || KG.ready('english', btr(bk(x))));   // 國一課本登記檔 ready 才列
-    return byGrade([{ t: '🔤 單字・片語・文法・句型', acts: { learn: [A('🔤', '單字卡', '#learn/words'), A('🔗', '片語', '#learn/phrases'), A('🧩', '字根字首', '#learn/roots'), A('📐', '文法', '#learn/grammar'), A('💬', '句型', '#learn/patterns')], practice: [A('🎯', '自選練習（選單元、題型、題數）', '#practice')] } }]
+    return byGrade([{ t: '🔤 單字・片語・文法・句型', acts: { learn: [A('🔤', '單字卡', '#learn/words'), A('🔗', '片語', '#learn/phrases'), A('🧩', '字根字首', '#learn/roots'), A('📐', '文法', '#learn/grammar'), A('💬', '句型', '#learn/patterns')], practice: [A('🎯', '自選練習（選單元、題型、題數）', '#practice')] } },
+      { t: '🎧 英文聽力', acts: { practice: [A('🎧', '每天 20 題聽力（聽單字・聽句子・聽問句選回答）', '#listen')] } }]   // 12-06c：沒有 key＝三座島都有，題目照島出（app.js listenSet）
       .concat([...new Set(tb.map(bk))].map(b => ({ t: '📘 課本 ' + b, key: bkKey(b) || 'g5a', fold: 1, units: tb.filter(x => bk(x) === b).map(x => U('', String(x.title).replace(/^[五六][上下] /, ''), { learn: [A('📖', '教學', `#tb/${x.id}/learn`)], practice: [A('✏️', '練習', `#tb/${x.id}/practice`)], test: [A('📝', x.oral ? '考試・🎤 口語考試' : '考試', `#tb/${x.id}/test`)] }, 'tb:' + x.id)) })))
       // 國一段考模擬（每冊 3 份，範圍讀 data/textbook-g7.js 的 G7.MOCKS；#tb/<模擬 id>/test 是 app.js 的開考頁）
       .concat([...new Set(tb.map(bk))].map(b => ({ t: '📝 ' + b + '段考模擬', key: bkKey(b) || 'g5a', acts: { test: ((window.G7 && G7.MOCKS) || []).filter(M => M.book === b).map(M => A('📝', `段考模擬 ${M.id.slice(-1)}（${M.units.map(x => (x === '*' ? '全冊複習' : 'U' + x.slice(-1))).join('、')}，30 題）`, `#tb/${M.id}/test`)) } })).filter(s => s.acts.test.length))

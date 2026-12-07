@@ -17,7 +17,7 @@
   // 目標 [英文,數學,閱讀,句型,片語,乘法,異分母加減,歷史話,地理組,單字,英文閱讀篇]；GOAL_V2D＝11/09～11/23 的預設；英文閱讀（11/26 起可改，0＝不列）只在 ER_FROM 起才列
   // GOAL_V3D＝11/24～11/30 的預設；GOAL_DEF＝12/01 起（GOAL_V4，家長定：數學 20＝乘法 10＋異分母 10）
   const GOAL_DEF = [30, 20, 2, 5, 5, 10, 10, 1, 1, 20, 1], GOAL_V3D = [30, 30, 2, 5, 5, 20, 10, 1, 1, 20, 1], GOAL_V2D = [100, 30, 2, 30, 10, 20, 10, 1, 1, 0, 1], GOAL_OLD = [60, 30, 1, 0, 0, 0, 0, 0, 0, 0, 1], GOAL_V2 = '261109', GOAL_V3 = '261124', GOAL_V4 = '261201', MX_RATE = 3, K_GOAL = 'kids_daily_goal', K_PARTY = 'kids_daily_party';
-  const HREF = { english: 'index.html#en', math: 'index.html#s/math', reading: 'index.html#s/chinese/reading', idioms: 'index.html#s/chinese/idioms', sentence: 'index.html#learn/patterns', phrase: 'index.html#learn/phrases', mul: 'index.html#s/math/multiply', fracadd: 'index.html#s/math/fracadd', word: 'index.html#learn/words', history: 'comics/index.html', geo: 'index.html#s/geo', er: 'english-reading/index.html', finance: 'finance/index.html' };   // 首頁上 assistant-ui link() 會拿掉 index.html；小助理全頁也點得到
+  const HREF = { english: 'index.html#en', math: 'index.html#s/math', reading: 'index.html#s/chinese/reading', idioms: 'index.html#s/chinese/idioms', sentence: 'index.html#learn/patterns', phrase: 'index.html#learn/phrases', mul: 'index.html#s/math/multiply', fracadd: 'index.html#s/math/fracadd', word: 'index.html#learn/words', history: 'comics/index.html', geo: 'index.html#s/geo', er: 'english-reading/index.html', finance: 'finance/index.html', listen: 'index.html#listen', erDay: 'english-reading/index.html?daily=1' };   // 首頁上 assistant-ui link() 會拿掉 index.html；小助理全頁也點得到
   // jc＝國中國文題（JH_CHINESE_SPEC §6，chinese/jh/jh.js 傳 'jc'）：同一題也記在國語 c，另記 l 只算題數；家長報表國語拆出「其中國文 N 題」，每日清單預設不列（Yoda 定）
   const SUBK = { word: 'd', sentence: 'j', phrase: 'p', mul: 'u', fracadd: 'f', jc: 'l' }, SUBN = { word: '單字', sentence: '句型', phrase: '片語', mul: '乘法', fracadd: '異分母加減', jc: '國文' }, SUBOF = { english: ['word', 'sentence', 'phrase'], math: ['mul', 'fracadd'], chinese: ['jc'] };
   const FIN = { comic: 'v', geo: 'w', er: 'b', fin: 'k' };   // finish(kind) 記的代碼：歷史一話、地理一組、英文閱讀一篇（english-reading/，第一次完成）、財商一單元（看完漫畫＋測驗及格）
@@ -25,6 +25,9 @@
   // 每日清單「財商 1 單元」（FINANCE_SPEC §5，2026-12-02 上架、12/03 起列，今天已做完的清單不會多一項）：預設 1、家長可改 0～9（dg 第 13 欄；沒有這欄＝1）
   //   單元做過幾次記在 kids_done.n 的 f1～f4 組（一格一字，同 kids-lock.js 的 N_ABC；封頂 2），跟著同步；FIN_UNITS＝已上架的單元（照 f1u1→f4u5）
   const FIN_FROM = '261203', FIN_GOAL = 1, FIN_UNITS = [[1, 4], [2, 5], [3, 6], [4, 5]].reduce((a, [l, n]) => a.concat(Array.from({ length: n }, (_, i) => 'f' + l + 'u' + (i + 1))), []);
+  // 🎧 英文聽力（12-06c，listen.js）：今天聽了幾題＝ke_log 裡今天 y＝'hear' 的不同題號（已同步，不新增欄位）；20 題＝完成。LN_FROM 起才列；同一天起「英文閱讀」那一列改連 ?daily=1（今天這座島挑的那一篇，english-reading/reading-core.js daily）
+  const LN_FROM = '261206', LN_GOAL = 20, HEAR = 'hear';
+  const hearDays = (log, dayOf) => { const s = {}; (Array.isArray(log) ? log : []).forEach(e => { if (e && e.y === HEAR && isFinite(+e.t)) { const d = dayOf(+e.t); (s[d] = s[d] || new Set()).add(e.id); } }); const o = {}; Object.keys(s).forEach(d => { o[d] = s[d].size; }); return o; };
   const LEARN_MAX = 2, NEW_RULE = '261121', OLDC = 'r';   // 學過 2 次＝舊題；r＝重複的舊題（不算清單，只給家長看）
   const READ_N = { zh: 300, cy: 300, cyr: 30 }, COMIC_N = 42, GEO_PER = 40;   // 閱讀篇數、漫畫話數（7 冊×6 話）、地理每單元題數（練習 30＋測驗 10）；test/norepeat.test.js 會對目錄
   // 年級（GRADE_SWITCH_SPEC §1-7、§6，Yoda 12-03）：rec 第 5 參數 track 是先修年級（KidsGrades.isPrep）→ 同一題另記代碼 y（只記題數；不算清單，首頁清單下面一列加分、家長報表一列）
@@ -162,7 +165,8 @@
   //   full＝今天哪些項目全部學會了（{e,j,p,u,f,r,h,g}，fullOf；只有今天才給）→ 那一項（子目標）算達成、left 0、標 full
   //   day＝那一天（YYMMDD）：≥ ER_FROM 才多一列「英文閱讀 1 篇」（代碼 b，k 仍是 english＝學習島英文港口；不算英文題數）；不給 day＝不列（舊呼叫照舊）
   //   main＝主年級：'J1'／'J2'（day ≥ J1_FROM）→ 英文、數學列叫「國一（國二）英文／國一數學」，數學直接數 m（不看乘法、異分母子目標）
-  function checkDay(D, reads, goal, full, day, main) {
+  //   ln＝那天聽力做了幾題（不給＝不列這一列：ke_log 被壓縮過、算不準的舊日子；舊呼叫照舊）
+  function checkDay(D, reads, goal, full, day, main, ln) {
     D = obj(D); const F = obj(full), j1 = !!JHN[main] && day >= J1_FROM;
     const c = k => (D[k] || [0])[0], e = c('e'), m = c('m'), x = c(MX);
     const row = (key, k, name, n, g, unit, extra) => Object.assign({ key, k, name, n, goal: g, unit, left: F[key] ? 0 : Math.max(0, g - n), done: n >= g || !!F[key], over: n > g, href: HREF[key === 'r' ? 'reading' : k] }, F[key] ? { full: true } : {}, extra);
@@ -177,7 +181,8 @@
     const msub = !j1 && (goal[5] > 0 || goal[6] > 0);   // 有數學子目標：清單只認乘法快算（u：11/09～11/30 兩位×兩位以上，12/01 起三位×二位；判定在 math/multiply.js daily，作答當下記）＋異分母加減
     const ma = msub ? withSubs(row('m', 'math', '數學', c('u') + c('f'), goal[1], '題'), [goal[5], goal[6]]) : row('m', 'math', j1 ? MNAME(main) : '數學', m + Math.floor(x / MX_RATE), goal[1], '題', { raw: m + x, mx: x });
     if (msub && !ma.done && !ma.subLeft && ma.subs.length) ma.href = ma.subs[0].href;   // 子目標都到了、總數還不夠：一樣只能去那兩頁
-    const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: HREF.er }),
+    const rows = [en, ma, row('r', 'chinese', '閱讀', +reads || 0, goal[2], '篇', { alt: HREF.idioms }), row('h', 'history', '歷史', c(FIN.comic), goal[7] || 0, '話'), row('g', 'geo', '地理', c(FIN.geo), goal[8] || 0, '組'), row('L', 'english', '🎧 英文聽力', Math.min(+ln || 0, LN_GOAL), day >= LN_FROM && ln != null ? LN_GOAL : 0, '題', { href: HREF.listen }),
+      row('b', 'english', '英文閱讀', c(FIN.er), day >= ER_FROM ? (goal[10] == null ? ER_GOAL : goal[10]) : 0, '篇', { href: day >= LN_FROM ? HREF.erDay : HREF.er }),
       row('k', 'finance', '財商', c(FIN.fin), day >= FIN_FROM ? (goal[11] == null ? FIN_GOAL : goal[11]) : 0, '單元')].filter(r => r.goal > 0 && !(j1 && JH_OFF[main].indexOf(r.k) >= 0));
     const doneN = rows.filter(r => r.done).length;
     return { rows, doneN, total: rows.length, allDone: doneN === rows.length, off: j1 ? JH_OFF[main] : [] };   // off＝這座島沒有的科（家長頁那行不寫「—」）
@@ -194,7 +199,7 @@
     const item = r => r.name + ' ' + (r.full ? '🎉 全部學會了' : r.done ? '✓' : r.key === 'r' && !r.n ? '未完成' : r.n + '/' + r.goal) + (!r.done && sub(r) ? '（' + sub(r) + '）' : '');
     const by = {}; c.rows.forEach(r => { by[r.key] = r; });
     const head = c.allDone ? '✓ 全部完成 ' + c.doneN + '/' + c.total : '完成 ' + c.doneN + '/' + c.total + ' 項';
-    return head + '：' + ALL.filter(a => (c.off || []).indexOf(a[2]) < 0).map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
+    return head + '：' + ALL.filter(a => (c.off || []).indexOf(a[2]) < 0).map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.L ? '、' + item(by.L) : '') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文聽力（12-06c）排在英文閱讀前面   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
   }
   // 慶祝一天只跳一次（這台）：stored＝上次跳的那天
   const partyDue = (stored, day, allDone) => !!allDone && stored !== day;
@@ -202,7 +207,8 @@
   // 畫面資料：rows 由新到舊，{day, n, ok, den, pct, subj:[{name,n,pct}], noted:[科名]} 或 {gap:1, from, to, pre}（pre＝上線日以前沒紀錄，不敢說沒練）
   function view(o) {
     const SM = SMx(), today = o.today, start = o.start || START, low = shift(today, 1 - SM.DD_DAYS), days = {}, ev = o.ev || {}, dayOf = o.dayOf || SM.ddDay;
-    const sum = SM.ddSum(o.dd), reads = readDays(o.done, dayOf);
+    const sum = SM.ddSum(o.dd), reads = readDays(o.done, dayOf), hd = hearDays(o.log, dayOf), logs = (Array.isArray(o.log) ? o.log : []).filter(e => e && isFinite(+e.t));
+    const logFrom = logs.length ? dayOf(Math.min.apply(null, logs.map(e => +e.t))) : today;   // 聽力題數只信 ke_log 從頭到尾都在的日子（最舊那天可能被壓縮掉一半 → 不列）
     Object.keys(sum).forEach(d => { if (d >= low && d <= today) days[d] = sum[d]; });
     const lg = {};
     (Array.isArray(o.log) ? o.log : []).forEach(e => { if (!e || !isFinite(+e.t)) return; const d = dayOf(+e.t); if (d < low || d > start || d > today) return; const g = lg[d] || (lg[d] = [0, 0]); g[0]++; if (e.ok) g[1]++; });
@@ -220,7 +226,7 @@
         else if (E[s[0]]) noted.push(SNAME(s, o.main));
       });
       const old = (D[OLDC] || [0])[0], prep = (D[PREP] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）；prep＝其中先修題（已算在各科裡）
-      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main)) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
+      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null)) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
       const pre = d < start ? 1 : 0, last = rows[rows.length - 1];
       if (last && last.gap && last.pre === pre) last.from = d; else rows.push({ gap: 1, from: d, to: d, pre });
     }
@@ -412,7 +418,7 @@
       + '<p class="muted">只記章節名稱和題數，不記題目內容；留 60 天。✓✓／🔒 跟「🔧 範圍與上鎖」是同一份紀錄（會同步）。</p></section>';
   }
 
-  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, hearDays, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -572,7 +578,7 @@
     const row = view({ dd: ld(K, {}), log, ev: {}, today: day, done, dg, main }).rows.find(r => r.day === day) || { n: 0, subj: [], pct: null };
     const D = obj(SM.ddSum(ld(K, {}))[day]);
     if (log.length) { let n = 0, ok = 0; log.forEach(e => { if (e && SM.ddDay(+e.t) === day) { n++; if (e.ok) ok++; } }); if (n > (D.e || [0])[0]) D.e = [n, ok]; }
-    const c = checkDay(D, readDays(done, SM.ddDay)[day], goalOn(dg, day, main), fullNow(), day, main);
+    const c = checkDay(D, readDays(done, SM.ddDay)[day], goalOn(dg, day, main), fullNow(), day, main, hearDays(ld('ke_log', []), SM.ddDay)[day] || 0);
     let prep = null; try { const g = KG(); prep = prepOf(D, g ? g.tracks().filter(t => g.isPrep(t)) : [], g && g.NAMES); } catch (e) { }
     // 歷史、地理的入口：下一話沒看過（或做不到 2 次）的漫畫、地理第一個還有新題的組
     c.rows.forEach(r => {

@@ -116,7 +116,50 @@
   function find(arts, id) { for (var i = 0; i < (arts || []).length; i++) if (arts[i].id === id) return arts[i]; return null; }
   function qOf(art, qid) { return (art && art.qs || []).filter(function (q) { return q.id === qid; })[0] || null; }
 
-  var ER = { LV: LV, JT: JT, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
+  // ---------- 📖 每日一篇（12-06c 每日清單「📖 英文閱讀」；?daily=1）----------
+  // 目前這一冊：books＝english-reading/books.js 的 ER_BOOKS；tr(冊名)→年級（KidsGrades.bookTrack）；learned＝答對過題目的課本單元 id。
+  //   這座島最後一冊有學過單元的＝目前這一冊；一課都沒學過＝照月份（8～1 月上學期、2～7 月下學期）這座島第一個「上／下」冊；這座島沒有冊＝null（退回照等級挑）
+  function bookOf(books, track, tr, learned, now) {
+    var bs = (books || []).filter(function (b) { return tr(b.book) === track; }), k = -1;
+    bs.forEach(function (b, i) { if (b.units.some(function (u) { return learned.indexOf(u) >= 0; })) k = i; });
+    if (k >= 0) return bs[k];
+    var mo = new Date(+now + TPE).getUTCMonth() + 1, half = mo >= 8 || mo === 1 ? '上' : '下';
+    return bs.filter(function (b) { return b.book.slice(-1) === half; })[0] || bs[0] || null;
+  }
+  function rng(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h = (h + 0x6D2B79F5) | 0; var t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // 一篇用到幾個這一冊的字：兩邊都用 stems 還原（going→go），同一個字只算一次；rate＝文章裡命中的字數／全部字數
+  function bookHits(art, set, stems) {
+    var seen = {}, hit = 0, all = 0;
+    units(art).forEach(function (u) { (String(u.t).toLowerCase().replace(/[’‘]/g, "'").match(/[a-z]+(?:'[a-z]+)?/g) || []).forEach(function (w) {
+      all++; var m = stems(w).filter(function (s) { return set[s]; }); if (!m.length) return;
+      hit++; seen[m.sort(function (a, b) { return a.length - b.length; })[0]] = 1;
+    }); });
+    return { n: Object.keys(seen).length, rate: all ? hit / all : 0 };
+  }
+  // arts＝這座島的文章（呼叫端 KidsGrades.only 篩好）；o＝{seed（日期｜島）, now, book（bookOf，可 null）, stems（GeptCore.stems）}
+  //   同一難度：五六年級（e／m／h）＝照順序第一篇還沒讀完的那一級；國中 j＝這一冊的學期（七上…）。
+  //   候選：先挑還沒讀完過的（每日清單只算第一次讀完）→ 沒有就挑 30 天內沒做過的 → 都做過＝整級重新輪。今天才做的不算（同一天同一篇）。
+  //   排序：命中這一冊幾個不同的字 → 命中率 → 原本順序；從前 20%（至少 10 篇）用種子挑一篇。沒有這一冊的字表＝照原本順序（等級）。
+  function daily(arts, st, o) {
+    o = o || {}; var a = obj(obj(st).a), now = +o.now || 0, today = dayOf(now);
+    var before = function (t) { return t && dayOf(t) < today; }, done = function (id) { return before(obj(a[id]).done); };
+    var recent = function (id) { var t = obj(a[id]).at; return before(t) && today - dayOf(t) <= 30; };
+    var all = order(arts), jj = all.filter(isJ), ee = all.filter(function (x) { return !isJ(x); }), pool;
+    if (ee.length) { var nx = ee.filter(function (x) { return !done(x.id); })[0]; pool = nx ? ee.filter(function (x) { return x.lv === nx.lv; }) : ee; }
+    else { pool = o.book ? jj.filter(function (x) { return jTerm(x.id).name === o.book.book; }) : []; if (!pool.length) pool = jj; }
+    var cand = pool.filter(function (x) { return !done(x.id) && !recent(x.id); });
+    if (!cand.length) cand = pool.filter(function (x) { return !recent(x.id) && passes(st, x.id) < LOCK; });   // 做滿 2 次（🔒）的打不開，不挑
+    if (!cand.length) cand = pool;
+    if (!cand.length) return null;
+    var set = null;
+    if (o.book && o.stems) { set = {}; o.book.words.split(' ').forEach(function (w) { o.stems(w).forEach(function (s) { set[s] = 1; }); }); }
+    var list = cand.map(function (x, i) { var h = set ? bookHits(x, set, o.stems) : { n: 0, rate: 0 }; return { art: x, n: h.n, rate: h.rate, i: i }; });
+    if (set) list.sort(function (p, q) { return (q.n - p.n) || (q.rate - p.rate) || (p.i - q.i); });
+    var k = Math.min(list.length, Math.max(10, Math.ceil(list.length * 0.2))), r = rng(String(o.seed || ''));
+    return { art: list[Math.floor(r() * k)].art, top: list.slice(0, k), list: list, pool: pool.length, byBook: !!set };
+  }
+
+  var ER = { LV: LV, JT: JT, daily: daily, bookOf: bookOf, bookHits: bookHits, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
     lvOf: lvOf, isJ: isJ, jTerm: jTerm, seq: seq, jArts: jArts, jNext: jNext, units: units, wordsOf: wordsOf, wordCount: wordCount, evUnits: evUnits, order: order, next: next, isDone: isDone, passes: passes, locked: locked, canOpen: canOpen,
     dayOf: dayOf, todayCount: todayCount, doneCount: doneCount, grade: grade, finish: finish, upTo: upTo, syncIn: syncIn, qKey: qKey, bumpOk: bumpOk, mkId: mkId, parseMk: parseMk, mkP: mkP, find: find, qOf: qOf, plain: plain };
   if (typeof module !== 'undefined' && module.exports) module.exports = ER;
