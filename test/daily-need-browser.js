@@ -1,6 +1,8 @@
 // test/daily-need-browser.js — 「做完了還說沒做完」（12-07b）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連）。
 // 情境（五六年級島、12-07）：🎧 聽力 20 題做完（ke_log 20 筆 y＝hear）＋英文共 30 題、其中單字 8 題 → 英文那一列標準不變（還沒打勾），但畫面要寫出「題數夠了，還要：單字 12 題、句型 5 題、片語 5 題」；
 //   學習島英文港口的說明卡要列出這座島今天的每一項（英文、🎧 英文聽力 ✓、📖 英文閱讀），不能只列英文那一項（聽力做完了卡片還寫「！今天的任務：英文」）。
+// 12-07d 聽力不算英文：紀錄照實際寫法（聽力題當時也記進 dd e，聽單字另記 d）。先只做完聽力 20 題 → 英文那一列 0/30、不打勾，聽力那一列打勾；
+//   再做英文非聽力 30 題（其中單字 8）→ dd e 50、d 16 → 英文 30/30（單字 8/20）還沒打勾，寫「題數夠了，還要：單字 12 題、句型 5 題、片語 5 題」。舊版（聽力也算英文）會看到 20/30、50/30。
 // iPad 橫 1180×820、直 820×1180。用法：node test/daily-need-browser.js；DN_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -25,10 +27,10 @@ async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); awai
 const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150); };
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };   // 不在第一個就停：每一項都跑完再算
-// 今天：聽力 20 題（ke_log y＝hear，前 8 題是聽單字）＋英文 30 題、其中單字 8 題（kids_daily；同一個裝置 id）
-const SEED = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
-  const t0 = Date.now() - 3600e3, log = []; for (let i = 0; i < 20; i++) { const e = { t: t0 + i * 1000, id: i < 8 ? 'w:w' + i + ':en2zh' : 'tb:hanlin-5-u1:li:s' + i, m: 'x', k: 'x', y: 'hear', ok: 1, a: 'a' }; e.r = KESyncMerge.rid(e); log.push(e); }
-  let dd = {}; for (let i = 0; i < 30; i++) { dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'e', true); if (i < 8) dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'd', true); }
+// 今天：聽力 20 題（ke_log y＝hear，前 8 題是聽單字 m＝words）；EN＝英文非聽力幾題、其中單字 8 題（kids_daily；同一個裝置 id；聽力題當時也記 e、聽單字記 d）
+const SEED = EN => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
+  const t0 = Date.now() - 3600e3, log = []; for (let i = 0; i < 20; i++) { const e = { t: t0 + i * 1000, id: i < 8 ? 'w:w' + i + ':en2zh' : 'tb:hanlin-5-u1:li:s' + i, m: i < 8 ? 'words' : 'textbook', k: 'x', y: 'hear', ok: 1, a: 'a' }; e.r = KESyncMerge.rid(e); log.push(e); }
+  let dd = {}; for (let i = 0; i < 20 + ${EN}; i++) { dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'e', true); if (i < 8 || (i >= 20 && i < 28)) dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'd', true); }
   localStorage.setItem('ke_log', JSON.stringify(log)); localStorage.setItem('kids_daily', JSON.stringify(dd)); return 1`;
 const ROW_E = `const r = document.querySelector('#assist .td-r[data-key="e"]'), l = document.querySelector('#assist .td-r[data-key="L"]'); return r && { cls: r.className, txt: r.textContent.replace(/\\s+/g, ' ').trim(), L: l && l.className }`;
 const CARD = `const b = document.querySelector('.i3-lb[data-k="english"]') || document.querySelector('.isl-lb[data-k="english"]'); if (!b) return null; b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 1200));
@@ -39,10 +41,18 @@ async function main() {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   for (const [w, h] of [[1180, 820], [820, 1180]]) {
     await size(w, h);
-    await go('/index.html?seed=' + w); await ev(SEED);
+    const TODAY = `const t = KidsDaily.today(), e = t.rows.find(r => r.key === 'e'), L = t.rows.find(r => r.key === 'L'); return { day: t.day, e: e && { n: e.n, goal: e.goal, done: e.done, left: e.left }, L: L && L.done }`;
+    // 只做完聽力 20 題
+    await go('/index.html?seed0=' + w); await ev(SEED(0));
+    await go('/terms.html'); await go('/index.html#home'); await sleep(1500);
+    const T0 = await ev(TODAY), R0 = await ev(ROW_E);
+    assert(T0.e && T0.e.n === 0 && T0.e.goal === 30 && !T0.e.done && T0.L && R0 && !/done/.test(R0.cls) && /0 \/ 30/.test(R0.txt) && /done/.test(R0.L), `${w}：只做完聽力 20 題 → 英文那一列 0/30 不打勾、聽力那一列打勾 ` + JSON.stringify({ T0, R0 }));
+    await shot(`${w}-home-listen-only.png`);
+    // 聽力 20＋英文 30
+    await go('/index.html?seed=' + w); await ev(SEED(30));
     await go('/terms.html'); await go('/index.html#home'); await sleep(1500);   // 換一頁再回來＝重新載入（app.js 開頁時才讀紀錄）
-    const T = await ev(`const t = KidsDaily.today(), e = t.rows.find(r => r.key === 'e'), L = t.rows.find(r => r.key === 'L'); return { day: t.day, e: e && { n: e.n, goal: e.goal, done: e.done, left: e.left }, L: L && L.done }`);
-    assert(T.day === '261207' && T.e && T.e.n === 30 && T.e.goal === 30 && !T.e.done && T.e.left === 22 && T.L, `${w}：清單英文 30/30 還沒打勾（單字 8/20、句型 0/5、片語 0/5）、聽力 ✓ ` + JSON.stringify(T));
+    const T = await ev(TODAY);
+    assert(T.day === '261207' && T.e && T.e.n === 30 && T.e.goal === 30 && !T.e.done && T.e.left === 22 && T.L, `${w}：聽力 20＋英文 30 → 清單英文 30/30 還沒打勾（單字 8/20、句型 0/5、片語 0/5；聽力不算）、聽力 ✓ ` + JSON.stringify(T));
     const R = await ev(ROW_E);
     assert(R && !/done/.test(R.cls) && /題數夠了/.test(R.txt) && /單字 12 題/.test(R.txt) && /句型 5 題/.test(R.txt) && /片語 5 題/.test(R.txt) && /done/.test(R.L), `${w}：🎯 今天要做的 英文那一列寫出「題數夠了，還要：單字 12 題、句型 5 題、片語 5 題」 ` + JSON.stringify(R));
     await shot(`${w}-home-en-total-reached.png`);

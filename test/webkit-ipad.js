@@ -1,0 +1,183 @@
+// test/webkit-ipad.js — 用 Playwright 的 WebKit（Safari 引擎）模擬 iPad 跑一遍（12-07d；選用，不在 *-browser.js 全套裡）。
+// iPad 橫 1180×820、直 820×1180，touch＋iPad UA。假登入：頁面載入前把 KidsAuth 換成已登入（沒有登入票＝不會跟帳號同步）；
+//   網路只放行同站 GET／HEAD（data:／blob: 也放），跨站、同站寫入（POST／PUT…）一律擋 → 絕不寫到正式的同步伺服器。
+// 段落：H 首頁＋每日清單、L 🎧 聽力一輪、R 📖 英文閱讀一篇、M 數學練習一輪、P 家長區、G 遊戲島（hero-island）清單＝首頁、DN 12-07b daily-need 情境（時鐘撥到 12-07）。
+// 用法：
+//   一次性安裝（放在 repo 外的資料夾，repo 不加 package.json）：cd <資料夾>; npm i playwright; npx playwright install webkit
+//   node test/webkit-ipad.js [網址或本機資料夾，預設＝這個 repo] [截圖資料夾]   環境變數 PW_DIR＝上面那個資料夾
+//   例：$env:PW_DIR="C:\pw"; node test/webkit-ipad.js https://kids-station-eight.vercel.app C:\shots
+// 每項印 PASS／FAIL，最後一行 SUMMARY；exit 0＝全過、1＝有失敗、2＝沒裝 Playwright／WebKit。
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path');
+const pw = (() => { for (const p of [process.env.PW_DIR && path.join(process.env.PW_DIR, 'node_modules', 'playwright'), 'playwright']) { if (!p) continue; try { return require(p); } catch (e) { } } return null; })();
+if (!pw) { console.log('沒有 Playwright：先在 repo 外的資料夾 npm i playwright、npx playwright install webkit，再設 PW_DIR 指到那個資料夾'); process.exit(2); }
+const ARG = process.argv[2] || path.join(__dirname, '..'), OUT = process.argv[3] ? path.resolve(process.argv[3]) : '';
+const LOCAL = !/^https?:\/\//.test(ARG), SITE = LOCAL ? path.resolve(ARG) : '';
+let ORIGIN = LOCAL ? '' : ARG.replace(/\/+$/, '');
+const UA = 'Mozilla/5.0 (iPad; CPU OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const SIZES = [[1180, 820], [820, 1180]];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const res = [], errors = [], blocked = new Set();
+const check = (id, c, m) => { res.push({ id, ok: !!c }); console.log((c ? 'PASS ' : 'FAIL ') + '[' + id + '] ' + m); return c; };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+const srv = LOCAL && http.createServer((req, rs) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname); if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(SITE, p); if (!f.startsWith(SITE)) { rs.writeHead(403); return rs.end(); }
+  fs.readFile(f, (e, b) => { if (e) { rs.writeHead(404); return rs.end('404'); } rs.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); rs.end(b); });
+});
+// 假登入（同 prodcheck 的 authok）：kids-auth.js 一設定 window.KidsAuth 就換成已登入
+const AUTH = `(() => { let ka; Object.defineProperty(window, 'KidsAuth', { configurable: true, get() { return ka; }, set(v) { ka = v; try { v.requireLogin = () => true; v.startActivity = () => true; v.configured = () => true; v.isLoggedIn = () => true; } catch (e) { } } }); })();`;
+// Playwright 的 WebKit（Windows）hasTouch 但 maxTouchPoints 還是 0；真 iPad＝5（iPadOS 桌面 UA 也靠它判斷）
+const TOUCH = `(() => { try { if (!navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => 5 }); } catch (e) { } })();`;
+// 念：只記下要念的字（不出聲）。Windows 版 WebKit 沒有 speechSynthesis（真 iPad 有）→ 補一個假的，念的流程照樣跑得到
+const MOCK_TTS = `(() => { window.__said = []; try {
+  if (!window.speechSynthesis) { window.SpeechSynthesisUtterance = function (t) { this.text = t; }; window.speechSynthesis = { speaking: false, pending: false, paused: false, getVoices: () => [], cancel() { }, pause() { }, resume() { }, addEventListener() { }, removeEventListener() { }, onvoiceschanged: null, speak() { } }; }
+  speechSynthesis.speak = u => { __said.push(u.text); setTimeout(() => { try { u.onstart && u.onstart(); u.onend && u.onend({}); } catch (e) { } }, 30); };
+} catch (e) { } })();`;
+
+let browser;
+async function ctx(w, h, extra) {
+  const c = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: UA, locale: 'zh-TW', timezoneId: 'Asia/Taipei' });
+  await c.addInitScript(AUTH); await c.addInitScript(TOUCH); await c.addInitScript(MOCK_TTS); if (extra) await c.addInitScript(extra);
+  await c.route('**/*', r => { const q = r.request(), u = q.url(); if (/^(data|blob):/.test(u) || (u.startsWith(ORIGIN + '/') && /^(GET|HEAD)$/.test(q.method()))) return r.continue(); blocked.add(q.method() + ' ' + (() => { try { return new URL(u).host; } catch (e) { return u.slice(0, 40); } })()); return r.abort('blockedbyclient'); });
+  const p = await c.newPage();
+  p.on('pageerror', e => errors.push(`[${w}] pageerror ${p.url().replace(ORIGIN, '')}: ${String(e && e.message || e).slice(0, 200)}`));
+  p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|blockedbyclient|access control checks|due to access control/i.test(m.text())) errors.push(`[${w}] console ${p.url().replace(ORIGIN, '')}: ${m.text().slice(0, 200)}`); });
+  return { c, p };
+}
+const go = async (p, u, wait) => { await p.goto(ORIGIN + u, { waitUntil: 'load' }); await sleep(wait || 900); };
+const ev = (p, body) => p.evaluate(`(async()=>{${body}})()`);
+const shot = async (p, n) => { if (!OUT) return; fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png') }); };
+const unpick = `const b = document.querySelector('#g-pick [data-pick="G5"]'); if (b) b.click(); return 1`;
+const SEED = tr => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: '${tr}', gview: '${tr}' })); localStorage.setItem('kids_notice_1214', '1'); return 1`;
+const TODAY = `const t = KidsDaily.today(); return t.rows.map(r => r.key + ':' + r.n + '/' + r.goal + (r.done ? '✓' : '')).join(' ')`;
+
+async function section(name, fn) { try { await fn(); } catch (e) { check(name, false, '例外：' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
+
+async function prodRun(w, h) {
+  const tag = `${w}x${h}`, { c, p } = await ctx(w, h);
+  // H 首頁＋每日清單
+  await section('H ' + tag, async () => {
+    await go(p, '/index.html?s=1'); await ev(p, SEED('G5')); await go(p, '/index.html#home', 1800); await ev(p, unpick); await sleep(600);
+    const H = await ev(p, `const rows = [...document.querySelectorAll('#assist .td-r')]; return { n: rows.length, keys: rows.map(r => r.dataset.key).join(), t: KidsDaily.today().rows.map(r => r.key).join(), hs: document.documentElement.scrollWidth > innerWidth + 1, ua: navigator.userAgent, touch: navigator.maxTouchPoints }`);
+    check('H ' + tag + ' 首頁每日清單', H.n > 0 && H.keys === H.t && !H.hs && /iPad/.test(H.ua) && H.touch > 0, `清單 ${H.n} 列（${H.keys}）＝today() ${H.t}；橫向捲動 ${H.hs}；UA iPad ${/iPad/.test(H.ua)}、touch ${H.touch}`);
+    await shot(p, `wk-${tag}-home`);
+  });
+  // L 🎧 聽力一輪（點選項用 tap）
+  await section('L ' + tag, async () => {
+    await go(p, '/index.html?s=2'); await ev(p, SEED('G5')); await go(p, '/index.html#s/english/practice'); await ev(p, unpick);
+    await ev(p, `location.hash = '#listen'; return 1`); await sleep(500); await shot(p, `wk-${tag}-listen-card`);
+    const T = await ev(p, `return KidsDaily.lnGoal()`);
+    await p.tap('#lnGo'); await sleep(400); await shot(p, `wk-${tag}-listen-q1`);
+    let n = 0;
+    for (let i = 0; i < T + 5; i++) {
+      if (!(await p.$('.opt:not([disabled])'))) break;
+      await p.tap('.opt:not([disabled])'); n++; await sleep(120);
+      const nx = await p.$('#next'); if (!nx) break; await nx.tap(); await sleep(150);
+      if ((await ev(p, 'return location.hash')) === '#result') break;
+    }
+    const S = await ev(p, `const log = JSON.parse(localStorage.getItem('ke_log') || '[]'), r = KidsDaily.today().rows.find(x => x.key === 'L'); return { hear: log.filter(e => e.y === 'hear').length, L: r && { n: r.n, goal: r.goal, done: r.done }, said: (window.__said || []).length }`);
+    await shot(p, `wk-${tag}-listen-result`);
+    check('L ' + tag + ' 聽力一輪', n === T && S.hear === T && S.L && S.L.done && S.said > 0, `做了 ${n}/${T} 題（tap），ke_log hear ${S.hear}；清單聽力列 ${JSON.stringify(S.L)}；念了 ${S.said} 次`);
+  });
+  // R 📖 英文閱讀一篇（每日一篇；每題點第一個選項，做到看結果）
+  await section('R ' + tag, async () => {
+    await go(p, '/index.html?s=3'); await ev(p, SEED('G5')); await go(p, '/english-reading/index.html?daily=1', 1200);
+    const a = await ev(p, `const s = window.ERPage && ERPage.state(); return s && s.art ? { id: s.art.id, n: s.art.qs.length } : null`);
+    await shot(p, `wk-${tag}-reading-art`);
+    await p.tap('#er-start'); await sleep(300);
+    for (let i = 0; i < 40; i++) {
+      const st = await ev(p, `if (document.getElementById('er-result')) return 'done'; const nx = document.getElementById('er-nx'); if (nx) return 'next'; return document.querySelector('.er-q [data-qk]:not([disabled])') ? 'ans' : 'none'`);
+      if (st === 'done' || st === 'none') break;
+      if (st === 'next') await p.tap('#er-nx'); else await p.tap('.er-q [data-qk]:not([disabled])');
+      await sleep(150);
+    }
+    const R = await ev(p, `const r = document.getElementById('er-result'); return { res: !!r, score: r ? r.querySelector('.score').textContent : '', pass: r && r.dataset.pass }`);
+    await shot(p, `wk-${tag}-reading-result`);
+    check('R ' + tag + ' 英文閱讀一篇', a && R.res && new RegExp('/ ' + a.n + '$').test(R.score.trim()), `每日一篇 ${a && a.id}（${a && a.n} 題）→ 結果 ${R.score}（過關 ${R.pass}）`);
+  });
+  // M 數學練習一輪（五上第 1 單元，照正解作答，同 prodcheck M4）
+  await section('M ' + tag, async () => {
+    await go(p, '/index.html?s=4'); await ev(p, SEED('G5')); await go(p, '/math/grade.html?u=g5a1', 1200);
+    await p.tap('#tab-prac'); await sleep(200); if (await p.$('#p-go')) { await p.tap('#p-go'); await sleep(200); }
+    const ANS = `const P = MGPage.P(), Q = P.items[P.idx], H = MG.H, c = document.getElementById('p-card');
+      if (Q.setupOpts) { c.querySelector('[data-so="0"]').click(); document.getElementById('p-ok').click(); }
+      const set = (f, v) => { const x = c.querySelector('[data-f="' + f + '"]'); x.value = v; x.dispatchEvent(new Event('input', { bubbles: true })); };
+      if (Q.t === 'num' && Q.form === 'f') { const R = H.R(Q.a); if (Q.mixed && R[0] > R[1]) { const w = Math.floor(R[0] / R[1]); set('w', w); set('n', R[0] - w * R[1]); set('d', R[1]); } else if (R[1] === 1) set('w', R[0]); else { set('n', R[0]); set('d', R[1]); } }
+      else if (Q.t === 'num') set('v', H.toDec(Q.a) || Q.a[0] + '/' + Q.a[1]);
+      else if (Q.t === 'nums') Q.a.forEach((x, i) => set('v' + i, H.toDec(x) || x[0] + '/' + x[1]));
+      else if (Q.t === 'mc') c.querySelector('[data-o="' + Q.a + '"]').click();
+      else if (Q.t === 'set') Q.a.forEach(i => c.querySelector('[data-o="' + i + '"]').click());
+      document.getElementById('p-ok').click(); return !!document.querySelector('#p-fb.ok')`;
+    const N = await ev(p, `const P = MGPage.P(); return P && P.items ? P.items.length : 0`); let ok = 0;
+    for (let i = 0; i < N; i++) { if (await ev(p, ANS)) ok++; if (i === 0) await shot(p, `wk-${tag}-math-q1`); const nx = await p.$('#p-next'); if (!nx) break; await nx.tap(); await sleep(150); }
+    const M = await ev(p, `return { score: (document.getElementById('p-score') || {}).textContent || '', dd: (KESyncMerge.ddSum(JSON.parse(localStorage.getItem('kids_daily') || '{}'))[KESyncMerge.ddDay(Date.now())] || {}).m }`);
+    await shot(p, `wk-${tag}-math-result`);
+    check('M ' + tag + ' 數學練習一輪', N > 0 && ok === N && M.score.replace(/\s/g, '') === N + '/' + N && M.dd && M.dd[0] === N, `五上 g5a1 ${N} 題照正解 ${ok} 題判對；結果「${M.score}」；今天 dd m ${JSON.stringify(M.dd)}`);
+  });
+  // P 家長區（家長密碼＝這個 WebKit 暫存設定裡的本機測試值）
+  await section('P ' + tag, async () => {
+    await go(p, '/index.html?s=5'); await ev(p, SEED('G5')); await go(p, '/index.html#parent'); await ev(p, unpick);
+    await ev(p, `if (window.KSParentPin && !KSParentPin.isSet()) KSParentPin.set('1234', '1234'); if (window.KEApp) KEApp.render(); return 1`); await sleep(300);
+    if (await p.$('#pgPin')) { await p.fill('#pgPin', '1234'); await p.tap('#pgGo'); await sleep(700); }
+    const P = await ev(p, `return { goals: !!document.getElementById('pg-goals'), dl: !!document.getElementById('dgL'), report: !!document.getElementById('pg-report'), card: ((document.querySelector('#dailyCard') || {}).innerText || '').slice(0, 60), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await shot(p, `wk-${tag}-parent`);
+    check('P ' + tag + ' 家長區', P.goals && P.dl && P.report && !P.hs, `每日目標 ${P.goals}、聽力題數選單 ${P.dl}、這週報告 ${P.report}、橫向捲動 ${P.hs}；每日卡「${P.card.replace(/\s+/g, ' ')}」`);
+  });
+  // G 遊戲島：同一份紀錄，遊戲頁載入的 kids-daily.js 算出的今日清單＝首頁；共用 js 的 ?v＝內容
+  await section('G ' + tag, async () => {
+    await go(p, '/index.html?s=6'); await ev(p, SEED('G5'));
+    await ev(p, `const t0 = Date.now() - 60e3; let dd = {}; for (let i = 0; i < 12; i++) dd = KESyncMerge.ddAdd(dd, 'dW', t0 + i, 'e', true); localStorage.setItem('kids_daily', JSON.stringify(dd)); return 1`);
+    await go(p, '/index.html#home', 1500); await ev(p, unpick); const home = await ev(p, TODAY);
+    await go(p, '/game/hero-island/index.html', 2500);
+    const g = await ev(p, `return { t: window.KidsDaily ? (${'(() => { ' + TODAY + ' })()'}) : null, need: !!(window.KidsDaily && KidsDaily.need), v: [...document.querySelectorAll('script[src*="../../"]')].map(s => s.getAttribute('src')) }`);
+    await shot(p, `wk-${tag}-hero-island`);
+    check('G ' + tag + ' 遊戲島清單＝首頁', g.t === home && g.need, `首頁 ${home}；遊戲 ${g.t}；KidsDaily.need ${g.need}`);
+    if (w === SIZES[0][0]) {
+      const crypto = require('crypto'), stale = [];
+      for (const s of g.v) { const m = /^\.\.\/\.\.\/([^?]+)\?v=([0-9a-f]{10})$/.exec(s); if (!m) { stale.push(s + ' 沒有 ?v='); continue; } const b = LOCAL ? fs.readFileSync(path.join(SITE, m[1])) : Buffer.from(await (await fetch(ORIGIN + '/' + m[1])).arrayBuffer()); const h = crypto.createHash('sha1').update(b).digest('hex').slice(0, 10); if (h !== m[2]) stale.push(m[1] + ' ' + m[2] + '≠' + h); }
+      check('G0 遊戲島共用 js 的 ?v＝內容', LOCAL ? true : !stale.length, LOCAL ? '本機原始碼沒有 ?v=（發版時才加），略過' : `${g.v.length} 個共用檔${stale.length ? '，過期：' + stale.join('、') : ' 都對'}`);
+    }
+  });
+  await c.close();
+}
+
+// DN：12-07b daily-need 情境（時鐘 12-07 16:00 台北；五六年級島）＋12-07d 聽力不算英文
+//   今天：🎧 聽力 20 題（ke_log y＝hear，前 8 題聽單字 m＝words；當時都記進 dd e、聽單字另記 d）＋英文非聽力 30 題、其中單字 8 題 → dd e＝50、d＝16
+//   新規則：英文列＝50－20＝30/30、單字 16－8＝8/20 → 還沒打勾、寫「題數夠了，還要：單字 12 題、句型 5 題、片語 5 題」；聽力列打勾
+const AT = Date.UTC(2026, 11, 7, 8), CLOCK = `(() => { const OFF = ${AT} - Date.now(); const R = Date; function F(...a) { return a.length ? new R(...a) : new R(R.now() + OFF); } F.prototype = R.prototype; F.now = () => R.now() + OFF; F.UTC = R.UTC; F.parse = R.parse; window.Date = F; })();`;
+const DN_SEED = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
+  const t0 = Date.now() - 3600e3, log = []; for (let i = 0; i < 20; i++) { const e = { t: t0 + i * 1000, id: i < 8 ? 'w:w' + i + ':en2zh' : 'tb:hanlin-5-u1:li:s' + i, m: i < 8 ? 'words' : 'textbook', k: 'x', y: 'hear', ok: 1, a: 'a' }; e.r = KESyncMerge.rid(e); log.push(e); }
+  let dd = {}; for (let i = 0; i < 50; i++) { dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'e', true); if (i < 16) dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'd', true); }
+  localStorage.setItem('ke_log', JSON.stringify(log)); localStorage.setItem('kids_daily', JSON.stringify(dd)); return 1`;
+async function dnRun(w, h) {
+  const tag = `${w}x${h}`, { c, p } = await ctx(w, h, CLOCK);
+  await section('DN ' + tag, async () => {
+    await go(p, '/index.html?dn=1'); await ev(p, DN_SEED); await go(p, '/terms.html'); await go(p, '/index.html#home', 1800);
+    const T = await ev(p, `const t = KidsDaily.today(), e = t.rows.find(r => r.key === 'e'), L = t.rows.find(r => r.key === 'L'); return { day: t.day, e: e && { n: e.n, goal: e.goal, done: e.done, d: (e.subs || []).find(s => s.key === 'word') }, L: L && L.done }`);
+    const R = await ev(p, `const r = document.querySelector('#assist .td-r[data-key="e"]'), l = document.querySelector('#assist .td-r[data-key="L"]'); return r && { cls: r.className, txt: r.textContent.replace(/\\s+/g, ' ').trim(), L: l && l.className }`);
+    await shot(p, `wk-${tag}-dn-home`);
+    check('DN ' + tag + ' 聽力不算英文', T.day === '261207' && T.e && T.e.n === 30 && T.e.goal === 30 && !T.e.done && T.e.d && T.e.d.n === 8 && T.L, 'today() ' + JSON.stringify(T));
+    check('DN ' + tag + ' 首頁英文列提示', R && !/done/.test(R.cls) && /題數夠了/.test(R.txt) && /單字 12 題/.test(R.txt) && /句型 5 題/.test(R.txt) && /片語 5 題/.test(R.txt) && /done/.test(R.L), JSON.stringify(R));
+    await go(p, '/index.html#island/g5', 2000);
+    const C = await ev(p, `const b = document.querySelector('.i3-lb[data-k="english"]') || document.querySelector('.isl-lb[data-k="english"]'); if (!b) return null; b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 1200));
+      return [...document.querySelectorAll('.isl-quest')].map(q => ({ done: q.classList.contains('done'), txt: q.textContent.replace(/\\s+/g, ' ').trim() }))`);
+    await shot(p, `wk-${tag}-dn-island-card`);
+    check('DN ' + tag + ' 島卡', C && C.length === 3 && !C[0].done && /英文/.test(C[0].txt) && C.some(q => q.done && /聽力/.test(q.txt)), JSON.stringify(C));
+  });
+  await c.close();
+}
+
+(async () => {
+  if (LOCAL) { await new Promise(r => srv.listen(+process.env.WK_PD || 0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port; }
+  try { browser = await pw.webkit.launch(); } catch (e) { console.log('WebKit 開不起來（npx playwright install webkit？）：' + String(e.message).split('\n')[0]); process.exit(2); }
+  console.log('WebKit ' + browser.version() + ' → ' + ORIGIN);
+  const only = (process.env.WK_ONLY || '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
+  for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); }
+  await browser.close(); if (srv) srv.close();
+  check('Z console', !errors.length, errors.length ? errors.slice(0, 8).join(' ｜ ') : '頁面錯誤 0');
+  console.log('擋掉的請求：' + ([...blocked].join('、') || '無'));
+  const bad = res.filter(r => !r.ok);
+  console.log(`SUMMARY ${res.length - bad.length}/${res.length} passed${bad.length ? '；FAIL ' + bad.map(r => r.id).join('、') : ''}`);
+  process.exit(bad.length ? 1 : 0);
+})();
