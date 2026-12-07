@@ -63,7 +63,9 @@ async function run() {
   await shot('sym-question.png', '#p-card');
   const w0 = await ev(WRONG); await press('#p-ok');
   const F = await ev(`const f = document.getElementById('p-fb'); return { cls: f.className, txt: f.textContent }`);
-  assert(/no/.test(F.cls) && /正確答案/.test(F.txt) && /一樣(長|大|遠)/.test(F.txt), 'wrong answer → 正確答案 + 解說 (which two are equal): ' + F.txt.slice(0, 120));
+  // axp（找對稱點）的解說講「疊到哪一點／對稱點就是自己」，不講一樣長：改查這兩種字樣（其他題型照查一樣長／大／遠）
+  const why = q0.k === 'axp' ? /對稱點/.test(F.txt) && /會疊到點|就是它自己/.test(F.txt) : /一樣(長|大|遠)/.test(F.txt);
+  assert(/no/.test(F.cls) && /正確答案/.test(F.txt) && why, 'wrong answer → 正確答案 + 解說 (which two are equal / which point it folds onto) [' + q0.k + ']: ' + F.txt.slice(0, 120));
   await shot('sym-wrong.png', '#p-card');
   const bk = await ev(BOOK);
   assert(bk['mg:' + w0.id] && bk['mg:' + w0.id].c === 0 && bk['mg:' + w0.id].p.type === 'grade' && bk['mg:' + w0.id].p.b === '五上 單元七', 'wrong answer stored in 錯題庫 as mg:' + w0.id);
