@@ -39,11 +39,14 @@ const HOOK = `KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () =>
   window.__coin = []; window.__rep = []; const a = KidsCoins.answer, r = KidsCoins.report; KidsCoins.answer = function (ok, k) { __coin.push(k); return a.apply(this, arguments); }; KidsCoins.report = function (e) { __rep.push(e.item); try { return r.apply(this, arguments); } catch (x) { } }; return 1`;
 const DAILY_F = `const D = KESyncMerge.ddSum(JSON.parse(localStorage.getItem('kids_daily') || '{}'))[KESyncMerge.ddDay(Date.now())] || {}; return (D.f || [0])[0]`;
 const BOOK = `return (JSON.parse(localStorage.getItem('kids_mistakes') || '{}').math) || {}`;
+// 12-06d：kids-daily OPS_FROM（261208）起異分母加減頁不再記 f（每日清單數學列改🧮 四則運算）→ 那天起 f 的增量是 0
+let FK = 1;
 
 async function run() {
   await width(820);
   await go('/math/fracadd.html'); await ev(`localStorage.removeItem('kids_mistakes'); localStorage.removeItem('kids_daily'); return 1`);
   await go('/math/fracadd.html'); await ev(HOOK);
+  FK = await ev(`return window.KidsDaily && KidsDaily._core.OPS_FROM && KESyncMerge.ddDay(Date.now()) >= KidsDaily._core.OPS_FROM ? 0 : 1`);
   // 一般一輪：第 1 題用數字鍵答錯（整數 9：任何一題的答案都 < 8）
   await press('#go');
   const q0 = await ev(`const q = FAPage.R().qs[0]; return { id: q.id, ans: { w: q.ans.w, n: q.ans.n, d: q.ans.d } }`);
@@ -57,7 +60,7 @@ async function run() {
   await answer(q1);
   assert(await ev(`return /答對了/.test(document.getElementById('msg').textContent)`), 'round: 2nd answered right with the keypad');
   assert(Object.keys(await ev(BOOK)).length === 1, 'right answer not added to the book');
-  assert(await ev(DAILY_F) === 2, 'daily 異分母加減 (f) = 2 after 2 questions');
+  assert(await ev(DAILY_F) === 2 * FK, 'daily 異分母加減 (f) = 2 after 2 questions');
   // 首頁數學錯題庫：五上 → 單元六 異分母分數的加減
   await go('/index.html#s/math/mistakes'); await sleep(400);
   const L = await ev(`return { books: [...document.querySelectorAll('#mk-list .mk-book summary')].map(s => s.textContent), units: [...document.querySelectorAll('#mk-list .mk-uh')].map(h => h.textContent), ids: [...document.querySelectorAll('#mk-list li[data-id]')].map(li => li.dataset.id), badge: (document.querySelector('#mk-list .badge') || {}).textContent, stacked: document.querySelectorAll('#mk-list li span[style*="flex-direction:column"]').length, txt: (document.querySelector('#mk-list li') || {}).textContent, noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
@@ -83,7 +86,7 @@ async function run() {
     await press('#next');
     const r = await ev(`return { score: document.getElementById('fa-score').textContent, grad: document.getElementById('fa-grad').textContent, back: document.getElementById('mk-back').getAttribute('href'), coin: __coin, rep: __rep, bk: JSON.parse(localStorage.getItem('kids_mistakes')).math['${q0.id}'] }`);
     const f1 = await ev(DAILY_F);
-    assert(r.score === '1 / 1' && r.coin.join() === 'math' && r.rep.join() === 'math:mistakes' && f1 === f0 + (k < 3 ? 1 : 0) && r.back === '../index.html#s/math/mistakes', `replay ${k}: 1/1, coin math, practice_round math:mistakes, daily 異分母加減 ${f0} → ${f1}（2026-11-21：第 3 次答對＝已學過 2 次，不算）`);
+    assert(r.score === '1 / 1' && r.coin.join() === 'math' && r.rep.join() === 'math:mistakes' && f1 === f0 + (k < 3 ? FK : 0) && r.back === '../index.html#s/math/mistakes', `replay ${k}: 1/1, coin math, practice_round math:mistakes, daily 異分母加減 ${f0} → ${f1}（2026-11-21：第 3 次答對＝已學過 2 次，不算）`);
     if (k < 3) assert(r.bk.c === k && !r.bk.d && /連續答對 3 次/.test(r.grad), `replay ${k}: still in the book (c=${r.bk.c})`);
     else assert(r.bk.d === 1 && /有 1 題錯題畢業了/.test(r.grad), 'replay 3: graduated (tombstone d:1)');
   }
@@ -140,7 +143,7 @@ async function word() {
   assert(await ev(`return /計算錯了/.test(document.getElementById('msg').textContent) && document.querySelectorAll('.steps > li').length >= 1`), 'word: wrong number → 計算錯了 + steps');
   await shot('fa-word-calc.png');
   const f1 = await ev(DAILY_F);
-  assert(f1 === f0 + 4 && (await ev(`return __coin.join()`)) === 'math,math,math,math' && !(await ev(`return localStorage.getItem('kids_mistakes')`)), 'word: daily 異分母加減 +4 (' + f0 + ' → ' + f1 + '), coins math, nothing in 錯題庫');
+  assert(f1 === f0 + 4 * FK && (await ev(`return __coin.join()`)) === 'math,math,math,math' && !(await ev(`return localStorage.getItem('kids_mistakes')`)), 'word: daily 異分母加減 +4 (' + f0 + ' → ' + f1 + '), coins math, nothing in 錯題庫');
   await width(375); await press('#next'); await press(`.wopt[data-o="${qs[4].good}"]`);
   assert(await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`), 'word 375: no horizontal scroll');
   await shot('fa-word-375.png');
@@ -177,7 +180,7 @@ async function carry() {
   assert(await ev(`return /差一點/.test(document.getElementById('msg').textContent) && FAPage.R().done && /進位/.test(document.querySelector('.steps').textContent)`), 'tidy check: 2nd time the same → graded wrong, steps show the carry');
   await shot('fa-carry-wrong.png');
   const bk = await ev(BOOK), f1 = await ev(DAILY_F);
-  assert(bk[r.id] && bk[r.id].c === 0 && f1 === f0 + 2 && (await ev(`return __coin.join()`)) === 'math,math', 'carry: wrong one in 錯題庫 ' + r.id + ', daily 異分母加減 +2 (' + f0 + ' → ' + f1 + '), coins math');
+  assert(bk[r.id] && bk[r.id].c === 0 && f1 === f0 + 2 * FK && (await ev(`return __coin.join()`)) === 'math,math', 'carry: wrong one in 錯題庫 ' + r.id + ', daily 異分母加減 +2 (' + f0 + ' → ' + f1 + '), coins math');
   await ev(`localStorage.removeItem('kids_mistakes'); localStorage.removeItem('kids_daily'); return 1`);
 }
 
@@ -242,7 +245,7 @@ async function paperSeed() {
   }
   const r = await ev(`return { score: document.getElementById('fa-score').textContent, bk: JSON.parse(localStorage.getItem('kids_mistakes')).math }`);
   const f1 = await ev(DAILY_F);
-  assert(r.score === PAPER_IDS.length + ' / ' + PAPER_IDS.length && PAPER_IDS.every(id => r.bk[id].c === 1 && !r.bk[id].d) && f1 === f0 + PAPER_IDS.length, 'paper replay: ' + r.score + ', each c=1 (2 more to graduate), daily 異分母加減 +' + PAPER_IDS.length + ' (' + f0 + ' → ' + f1 + ')');
+  assert(r.score === PAPER_IDS.length + ' / ' + PAPER_IDS.length && PAPER_IDS.every(id => r.bk[id].c === 1 && !r.bk[id].d) && f1 === f0 + PAPER_IDS.length * FK, 'paper replay: ' + r.score + ', each c=1 (2 more to graduate), daily 異分母加減 +' + PAPER_IDS.length + ' (' + f0 + ' → ' + f1 + ')');
   await shot('paper-replay-end.png');
   // 再開首頁：不重複加、進度不被重設
   await go('/index.html#s/math/mistakes'); await sleep(400);

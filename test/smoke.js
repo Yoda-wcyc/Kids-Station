@@ -889,9 +889,10 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 2026-11-06 數學五下～六下 done.mg：三冊全部單元的練習％、測驗分＋三冊總複習，全部 100（最壞情況）
   // 2026-11-24 五上單元七〈線對稱圖形〉（grade.js EXTRA，沒有總複習）多 2 個 key
   // 2026-12-03 grade.js BOOKS 多了國一 g7a／g7b：這裡只算五年級的冊（國一另外在下面照登記檔算增量）
+  // 2026-12-07 五上整冊進 BOOKS（EXTRA 清空）：g5a 10 單元×2＋g5aR → 55 → 74 keys
   { const MGm = require(path.join(root, 'math', 'grade.js')), mg = {}, J1b = require(path.join(root, 'grades', 'j1-math.js')).books.map(b => b.id), G5B = MGm.BOOKS.filter(b => !J1b.includes(b.id));
     G5B.forEach(b => { mg[b.id + 'R'] = 100; }); G5B.concat(MGm.EXTRA).forEach(b => b.units.forEach(x => { mg[x[0] + 'q'] = 100; mg[x[0] + 't'] = 100; }));
-    projDoc.done = Object.assign({}, projDoc.done, { mg }); ok(Object.keys(SM.normDone({ mg }).mg).length === 55, 'done.mg worst case: 26 單元×2＋3 冊 = 55 keys kept'); }
+    projDoc.done = Object.assign({}, projDoc.done, { mg }); ok(Object.keys(SM.normDone({ mg }).mg).length === 74, 'done.mg worst case: 35 單元×2＋4 冊 = 74 keys kept'); }
   // 2026-11-08 🌍 地理 done.geo：18 單元 × 練習 3 組＋測驗，全部 100（最壞情況）
   { const geo = {}; require(path.join(root, 'completion.js')).GEO_UNITS.forEach(([id]) => ['p1', 'p2', 'p3', 't'].forEach(k => { geo[id + k] = 100; }));
     projDoc.done = Object.assign({}, projDoc.done, { geo }); ok(Object.keys(SM.normDone({ geo }).geo).length === 72, 'done.geo worst case: 18 單元×4 = 72 keys kept'); }
@@ -1377,7 +1378,8 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-12-02：🗺️ 歷史地圖搬到歷史漫畫（history map 卡）；地理的舊入口留著當 hidden（舊網址 #s/geo/history）→ 23 個 src、hidden 9 個
 // 2026-12-03：數學段考模擬 hidden 入口（math/grade.html?mock=…，樣板字串、1 處 hidden: true）→ hidden 10 個
 // 2026-12-03：國中國文入口 chinese/jh/jh.html（有冊 ready 才推）→ 24 個 src；國文各課 jc-、國一自然段考模擬、國一社會段考模擬 3 個 hidden（樣板字串）→ hidden 13 個
-ok(srcs.length === 24 && (sj.match(/hidden: true/g) || []).length === 13 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
+// 2026-12-07：五上整冊進 MG_BOOKS，線對稱 g5a7 的寫死卡片改由 MG_ALL 樣板產生 → 23 個 src；🧮 每日四則運算 hidden 入口（math/grade.html?daily=ops）→ 24 個 src、hidden 14 個
+ok(srcs.length === 24 && (sj.match(/hidden: true/g) || []).length === 14 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
 srcs.forEach(s => ok(nonEmpty(s.split('?')[0]), 'activity src exists: ' + s));
 
 // ---- 社會、自然：心智圖（mindmap/），每單元一張卡，src＝mindmap/<科>.html?u=<單元id> ----

@@ -28,13 +28,14 @@
       { id: 'short-division-word', title: '短除法：應用題', icon: '🧮', src: 'math/short-division.html?tab=word', hidden: true },
       // 2026-10-21：五上單元三〈倍數與公倍數〉（教學／練習／考試）＋〈乘法快算〉（考卷上算錯最多的乘法）
       { id: 'multiples', title: '倍數與公倍數', desc: '五上單元三：倍數判斷、範圍內的倍數、最小公倍數、四種應用題判斷（不超過／比它多／剛好／最少幾包），考試可選隨機考卷或紙本練習卷第一回、第二回（照原卷配分）', icon: '✖️', src: 'math/multiples.html', dk: 'math:mul', grp: '五上' },
-      { id: 'multiply', title: '乘法快算', desc: '九九、二位數×一位數、二位數×二位數、三位數×一位數、三位數×二位數：練習有拆解提示和直式格子，挑戰一輪 20 題計時；每日清單只算三位數×二位數', icon: '⚡', src: 'math/multiply.html', dk: 'math:mx', grp: '五上' },
+      { id: 'multiply', title: '乘法快算', desc: '九九、二位數×一位數、二位數×二位數、三位數×一位數、三位數×二位數：練習有拆解提示和直式格子，挑戰一輪 20 題計時', icon: '⚡', src: 'math/multiply.html', dk: 'math:mx', grp: '五上' },
       // 2026-10-27：五上〈分數比較大小〉（教學／練習／考試）
       { id: 'fraction', title: '分數比較大小', desc: '分數條、數線看懂比大小：同分母、同分子、跟 1 跟一半比、通分、先約分、假分數化帶分數；按 ＞＜＝ 大按鈕，考試一份 100 分', icon: '🍰', src: 'math/fraction.html', dk: 'math:frc', grp: '五上' },
       // 2026-11-09：異分母分數加減（隨機出題，每日清單數學「異分母加減」算這裡的題；不算單元完成，沒有 dk）
-      { id: 'fracadd', title: '異分母分數加減', desc: '每日清單的數學題：分母 2～12，真分數、帶分數加減，先通分再約分；一輪 10 題，每次都是新題', icon: '➕', src: 'math/fracadd.html', grp: '五上' },
-      // 2026-11-24：五上單元七〈線對稱圖形〉（引擎同五下起 math/grade.js＋grade/g5a7.js：看重點 → 練習 15 題 → 單元測驗 20 題；dk mg:g5a7 → 完成、做過幾次／鎖）
-      { id: 'g5a7', title: '線對稱圖形', desc: '五上單元七：八邊形、箏形對摺看對稱軸；對稱邊一樣長、對稱角一樣大、軸通過的邊被平分，用來回推不知道的邊和周長', icon: '🦋', src: 'math/grade.html?u=g5a7', dk: 'mg:g5a7', grp: '五上' },
+      { id: 'fracadd', title: '異分母分數加減', desc: '分母 2～12，真分數、帶分數加減，先通分再約分；一輪 10 題，每次都是新題', icon: '➕', src: 'math/fracadd.html', grp: '五上' },
+      // 2026-12-07：🧮 每日四則運算 5 題（五年級主年級的每日清單數學列，kids-daily.js OPS_FROM；題目＝五上單元八 g5a8 的 daily()；入口在每日清單，不列卡片）
+      { id: 'ops-daily', title: '每日四則運算 5 題', icon: '🧮', src: 'math/grade.html?daily=ops', hidden: true },
+      // 2026-11-24：五上單元七〈線對稱圖形〉先上；2026-12-07 五上整冊進 MG_BOOKS，卡片改由下面 MG_ALL 產生（id g5a1～g5a10、g5ar，src／dk 不變）
       // 2026-11-03：📝 紙本錯題／類題 30 題（入口在數學錯題庫的紙本區，不列卡片）
       { id: 'paper-mk', title: '紙本錯題', icon: '📝', src: 'math/paper.html?mistakes=1', hidden: true },
       { id: 'paper-30', title: '類題 30 題', icon: '🎯', src: 'math/paper.html?set=30', hidden: true },
@@ -112,9 +113,9 @@
   ACTS.geo.push({ id: 'history', title: '🗺️ 歷史地圖', grp: '世界篇', icon: '🗺️', src: 'geo/history.html', hidden: true });   // 舊網址；入口在歷史漫畫
   ANIM_SEGS.forEach(([c, t]) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
   // 數學五下起（2026-11-06，康軒）：每個單元一張卡 → iframe 開 math/grade.html?u=<單元>，每冊最後一張「總複習」（?r=<冊>）。
-  // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。五上是上面寫死的卡片（grp '五上'）。
+  // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。2026-12-07 起五上也在這裡（舊頁面卡片照舊寫死在上面）。
   const KG = window.KidsGrades;   // 🎓 年級（grades.js；沒載入＝當五年級，畫面跟以前一樣）
-  const MG_BOOKS = [['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
+  const MG_BOOKS = [['g5a', '五上', ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球']], ['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
   // 國一起的冊別從登記檔讀（grades/<年級>-math.js，ready:true 才列；GRADE_SWITCH_SPEC §1-3）
   const MG_ALL = MG_BOOKS.concat(KG ? KG.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []);
   MG_ALL.forEach(([b, g, ts]) => {
@@ -153,9 +154,8 @@
     [1, 2, 3].forEach(n => ACTS.social.push({ id: `s7m-${b.id}${n}`, title: `${b.name}第 ${n} 次段考模擬`, icon: '📝', src: `social7/unit.html?mock=${b.id}${n}`, hidden: true }));
   });
   const PREP_UPTO = { g7a: 3 };   // 先修路線只推到七上第 3 章（12-03）：先修檢視時這一冊拆成「推薦」和「之後」兩區，不擋
-  // 數學錯題庫按「冊 → 單元」分組（kids-mistakes.js，2026-11-06）：五上照康軒 115 學年度課程計畫（屏東縣公開版），五下起照 MG_BOOKS；單元碼 g5a1～、g5b1～…
-  const G5A = ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球'];
-  const MATH_UNITS = [['g5a', '五上', G5A]].concat(MG_ALL).flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
+  // 數學錯題庫按「冊 → 單元」分組（kids-mistakes.js，2026-11-06）：照 MG_ALL（2026-12-07 起五上也在 MG_BOOKS，康軒 115 學年度課程計畫）；單元碼 g5a1～、g5b1～…
+  const MATH_UNITS = MG_ALL.flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
   const reviewBar = k => {
     if (!MM_UNITS[k] || !KM() || !KM().due) return '';
     let n = 0; try { n = KM().due(k, '', true).length; } catch (e) { }
@@ -280,18 +280,17 @@
     let seen = {}; try { seen = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { }   // 看過的動畫打 ✓（kids_anim，跟著同步）
     const an = c => A('🎬', `動畫 ${c}　${AN[c]}${seen[c] ? ' ✓' : ''}`, go('math', 'anim-' + c.toLowerCase(), 'learn'));
     const m = (id, i, t, md, dk) => A(i, t, go('math', id, md), dk), paper = hasPaper();
-    // 五上（康軒 G5A）：每個活動依頁面裡的分頁拆到學／練／考；單元八～十還沒有內容（不顯示）
+    // 五上舊頁面（2026-12-07 起當各單元的「延伸練習」，接在引擎的看重點／練習／測驗後面）：每個活動依頁面裡的分頁拆到學／練／考
     const g5a = [[{ learn: [an('G')] }],
       [{ learn: [m('short-division', '🧮', '短除法：看步驟', 'learn'), an('B')], practice: [m('short-division', '🧮', '短除法：換你算', 'practice'), m('short-division-word', '🧮', '短除法：應用題', 'practice')] }, 'math:sd'],
       [{ learn: [m('multiples', '✖️', '倍數：教學', 'learn'), an('A'), an('C')], practice: [m('multiples', '✖️', '倍數：練習', 'practice')], test: [m('multiples', '✖️', '倍數：考試（隨機卷、紙本第一回、第二回）', 'test')] }, 'math:mul'],
       [{ learn: [m('fraction', '🍰', '分數比較大小：教學', 'learn'), an('F')], practice: [m('fraction', '🍰', '分數比較大小：練習', 'practice')], test: [m('fraction', '🍰', '分數比較大小：考試', 'test')].concat(paper ? [m('paper-15', '🧮', '約分通分 15 題（紙本類題）', 'test')] : []) }, 'math:frc'],
       [{ learn: [an('D'), an('E')] }],
-      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
-      [{ learn: [m('g5a7', '🦋', '看重點', 'learn')], practice: [m('g5a7', '🦋', '練習 15 題', 'practice')], test: [m('g5a7', '🦋', '單元測驗 20 題', 'test')] }, 'mg:g5a7']];
-    const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },
-      { t: '📗 五上', key: 'g5a', fold: 1, units: G5A.map((t, i) => U('單元' + NUMS[i], t, (g5a[i] || [{}])[0], (g5a[i] || [])[1])) }]
+      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }]];
+    const ext = (b, i) => { const T = b === 'g5a' && g5a[i] && g5a[i][0], o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
+    const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },]
       .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
-        units: ts.map((t, i) => { const id = b + (i + 1); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')], practice: [m(id, '📐', '練習 15 題', 'practice')], test: [m(id, '📐', '單元測驗 20 題', 'test')] }, 'mg:' + id); }) })));
+        units: ts.map((t, i) => { const id = b + (i + 1), x = ext(b, i); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')].concat(x.learn || []), practice: [m(id, '📐', '練習 15 題', 'practice')].concat(x.practice || []), test: [m(id, '📐', '單元測驗 20 題', 'test')].concat(x.test || []) }, 'mg:' + id); }) })));
     MG_MOCK.forEach(x => secs.push({ t: `📝 ${KG.NAMES[x.tr]}段考模擬`, key: (x.bs[0] || {}).id || x.tr, acts: { test: [m(x.id, '📝', `段考模擬（${x.bs.map(b => b.name).join('＋')}）`, 'test')] } }));
     if (KG && KG.isPrep(KG.view())) Object.keys(PREP_UPTO).forEach(b => {
       const i = secs.findIndex(s => s.b === b), s = secs[i], n = PREP_UPTO[b]; if (!s || s.units.length <= n) return;

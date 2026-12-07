@@ -94,7 +94,16 @@ body{background:var(--bg)}
 <script src="grade.js"></script>
 <script src="grade/g7-err.js"></script>
 <script src="grade/g7-ui.js"></script>
+<script src="grade/g5a1.js"></script>
+<script src="grade/g5a2.js"></script>
+<script src="grade/g5a3.js"></script>
+<script src="grade/g5a4.js"></script>
+<script src="grade/g5a5.js"></script>
+<script src="grade/g5a6.js"></script>
 <script src="grade/g5a7.js"></script>
+<script src="grade/g5a8.js"></script>
+<script src="grade/g5a9.js"></script>
+<script src="grade/g5a10.js"></script>
 <script src="grade/g5b1.js"></script>
 <script src="grade/g5b2.js"></script>
 <script src="grade/g5b3.js"></script>
@@ -164,10 +173,13 @@ body{background:var(--bg)}
    國一（g7a／g7b，2026-12-03，docs/G7_MATH_SPEC.md E1～E13）：每題紀錄走 MG.answer（rec 第 5 參數 'J1'、錯題 p 帶錯誤類型 e）；
      答錯顯示錯誤類型回饋＋補救連結（grade/g7-err.js）；± 鈕、點格子、素養題組情境、應用題先選列式、學頁理解關卡與 g7-ui.js 元件；
      ?mock=g7a[,g7b]＝段考模擬（自己勾節，25 題，不存分數）；?mistakes=1 目前檢視年級排前（KidsGrades），&t=J1 只出該年級。
+   ?daily=ops（2026-12-07）：🧮 每日四則運算 5 題（五年級主年級的每日清單數學列）＝五上單元八 MG.UNITS.g5a8.daily(台北日期)，同一天固定同一組；
+     走練習的畫面（第 4 題先選列式 setupOpts），每題記 KidsDaily.rec('math', ok, 'ops', 0, …)（學過 2 次也算；清單只數 ops），錯題照常收；這個分頁記做到第幾題（sessionStorage kids_ops_day，不新增 localStorage key），重新整理接著做。
      學習幣一輪（國一才送，Yoda 12-03 定）：練習一輪 practice_round 'math:grade'、單元測驗／總複習／段考模擬 'math:grade-test'（後端一輪 ≥80% 給 +5；前端 kids-coins.js MM_RE、後端 GAS 白名單要加）。 */
 var $ = function (id) { return document.getElementById(id); };
 var M = window.MG, H = M.H, html = M.html, esc = M.esc;
 var Q_ = new URLSearchParams(location.search), UID = Q_.get('u') || '', BID = Q_.get('r') || '', MK = Q_.get('mistakes') === '1';
+var DAILY = Q_.get('daily') === 'ops' && M.UNITS.g5a8 && M.UNITS.g5a8.daily, DAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(2, 10).replace(/-/g, ''), K_OPS = 'kids_ops_day';   // DAY＝台北日期 YYMMDD（同 syncmerge ddDay）
 var U = M.UNITS[UID], BK = M.BOOKS.filter(function (b) { return b.id === BID; })[0];
 var MOCK = (Q_.get('mock') || '').split(',').filter(function (b) { return M.chapters(b).length > 0; });
 var G7 = M.track(U ? UID : BK ? BK.id : MOCK[0]) !== 'G5';   // 這頁是國一（以上）的單元／總複習／段考模擬
@@ -182,7 +194,7 @@ function authOK() { try { return !window.KidsAuth || KidsAuth.requireLogin('math
 function startAct(retry) { try { return !(window.KidsAuth && KidsAuth.startActivity) || KidsAuth.startActivity('math', retry); } catch (e) { return true; } }
 function doneRec(key, v) { try { if (window.KidsDone) KidsDone.record('mg', key, v); } catch (e) { } }
 // 學過 2 次就不算（2026-11-24 接上，規則見 README）：prev＝這題之前答對幾次（kids_mg.c，0～2），≥ 2 不算今天的數學題數（Q.old → 畫面一行小提示）
-function mkRec(Q, ok) { Q.old = window.KidsDaily ? KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) }) === false : false; try { if (!window.KidsMistakes) return null; var m = M.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
+function mkRec(Q, ok) { Q.old = window.KidsDaily ? (P && P.daily ? KidsDaily.rec('math', ok, 'ops', 0, null, { id: 'mg:' + Q.u, name: M.label(Q.u) }) : KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })) === false : false; try { if (!window.KidsMistakes) return null; var m = M.mkEntry(Q); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
 function oldNote(Q) { try { return Q.old && window.KidsDaily ? KidsDaily.oldNote(null, '這題你已經答對 2 次了，不算今天的題數，去練新的題吧') : ''; } catch (e) { return ''; } }
 function mkMore() { try { return window.KidsMistakes && KidsMistakes.mathMore ? KidsMistakes.mathMore(['eq', 'gcd', 'gcdword', 'multiples', 'multiply', 'fraction'], true) : ''; } catch (e) { return ''; } }
 // 本機：每題答對過幾次（抽題先出沒答對過的；學過 2 次不算題數）
@@ -355,7 +367,7 @@ function setupHTML(Q) {
 }
 function pQ() {
   var Q = P.items[P.idx], su = !!Q.setupOpts; P.done = false; P.step = su ? 1 : 2; P.setupE = null;
-  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span><span class="muted">答對 ' + P.ok + ' 題</span></div>' +
+  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : P.daily ? '🧮 每日四則運算　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span><span class="muted">答對 ' + P.ok + ' 題</span></div>' +
     '<div class="card" id="p-card">' + ctxHTML(Q.ctx) + (su ? '<p class="q-text">' + html(Q.q) + '</p>' + (Q.svg || '') + setupHTML(Q) + '<div id="p-ans" hidden><p class="muted" style="margin:8px 0 0">第 2 步：算出答案</p>' + inputHTML(Q) + '</div>' : qHTML(Q)) + '<p class="msg" id="p-msg" role="status" aria-live="polite"></p><div class="row" id="p-row"><button type="button" class="btn primary big" id="p-ok">確定</button></div></div>';
   var f = $('p-card').querySelector('input'); if (f && !su) try { f.focus({ preventScroll: true }); } catch (e) { }
   window.scrollTo(0, 0);
@@ -389,9 +401,11 @@ function pCheck() {
 }
 function pEnd() {
   var n = P.items.length, pct = n ? Math.round(P.ok / n * 100) : 0;
+  if (P.daily) { opsSave(n); P.sent = true; }
   if (!P.mk && !P.sent) { P.sent = true; doneRec(UID + 'q', pct); if (G7) coinReport('math:grade', P.ok, n); }
   $('prac').innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pct >= M.PASS ? '🏆' : '💪') + '</p><p class="res-tot" id="p-score">' + P.ok + ' / ' + n + '</p><p>答對 ' + pct + '%' + (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！') + '</p><div class="row">' +
-    (P.mk ? '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore()
+    (P.daily ? '<a class="btn primary" target="_top" href="../index.html">🏠 回首頁看清單</a><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>'
+      : P.mk ? '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore()
       : '<button type="button" class="btn primary big" id="p-go">再來一輪 ▶</button><button type="button" class="btn" id="go-exam">📝 去單元測驗</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div></div>';
   window.scrollTo(0, 0);
 }
@@ -404,9 +418,20 @@ $('prac').addEventListener('click', function (e) {
   if (so && !so.disabled) { Array.prototype.forEach.call(so.parentNode.querySelectorAll('[data-so]'), function (x) { x.setAttribute('aria-pressed', String(x === so)); }); return; }
   if (!P.done && onOpt(e)) return;
   if (t.id === 'p-ok') pCheck();
-  else if (t.id === 'p-next') { P.idx++; if (P.idx >= P.items.length) pEnd(); else pQ(); }
+  else if (t.id === 'p-next') { P.idx++; if (P.daily) opsSave(P.idx); if (P.idx >= P.items.length) pEnd(); else pQ(); }
 });
 $('prac').addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && P && !P.done) { e.preventDefault(); pCheck(); } });
+
+/* ---------- 🧮 每日四則運算 5 題（?daily=ops） ---------- */
+// 這個分頁今天做到第幾題、答對幾題（sessionStorage kids_ops_day {d, i, ok}；不進 localStorage、不同步）：重新整理接著做，不會從第 1 題重刷題數
+function opsLoad() { try { var o = JSON.parse(sessionStorage.getItem(K_OPS)) || {}; return o.d === DAY && o.i > 0 && o.i < 5 ? o : null; } catch (e) { return null; } }
+function opsSave(i) { try { sessionStorage.setItem(K_OPS, JSON.stringify({ d: DAY, i: i, ok: P.ok })); } catch (e) { } }
+function dStart() {
+  if (!authOK() || !startAct(dStart)) return;
+  var o = opsLoad();
+  P = { items: DAILY(DAY), idx: o ? o.i : 0, ok: o ? +o.ok || 0 : 0, grad: 0, mk: false, daily: true };
+  pQ();
+}
 
 /* ---------- 📝 單元測驗／總複習（整張卷，交卷才看） ---------- */
 function bestOf(key) { try { var d = JSON.parse(localStorage.getItem('kids_done') || 'null'), v = d && d.mg && d.mg[key]; return typeof v === 'number' ? v : null; } catch (e) { return null; } }
@@ -522,6 +547,12 @@ if (MK) {
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過
   if (items.length) pQ(); else $('prac').innerHTML = '<div class="card center"><p id="mk-empty">目前沒有這幾冊的數學錯題 🎉</p><div class="row"><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore() + '</div></div>';
+} else if (DAILY) {
+  document.title = '每日四則運算 5 題';
+  $('title').textContent = '🧮 今天的四則運算 5 題';
+  $('lede').innerHTML = '5 種題型各 1 題（五上單元八 整數四則運算），同一天都是這 5 題。答錯會看到解說、收進 📕 錯題庫。<span class="pend">待課本核對</span>';
+  $('prac').hidden = false; $('prac').innerHTML = '<div class="card center"><p>題目準備中…</p></div>';
+  document.addEventListener('DOMContentLoaded', dStart);   // 等 kids-auth.js 載入再檢查登入（同 ?tab=）
 } else if (BK && M.ready(BK.id)) {
   document.title = BK.name + '數學總複習';
   $('title').textContent = '📝 ' + BK.name + '數學總複習';

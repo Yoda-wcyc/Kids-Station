@@ -17,7 +17,7 @@ const authors = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => /^g7w-[\w-]
 authors.forEach(f => require(path.join(dir, f)));
 // 作者題的驗算：test/mg-verify/g7w-*.js，鍵＝'<單元>-<k>'（素養題組小題可選：鍵＝小題 id）
 const AV = Object.assign({}, ...authors.map(f => path.join(__dirname, 'mg-verify', f)).filter(f => fs.existsSync(f)).map(f => require(f)));
-const all = MG.BOOKS.concat(MG.EXTRA).flatMap(b => b.units.map(x => x[0]));   // EXTRA＝五上單元七〈線對稱圖形〉（2026-11-24）
+const all = MG.BOOKS.concat(MG.EXTRA).flatMap(b => b.units.map(x => x[0]));   // EXTRA＝不算一冊的單元（2026-11-24 放五上單元七；12-07 五上整冊進 BOOKS 後是空的）
 ok(have.every(u => all.includes(u)), 'data files are known units: ' + have);
 // 上線的冊：整冊每個單元都要有（grade.html 只載入上線的冊）
 const html = fs.readFileSync(path.join(root, 'math', 'grade.html'), 'utf8');
@@ -121,7 +121,7 @@ if (!ONLY.length) {
   ok(JSON.stringify(KC.MG_BOOKS) === want, 'completion.js MG_BOOKS = 上線的冊 ' + JSON.stringify(KC.MG_BOOKS));
   const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), m = /const MG_BOOKS = (\[.*\]);/.exec(sj);
   ok(m && JSON.stringify(JSON.parse(m[1].replace(/'/g, '"'))) === want, 'subjects.js MG_BOOKS = 上線的冊');
-  ok(live.length >= 1 && live[0].id === 'g5b' && live.every((b, i) => b.id === MG.BOOKS[i].id), '照冊別順序上線（五下 → 六上 → 六下）');
+  ok(live.length >= 1 && live[0].id === 'g5a' && live.every((b, i) => b.id === MG.BOOKS[i].id), '照冊別順序上線（五上 → 五下 → 六上 → 六下）');
   // 完成判定、補存紀錄、同步合併（g4a1q＝永遠不合格的 key；國一 g7 由 WP3 放寬 MG_RE 後會保留，不在這裡斷言）
   let d = {}; d = KC.record(d, 'mg', 'g5b1q', 87, 1); d = KC.record(d, 'mg', 'g5b1q', 60, 2); d = KC.record(d, 'mg', 'g5b1t', 75, 3);
   ok(d.mg.g5b1q === 87 && KC.evaluate('mg:g5b1', {}, { done: d }).status === 'doing', 'mg 單元：練習取最佳、測驗沒到 80 → 進行中');
@@ -131,7 +131,7 @@ if (!ONLY.length) {
   const a = { mg: { g5b1q: 70, g5bR: 50, 'bad!': 1, g4a1q: 9 } }, b = { mg: { g5b1q: 90, g5b2t: 40 } }, mm = SM.mergeDone(a, b).mg;
   ok(JSON.stringify(mm) === JSON.stringify({ g5b1q: 90, g5b2t: 40, g5bR: 50 }) && JSON.stringify(SM.mergeDone(b, a).mg) === JSON.stringify(mm), 'done.mg 同步：取大、丟不合格 key、可交換');
   const cat = KC.catalog({}).find(s => s.k === 'math');
-  ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 7 && cat.units.some(u => u.key === 'mg:g5a7' && u.group === '五上'), '課程地圖：五上 7 格（含單元七線對稱 mg:g5a7）＋上線的冊');
+  ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 17 && cat.units.filter(u => u.key === 'mg:g5a7').length === 1 && cat.units.some(u => u.key === 'mg:g5aR' && u.group === '五上'), '課程地圖：五上 17 格（舊頁面 6 格＋引擎 10 單元＋總複習；mg:g5a7 只有一格）＋上線的冊');
   // 頁面：每題記每日題數、學習幣、錯題；完成紀錄
   ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
   const KM = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');

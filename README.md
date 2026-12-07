@@ -49,7 +49,7 @@ index.html（頂列：🏠／← 全部科目＋「我」🪙 ⭐ 👋；subject
 | 分數比較大小（五上，2026-10-27） | `math\fraction.html`（📖 教學免登入：分數條、數線、自己出題比比看／✏️ 練習五種題型：同分母・同分子、跟 1 跟一半比、通分再比、先約分再比、假分數・帶分數；＞＜＝ 大按鈕＋數字鍵盤／📝 考試固定一份 30 題 100 分）＋`math\fraction.js`（純函式，交叉相乘整數比，`node test/fraction.test.js`）；瀏覽器實測 kids-member `tests\fraction-browser.js` | 同一批 |
 | 紙本錯題＋類題 30 題（2026-11-03）＋約分通分 15 題（2026-11-05） | `math\paper.html`＋`math\paper.js`（題目、判分：多答案、組合、約分；`node test/paper.test.js` 暴力法驗算每題答案）。入口在數學錯題庫的「📝 紙本錯題」區，只有打開過加入連結（`math/paper.html?add=<碼>`，要先登入）的帳號才看得到；紙本卷由 `考卷\gen_paper30.js [30|15]` 產生（只留本機） | 同一批 |
 | 乘法快算（2026-10-21） | `math\multiply.html`（✏️ 練習含拆解提示與直式格子／⏱️ 挑戰 20 題計時／📕 錯題重練）＋`math\multiply.js`（純函式，`node test/multiply.test.js`） | 同一批 |
-| 數學五下／六上／六下（康軒，2026-11-06） | `math\grade.html`（`?u=<單元>` 📖 看重點／✏️ 練習 15 題／📝 單元測驗 20 題；`?r=<冊>` 總複習 30 題；`?mistakes=1` 錯題重做）＋`math\grade.js`（引擎：有理數、抽題、判分，純函式）＋`math\grade\<單元>.js`（每單元重點卡＋出題）；`node test/math-grade.test.js` 用 `test\mg-verify\<單元>.js` 的另一種算法逐題驗算；瀏覽器實測 kids-member `tests\grade-browser.js <正本> <暫存> <冊>`。細節見下方「數學五下起」 | 同一批（不含 test） |
+| 數學五上（2026-12-07 整冊）／五下／六上／六下（康軒，2026-11-06） | `math\grade.html`（`?u=<單元>` 📖 看重點／✏️ 練習 15 題／📝 單元測驗 20 題；`?r=<冊>` 總複習 30 題；`?mistakes=1` 錯題重做）＋`math\grade.js`（引擎：有理數、抽題、判分，純函式）＋`math\grade\<單元>.js`（每單元重點卡＋出題）；`node test/math-grade.test.js` 用 `test\mg-verify\<單元>.js` 的另一種算法逐題驗算；瀏覽器實測 kids-member `tests\grade-browser.js <正本> <暫存> <冊>`。細節見下方「數學五下起」 | 同一批（不含 test） |
 | 社會／自然心智圖 | `mindmap\`：`social.html`、`science.html`、`mindmap.js`／`.css`（兩科共用引擎）、`blanks.js`、`data\social\`、`data\science\`；`test\`、`_demo\`、`.md` 只留本機 | 同一批（不含 test、_demo、.md） |
 | AI 三頁 | `ai\hallucinate.html`、`ai\ask-well.html`、`ai\secrets.html` | 同一支 |
 | Scratch 塔防 | `game\scratch-td\`：`_build\`（產生器與驗證）、`積木腳本規格.md`、中文檔名講義與 .sb3 | `game\scratch-td\web\`（ASCII 檔名，由 `_build\gen_handout.py` 產生，不要手改） |
@@ -142,6 +142,8 @@ nocopy.js         全站禁止複製／剪下／貼上（2026-11-13 家長指令
 - **抽題**：練習一輪 15 題＝沒答對過 → 錯題 → 其他，同層照難度 d 由小到大（跟心智圖 pickQuiz 同規則）；每一種難度都混排填答與選擇／列舉。測驗 20 題、總複習 30 題（每單元輪流）不重複，難度 4:4:2。答對過的題記在本機 `kids_mg`（不同步，只影響抽題順序）。
 - **判分**：照分數頁（math/paper.js）：等值都對（0.5＝1/2、沒約分的分數）；題目要最簡分數或帶分數時，一樣大但沒約分只提醒、不算對錯；列舉題全對才算對，漏選（選的都對）只提醒。
 - **紀錄**：每題 `KidsCoins.answer(ok,'math')`＋`KidsDaily.rec('math', ok)`；錯題 id `mg:<題目id>`（p.type 'grade'，連對 3 次畢業）；完成紀錄 `kids_done.mg`（`<單元>q` 練習最佳 %、`<單元>t` 測驗最高分、`<冊>R` 總複習最高分，跟著同步、取大）。單元完成＝練習一輪 ≥80%＋單元測驗 ≥80；總複習 ≥80。
+- **五上整冊（2026-12-07，12-06d）**：`grade.js` BOOKS 第一冊 `g5a`（單元一～十，同一份 115 學年度康軒教學計畫的第一學期；g5a7 線對稱 11-24 先上，k、題號不變，EXTRA 清空），有總複習 `?r=g5a`；`subjects.js`、`completion.js` 的 `MG_BOOKS` 第一個就是五上（順序五上 → 五下 → 六上 → 六下）。舊的五上頁面（短除法、倍數、分數比較大小、異分母加減、🎬 動畫）保留，改放在對應單元的「延伸練習・…」連結（學／練／考三個分頁）；課程地圖五上＝舊頁面 6 格＋mg:g5a1～g5a10＋mg:g5aR。每單元的審查（第三種算法）在工作資料夾，題目全部原創、待課本核對。單元的每題答對次數只存本機（同步只有 g5a7 的 Ms2，同 11-24）；done.mg 多 19 個 key（原寫法最壞 127,799 B ≤ 128,000 B，smoke 有算，上限沒動）。
+- **🧮 每日四則運算 5 題（2026-12-08 起，12-06d）**：主年級五年級的每日清單數學列換成「🧮 四則運算 5 題」（取代乘法 10＋異分母 10；乘法快算、異分母加減頁照舊，只是不列每日必做；家長數學目標 0＝照樣不列；國一、國二不動）。題目＝`math/grade.html?daily=ops`（`MG.UNITS.g5a8.daily(台北日期)`：g5a8 的 samep 兩式比大小／nobrk 拿掉括號會不會變／quick 簡便算法／menu 價目表先選列式再算／check 乘回去・加回去驗算 各 1 題，同一天同一組；在 g5a8 題庫裡，驗算同 `test/mg-verify/g5a8.js`）。題數記 `rec('math', ok, 'ops', 0)`＝數學 m＋既有代碼 f（不新增同步欄位；`kids-daily.js` OPS_FROM 起 f 只記四則運算、異分母加減頁不再記 f）；錯題照 grade 格式收。這台做到第幾題記 `kids_ops_day`（本機）。`node test/ops-daily.test.js`。
 - **學習幣一輪**（`practice_round`）：國一（g7a／g7b）才送，練習一輪 `math:grade`、單元測驗／總複習／段考模擬 `math:grade-test`（GAS 白名單 @39 已上、`kids-coins.js` MM_RE 已加）；五、六年級單元照舊不送（每題的 answer 照算）。
 
 ## 單元完成與課程地圖（2026-10-20）

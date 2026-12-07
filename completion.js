@@ -16,7 +16,7 @@
    - 倍數與公倍數（math:mul，2026-10-21）：✏️ 練習六種題型（圈圈看、想一想、填填看、最小公倍數、應用題、素養題）各有一輪 ≥ 80%（第一次就答對的題數／題數）＋📝 考試最高分 ≥ 80
      （隨機考卷 test、練習卷第一回 p1、第二回 p2，任何一份 ≥ 80 都算）。
    - 分數比較大小（math:frc，2026-10-27）：✏️ 練習五種題型（同分母・同分子、跟 1 跟一半比、通分再比、先約分再比、假分數・帶分數）各有一輪 ≥ 80%＋📝 考試（固定一份）≥ 80。
-   - 數學五下～六下（mg:<單元>，2026-11-06，math/grade.html；五上單元七 mg:g5a7〈線對稱圖形〉2026-11-24 起同一套）：✏️ 練習一輪（15 題）答對 ≥ 80%＋📝 單元測驗（20 題）≥ 80 分；每冊總複習（mg:<冊>R，30 題）≥ 80 分。
+   - 數學五上～六下（mg:<單元>，2026-11-06，math/grade.html；五上單元七 mg:g5a7〈線對稱圖形〉2026-11-24 起同一套，12-07 五上整冊）：✏️ 練習一輪（15 題）答對 ≥ 80%＋📝 單元測驗（20 題）≥ 80 分；每冊總複習（mg:<冊>R，30 題）≥ 80 分。
      國一（mg:g7a3、mg:g7aR…，2026-12-03 GRADE_SWITCH_SPEC §1-9）同一套；冊別從登記檔 grades/<年級>-math.js 讀（ready 才進課程地圖）。
    - 🌍 地理（geo:<單元>，2026-11-08，geo/unit.html）：✏️ 練習 3 組（每組 10 題）各有一輪答對 ≥ 80%＋📝 單元測驗（10 題）≥ 80 分（kids_done.geo）。
    - 乘法快算（math:mx，2026-10-21）：⏱️ 挑戰「二位數×一位數」「二位數×二位數」各有一輪（20 題）答對 ≥ 90% 而且平均每題在秒數內（同一輪兩個都要到；記在 mx.<題型>.ok）：
@@ -57,9 +57,9 @@
       ['n13', '簡單機械', '六下 單元一'], ['n14', '生活中的聲音', '六下 單元二'], ['n15', '寰宇永續護地球', '六下 單元三']]
   };
   const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節（同 subjects.js）
-  // 數學五下起（2026-11-06，math/grade.html）：只列已上線的冊；要跟 math/grade.js 的 BOOKS、subjects.js 的 MG_BOOKS 一致（test/math-grade.test.js 會對）
+  // 數學五上（2026-12-07 整冊）、五下起（2026-11-06，math/grade.html）：只列已上線的冊；要跟 math/grade.js 的 BOOKS、subjects.js 的 MG_BOOKS 一致（test/math-grade.test.js 會對）
   // 國一起（g7a…，GRADE_SWITCH_SPEC §1-9）不寫在這裡：從登記檔讀（grades/<年級>-math.js → KidsGrades.entries，ready:true 才列，見 mgBooks）
-  const MG_BOOKS = [['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
+  const MG_BOOKS = [['g5a', '五上', ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球']], ['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
   // 🌍 地理（2026-11-08，geo/unit.html?u=<單元>；規格 geo/CONTRACT.md）：[id, 標題, 部分]；要跟 subjects.js 的 GEO_UNITS 一樣（test/geo.test.js 會對）。只加不改 id
   const GEO_UNITS = [['m1', '方位', '地圖技能'], ['m2', '比例尺', '地圖技能'], ['m3', '經緯度', '地圖技能'], ['m4', '等高線與地形圖', '地圖技能'], ['m5', '圖例與地圖種類', '地圖技能'],
     ['t1', '位置與範圍', '臺灣篇'], ['t2', '地形', '臺灣篇'], ['t3', '氣候', '臺灣篇'], ['t4', '河川與水資源', '臺灣篇'], ['t5', '縣市與區域', '臺灣篇'], ['t6', '人口與產業分布', '臺灣篇'],
@@ -86,7 +86,7 @@
   // 🎓 年級（grades.js；沒載入＝跟以前一樣只有國小內容）：呼叫時才讀 root.KidsGrades（載入順序不限）
   //   iframe 裡的單元頁（math/grade.html、mindmap/science7.html）沒載 grades.js：借首頁那份（同 grade.html KG()；跨網域讀不到＝沒有）
   const KG = () => { let G = root.KidsGrades; try { if (!(G && G.entries) && root.top && root.top !== root) G = root.top.KidsGrades; } catch (e) { G = null; } return G && G.entries ? G : null; };
-  // 數學全部的冊：五下～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名]]）
+  // 數學全部的冊：五上～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名]]）
   const mgBooks = () => { const G = KG(); return MG_BOOKS.concat(G ? G.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []); };
   // 英文課本單元：國小以外年級的冊（七上…）要等登記檔 ready 才列（ready:false＝還沒上線，頁面不列；同 subjects.js）
   const tbShown = u => { const G = KG(); if (!G) return true; const t = G.bookTrack(u.book || ''); return t === 'G5' || G.ready('english', t); };
@@ -361,8 +361,7 @@
         { key: 'math:gw', group: '五上', title: '短除法：應用題', href: 'index.html#s/math/short-division-word' },
         { key: 'math:mul', group: '五上', title: '倍數與公倍數', href: 'index.html#s/math/multiples' },
         { key: 'math:mx', group: '五上', title: '乘法快算', href: 'index.html#s/math/multiply' },
-        { key: 'math:frc', group: '五上', title: '分數比較大小', href: 'index.html#s/math/fraction' },
-        { key: 'mg:g5a7', group: '五上', title: '單元七　線對稱圖形', href: 'index.html#s/math/g5a7' }].concat(mgBooks().flatMap(([b, g, ts]) =>   // 國一起的冊從登記檔讀（mgBooks）；2026-11-24 五上單元七（math/grade.html?u=g5a7，判定同 mgUnit）
+        { key: 'math:frc', group: '五上', title: '分數比較大小', href: 'index.html#s/math/fraction' }].concat(mgBooks().flatMap(([b, g, ts]) =>   // 國一起的冊從登記檔讀（mgBooks）；2026-12-07 五上整冊進 MG_BOOKS（mg:g5a1～g5a10＋mg:g5aR，接在上面 6 個舊頁面後面）
         ts.map((t, i) => ({ key: `mg:${b}${i + 1}`, group: g, title: `單元${NUMS[i]}　${t}`, href: `index.html#s/math/${b}${i + 1}` })).concat([{ key: `mg:${b}R`, group: g, title: `${g}總複習`, href: `index.html#s/math/${b}r` }]))) },
       { k: 'geo', name: '地理', icon: '🌍', units: GEO_UNITS.map(([id, t, g]) => ({ key: 'geo:' + id, group: g, title: t, href: `index.html#s/geo/${id}` })) },
       { k: 'ai', name: 'AI', icon: '🤖', units: AI.map(([id, t, i]) => ({ key: 'ai:' + id, title: `${i} ${t}`, href: `index.html#s/ai/${id}` })) },

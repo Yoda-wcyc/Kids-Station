@@ -86,12 +86,12 @@ async function run() {
   await hash('#s/math/practice');
   const m = await ev(`const h2 = [...document.querySelectorAll('#tab-body > .gradeh, #tab-body > details > summary')].map(x => x.textContent); return { first: h2[0], acts: [...document.querySelectorAll('#tab-body > .acts')][0].textContent, books: h2.filter(x => /📗/.test(x)), g5a: [...document.querySelectorAll('details.book')][0].querySelectorAll('.unit').length, g7open: [...document.querySelectorAll('details.book[open] summary')].some(x => /七/.test(x.textContent)) }`);
   // 12-04 三座年級島：五六年級島只列五上～六下，國一冊在國一島（下面「考」分頁另驗）
-  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.length === 4 && m.books.every(b => !/七/.test(b)) && !m.g7open && m.g5a === 5, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上只列有「練」的 5 個單元；五六年級島不列國一冊 ' + JSON.stringify(m));
+  assert(/每日快算/.test(m.first) && /乘法快算/.test(m.acts) && /天平/.test(m.acts) && m.books.length === 4 && m.books.every(b => !/七/.test(b)) && !m.g7open && m.g5a === 10, '數學・練：🧮 每日快算（乘法、天平）在最上面；五上十個單元都有「練」（12-06d 整冊）；五六年級島不列國一冊 ' + JSON.stringify(m));
   await shot('subject-math-landscape');
   await hash('#s/math/test');
   const BOOKS = `return [...document.querySelectorAll('details.book')].map(d => [d.querySelector('summary').textContent, [...d.querySelectorAll(':scope > .acts .act')].map(a => a.textContent).join('|')])`;
   const mt = await ev(BOOKS);
-  assert(mt.length === 4 && mt.slice(1).every(([, a]) => /總複習/.test(a)) && !/總複習/.test(mt[0][1]) && mt.every(([b]) => !/七/.test(b)), '數學・考：總複習在冊的那一層（五下、六上、六下）；五六年級島不列國一冊 ' + JSON.stringify(mt));
+  assert(mt.length === 4 && mt.every(([, a]) => /總複習/.test(a)) && mt.every(([b]) => !/七/.test(b)), '數學・考：總複習在冊的那一層（五上〔12-06d 整冊〕、五下、六上、六下）；五六年級島不列國一冊 ' + JSON.stringify(mt));
   await hash('#island/g7'); await hash('#s/math/test');   // 國一冊在國一島
   const m7 = await ev(BOOKS);
   // 五年級主年級看國一島：七上拆成「單元一～三（先修推薦）」＋「單元四之後」，總複習掛在後者
