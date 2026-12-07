@@ -264,7 +264,7 @@
       + (v.rows.length ? list(recent) : '<p class="muted">還沒有紀錄。登入後開始作答，這裡就會出現每天各科的題數。</p>')
       + (older.length ? `<details id="dlMore"${openMore ? ' open' : ''}><summary>展開全部（最多保留 90 天）</summary>${list(older)}</details>` : '')
       + `<p class="muted dl-foot">英文可以回算到舊紀錄；其他科從 ${fmtD(START)} 開始統計，更早只看得出有沒有練習。遊戲裡的英文題算英文；閃卡不算題目${JHN[main] ? '' : '；國語「想一想」算題數、不算答對率'}。${fmtD(NEW_RULE)} 起，已經答對（做完）過 2 次的題、篇、話、組（英文按過「學會了」的項目也是）再做不算題數和清單（另外列「舊題」）；某一項全部學過 2 次＝那一項算達成。日期是台北時間。</p>`
-      + (goal ? goalForm(goal, false, main) : '') + '</section>';
+      + (goal ? goalForm(goal, false, main, today) : '') + '</section>';
   }
 
   // ---------- 家長區「📊 這週報告」（2026-12-02）：由 view() 的 rows 現算最近 7 天和前 7 天，不新增存檔、不新增同步欄位 ----------
@@ -306,17 +306,20 @@
   }
 
   // main＝'J1'：國一主年級的表單（英文、數學叫國一；數學沒有子目標，乘法、異分母存 0；閱讀可以填 0＝不列）
-  function goalForm(g, open, main) {
+  // day＝今天（YYMMDD）：12-07c 五年級 OPS_FROM 起數學那格改成「🧮 四則運算 5 題」（固定題數，跟清單 checkDay 同一條件）；
+  //   乘法、異分母、數學總數藏起來、存的值照原樣送回 validGoal → dg 一個字都不變（不加欄位，12-08 以前的日子、舊版裝置照舊解讀）。不給 day＝舊呼叫照舊
+  function goalForm(g, open, main, day) {
     const f = (id, name, v, unit, min, max) => `<label class="dg-f">${name}<input id="${id}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v}">${unit}</label>`, fg = g[11] == null ? FIN_GOAL : g[11], j1 = !!JHN[main], E = j1 ? JHN[main] + '英文' : '英文', M = j1 ? MNAME(main) : '數學';
     const noM = j1 && JH_OFF[main].indexOf('math') >= 0;   // 12-04 再追加：國二數學還沒做 → 表單、說明都不提數學（dgM 留隱藏值給 validGoal）
+    const ops = !j1 && day >= OPS_FROM, opsN = g[1] > 0 ? OPS_N : 0;
     const lnSel = `<label class="dg-f">🎧 英文聽力<select id="dgL">${LN_SET.map(n => `<option value="${n}"${n === lnOf(g) ? ' selected' : ''}>${n}</option>`).join('')}</select>題</label>`;   // 12-07a 聽力每天幾題
     const hid = (id, v) => `<input id="${id}" type="hidden" value="${v}">`;   // 12-04e：國中主年級的歷史漫畫、地理、財商（只在五六年級島）同數學那格：隱藏、存的值照原樣送回 validGoal
-    return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（${j1 ? JHN[main] + '，' : ''}現在：${E} ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）${noM ? '' : `、${M} ${g[1]} 題`}${j1 ? '' : `（乘法 ${g[5]}、異分母加減 ${g[6]}）`}、閱讀 ${g[2]} 篇${j1 ? '' : `、歷史 ${g[7]} 話、地理 ${g[8]} 組`}、🎧 英文聽力 ${lnOf(g)} 題、英文閱讀 ${g[10]} 篇${j1 ? '' : `、財商 ${fg} 單元`}）</summary>`
+    return `<details class="dg" id="dgBox"${open ? ' open' : ''}><summary>🎯 改每日目標（${j1 ? JHN[main] + '，' : ''}現在：${E} ${g[0]} 題（單字 ${g[9]}、句型 ${g[3]}、片語 ${g[4]}）${noM ? '' : ops ? `、🧮 四則運算 ${opsN} 題` : `、${M} ${g[1]} 題`}${j1 || ops ? '' : `（乘法 ${g[5]}、異分母加減 ${g[6]}）`}、閱讀 ${g[2]} 篇${j1 ? '' : `、歷史 ${g[7]} 話、地理 ${g[8]} 組`}、🎧 英文聽力 ${lnOf(g)} 題、英文閱讀 ${g[10]} 篇${j1 ? '' : `、財商 ${fg} 單元`}）</summary>`
       + `<div class="dg-row">${f('dgE', E, g[0], '題', 1, 999)}${f('dgW', '其中單字', g[9], '題', 0, 99)}${f('dgJ', '其中句型', g[3], '題', 0, 99)}${f('dgP', '其中片語', g[4], '題', 0, 99)}</div>`
-      + `<div class="dg-row">${noM ? `<input id="dgM" type="hidden" value="${g[1]}">` : f('dgM', M, g[1], '題', 1, 999)}${j1 ? '<input id="dgU" type="hidden" value="0"><input id="dgF" type="hidden" value="0">' : f('dgU', '其中乘法', g[5], '題', 0, 99) + f('dgF', '其中異分母加減', g[6], '題', 0, 99)}</div>`
+      + `<div class="dg-row">${ops ? `<span class="dg-f" id="dgOps">🧮 四則運算 每天 ${opsN} 題（五上單元八，題數固定）</span>${hid('dgM', g[1]) + hid('dgU', g[5]) + hid('dgF', g[6])}` : (noM ? hid('dgM', g[1]) : f('dgM', M, g[1], '題', 1, 999)) + (j1 ? hid('dgU', 0) + hid('dgF', 0) : f('dgU', '其中乘法', g[5], '題', 0, 99) + f('dgF', '其中異分母加減', g[6], '題', 0, 99))}</div>`
       + `<div class="dg-row">${f('dgR', '閱讀', g[2], '篇', j1 ? 0 : 1, 20)}${j1 ? hid('dgH', g[7]) + hid('dgG', g[8]) : f('dgH', '歷史漫畫', g[7], '話', 0, 9) + f('dgG', '地理', g[8], '組', 0, 9)}${lnSel}${f('dgB', '英文閱讀', g[10], '篇', 0, 9)}${j1 ? hid('dgK', fg) : f('dgK', '財商', fg, '單元', 0, 9)}<button type="button" class="btn primary" id="dgSave">儲存</button></div>`
       + (j1 ? `<p class="muted dl-foot" id="dgJ1">主年級是${JHN[main]}：預設${JHN[main]}英文 20 題、${noM ? '' : M + ' 20 題、'}英文閱讀 1 篇，其他填 0＝不列（閱讀也可以填 0）。${noM ? '' : M + '每一題數學都算（沒有乘法、異分母的「其中」）。'}切到「🚀 先修」做的題是加分，不算清單。</p>` : '')
-      + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。預設：英文 30 題（單字 20、句型 5、片語 5）${noM ? '' : '、數學 20 題（乘法 10、異分母加減 10；12/01 起，以前是 30＝乘法 20＋異分母 10，沒改過的帳號自動換）'}、閱讀 2 篇${j1 ? '' : '、歷史 1 話、地理 1 組'}、🎧 英文聽力 20 題（可選 10／20／30，聽單字、聽句子、聽問句照 8:6:6 的比例）、英文閱讀 1 篇。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。${noM ? '' : '數學有設「其中」時，清單只算乘法快算（三位數×二位數，1 題算 1 題；12/01 起，以前是兩位數×兩位數以上）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。'}閱讀文章、成語故事讀完一篇都算 1 篇；${j1 ? '' : '歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；'}英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）${j1 ? '。英文閱讀' : `；財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格（5 題對 4 題；${fmtD(FIN_FROM)} 起列，預設 1 單元），已上架的單元都做滿 2 次會顯示「🎉 全部學會了」，之後上架新單元會再出現。歷史、地理、英文閱讀、財商`}填 0＝清單不列。</p></details>`;
+      + `<p class="muted dl-foot" id="dgMsg">從今天起生效，以前的判定不會變；會同步到其他裝置。假日和平日相同。預設：英文 30 題（單字 20、句型 5、片語 5）${noM ? '' : ops ? `、🧮 四則運算 ${OPS_N} 題（${fmtD(OPS_FROM)} 起取代乘法＋異分母加減；以前設的數學、乘法、異分母照存，${fmtD(OPS_FROM)} 以前的判定不變）` : '、數學 20 題（乘法 10、異分母加減 10；12/01 起，以前是 30＝乘法 20＋異分母 10，沒改過的帳號自動換）'}、閱讀 2 篇${j1 ? '' : '、歷史 1 話、地理 1 組'}、🎧 英文聽力 20 題（可選 10／20／30，聽單字、聽句子、聽問句照 8:6:6 的比例）、英文閱讀 1 篇。「其中…」的題也算進那一科的題數（填 0＝不設）。英文的單字＝單字卡、單字測驗、課本單字、字根拆出來的字、英檢詞彙和單字聽寫；片語、句型、文法、閱讀、遊戲不算單字。${noM || ops ? '' : '數學有設「其中」時，清單只算乘法快算（三位數×二位數，1 題算 1 題；12/01 起，以前是兩位數×兩位數以上）和異分母分數加減，別的數學題照樣練、照樣記在上面的紀錄，但不算清單。'}閱讀文章、成語故事讀完一篇都算 1 篇；${j1 ? '' : '歷史＝看完一話漫畫並做完測驗；地理＝做完一組練習或一次測驗；'}英文閱讀＝📰 英文閱讀測驗第一次讀完一篇（不算在英文題數裡）${j1 ? '。英文閱讀' : `；財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格（5 題對 4 題；${fmtD(FIN_FROM)} 起列，預設 1 單元），已上架的單元都做滿 2 次會顯示「🎉 全部學會了」，之後上架新單元會再出現。歷史、地理、英文閱讀、財商`}填 0＝清單不列。</p></details>`;
   }
   // GOAL_DEF 的順序；「其中」加起來不能超過那一科
   const GOAL_IDS = ['dgE', 'dgM', 'dgR', 'dgJ', 'dgP', 'dgU', 'dgF', 'dgH', 'dgG', 'dgW', 'dgB', 'dgK', 'dgL'];
@@ -539,7 +542,7 @@
       return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), ev, today, dg, done: ld('kids_done', {}), full: fullNow(), main }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
     } catch (e) { return ''; }
   }
-  function goalHtml() { try { const main = mainT(); return goalForm(goalOn(ld(K_GOAL, {}), window.KESyncMerge.ddDay(Date.now()), main), true, main); } catch (e) { return ''; } }
+  function goalHtml() { try { const main = mainT(); const day = window.KESyncMerge.ddDay(Date.now()); return goalForm(goalOn(ld(K_GOAL, {}), day, main), true, main, day); } catch (e) { return ''; } }
   function reportHtml() {
     try {
       const SM = window.KESyncMerge, today = SM.ddDay(Date.now()), g = KG(), pt = g ? g.tracks().filter(t => g.isPrep(t))[0] : '';

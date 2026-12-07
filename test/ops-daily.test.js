@@ -80,5 +80,29 @@ ok(sets.size >= 100, '120 days → at least 100 different sets: ' + sets.size);
   ok(gh.includes("Q_.get('daily') === 'ops' && M.UNITS.g5a8 && M.UNITS.g5a8.daily") && gh.includes("KidsDaily.rec('math', ok, 'ops', 0,") && gh.includes('<script src="grade/g5a8.js'), 'grade.html ?daily=ops: g5a8.daily, rec kind ops');
   ok(sj.includes("{ id: 'ops-daily', title: '每日四則運算 5 題', icon: '🧮', src: 'math/grade.html?daily=ops', hidden: true }"), 'subjects.js hidden card ops-daily (每日清單的入口)');
 }
+// ---------- 12-07c 家長每日目標表單：五年級 OPS_FROM 起「乘法／異分母」兩格換成 🧮 四則運算 5 題；dg 一個字都不變 ----------
+{
+  const D7 = '261207', D8 = KD.OPS_FROM, val = (h, id) => (new RegExp('id="' + id + '"[^>]*value="([^"]*)"').exec(h) || [])[1];
+  const fields = h => ['dgE', 'dgM', 'dgR', 'dgJ', 'dgP', 'dgU', 'dgF', 'dgH', 'dgG', 'dgW', 'dgB', 'dgK'].map(id => val(h, id)).concat((/id="dgL">[\s\S]*?value="(\d+)" selected/.exec(h) || [])[1]);
+  // 舊值：12/01 預設、家長改過（數學 30＝乘法 0＋異分母 25）、11/09 的 10 欄舊格式、帶聽力 30 的 14 欄
+  [{}, { 261205: '30,30,2,0,5,5,0,25,1,1,20,1,1' }, { 261110: '100,30,2,0,30,10,20,10,1,1' }, { 261206: '30,20,2,1,5,5,10,10,1,1,20,1,1,30' }].forEach((dg, i) => {
+    const g = KD.goalOn(dg, D8, 'G5'), h8 = KD.goalForm(g, true, 'G5', D8), h7 = KD.goalForm(KD.goalOn(dg, D7, 'G5'), true, 'G5', D7);
+    ok(h8.includes('id="dgOps"') && h8.includes('🧮 四則運算 每天 5 題') && h8.includes('、🧮 四則運算 5 題') && !h8.includes('其中乘法') && !h8.includes('其中異分母') && !h8.includes('（乘法 ') && !h8.includes('數學有設「其中」')
+      && ['dgM', 'dgU', 'dgF'].every(id => new RegExp('<input id="' + id + '" type="hidden"').test(h8)), i + ': 12/08 起五年級表單：四則運算 5 題，乘法、異分母、數學總數隱藏');
+    ok(h7.includes('其中乘法') && h7.includes('其中異分母加減') && !h7.includes('dgOps') && KD.goalForm(g, true, 'G5') === KD.goalForm(g, true, 'G5', '261201'), i + ': 12/07 以前、不給 day 的舊呼叫：表單照舊');
+    // 存檔：表單送回的 13 個值 → validGoal → setGoal，跟改版前的表單（不給 day）一字不差（隱藏的數學、乘法、異分母照原樣）
+    const back = KD.validGoal(fields(h8), 'G5'), d1 = KD.setGoal(dg, D8, back), d0 = KD.setGoal(dg, D8, KD.validGoal(fields(KD.goalForm(g, true, 'G5')), 'G5'));
+    ok(back && d1[D8] === d0[D8] && SM.bytes(SM.normDg(d1)) <= SM.DG_MAX_BYTES && Object.keys(SM.normDg(d1)).length === Object.keys(d1).length, i + ': 存檔值不變、不加欄位、在 DG 上限內: ' + d1[D8]);
+    // 舊版裝置照舊解讀（12-08 以前的日子：乘法、異分母子目標還在）
+    const c7 = KD.checkDay({ u: [3, 3], f: [2, 2], m: [5, 5] }, 0, KD.goalOn(d1, D7, 'G5'), null, D7, 'G5'), m7 = c7.rows.find(r => r.k === 'math');
+    ok(!m7 || m7.goal === g[1], i + ': 存回去之後 12/07 的數學列目標照舊 ' + (m7 && m7.goal));
+    const c8 = KD.checkDay({ f: [5, 4] }, 0, KD.goalOn(d1, D8, 'G5'), null, D8, 'G5').rows.find(r => r.k === 'math');
+    ok(c8 && c8.name === '🧮 四則運算' && c8.goal === 5 && c8.done, i + ': 12/08 清單：四則運算 5/5');
+  });
+  // 國一、國二：照舊（不看 day）
+  const GJ = KD.goalOn({}, D8, 'J1');
+  ok(KD.goalForm(GJ, true, 'J1', D8) === KD.goalForm(GJ, true, 'J1') && KD.goalForm(GJ, true, 'J2', D8) === KD.goalForm(GJ, true, 'J2') && !KD.goalForm(GJ, true, 'J1', D8).includes('dgOps'), '國一、國二表單 12/08 起不變');
+  ok(KD.cardHtml({ rows: [] }, D8, false, KD.goalOn({}, D8, 'G5'), 'G5').includes('id="dgOps"') && !KD.cardHtml({ rows: [] }, D7, false, KD.goalOn({}, D7, 'G5'), 'G5').includes('id="dgOps"'), 'cardHtml 把今天傳給表單');
+}
 console.log('ops-daily: ' + pass + ' passed, ' + fail + ' failed');
 process.exitCode = fail ? 1 : 0;
