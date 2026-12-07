@@ -10,6 +10,8 @@
 (function (root) {
   'use strict';
   const N = { w: 8, s: 6, q: 6 }, TOTAL = 20, Y = 'hear', UNIT_W = 5;   // UNIT_W＝聽單字裡課本單元的字最多幾題，其他用這座島主區的字
+  // 12-07a 家長選每天 10／20／30 題（kids-daily dg 第 14 欄）：三種題照 8:6:6 等比（10＝4:3:3、30＝12:9:9），課本單元的字也照比例；其他數字＝20
+  const counts = total => { const t = [10, 20, 30].indexOf(+total) >= 0 ? +total : TOTAL; return { w: N.w * t / TOTAL, s: N.s * t / TOTAL, q: N.q * t / TOTAL }; };
   function seeded(str) {   // 字串 → 0～1 的亂數（mulberry32）
     let h = 1779033703 ^ str.length;
     for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
@@ -35,8 +37,9 @@
     const k = Math.max(1, last + 1); return [units.slice(0, k), units.slice(k)];
   }
 
-  // o：{ seed, units, learned(id), words, byKey(字 key → 字), wordKey(字), has(題號) }；回傳 [{id, k, say, opts, ans, cue, rev}]（最多 20 題：w、s、q 照順序）
+  // o：{ seed, units, learned(id), words, byKey(字 key → 字), wordKey(字), has(題號), total（10／20／30，不給＝20） }；回傳 [{id, k, say, opts, ans, cue, rev}]（最多 total 題：w、s、q 照順序）
   function build(o) {
+    const N = counts(o.total), UW = Math.round(UNIT_W * N.w / counts().w);   // 蓋掉外面的 N：這次的題數
     const r = seeded(String(o.seed || '')), has = o.has || (() => true), [P, rest] = order(o.units || [], o.learned || (() => false));
     const out = { w: [], s: [], q: [] }, used = new Set(), said = new Set();   // said＝念過的內容：聽句子念過「Is it Friday today?」，聽問句就不再念同一句
     const take = (k, list, n, make) => { for (const c of list) { if (out[k].length >= n) break; if (used.has(c.id)) continue; const x = make(c); if (x && !said.has(norm(x.say))) { out[k].push(x); used.add(c.id); said.add(norm(x.say)); } } };
@@ -52,7 +55,7 @@
     const mainW = ws.map(w => ({ id: `w:${o.wordKey(w)}:en2zh`, say: w.w, a: { t: w.zh, k: o.wordKey(w), e: w.w, s: w.alts }, pool: byCat[cat(w)].filter(x => x !== w).map(x => ({ t: x.zh, k: o.wordKey(x), e: x.w, s: x.alts })) }));
     const mkW = c => { const d = two(c.a, c.pool, r, zhSame); return d && { id: c.id, k: 'w', say: c.say, opts: mix([c.a.t, d[0].t, d[1].t], r), ans: c.a.t, rev: `${c.say}＝${c.a.t}` }; };
     const uw = mix(unitW(P), r), mw = mix(mainW, r);
-    take('w', uw, UNIT_W, mkW); take('w', mw, N.w, mkW); take('w', uw, N.w, mkW); take('w', seq(unitW), N.w, mkW);
+    take('w', uw, UW, mkW); take('w', mw, N.w, mkW); take('w', uw, N.w, mkW); take('w', seq(unitW), N.w, mkW);
     // ---- s 聽句子：同一組（g）裡中文、英文都不一樣的句子當錯的選項 ----
     const zhOf = (u, en) => { const x = (u.sents || []).find(s => norm(s.en) === norm(en)) || (u.qa || []).find(s => norm(s.q) === norm(en)); return x ? x.zh || x.qz || '' : ''; };
     const sents = us => us.flatMap(u => (u.sents || []).map(x => ({ id: `tb:${u.id}:li:${x.key}`, x, pool: (u.sents || []).filter(y => y !== x && (y.g || '') === (x.g || '')).map(y => ({ t: y.zh, k: norm(y.en) })) }))).filter(c => has(c.id));
@@ -74,7 +77,7 @@
   // 今天做過的聽力題號（ke_log 裡 y＝'hear'、台北日期＝day）
   const heard = (log, day, dayOf) => new Set((Array.isArray(log) ? log : []).filter(e => e && e.y === Y && dayOf(+e.t) === day).map(e => e.id));
 
-  const core = { N, TOTAL, Y, build, heard, clash, seeded };
+  const core = { N, TOTAL, Y, build, heard, clash, seeded, counts };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
   if (root.KE && root.KE.TYPES && !root.KE.TYPES[Y]) Object.defineProperty(root.KE.TYPES, Y, { value: '🎧 聽力' });   // 作答頁上方的題型小字（不列舉，跟國一 tb-pic 同一招）
   root.KidsListen = core;

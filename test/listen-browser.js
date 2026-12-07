@@ -77,6 +77,46 @@ async function island(grade, re, name) {
   await go('/index.html');
 }
 
+// 🎯 家長設定聽力每天幾題（12-07a）：家長區「🎯 每日目標」select#dgL 10／20／30 → 每日清單、#listen 開始卡、出題數、結果頁、完成條件都照設定；20＝dg 不寫第 14 欄
+async function goalSet() {
+  // 在別頁清再整頁載入首頁：首頁只換 # 不會重載，記憶體裡前面幾段的 ke_log 會再寫回去
+  await go('/terms.html'); await ev(`localStorage.clear(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); return 1`);
+  const setTo = async n => {
+    // 家長密碼（這台本機的測試值，同 prodcheck 的走法；沒有登入票＝不跟帳號同步）：設定 1234 → 輸入 1234 打開家長區
+    await go('/index.html#parent'); await ev(`if (window.KSParentPin && !KSParentPin.isSet()) KSParentPin.set('1234', '1234'); KEApp.render(); return 1`); await sleep(300);
+    await ev(`const p = document.getElementById('pgPin'); if (p) { p.value = '1234'; document.getElementById('pgGo').click(); } return 1`); await sleep(400);
+    await ev(`document.querySelectorAll('details.pg').forEach(x => { x.open = true; }); document.getElementById('dgBox').open = true; return 1`);
+    const r = await ev(`const s = document.getElementById('dgL'); if (!s) return null; const before = { v: s.value, opts: [...s.options].map(o => o.value).join() }; s.value = '${n}'; document.getElementById('dgSave').click(); await new Promise(r => setTimeout(r, 250));
+      const dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'), k = Object.keys(dg).sort().pop(); return { before, row: dg[k], sum: document.querySelector('#dgBox summary').textContent, sel: document.getElementById('dgL').value }`);
+    assert(r && r.before.opts === '10,20,30' && r.sel === String(n) && r.sum.includes('🎧 英文聽力 ' + n + ' 題') && (n === 20 ? r.row.split(',').length === 13 : r.row.endsWith(',' + n)), `家長區 🎯 每日目標：聽力選 ${n} 題、存起來（${n === 20 ? '20＝不寫第 14 欄' : 'dg 第 14 欄＝' + n}） ` + JSON.stringify(r));
+    return r;
+  };
+  const r0 = await setTo(10);
+  assert(r0.before.v === '20', '預設 20 題（select 一開始選 20）');
+  await shot('1180-parent-listen-goal.png');
+  let T = await ev(`const r = KidsDaily.today().rows.find(x => x.key === 'L'); return r && { n: r.n, goal: r.goal, done: r.done }`);
+  assert(T && T.goal === 10 && T.n === 0 && !T.done, '設 10：每日清單「🎧 英文聽力」0/10 ' + JSON.stringify(T));
+  await hash('#listen');
+  const card = await ev(`return { h: document.querySelector('#app h2').textContent, rules: document.querySelector('#app .rules').textContent, n: document.getElementById('lnN').textContent }`);
+  assert(/每天 10 題/.test(card.h) && /聽單字 4 題/.test(card.rules) && /聽句子 3 題/.test(card.rules) && /聽問句 3 題/.test(card.rules) && /0 \/ 10/.test(card.n), '#listen 開始卡：每天 10 題（4＋3＋3）、0 / 10 ' + JSON.stringify(card));
+  await ev(`document.getElementById('lnGo').click(); return 1`); await sleep(150);
+  const R = await ev(`const out = []; for (let i = 0; i < 40; i++) { const c = document.querySelector('.qcard'); if (!c) break; out.push({ id: c.dataset.qid, count: (document.querySelector('.count') || {}).textContent }); document.querySelector('.opt').click(); const n = document.getElementById('next'); if (/看結果/.test(n.textContent)) { n.click(); break; } n.click(); } return { out, res: (document.getElementById('lnDone') || {}).textContent }`);
+  const k = { w: R.out.filter(x => /^w:/.test(x.id)).length, s: R.out.filter(x => /:li:/.test(x.id)).length, q: R.out.filter(x => /:ans:/.test(x.id)).length };
+  assert(R.out.length === 10 && k.w === 4 && k.s === 3 && k.q === 3 && /10 \/ 10/.test(R.res) && /✅/.test(R.res), '設 10：出 10 題（4 聽單字＋3 聽句子＋3 聽問句）、結果頁 10 / 10 ✅ ' + JSON.stringify(k) + ' ' + R.res);
+  T = await ev(`const r = KidsDaily.today().rows.find(x => x.key === 'L'); return r && { n: r.n, goal: r.goal, done: r.done }`);
+  assert(T && T.n === 10 && T.done, '設 10：做完 10 題，每日清單打勾 ' + JSON.stringify(T));
+  await setTo(30);
+  T = await ev(`const r = KidsDaily.today().rows.find(x => x.key === 'L'); return r && { n: r.n, goal: r.goal, done: r.done, left: r.left }`);
+  assert(T && T.goal === 30 && T.n === 10 && !T.done && T.left === 20, '改 30：同一天清單變 10/30、還差 20 ' + JSON.stringify(T));
+  await hash('#listen');
+  const c30 = await ev(`return { h: document.querySelector('#app h2').textContent, rules: document.querySelector('#app .rules').textContent, n: document.getElementById('lnN').textContent, btn: document.getElementById('lnGo').textContent }`);
+  assert(/每天 30 題/.test(c30.h) && /聽單字 12 題/.test(c30.rules) && /聽句子 9 題/.test(c30.rules) && /聽問句 9 題/.test(c30.rules) && /10 \/ 30/.test(c30.n) && /還有 20 題/.test(c30.btn), '#listen 開始卡：每天 30 題（12＋9＋9）、10 / 30、繼續（還有 20 題） ' + JSON.stringify(c30));
+  await setTo(20);
+  T = await ev(`const r = KidsDaily.today().rows.find(x => x.key === 'L'); return r && { n: r.n, goal: r.goal, done: r.done }`);
+  assert(T && T.goal === 20 && T.n === 10 && !T.done, '改回 20：10/20 ' + JSON.stringify(T));
+  await size(375, 812); await setTo(10); assert(await noHScroll(), '375 家長區 🎯 每日目標：聽力選單不左右捲'); await ev(`document.getElementById('dgL').scrollIntoView({ block: 'center' }); return 1`); await shot('375-parent-listen-goal.png'); await size(1180, 820);
+}
+
 async function main() {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
   await size(1180, 820);
@@ -85,7 +125,7 @@ async function main() {
   const day = await ev('return KESyncMerge.ddDay(Date.now())');
   assert(day >= '261206', '頁面日期 ' + day + '（每日清單聽力列 12-06 起）');
   const entry = await ev(`const a = document.querySelector('a[href$="#listen"], [data-go="#listen"]'); return a && a.textContent`);
-  assert(entry && /20 題聽力/.test(entry), '五六年級島英文科頁：🎧 英文聽力入口「' + entry + '」');
+  assert(entry && /聽力/.test(entry) && /預設 20 題/.test(entry), '五六年級島英文科頁：🎧 英文聽力入口「' + entry + '」');
   // 每日清單：還沒做 → 有這一列、沒打勾
   let T = await ev(`const t = KidsDaily.today(), r = t.rows.find(x => x.key === 'L'); return r && { n: r.n, goal: r.goal, done: r.done, href: r.href, name: r.name }`);
   assert(T && T.goal === 20 && T.n === 0 && !T.done && /#listen/.test(T.href), '每日清單：有「🎧 英文聽力」0/20 ' + JSON.stringify(T));
@@ -147,6 +187,7 @@ async function main() {
   // 國一島、國二島
   await island('J1', /^tb:en-g7[ab]-/, '國一島');
   await island('J2', /^tb:en-g8[ab]-/, '國二島');
+  await goalSet();
 }
 
 (async () => {

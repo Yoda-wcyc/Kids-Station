@@ -884,8 +884,8 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   心智圖單元一律照 social.html／science.html 真的載入的單元檔算（課本補詞、加單元時自動重算，不寫死數量）
   const projDoc = JSON.parse(JSON.stringify(maxDoc));
   // 目標 dg 也算最壞（2026-11-09 起 10 欄、11-24 起 11 欄〔＋單字〕、只留最新 3 筆）；dd 用上限算，不靠上面這份資料剛好沒塞滿
-  const dg6 = {}; for (let i = 0; i < 9; i++) dg6['2611' + String(i + 10)] = '999,999,20,99,99,99,99,99,9,9,99,9,9'; maxDoc.dg = projDoc.dg = dg6;   // 2026-11-26 12 欄（多英文閱讀 0～9）；2026-12-02 13 欄（多財商 0～9）
-  ok(Object.keys(SM.normDg(dg6)).length === 3, 'dg worst case: 13-field goals kept (newest 3): ' + SM.bytes(SM.normDg(dg6)) + ' B');
+  const dg6 = {}; for (let i = 0; i < 9; i++) dg6['2611' + String(i + 10)] = '999,999,20,99,99,99,99,99,9,9,99,9,9,30'; maxDoc.dg = projDoc.dg = dg6;   // 2026-11-26 12 欄（多英文閱讀 0～9）；2026-12-02 13 欄（多財商 0～9）；2026-12-07 14 欄（多聽力 10／30，3 筆 +9 B）
+  ok(Object.keys(SM.normDg(dg6)).length === 3, 'dg worst case: 14-field goals kept (newest 3): ' + SM.bytes(SM.normDg(dg6)) + ' B');
   // 2026-11-06 數學五下～六下 done.mg：三冊全部單元的練習％、測驗分＋三冊總複習，全部 100（最壞情況）
   // 2026-11-24 五上單元七〈線對稱圖形〉（grade.js EXTRA，沒有總複習）多 2 個 key
   // 2026-12-03 grade.js BOOKS 多了國一 g7a／g7b：這裡只算五年級的冊（國一另外在下面照登記檔算增量）

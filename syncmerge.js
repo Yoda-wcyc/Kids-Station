@@ -444,7 +444,8 @@
   // 2026-11-24 再多第 11 欄：單字（0～99）；3 筆最長 133 B，還在 160 B 內
   // 2026-11-26 再多第 12 欄：英文閱讀（0～9 篇）；3 筆最長 139 B，還在 160 B 內（上限不放寬）
   // 2026-12-02 再多第 13 欄：財商（0～9 單元，FINANCE_SPEC §5）；3 筆最長 145 B，還在 160 B 內（上限不放寬）
-  const DG_KEEP = 3, DG_MAX_BYTES = 160, DG_VAL = /^\d{1,3},\d{1,3},\d{1,2},\d{1,2}(,\d{1,2},\d{1,2},\d{1,2},\d{1,2},\d,\d(,\d{1,2}(,\d(,\d)?)?)?)?$/;
+  // 2026-12-07 再多第 14 欄：🎧 英文聽力每天幾題（10／20／30，20＝預設不寫）；3 筆最長 154 B，還在 160 B 內（上限不放寬）。舊版裝置收到 14 欄只丟那一筆（同 12 欄那次），新版補回
+  const DG_KEEP = 3, DG_MAX_BYTES = 160, DG_VAL = /^\d{1,3},\d{1,3},\d{1,2},\d{1,2}(,\d{1,2},\d{1,2},\d{1,2},\d{1,2},\d,\d(,\d{1,2}(,\d(,\d(,[123]0)?)?)?)?)?$/;
   const dgSeq = v => +v.split(',')[3];
   const pickDg = (a, b) => { if (!a) return b; if (!b) return a; const x = dgSeq(a), y = dgSeq(b); return x !== y ? (x > y ? a : b) : (a >= b ? a : b); };
   function normDg(x) { const d = obj(x), o = {}; Object.keys(d).filter(k => /^\d{6}$/.test(k) && typeof d[k] === 'string' && DG_VAL.test(d[k])).sort().slice(-DG_KEEP).forEach(k => { o[k] = d[k]; }); return o; }
