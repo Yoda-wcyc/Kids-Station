@@ -875,7 +875,12 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   };
   const maxDoc = { mm: {}, mmBlanks: {}, scratch: {}, ctr: {} }, allUnits = [];
   [['social', 'DATA_SOCIAL'], ['science', 'DATA_SCIENCE']].forEach(([s, g]) => mmData.window[g].units.forEach(u => { allUnits.push([s, u]); fillUnit(maxDoc, s + ':' + u.id, u); }));
-  for (let m = 0; m < 3; m++) for (let l = 1; l <= 7; l++) maxDoc.scratch['K10' + m + '|scratch-td:lesson' + l] = '2026-10-09T01:00:00.000Z';
+  // 2026-12-07c 帳算對：12-06a 起上傳前 scrOut 只留目前帳號、拿掉帳號前綴（sync.js scrStrip＋opts.fix，syncOnce 唯一的呼叫）→ 文件裡最多講義的 7 堂 'scratch-td:L<n>'
+  //   （以前照「一台 3 個帳號、'K10x|scratch-td:lessonN'」21 筆算，1,124 B；現在 312 B）；堂名直接讀講義的 data-item
+  { const items = [...new Set(fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).flatMap(f => (fs.readFileSync(path.join(root, 'game/scratch-td/web', f), 'utf8').match(/data-item="[^"]+"/g) || []).map(s => s.slice(11, -1))))], loc = {};
+    for (let m = 0; m < 3; m++) items.forEach(it => { loc['K10' + m + '|' + it] = '2026-10-09T01:00:00.000Z'; });
+    maxDoc.scratch = SM.scrOut(loc, ['K100']).scratch;
+    ok(items.length === 7 && items.every(it => /^scratch-td:L[1-7]$/.test(it)) && Object.keys(maxDoc.scratch).length === 7, 'scratch worst case: 講義 7 堂、上傳只留目前帳號沒有前綴: ' + Object.keys(maxDoc.scratch).join()); }
   for (let d = 0; d < 5; d++) maxDoc.ctr['d' + d + 'mgk2x9abc'] = { stars: 99999, quizzes: 9999 };
   maxDoc.eq = { at: 1.8e12, items: many(30).map(it => Object.assign({ t: 1.8e12 }, it)), del: Object.fromEntries(Array.from({ length: 150 }, (_, i) => ['(x+' + i + ')−(' + i + '−2)=' + (i + 100), 1.7e12])) };
   // 2026-11-02 v9：每日學習統計 dd 也算進最壞情況：90 天、5 台裝置、每天 8 個代碼全部封頂（整理後被 SM.DD_MAX 限住，超過從最舊的一天丟；正常使用 90 天放得下，見 test/daily-stats.test.js）
