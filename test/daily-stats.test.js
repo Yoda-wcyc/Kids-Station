@@ -377,9 +377,9 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ok(g13[F] === '30,20,2,0,5,5,10,10,1,1,20,1,3' && same(KD.goalOn(g13, F), G4.concat(3)) && same(SM.normDg(g13), g13) && same(KD.validGoal(G4.concat(3).map(String)), G4.concat(3)) && !KD.validGoal(G4.concat(10).map(String)) && same(KD.validGoal(G4.map(String)), G4), 'goal 13th field saved/read/validated (0～9; old 11-field form still OK)');
       const hf = KD.cardHtml({ rows: [] }, F, false, G4);
       ok(hf.includes('id="dgK"') && hf.includes('、財商 1 單元）') && hf.includes('財商＝💰 小小巴菲特看完一個單元的漫畫並且測驗及格'), 'goal form has 財商 0～9 單元 and its rule');
-      // 單元次數：done.n f1～f4，一格一字封頂 2；下一個入口＝第一個還沒做滿 2 次的
+      // 單元次數：done.n f1～f4，一格一字封頂 2；下一個入口＝第一個沒做過的（12-08b；都做過＝第一個還沒做滿 2 次的）
       let dn = {}; ok(KD.FIN_UNITS.length === 20 && KD.FIN_UNITS[0] === 'f1u1' && KD.FIN_UNITS[19] === 'f4u5' && KD.nextFin(dn) === 'finance/unit.html?u=f1u1', '20 units in order; first entry f1u1');
-      dn = KD.finAdd(dn, 'f1u1'); ok(KD.finTimes(dn, 'f1u1') === 1 && KD.nextFin(dn) === 'finance/unit.html?u=f1u1' && dn.n.f1 === '1', 'one time → still f1u1');
+      dn = KD.finAdd(dn, 'f1u1'); ok(KD.finTimes(dn, 'f1u1') === 1 && KD.nextFin(dn) === 'finance/unit.html?u=f1u2' && dn.n.f1 === '1', 'one time → next f1u2 (12-08b: never-done units first, done-once after)');
       dn = KD.finAdd(KD.finAdd(dn, 'f1u1'), 'f1u1'); ok(KD.finTimes(dn, 'f1u1') === 2 && dn.n.f1 === '2' && KD.nextFin(dn) === 'finance/unit.html?u=f1u2', 'capped at 2 → next f1u2');
       KD.FIN_UNITS.forEach(id => { dn = KD.finAdd(KD.finAdd(dn, id), id); });
       ok(KD.finFull(dn) && KD.fullOf({ done: dn }).k && KD.nextFin(dn) === 'finance/index.html' && same(dn.n, { f1: '2222', f2: '22222', f3: '222222', f4: '22222' }) && same(SM.mergeDone(dn, {}).n, dn.n) && !KD.fullOf({ done: {} }).k, 'all 20 done twice → full; synced through done.n (merge keeps it)');
