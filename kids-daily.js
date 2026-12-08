@@ -185,8 +185,21 @@
     return SM.normDone(d);
   }
   const finFull = done => FIN_UNITS.every(id => !isNew(finTimes(done, id)));
-  // 財商「下一個單元」：照 f1u1→f4u5 第一個還沒做滿 2 次的；都滿了＝財商首頁
-  const nextFin = done => { const id = FIN_UNITS.find(x => isNew(finTimes(done, x))); return id ? 'finance/unit.html?u=' + id : HREF.finance; };
+  // 12-08b「財商做完了還說沒做」：一單元＝看完漫畫（最後一格按「看完了 ✓」）＋測驗 5 題對 FIN_PASS 題（＝finance.js PASS），標準不變，清單寫出還差哪一步。
+  //   step＝kids_fin_step（只在這台：單元 id → 'c' 看完漫畫／'p' 測驗及格，兩個都有就記一次並清掉）；finHalf＝做到一半、還能算（做不到 2 次）的第一個單元
+  const FIN_PASS = 4;
+  const finHalf = (done, step) => FIN_UNITS.find(id => isNew(finTimes(done, id)) && /^[cp]+$/.test(String(obj(step)[id] || ''))) || '';
+  // 財商「下一個單元」：做到一半的那個（只差測驗＝直接開 📝 考）→ 沒做過的 → 只做過 1 次的；都做滿 2 次＝財商首頁（12-08b 前：做過 1 次的也會被連回去）
+  function nextFin(done, step) {
+    const h = finHalf(done, step); if (h) return 'finance/unit.html?u=' + h + (/p/.test(obj(step)[h]) ? '' : '&tab=exam');
+    const id = FIN_UNITS.find(x => !finTimes(done, x)) || FIN_UNITS.find(x => isNew(finTimes(done, x)));
+    return id ? 'finance/unit.html?u=' + id : HREF.finance;
+  }
+  // 清單財商那一列的「還要：…」（need() 讀 r.fin）
+  function finNeed(done, step) {
+    const s = String(obj(step)[finHalf(done, step)] || '');
+    return /p/.test(s) ? '看完漫畫（最後一格按「看完了 ✓」）' : /c/.test(s) ? '測驗 5 題對 ' + FIN_PASS + ' 題才算' : '看完漫畫＋測驗 5 題對 ' + FIN_PASS + ' 題，才算 1 單元';
+  }
   // 一天的清單：D＝那天各科 {代碼:[n,ok]}（各裝置已加總），reads＝那天完成幾篇，goal＝那天的目標，
   //   full＝今天哪些項目全部學會了（{e,j,p,u,f,r,h,g}，fullOf；只有今天才給）→ 那一項（子目標）算達成、left 0、標 full
   //   day＝那一天（YYMMDD）：≥ ER_FROM 才多一列「英文閱讀 1 篇」（代碼 b，k 仍是 english＝學習島英文港口；不算英文題數）；不給 day＝不列（舊呼叫照舊）
@@ -232,7 +245,8 @@
   }
   // 12-07b「做完了還說沒做完」：有「其中」的列（英文、數學）總題數到了、子目標沒到 → 照舊不打勾（標準不放寬），畫面用這句寫出還差哪幾項。
   //   12-07d 起聽力題不算英文題數（hearX），這句只剩「非聽力的題夠了、子目標沒到」。回 '' ＝沒有沒到的子目標
-  const need = r => (r && !r.done && Array.isArray(r.subs) ? r.subs.filter(s => s && !s.done).map(s => s.name + ' ' + s.left + ' 題').join('、') : '');
+  //   12-08b 財商那一列（k）：today() 放的 r.fin（finNeed：看完漫畫／測驗對 4 題）
+  const need = r => (!r || r.done ? '' : r.key === 'k' ? String(r.fin || '') : Array.isArray(r.subs) ? r.subs.filter(s => s && !s.done).map(s => s.name + ' ' + s.left + ' 題').join('、') : '');
   // 慶祝一天只跳一次（這台）：stored＝上次跳的那天
   const partyDue = (stored, day, allDone) => !!allDone && stored !== day;
 
@@ -454,7 +468,7 @@
       + '<p class="muted">只記章節名稱和題數，不記題目內容；留 60 天。✓✓／🔒 跟「🔧 範圍與上鎖」是同一份紀錄（會同步）。</p></section>';
   }
 
-  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoDone, geoToday, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -624,7 +638,7 @@
     c.rows.forEach(r => {
       if (r.key === 'h') r.href = nextComic(ld('kids_comic', {}), done);
       if (r.key === 'g') r.href = geoNext();
-      if (r.key === 'k') r.href = nextFin(done);
+      if (r.key === 'k') { const st = ld('kids_fin_step', {}); r.href = nextFin(done, st); r.fin = finNeed(done, st); }   // 12-08b：做到一半的單元優先、寫出還差哪一步
     });
     // 每日清單真的做完才送遊戲時間（後端只守每天一次，不驗清單；gametime.js 自己記今天送過沒）
     if (c.allDone && c.total > 0) try { if (G.KidsGameTime) G.KidsGameTime.dailyDone(day); } catch (e) { }
@@ -634,5 +648,7 @@
   function lnGoal() { try { const SM = window.KESyncMerge; return lnOf(goalOn(ld(K_GOAL, {}), SM.ddDay(Date.now()), mainT())); } catch (e) { return LN_GOAL; } }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }
-  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, geoNext, geoOpen, fullNow, isNew, _core: core };
+  // 12-08b 財商下一個單元（finance.js 做完舊單元時給連結；網址從站根算）
+  const finNext = () => nextFin(ld('kids_done', {}), ld('kids_fin_step', {}));
+  G.KidsDaily = { rec, finish, finUnit, finNext, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, geoNext, geoOpen, fullNow, isNew, _core: core };
 })(typeof window !== 'undefined' ? window : globalThis);
