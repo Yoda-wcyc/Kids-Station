@@ -511,9 +511,9 @@
     safe(function () { if (K) c = KidsDaily.rec('geo', !!ok, null, prev, null, q ? { id: 'geo:' + String(q.id).split('-')[0], name: String(q.id).split('-')[0] } : null); });
     return { prev: prev, old: c === false };
   }
-  // 有新題的地方（../ 開頭，給 unit.html 用）：第一個還有學過不到 2 次的題的組
-  function newHref() { var r = safe(function () { var K = window.KidsDaily, KC = window.KidsCompletion; return K._core.nextGeo(null, KC && KC.GEO_UNITS, K.geoQ()); }); return '../' + (r || 'index.html#s/geo'); }
-  function oldNote(text) { return safe(function () { return window.KidsDaily.oldNote(newHref(), text, '去做有新題的一組 →'); }) || ''; }
+  // 下一組（../ 開頭，給 unit.html 用）：跟每日清單同一個（12-08a KidsDaily.geoNext：第一個還沒過關、沒做過 2 次的組）
+  function newHref() { var r = safe(function () { return window.KidsDaily.geoNext(); }); return '../' + (r || 'index.html#s/geo'); }
+  function oldNote(text) { return safe(function () { return window.KidsDaily.oldNote(newHref(), text, '去做下一組 →'); }) || ''; }
   /* 📕 錯題庫（kids-mistakes.js 的 geo 科）：id＝題目 id、p＝{ty, s}（不存圖）；答錯收進去，在錯題庫裡的題連對 3 次畢業。回 'added'｜'counted'｜'graduated'｜null */
   function mkP(q) { return { ty: q.type, s: q.q }; }
   function mkRec(q, ok) { return safe(function () { return window.KidsMistakes ? KidsMistakes.record('geo', q.id, !!ok, mkP(q)) : null; }); }
@@ -549,7 +549,8 @@
       if (mode !== 'test' && window.KidsLock && KidsLock.gate('geo:' + uid, { retry: function () { start(mode, g); }, alt: [{ label: '📝 去做單元測驗', fn: function () { setTab('exam'); } }] })) return;   // 練滿 2 次就鎖（kids-lock.js MANUAL）：只擋練習；單元測驗照樣
       if (!authOK() || !startAct(function () { start(mode, g); })) return;
       (mode === 'test' ? $('prac') : $('exam')).innerHTML = '';   // 另一個分頁清空：同一時間只有一輪，元素 id（g-card、g-q…）才不會重複
-      run = { mode: mode, g: g, qs: mode === 'test' ? U.test : groupOf(U, g), i: 0, ok: 0, res: [] };
+      // open＝開始時這一組還沒做完（沒過關、沒做過 2 次；12-08a）：做完一定算今天的「地理 1 組」（每日清單連過來的就是這種組）。要在答題前問：答錯會寫進錯題本、改變結果
+      run = { mode: mode, g: g, qs: mode === 'test' ? U.test : groupOf(U, g), i: 0, ok: 0, res: [], open: safe(function () { return KidsDaily.geoOpen(uid, mode === 'test' ? 't' : 'p' + g); }) === true };
       one();
     }
     function sec() { return run.mode === 'test' ? $('exam') : $('prac'); }
@@ -571,8 +572,9 @@
       var n = run.qs.length, pct = Math.round(run.ok / n * 100), host = sec();
       if (run.mode === 'test') { doneRec(uid + 't', pct); report('geo:test', run.ok, n); }
       else { doneRec(uid + 'p' + run.g, pct); report('geo:practice', run.ok, n); }
-      // 每日清單「地理 1 組」：一組練習或一次測驗做完（錯題重練不走這裡）；2026-11-21 起這一輪至少答對 1 題還沒學過 2 次的題才算（整組都是舊題不算）
-      var setNew = safe(function () { return KidsDaily._core.geoSetNew(run.res); }) !== false, nOld = run.res.filter(function (x) { return x.old; }).length;
+      // 每日清單「地理 1 組」：一組練習或一次測驗做完（錯題重練不走這裡）；2026-11-21 起這一輪至少答對 1 題還沒學過 2 次的題才算（整組都是舊題不算）；
+      //   12-08a 起開始時這一組還沒做完（run.open）也算：每日清單連過來的組做完一定打得到勾
+      var setNew = run.open || safe(function () { return KidsDaily._core.geoSetNew(run.res); }) !== false, nOld = run.res.filter(function (x) { return x.old; }).length;
       safe(function () { if (window.KidsDaily && KidsDaily.finish) KidsDaily.finish('geo', setNew); });
       var pass = pct >= PASS, list = run.mode === 'test' ? '<div class="card">' + run.res.map(function (x, i) {
         return '<div class="ri ' + (x.ok ? 'ok' : 'no') + '" data-ok="' + x.ok + '"><span class="mk">' + (x.ok ? '✔' : '✘') + '</span><b>(' + (i + 1) + ')</b> ' + esc(x.q.q) + (x.ok ? '' : '<br><span class="right">正解：' + esc(ansText(x.q)) + '</span><br>💡 ' + esc(x.q.why)) + '</div>';
@@ -580,7 +582,7 @@
       host.innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pass ? '🏆' : '💪') + '</p><p class="res-tot" id="g-score">' + (run.mode === 'test' ? pct + ' 分' : run.ok + ' / ' + n) + '</p><p>' +
         (run.mode === 'test' ? (pass ? '🎉 ' + PASS + ' 分以上，過關！' : '💪 再練一下，' + PASS + ' 分就過關') + '　答對 ' + run.ok + ' / ' + n + ' 題' : '答對 ' + pct + '%' + (pass ? '，這一組過關！' : '，' + PASS + '% 就過關，再試一次')) + '</p><div class="row">' +
         (run.mode === 'test' ? '<button type="button" class="btn primary big" data-redo="t">再考一次 ▶</button>' : '<button type="button" class="btn primary big" data-redo="' + run.g + '">再做一次 ▶</button>' + (run.g < 3 ? '<button type="button" class="btn" data-go="' + (run.g + 1) + '">第 ' + (run.g + 1) + ' 組 ▶</button>' : '<button type="button" class="btn" id="go-exam">📝 去單元測驗</button>') + '<button type="button" class="btn" id="g-home">回練習首頁</button>') +
-        '</div>' + (!setNew ? oldNote('這一組的題你都 ⭐ 學會了（每題答對 2 次），不算今天的「地理 1 組」，去做有新題的一組吧') : nOld ? oldNote('這一組有 ' + nOld + ' 題你 ⭐ 學會了（同一題答對 2 次），不算題數') : '') + '</div>' + list;
+        '</div>' + (!setNew ? oldNote('這一組已經做完了（過關或做過 2 次），這次也沒有答對還沒學會的題，不算今天的「地理 1 組」，去做下一組吧') : nOld ? oldNote('這一組有 ' + nOld + ' 題你 ⭐ 學會了（同一題答對 2 次），不算題數') : '') + '</div>' + list;
       run = null; window.scrollTo(0, 0);
     }
     function eHome() {

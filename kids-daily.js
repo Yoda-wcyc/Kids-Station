@@ -136,14 +136,20 @@
   // 這一組做完算不算今天的「地理 1 組」：這一輪至少答對 1 題「這次之前還沒學過 2 次」的題（整組都是舊題、只把新題答錯都不算）。res＝[{id, ok, prev}]
   const geoSetNew = res => (res || []).some(x => x && x.ok && isNew(x.prev));
   const geoSets = units => { const out = []; (units || []).forEach(u => { ['p1', 'p2', 'p3'].forEach(s => out.push([u[0], s, 'prac'])); out.push([u[0], 't', 'exam']); }); return out; };
-  // 地理「下一組」：給了 geoQ（kids_geo_q）＝照單元順序第一個還有新題（學過不到 2 次）的組；沒有新題＝地理首頁。
-  //   沒給 geoQ（舊呼叫）＝第一個還沒做過的組、都做過就第一個沒過關（< 80）的
-  function nextGeo(geo, units, geoQ) {
-    const g = obj(geo), sets = geoSets(units);
-    const s = geoQ ? sets.find(x => geoIds(x[0], x[1]).some(id => isNew(obj(geoQ)[id]))) : sets.find(x => g[x[0] + x[1]] == null) || sets.find(x => +g[x[0] + x[1]] < 80);
+  // 12-08a 地理一組「做完了」＝過關（kids_done.geo 最佳 ≥ 80）或做過 2 次（以前看「還有沒有新題」：比例尺有一題一直答錯，每天都被送回比例尺）。
+  //   一組做過幾次沒有紀錄（kids_done.geo 只存最佳分數；不加同步欄位）→ 有分數＋這組有一題在錯題本（kids_mistakes.geo，跟著同步）累計答錯 ≥ 2 次＝當作做過 2 次；
+  //   有分數＋這組今天有答錯（錯題本 t＝最近一次答錯）＝今天做過、還沒過關 → 今天先換下一組，明天再回來。錯題練習答錯也算進這兩條（shortcut：只會提早換組）
+  const GEO_PASS = 80;
+  const geoMk = (mk, u, s) => geoIds(u, s).map(id => obj(obj(mk)[id]));
+  const geoDone = (geo, mk, u, s) => { const b = obj(geo)[u + s]; return typeof b === 'number' && (b >= GEO_PASS || geoMk(mk, u, s).some(e => +e.w >= 2)); };
+  const geoToday = (geo, mk, u, s, day, dayOf) => typeof obj(geo)[u + s] === 'number' && typeof dayOf === 'function' && geoMk(mk, u, s).some(e => +e.t > 0 && dayOf(+e.t) === day);
+  // 地理「下一組」：照單元順序第一個還沒做完、今天也還沒做過的組；都今天做過了＝第一個還沒做完的；全部做完＝地理首頁。geo＝kids_done.geo、mk＝kids_mistakes.geo、day＝今天、dayOf＝時間→日子
+  function nextGeo(geo, units, mk, day, dayOf) {
+    const open = geoSets(units).filter(x => !geoDone(geo, mk, x[0], x[1])), s = open.find(x => !geoToday(geo, mk, x[0], x[1], day, dayOf)) || open[0];
     return s ? `geo/unit.html?u=${s[0]}&tab=${s[2]}` : HREF.geo;
   }
-  const geoFull = (geoQ, units) => !!(units && units.length) && geoSets(units).every(x => geoIds(x[0], x[1]).every(id => !isNew(obj(geoQ)[id])));
+  // 地理那一列「全部學會了」：720 題每題都學過 2 次，或 72 組都做完了（下一組＝地理首頁時，清單不會再要你做一組）
+  const geoFull = (geoQ, units, geo, mk) => !!(units && units.length) && (geoSets(units).every(x => geoIds(x[0], x[1]).every(id => !isNew(obj(geoQ)[id]))) || geoSets(units).every(x => geoDone(geo, mk, x[0], x[1])));
   // 歷史：一話做過幾次＝kids-lock 的 done.n（已同步；值 v＝3×解鎖次數＋這一輪次數，v ≥ 2＝至少做滿 2 次，解鎖過的也是）；舊紀錄只有 kids_comic.seen＝至少 1 次
   function epTimes(done, seen, id) {
     const m = /^v([1-9])e([1-9])$/.exec(id || ''), SM = SMx(); if (!m || !SM) return 0;
@@ -160,7 +166,7 @@
   // 今天哪些項目「全部學會了」：left＝app.js 算好的英文新題數 {e, d, j, p}（kids_daily_left）；其他從同步資料直接算
   function fullOf(o) {
     o = obj(o); const L = obj(o.left), z = k => typeof L[k] === 'number' && L[k] <= 0;
-    return { e: z('e'), d: z('d'), j: z('j'), p: z('p'), r: readFull(o.done), h: histFull(o.done, o.seen), g: geoFull(o.geoQ, o.units), k: finFull(o.done) };
+    return { e: z('e'), d: z('d'), j: z('j'), p: z('p'), r: readFull(o.done), h: histFull(o.done, o.seen), g: geoFull(o.geoQ, o.units, obj(o.done).geo, o.mk), k: finFull(o.done) };
   }
   // 歷史「下一話」：comic.js 存的 kids_comic.next；沒看過任何一話＝第一話；全部看過（next 是空的）＝第一個做不到 2 次的那一話（給了 done 才找），再沒有＝漫畫目錄
   const nextComic = (c, done) => {
@@ -449,7 +455,7 @@
   }
 
   const core = { evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
-    RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoFull, epTimes, histFull, readFull, fullOf };
+    RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoDone, geoToday, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -542,10 +548,14 @@
   // 地理每一題答對過幾次（kids_geo_q，跟著同步）：讀、答對 +1（封頂 2）
   const geoQ = () => obj(ld('kids_geo_q', {}));
   function geoBump(id) { try { const g = geoQ(); if ((+g[id] || 0) >= LEARN_MAX) return; g[id] = (+g[id] || 0) + 1; localStorage.setItem('kids_geo_q', JSON.stringify(g)); if (window.KESync && KESync.touch) KESync.touch(); } catch (e) { } }
+  // 12-08a 地理：錯題本（kids_mistakes.geo）、下一組（清單、小助理、島卡、geo.js 都用這個）、這一組現在還沒做完沒（geo.js 開始一輪時問）
+  const geoMkNow = () => obj(obj(ld('kids_mistakes', {})).geo);
+  function geoNext() { try { const SM = window.KESyncMerge, KC = window.KidsCompletion; return nextGeo(obj(ld('kids_done', {})).geo, KC && KC.GEO_UNITS, geoMkNow(), SM.ddDay(Date.now()), SM.ddDay); } catch (e) { return HREF.geo; } }
+  function geoOpen(u, s) { try { return !geoDone(obj(ld('kids_done', {})).geo, geoMkNow(), u, s); } catch (e) { return false; } }
   // 今天各項「全部學會了」沒
   function fullNow() {
     const KC = window.KidsCompletion;
-    return fullOf({ left: ld('kids_daily_left', {}), done: ld('kids_done', {}), seen: obj(ld('kids_comic', {})).seen, geoQ: geoQ(), units: KC && KC.GEO_UNITS });
+    return fullOf({ left: ld('kids_daily_left', {}), done: ld('kids_done', {}), seen: obj(ld('kids_comic', {})).seen, geoQ: geoQ(), mk: geoMkNow(), units: KC && KC.GEO_UNITS });
   }
   let openMore = false;
   // noGoal＝不附「改每日目標」（家長區把它放在 🎯 每日目標 那一組，用 goalHtml()）
@@ -610,10 +620,10 @@
     if (log.length) { let n = 0, ok = 0; log.forEach(e => { if (e && SM.ddDay(+e.t) === day) { n++; if (e.ok) ok++; } }); if (n > (D.e || [0])[0]) D.e = [n, ok]; }
     const c = checkDay(D, readDays(done, SM.ddDay)[day], goalOn(dg, day, main), fullNow(), day, main, hearDays(ld('ke_log', []), SM.ddDay)[day] || 0, hearX(ld('ke_log', []), obj(ld('ke_agg', {})).agg, day, SM.ddDay));
     let prep = null; try { const g = KG(); prep = prepOf(D, g ? g.tracks().filter(t => g.isPrep(t)) : [], g && g.NAMES); } catch (e) { }
-    // 歷史、地理的入口：下一話沒看過（或做不到 2 次）的漫畫、地理第一個還有新題的組
+    // 歷史、地理的入口：下一話沒看過（或做不到 2 次）的漫畫、地理下一組（12-08a：第一個還沒過關、沒做過 2 次的組）
     c.rows.forEach(r => {
       if (r.key === 'h') r.href = nextComic(ld('kids_comic', {}), done);
-      if (r.key === 'g') { const KC = window.KidsCompletion; r.href = nextGeo(obj(done).geo, KC && KC.GEO_UNITS, geoQ()); }
+      if (r.key === 'g') r.href = geoNext();
       if (r.key === 'k') r.href = nextFin(done);
     });
     // 每日清單真的做完才送遊戲時間（後端只守每天一次，不驗清單；gametime.js 自己記今天送過沒）
@@ -624,5 +634,5 @@
   function lnGoal() { try { const SM = window.KESyncMerge; return lnOf(goalOn(ld(K_GOAL, {}), SM.ddDay(Date.now()), mainT())); } catch (e) { return LN_GOAL; } }
   // 全部完成時：今天這台還沒跳過就回 true（只回一次）
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }
-  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, fullNow, isNew, _core: core };
+  G.KidsDaily = { rec, finish, finUnit, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, geoNext, geoOpen, fullNow, isNew, _core: core };
 })(typeof window !== 'undefined' ? window : globalThis);
