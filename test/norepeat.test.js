@@ -91,11 +91,9 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   const rnd = MX.round('d22t', 9, null, q => seen[MX.pairKey(q.a, q.b)] >= 2);
   ok(rnd.length === 9 && rnd.every(q => q.a > 90), 'multiply: only the not-yet-learned pairs (a ≥ 91) while they last ' + rnd.map(q => q.a + 'x' + q.b));
   ok(MX.pairKey(15, 57) === MX.pairKey(57, 15) && MX.round('d22t', 30, null, () => true).length === 30, 'a×b = b×a; everything learned → still gives a full round');
-  // 地理：下一組＝第一個還有新題的組
-  const gq = {}; KD.geoIds('m1', 'p1').concat(KD.geoIds('m1', 'p2')).forEach(id => { gq[id] = 2; }); gq['m1-p15'] = 1;
-  ok(KD.nextGeo({}, GU, gq) === 'geo/unit.html?u=m1&tab=prac' && (delete gq['m1-p15'], gq['m1-p15'] = 2, KD.nextGeo({}, GU, gq)) === 'geo/unit.html?u=m1&tab=prac', 'geo next: set 2 has one question learned once → still prac; all p1/p2 learned → p3');
-  KD.geoIds('m1', 'p3').forEach(id => { gq[id] = 2; });
-  ok(KD.nextGeo({}, GU, gq) === 'geo/unit.html?u=m1&tab=exam', 'geo next: practice all learned → the unit test');
+  // 地理：下一組＝第一個還沒過關、沒做過 2 次的組（12-08a 起不看新題：一題一直答錯不會把孩子卡在同一組）
+  ok(KD.nextGeo({ m1p1: 90, m1p2: 85 }, GU) === 'geo/unit.html?u=m1&tab=prac' && KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU) === 'geo/unit.html?u=m1&tab=exam', 'geo next: p1/p2 passed → p3; practice all passed → the unit test');
+  ok(KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU, { 'm1-p15': { c: 0, w: 9, t: 1, u: 1 } }) === 'geo/unit.html?u=m1&tab=exam', 'geo next: a passed set with a question still wrong is not sent back');
   ok(KD.nextComic({ seen: { v1e1: 1, v1e2: 1 }, next: '' }, { n: { v1: '2' } }) === 'comics/v1e2.html', 'history next: everything seen → first episode not done twice');
 }
 
@@ -108,7 +106,8 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   ok(/閱讀 🎉 全部學會了/.test(KD.checkText(c)) && /地理 🎉 全部學會了/.test(KD.checkText(c)) && /句型 5\/30 🎉 全部學會了/.test(KD.checkText(c)), 'parent text shows 🎉 全部學會了: ' + KD.checkText(c));
   const allQ = {}; GU.forEach(([u]) => ['p1', 'p2', 'p3', 't'].forEach(s => KD.geoIds(u, s).forEach(id => { allQ[id] = 2; })));
   ok(KD.geoFull(allQ, GU) && !KD.geoFull(Object.assign({}, allQ, { 'w7-t10': 1 }), GU) && !KD.geoFull({}, GU) && !KD.geoFull(allQ, null), 'geo all learned only when every one of 720 questions is learned twice');
-  ok(/#s\/geo$/.test(KD.nextGeo({}, GU, allQ)), 'geo all learned → link to geo home');
+  const allP = {}; GU.forEach(([u]) => ['p1', 'p2', 'p3', 't'].forEach(s => { allP[u + s] = 80; }));
+  ok(/#s\/geo$/.test(KD.nextGeo(allP, GU)) && KD.geoFull({}, GU, allP) && !KD.geoFull({}, GU, Object.assign({}, allP, { w7t: 70 })), 'geo all 72 sets passed → link to geo home, row counts as done');
   let n = {}; for (let v = 1; v <= 7; v++) for (let e = 1; e <= 6; e++) n = KL.setV(n, 'v' + v + 'e' + e, 2);
   ok(KD.histFull(n, {}) && !KD.histFull(KL.setV(n, 'v7e6', 1), {}) && KD.histFull(KL.setV(n, 'v7e6', 4), {}), 'history all learned: every episode done twice (parent-unlocked = done twice too)');
   const zh = {}, cy = {}; for (let l = 1; l <= 4; l++) for (let i = 1; i <= 75; i++) zh['zh' + l + '-' + String(i).padStart(2, '0')] = NOW;
