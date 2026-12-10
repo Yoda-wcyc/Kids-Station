@@ -47,7 +47,47 @@ function peri7(v) {
   const want = [F.key(v.ask[0], v.ask[1]), F.key(F.mirror(v.ask[0]), F.mirror(v.ask[1]))].sort();
   return left.join() === want.join() ? div(sub(v.P, R(k * 2, 2)), 2) : null;
 }
+// 2026-12-10 三種專練：多邊形照座標（跟出題檔同一張圖，但不用出題檔手寫的對稱點表 m）沿著甲線對摺
+const SHV = [[[0, -100], [85, -25], [85, 85], [-85, 85], [-85, -25]], [[0, -105], [75, -40], [75, 50], [0, 100], [-75, 50], [-75, -40]],
+  [[-50, -90], [50, -90], [100, 0], [50, 90], [-50, 90], [-100, 0]], PH, [[0, -105], [85, -25], [32, -25], [32, 95], [-32, 95], [-32, -25], [-85, -25]], PV];
+function figN(v) {
+  const n = SHV[v.sh].length, P = SHV[v.sh].map(p => (v.h ? [p[1], p[0]] : p.slice())), pts = {};
+  P.forEach((p, i) => { pts[ABC[(i + v.s) % n]] = p; });
+  const flip = p => (v.h ? [p[0], -p[1]] : [-p[0], p[1]]);
+  const at = p => Object.keys(pts).find(k => Math.abs(pts[k][0] - p[0]) < 1e-9 && Math.abs(pts[k][1] - p[1]) < 1e-9);
+  const ring = []; for (let i = 0; i < n; i++) ring.push(ABC[(i + v.s) % n]);
+  return { mirror: k => at(flip(pts[k])), segs: ring.map((a, i) => [a, ring[(i + 1) % n]]), key: (a, b) => [a, b].sort().join('') };
+}
+// 周長：給的邊和它對摺後的邊一樣長（對摺後是自己的＝被甲線穿過，只有一條），每一條邊都要有長度，再一條一條加
+function perN(v, q) {
+  const F = figN(v), len = {};
+  for (const [nm, x] of v.giv) {
+    if (!q.q.includes(nm + '＝' + x + ' 公分') || !segOf(F, nm)) return null;
+    len[F.key(nm[0], nm[1])] = x; len[F.key(F.mirror(nm[0]), F.mirror(nm[1]))] = x;
+  }
+  if (F.segs.some(s => len[F.key(s[0], s[1])] == null)) return null;
+  let t = 0; F.segs.forEach(s => { t += len[F.key(s[0], s[1])]; }); return R(t);
+}
+// 這是不是對稱軸：把每條線段對著虛線翻過去，全部都落在原來的線段上才是對稱軸
+function refl(p, l) {
+  const dx = l[2] - l[0], dy = l[3] - l[1], d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d, k = (p[0] - l[0]) * ux + (p[1] - l[1]) * uy;
+  return [2 * (l[0] + ux * k) - p[0], 2 * (l[1] + uy * k) - p[1]];
+}
+const near = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6;
+const isAxis = (segs, l) => segs.every(s => { const a = refl([s[0], s[1]], l), b = refl([s[2], s[3]], l); return segs.some(t => (near(a, [t[0], t[1]]) && near(b, [t[2], t[3]])) || (near(b, [t[0], t[1]]) && near(a, [t[2], t[3]]))); });
+function saySet(ls, ok) {
+  const y = ls.filter((x, k) => ok[k]), and = a => (a.length === 1 ? a[0] : a.slice(0, -1).join('、') + '和' + a[a.length - 1]);
+  const all = ['', '', '兩條', '三條'][ls.length];
+  return !y.length ? all + '都不是' : y.length === ls.length ? all + '都是' : '只有' + and(y);
+}
 module.exports = {
+  sper: perN,
+  scor: (v, q) => {
+    const F = figN(v);
+    if (v.p != null) return q.q.includes('∠' + v.p + ' 會和') ? '∠' + F.mirror(v.p) : null;
+    return segOf(F, v.a + v.b) && q.q.includes('邊 ' + F.key(v.a, v.b) + ' 會和') ? F.key(F.mirror(v.a), F.mirror(v.b)) : null;
+  },
+  saxq: (v, q) => (v.ls.every(x => q.q.includes(x)) ? saySet(v.ls, v.lines.map(l => isAxis(v.segs, l))) : null),
   mid: v => (v.whole ? div(v.whole, 2) : mul(v.half, 2)),
   pair: (v, q) => {
     const F = fig(v);

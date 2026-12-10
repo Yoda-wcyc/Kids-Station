@@ -21,7 +21,7 @@ ok(/>AH|>8</.test(p1.svg) && ['8', '4', '?'].every(x => p2.svg.includes('>' + x 
 
 // ---------- paper.js MG_ROWS → 錯題庫（kids-mistakes seed：只補有 pp: 的帳號、14 天內、有墓碑不補） ----------
 const R = P.MG_ROWS, DAY = 864e5;
-ok(R.length === 3 && R.map(r => r.id).join() === 'mg:g5a7-pp1,mg:g5a7-pp2,mg:g5a7-pp3' && R.every(r => Object.keys(r).sort().join() === 'd,id,p,src' && (r.d === '2026-11-24' && /^第 13 回 線對稱圖形 八邊形 第 \d 題$/.test(r.src) || r.d === '2026-11-30' && r.src === '評量 7-2 第 1 題 (2) 同型題')), 'MG_ROWS: 3 rows, date + source only (no child info)');
+ok(R.length === 6 && R.map(r => r.id).join() === 'mg:g5a7-pp1,mg:g5a7-pp2,mg:g5a7-pp3,mg:g5a7-pp4,mg:g5a7-pp5,mg:g5a7-pp6' && R.every(r => Object.keys(r).sort().join() === 'd,id,p,src' && (r.d === '2026-11-24' && /^第 13 回 線對稱圖形 八邊形 第 \d 題$/.test(r.src) || r.d === '2026-11-30' && r.src === '評量 7-2 第 1 題 (2) 同型題' || r.d === '2026-12-10' && /^紙本作業 \S+ 同型題$/.test(r.src))), 'MG_ROWS: 6 rows (12-10 +3), date + source only (no child info)');
 // ---------- 評量 7-2 同型題 pp3（2026-11-30）：一端在軸上的邊，對稱邊要留住軸上的點；孩子的錯法（把軸上的點也搬走）要判錯 ----------
 { const p3 = U.fixed[2], ix = s => p3.opts.indexOf(s);
   ok(p3.id === 'g5a7-pp3' && MG.byId('g5a7-pp3') === p3 && !qs.includes(p3) && p3.d === 2 && txt(p3) === '下圖以甲線為對稱軸，邊 CD 的對稱邊是哪一條？', 'pp3: stable id, original rewrite (heptagon CD), not in the practice bank');
@@ -34,6 +34,29 @@ ok(R.length === 3 && R.map(r => r.id).join() === 'mg:g5a7-pp1,mg:g5a7-pp2,mg:g5a
   ok(byK('axe').every(q => /不會動/.test(q.why)) && ax.every(q => /<svg/.test(q.svg) && /甲/.test(q.svg)), 'axe explanations say the axis point stays; every question has the figure');
   const pg = SM.pgFromLocal({ mg: { c: Object.fromEntries(ax.map(q => [q.id, 2])) } });
   ok(SM.canon(SM.pgApply(pg, {}).mg || { c: {} }) === SM.canon({ c: {} }) || !Object.keys((SM.pgApply(pg, {}).mg || {}).c || {}).length, 'axis drill counts stay on this device (not in syncmerge MG_K)'); }
+// ---------- 12-10 紙本作業常錯三種專練：sper 數邊算周長、scor 找對稱角／對稱邊、saxq 這是不是對稱軸（各 8 題＋同型題 pp4～pp6） ----------
+{ const D = ['sper', 'scor', 'saxq'], byK = k => qs.filter(q => q.k === k), A = q => q.opts[q.a], tip = '先數有幾條邊，對稱的邊一樣長';
+  ok(D.every(k => byK(k).length >= 8) && byK('sper').every(q => q.d === 2) && byK('scor').every(q => q.d === 1) && byK('saxq').every(q => q.d === 2), 'drills: sper/scor/saxq at least 8 each (sper d2, scor d1, saxq d2)');
+  ok(byK('sper').every(q => q.t === 'num' && q.err.length >= 1 && q.err.every(e => e[1].startsWith(tip)) && /一共有 \d 條邊/.test(q.why) && /一樣長/.test(q.why)), 'sper: hints start with 「' + tip + '」, explanation counts the edges first');
+  ok(new Set(byK('sper').map(q => /的(\S邊形)以/.exec(txt(q))[1])).size === 4 && byK('sper').every(q => /<svg/.test(q.svg) && /甲/.test(q.svg)), 'sper: 五、六、七、八邊形 all appear, each with the figure');
+  ok(byK('scor').filter(q => /∠\S+ 會和哪一個角/.test(txt(q))).length === 4 && byK('scor').filter(q => /邊 \S+ 會和哪一條邊/.test(txt(q))).length === 4 && byK('scor').every(q => /一樣(大|長)/.test(q.why)), 'scor: 4 angle + 4 edge questions, explanation says 一樣大／一樣長');
+  ok(byK('scor').every(q => q.opts.length >= 3 && (/同一邊/.test(q.why) ? q.opts.some((o, i) => i !== q.a && q.why.includes(o.replace('∠', ''))) : true)), 'scor: the same-side angle/edge named in the explanation is one of the wrong options');
+  const ax = byK('saxq'), vl = q => q.v.ls[q.v.lines.findIndex(l => l[0] === 0 && l[2] === 0)];
+  const m0 = /往上凸出 (\d) 公分、往下凸出 (\d) 公分/.exec(txt(ax[0])), m1 = /往上凸出 (\d) 公分、往下凸出 (\d) 公分/.exec(txt(ax[1]));
+  ok(m0 && m0[1] !== m0[2] && A(ax[0]) === '只有' + vl(ax[0]), '中（上下凸出不一樣）: only the vertical line ' + A(ax[0]));
+  ok(m1 && m1[1] === m1[2] && A(ax[1]) === '兩條都是', '中（上下凸出一樣）: both lines');
+  ok(/箏形/.test(txt(ax[2])) && A(ax[2]) === '只有' + vl(ax[2]) && /菱形/.test(txt(ax[3])) && /^只有.和.$/.test(A(ax[3])), 'kite: only the long diagonal; rhombus: both diagonals (not the midline)');
+  ok(/長方形/.test(txt(ax[4])) && /^只有.和.$/.test(A(ax[4])) && /等腰梯形/.test(txt(ax[5])) && A(ax[5]) === '只有' + vl(ax[5]) && A(ax[6]) === '三條都不是' && /正方形/.test(txt(ax[7])) && A(ax[7]) === '三條都是', 'rectangle (not the diagonal), trapezoid, parallelogram (none), square (all three)');
+  ok(ax.every(q => /一樣(大|長)/.test(q.why) && (q.svg.match(/stroke-dasharray/g) || []).length === q.v.ls.length), 'saxq: every candidate line drawn dashed; explanation per line');
+  const [p4, p5, p6] = U.fixed.slice(3);
+  ok(p4.id === 'g5a7-pp4' && MG.byId('g5a7-pp4') === p4 && !qs.includes(p4) && H.eq(p4.a, 44) && H.eq(V.sper(p4.v, p4), 44) && MG.check(p4, '44').ok, 'pp4: arrow heptagon perimeter 44 (verifier agrees)');
+  ok(['24', '48', '40'].every(x => !MG.check(p4, x).ok && MG.check(p4, x).msg.startsWith(tip)), 'pp4: 24 (forgot the other side), 48 (doubled the crossed edge), 40 (forgot it) → wrong with the hint');
+  ok(p5.id === 'g5a7-pp5' && A(p5) === '∠E' && V.scor(p5.v, p5) === '∠E' && !MG.check(p5, p5.opts.indexOf('∠C')).ok && p5.opts.includes('∠C'), 'pp5: ∠B folds onto ∠E; ∠C (same side) is wrong');
+  ok(p6.id === 'g5a7-pp6' && A(p6) === '只有甲' && V.saxq(p6.v, p6) === '只有甲' && !MG.check(p6, p6.opts.indexOf('兩條都是')).ok, 'pp6: 中 up 1 / down 3 → only 甲 (vertical)');
+  ok(V.saxq(Object.assign({}, p6.v, { segs: p6.v.segs.map(s => (s[0] === 0 && s[2] === 0 ? [0, -60, 0, 60] : s)) }), p6) === '兩條都是', 'verifier reflects for real: same 中 with equal protrusions → both lines');
+  [p4, p5, p6].forEach(p => ok(p.src === '12-10 紙本作業' && /<svg/.test(p.svg), p.id + ': source 12-10 紙本作業, with figure'));
+  const pg = SM.pgFromLocal({ mg: { c: Object.fromEntries(D.flatMap(byK).map(q => [q.id, 2])) } });
+  ok(!Object.keys((SM.pgApply(pg, {}).mg || {}).c || {}).length, 'drill counts stay on this device (not in syncmerge MG_K): no new sync field'); }
 R.forEach(r => { const e = MG.mkEntry(MG.byId(r.p.qid)); ok(e.id === r.id && KM.canon(e.p) === KM.canon(r.p) && KM.unitOf('math', r.id, r.p) === 'g5a7', 'row ' + r.id + ': p is exactly what grade.html records (' + r.p.b + '), listed under 五上 單元七'); });
 const rows = () => R.map(r => ({ id: r.id, t: Date.parse(r.d + 'T00:00:00+08:00'), p: r.p, was: r.was }));   // 同 kids-mistakes.js seedPaper
 const T0 = Date.parse('2026-11-24T00:00:00+08:00'), NOW = T0 + 9 * 3600e3, PP = () => ({ 'pp:A': { d: 1, w: 1, t: 5, u: 5 } });
@@ -42,7 +65,7 @@ ok(KM.seed(b1, rows(), NOW) === R.length && R.every(r => b1[r.id] && b1[r.id].c 
 ok(KM.liveList(b1).filter(e => e.p.type === 'grade').map(e => e.id).sort().join() === R.map(r => r.id).sort().join() && KM.liveList(b1).every(e => e.p.type !== 'grade' || KM.unitOf('math', e.id, e.p) === 'g5a7'), 'seed: both live in the math book under 五上 單元七');
 ok(KM.seed(b1, rows(), NOW + 10) === 0, 'seed: second run adds nothing');
 ok(KM.seed({}, rows(), NOW) === 0 && KM.seed({ 'fa:1_3+3_4': { c: 0, w: 1, t: 1, u: 1, p: {} } }, rows(), NOW) === 0, 'seed: accounts without pp: get nothing');
-ok(KM.seed(PP(), rows(), Date.parse('2026-11-30T00:00:00+08:00') + KM.SEED_DAYS * DAY + 1) === 0 && KM.seed(PP(), rows(), T0 + KM.SEED_DAYS * DAY + 1) === 1 && KM.seed(PP(), rows(), T0 + KM.SEED_DAYS * DAY - 1) === R.length, 'seed: only within ' + KM.SEED_DAYS + ' days of registration');
+ok(KM.seed(PP(), rows(), Date.parse('2026-12-10T00:00:00+08:00') + KM.SEED_DAYS * DAY + 1) === 0 && KM.seed(PP(), rows(), Date.parse('2026-11-30T00:00:00+08:00') + KM.SEED_DAYS * DAY + 1) === 3 && KM.seed(PP(), rows(), T0 + KM.SEED_DAYS * DAY + 1) === 4 && KM.seed(PP(), rows(), T0 + KM.SEED_DAYS * DAY - 1) === R.length, 'seed: only within ' + KM.SEED_DAYS + ' days of registration (12-10 rows still within when 11-30 ones expire)');
 const rr = [1, 2, 3].map(k => KM.mark(b1, 'mg:g5a7-pp2', true, MG.mkEntry(p2).p, NOW + 100 + k));
 ok(rr.join() === 'counted,counted,graduated' && b1['mg:g5a7-pp2'].d === 1 && KM.seed(b1, rows(), NOW + 200) === 0 && b1['mg:g5a7-pp2'].d === 1, 'seeded question graduates after 3 right in a row; tombstone → not re-added');
 const stale = PP(); KM.seed(stale, rows(), NOW + 300);
@@ -68,7 +91,7 @@ ok(KL.getV(n1, 'mg:g5a7') % 3 === 2, 'kids-lock (12-03): another practice round 
 
 // ---------- 答對 2 次的題跨裝置同步：pg f 旗標 'Ms2'（2026-11-26 拿掉 'Ms1'：答對 1 次只影響抽題順序，用本機的）----------
 const OLD = require(path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js'));   // 凍結的舊版（線上 11-21；不認得 Ms 群組）
-const allC = Object.fromEntries(qs.filter(q => !/^ax/.test(q.k)).map((q, i) => [q.id, i % 3]));   // 2026-11-30 七邊形 ax* 題型只存本機，不在 MG_K   // 0／1／2 輪流
+const allC = Object.fromEntries(qs.filter(q => !/^(ax|sper|scor|saxq)/.test(q.k)).map((q, i) => [q.id, i % 3]));   // 2026-11-30 七邊形 ax*、12-10 sper／scor／saxq 題型只存本機，不在 MG_K   // 0／1／2 輪流
 const two2 = c => Object.fromEntries(Object.entries(c).filter(([, v]) => v >= 2));
 { const pg = SM.pgFromLocal({ mg: { c: allC } }), back = SM.pgApply(pg, {}).mg.c;
   ok(SM.canon(back) === SM.canon(two2(allC)), 'encode → decode: only the ids answered right twice come back (1 stays local) ' + JSON.stringify(pg));
