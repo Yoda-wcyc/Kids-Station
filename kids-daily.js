@@ -477,8 +477,9 @@
   // ---------- 12-10a 家長頁「🗓️ 這一週」＋卡關偵測（孩子端不顯示）：只用既有紀錄現算，不存檔、不加同步欄位 ----------
   //   起因：「做完卻說沒做完」一週三次（英文、地理、財商），都是孩子抱怨後家長才知道 → 家長頁主動抓三種：
   //   ① 同一單元連 3 天以上、清單那一列都沒打勾（地理、歷史、財商：清單會連到某一組／話／單元的列；看本機 kids_daily_range＝只看孩子這台）
-  //   ② 那天那科有作答、那一列沒打勾、「還要：…」（need）連 2 天一字不差（今天還沒過完不算）
-  //   ③ 錯題本裡同一題答錯 ≥ 3 次（w，跟著同步）、還沒畢業
+  //   ② 那天那科有作答、那一列沒打勾、「還要：…」（need）連 2 天一字不差
+  //   ①② 12-10f：只算「現在還卡著」＝連續那一段的最後一天是昨天，或前天（昨天這科沒練＝容許跳一天）；今天還沒過完不算；句子帶日期
+  //   ③ 錯題本裡同一題答錯 ≥ 3 次（w，跟著同步）、還沒畢業，而且最近 14 天內還錯過（12-10f：w 畢業後會接著累加、沒有「這次回錯題本後錯幾次」的欄位 → 用最近一次答錯 t 濾掉很久以前的）
   const STUCK_N = 3, NEED_N = 2, MK_W = 3, WK_BACK = 14;
   const ROWC = { e: 'e', m: 'm', r: 'c', h: 'h', g: 'g', k: 'i' };   // 清單哪一列看哪個 dd 代碼判「那天這科有作答」
   // 每一天的清單判定（同 view() 那一行的 checkDay）：[{day, D, c}]，今天往回 n 天；finNeed＝財商那一列的「還要」（kids_fin_step 只有現在的狀態 → shortcut: 過去的日子也用現在的，要更準得逐日存 step）
@@ -494,51 +495,52 @@
     return out;
   }
   const did = x => Object.keys(x.D).some(k => (x.D[k] || [0])[0] > 0);   // 那天有練（含重做舊題 r）
-  // 錯題本裡同一題錯 ≥ 3 次、還沒畢業：[{sk, unit, n}]（mk＝kids_mistakes、keMk＝ke_mistakes；unitOf＝kids-mistakes.js _core.unitOf）
-  function mkStuck(mk, keMk, unitOf) {
+  // 錯題本裡同一題錯 ≥ 3 次、還沒畢業、最近一次答錯（t）在 since 那天以後：[{sk, unit, n}]（mk＝kids_mistakes、keMk＝ke_mistakes；unitOf＝kids-mistakes.js _core.unitOf；since 沒給＝不看 t）
+  function mkStuck(mk, keMk, unitOf, since, dayOf) {
     const out = {}, add = (sk, u) => { const k = sk + '|' + u; (out[k] = out[k] || { sk, unit: u, n: 0 }).n++; };
-    Object.keys(obj(mk)).forEach(sk => Object.keys(obj(mk[sk])).forEach(id => { const e = obj(mk[sk][id]); if (!e.d && +e.w >= MK_W) { let u = ''; try { u = unitOf ? unitOf(sk, id, e.p) || '' : ''; } catch (x) { } add(sk, u); } }));
-    Object.values(obj(keMk)).forEach(e => { if (!obj(e).d && +obj(e).w >= MK_W) add('english', ''); });
+    const hit = e => !e.d && +e.w >= MK_W && (!since || (isFinite(+e.t) && +e.t > 0 && (dayOf || SMx().ddDay)(+e.t) >= since));
+    Object.keys(obj(mk)).forEach(sk => Object.keys(obj(mk[sk])).forEach(id => { const e = obj(mk[sk][id]); if (hit(e)) { let u = ''; try { u = unitOf ? unitOf(sk, id, e.p) || '' : ''; } catch (x) { } add(sk, u); } }));
+    Object.values(obj(keMk)).forEach(e => { if (hit(obj(e))) add('english', ''); });
     return Object.values(out).sort((a, b) => b.n - a.n || (a.sk + a.unit < b.sk + b.unit ? -1 : 1));
   }
   // 卡關清單：o＝{days: dayChecks（今天在前，≥ 7 天）, range: kids_daily_range, mk, keMk, unitOf, name(科, 單元id)→名稱, today}
   function stuckOf(o) {
     const days = o.days || [], rg = obj(obj(o.range).d), nm = o.name || ((sk, id) => id), out = [], seen = {};
     const SN = { e: '英文', m: '數學', k: '財商' }, ACT = { g: '地理', h: '歷史', k: '財商' };
-    // ② 「還要」連 2 天一樣（昨天起往回；今天還沒過完）
+    // 從哪一天往回數：昨天；昨天這科沒練（none(昨天)）就從前天（容許跳一天）。今天還沒過完不算
+    const from = none => (days[1] && none(days[1]) ? 2 : 1), span = (a, b) => `${fmtD(days[b].day)}～${fmtD(days[a].day)}`;
+    // ② 「還要」連 2 天一樣
     ['e', 'm', 'k'].forEach(key => {
-      let run = 0, txt = '', best = null;
-      days.slice(1).forEach(x => {
-        const r = x.c.rows.find(y => y.key === key), t = r && !r.done && (x.D[ROWC[key]] || [0])[0] > 0 ? need(r) : '';
-        if (t && t === txt) run++; else { if (run >= NEED_N && !best) best = { n: run, t: txt }; run = t ? 1 : 0; txt = t; }
-      });
-      if (run >= NEED_N && !best) best = { n: run, t: txt };
-      if (!best) return;
+      const act = x => (x.D[ROWC[key]] || [0])[0] > 0, nd = x => { const r = x.c.rows.find(y => y.key === key); return r && !r.done && act(x) ? need(r) : ''; };
+      const i = from(x => !act(x)), t = days[i] ? nd(days[i]) : '';
+      let n = 0; while (t && days[i + n] && nd(days[i + n]) === t) n++;
+      if (n < NEED_N) return;
       seen[key] = 1;
       const nmk = key === 'e' ? (days[0] && days[0].c.rows.find(y => y.key === 'e') || {}).name || '英文' : SN[key];
-      out.push({ kind: 'need', key, n: best.n, need: best.t, text: `${nmk}連續 ${best.n} 天有作答，但清單那一列沒打勾，每天都還要：${best.t}。`,
-        act: key === 'k' ? '建議：陪他打開那個財商單元，確認漫畫最後一格有按「看完了 ✓」、測驗 5 題對 ' + FIN_PASS + ' 題，兩樣都做到才算 1 單元。' : `建議：跟他說「其中」的${best.t.replace(/ \d+ 題/g, '')}也要做到才會打勾（總題數夠了不一定算完成）；或到「🎯 每日目標」調整「其中」的題數。` });
+      out.push({ kind: 'need', key, n, need: t, from: days[i + n - 1].day, to: days[i].day, text: `${nmk}連續 ${n} 天（${span(i, i + n - 1)}）有作答，但清單那一列沒打勾，每天都還要：${t}。`,
+        act: key === 'k' ? '建議：陪他打開那個財商單元，確認漫畫最後一格有按「看完了 ✓」、測驗 5 題對 ' + FIN_PASS + ' 題，兩樣都做到才算 1 單元。' : `建議：跟他說「其中」的${t.replace(/ \d+ 題/g, '')}也要做到才會打勾（總題數夠了不一定算完成）；或到「🎯 每日目標」調整「其中」的題數。` });
     });
-    // ① 同一單元連 3 天以上、那一列都沒打勾（今天沒練這科就從昨天數）
+    // ① 同一單元連 3 天以上、那一列都沒打勾
     [['g', 'geo'], ['h', 'history'], ['k', 'finance']].forEach(([key, sk]) => {
       if (seen[key]) return;
+      const usOf = x => { const S = obj(obj(rg[x.day])[sk]); return Object.keys(S).filter(id => Array.isArray(S[id]) && +S[id][0] > 0).sort((a, b) => S[b][0] - S[a][0] || (a < b ? -1 : 1)); };
+      const i0 = from(x => !usOf(x).length);
       let u = null, n = 0;
-      for (let i = 0; i < Math.min(days.length, WK_BACK); i++) {
-        const x = days[i], S = obj(obj(rg[x.day])[sk]), us = Object.keys(S).filter(id => Array.isArray(S[id]) && +S[id][0] > 0), r = x.c.rows.find(y => y.key === key);
-        if (!us.length && i === 0) continue;
+      for (let i = i0; i < Math.min(days.length, WK_BACK); i++) {
+        const x = days[i], us = usOf(x), r = x.c.rows.find(y => y.key === key);
         if (!us.length || !r || r.done) break;
-        if (u == null) u = us.sort((a, b) => S[b][0] - S[a][0] || (a < b ? -1 : 1))[0]; else if (us.indexOf(u) < 0) break;
+        if (u == null) u = us[0]; else if (us.indexOf(u) < 0) break;
         n++;
       }
       if (n < STUCK_N) return;
       const un = nm(sk, u);
-      out.push({ kind: 'same', key, sk, unit: u, n, text: `${ACT[key]}〈${un}〉連續 ${n} 天都在同一個${key === 'h' ? '話' : '單元'}，清單那一列都沒打勾，可能卡住了。`,
+      out.push({ kind: 'same', key, sk, unit: u, n, from: days[i0 + n - 1].day, to: days[i0].day, text: `${ACT[key]}〈${un}〉連續 ${n} 天（${span(i0, i0 + n - 1)}）都在同一個${key === 'h' ? '話' : '單元'}，清單那一列都沒打勾，可能卡住了。`,
         act: `建議：陪他看一次〈${un}〉的重點、一起做一題；或到「🎯 每日目標」把${ACT[key]}先填 0（清單先跳過），過幾天再改回來。` });
     });
     // ③ 錯題本同一題錯 3 次以上
-    mkStuck(o.mk, o.keMk, o.unitOf).forEach(x => {
+    mkStuck(o.mk, o.keMk, o.unitOf, shift(o.today, 1 - WK_BACK), o.dayOf).forEach(x => {
       const sn = NAME[x.sk] || (x.sk === 'gept' ? '全民英檢' : x.sk), un = x.unit ? nm(x.sk, x.unit) : '';
-      out.push({ kind: 'mk', sk: x.sk, unit: x.unit, n: x.n, text: `${sn}${un ? '〈' + un + '〉' : ''}錯題本有 ${x.n} 題，同一題錯了 ${MK_W} 次以上、還沒畢業（連對 3 次才畢業）。`, act: '建議：陪他看一次這幾題的解說，再到 📕 錯題本重做。' });
+      out.push({ kind: 'mk', sk: x.sk, unit: x.unit, n: x.n, text: `${sn}${un ? '〈' + un + '〉' : ''}錯題本有 ${x.n} 題，同一題錯了 ${MK_W} 次以上、最近 ${WK_BACK} 天內還錯過、還沒畢業（連對 3 次才畢業）。`, act: '建議：陪他看一次這幾題的解說，再到 📕 錯題本重做。' });
     });
     return out;
   }
@@ -572,7 +574,7 @@
       + `<p class="muted">✓ 完成　✗ 有練但沒做完　… 今天還在做　· 沒練習　— 那天沒有清單</p>`
       + `<h3>各科題數與答對率</h3>${b.subj.length ? `<div class="tblwrap"><table class="tbl" id="wkAcc"><thead><tr><th>科目</th><th>做了幾題</th><th>答對率</th></tr></thead><tbody>${b.subj.map(s => `<tr><td>${escP(s.name)}</td><td>${s.n}</td><td>${s.pct == null ? '—' : s.pct + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" id="wkAcc">這 7 天還沒有作答。</p>'}`
       + `<h3>這週錯最多的 3 個單元</h3>${b.top.length ? `<ol id="wkTop">${b.top.map(t => `<li>${escP(t.subj)}〈${escP(t.name)}〉錯 ${t.bad} 題（${t.g} 題答對 ${t.pct}%）</li>`).join('')}</ol>` : '<p class="muted" id="wkTop">這週沒有答錯的紀錄。</p>'}`
-      + `<p class="muted">題數、清單跟下面「每日學習紀錄」同一套算法（會同步）；「同一單元連幾天」「錯最多的單元」看孩子這台的練習紀錄（📖 各科練習範圍，別台練的不算）。錯題本「同一題錯 3 次」會同步。</p></section>`;
+      + `<p class="muted">題數、清單跟下面「每日學習紀錄」同一套算法（會同步）；「同一單元連幾天」「錯最多的單元」看孩子這台的練習紀錄（📖 各科練習範圍，別台練的不算）。錯題本「同一題錯 3 次以上、最近 14 天內還錯過」會同步。</p></section>`;
   }
 
   const core = { dayChecks, mkStuck, stuckOf, weekBoard, weekBoardHtml, STUCK_N, NEED_N, MK_W, evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,

@@ -1,6 +1,7 @@
 // 家長頁「🗓️ 這一週」＋卡關偵測（12-10a）：node test/week-board.test.js
 //   用模擬資料重現 12-07～12-09 那一週的三個「做完卻說沒做完」：英文 30/30 沒打勾、地理卡在 m2（比例尺）、財商沒按漫畫最後一格 → 三個都要被抓到；
-//   正常做完的一週不准誤報；錯題本同一題錯 3 次以上（還沒畢業）要列出；7 格、各科答對率、錯最多的 3 個單元。
+//   正常做完的一週不准誤報；錯題本同一題錯 3 次以上（還沒畢業、最近 14 天內還錯過）要列出；7 格、各科答對率、錯最多的 3 個單元。
+//   12-10f：①② 只報「現在還卡著」（那一段最後一天＝昨天，或前天〔昨天沒練〕）、今天不算、句子帶日期；③ 很久以前錯的不報（D 段）。
 'use strict';
 const path = require('path');
 const KD = require(path.join(__dirname, '..', 'kids-daily.js'))._core, SM = require(path.join(__dirname, '..', 'syncmerge.js'));
@@ -56,17 +57,18 @@ const hear20 = d => Array.from({ length: 20 }, (_, i) => ({ t: at(d, 19) + i * 1
   // 財商沒按漫畫最後一格：12/08、12/09 測驗都及格（kids_fin_step f1u2＝'p'），但漫畫最後一格沒按 → 沒記 k
   ['261208', '261209'].forEach(d => { dd = add(dd, d, 'i', 5, 5); rg(R, d, 'finance', 'fin:f1u2', 5, 5); });
   const done = { zh: reads(['261204', '261205']), n: { f1: '1' } }, step = { f1u2: 'p' };
-  const mk = { math: { 'mg:g5a7-mid3': { c: 0, w: 3, t: at('261209'), u: at('261209'), p: { type: 'grade' } }, 'mg:g5a7-peri2': { c: 2, w: 4, t: 1, u: 2, p: { type: 'grade' } }, 'mg:g5a7-ang1': { d: 1, w: 6, t: 1, u: 2 } },
-    geo: { 'm2-p05': { c: 1, w: 3, t: 1, u: 2 }, 'm1-p01': { c: 0, w: 2, t: 1, u: 2 } } };
+  const mk = { math: { 'mg:g5a7-mid3': { c: 0, w: 3, t: at('261209'), u: at('261209'), p: { type: 'grade' } }, 'mg:g5a7-peri2': { c: 2, w: 4, t: at('261127', 9), u: at('261209'), p: { type: 'grade' } }, 'mg:g5a7-ang1': { d: 1, w: 6, t: 1, u: 2 },
+    'mg:g5a7-old1': { c: 1, w: 7, t: at('261126', 23), u: at('261209'), p: { type: 'grade' } } },   // old1：最近一次答錯在 14 天前（11/26）→ 不報
+    geo: { 'm2-p05': { c: 1, w: 3, t: at('261205'), u: at('261206') }, 'm1-p01': { c: 0, w: 2, t: 1, u: 2 } } };
   const o = { dd, log: [], today: TODAY, dg: {}, done, main: 'G5', finNeed: KD.finNeed(done, step), range: R, mk, keMk: {}, unitOf: KM.unitOf, name };
   const b = KD.weekBoard(o), S = b.stuck, by = k => S.filter(s => s.key === k || s.sk === k);
   const en = S.find(s => s.key === 'e'), ge = S.find(s => s.key === 'g'), fi = S.find(s => s.key === 'k');
-  ok(en && en.kind === 'need' && en.n === 2 && en.need === '句型 5 題、片語 5 題' && /英文連續 2 天有作答/.test(en.text) && /句型、片語也要做到/.test(en.act), '① 英文 30/30 沒打勾：抓到「還要：句型 5 題、片語 5 題」連 2 天 ' + JSON.stringify(en));
-  ok(ge && ge.kind === 'same' && ge.n === 4 && ge.unit === 'geo:m2' && /地理〈比例尺〉連續 4 天都在同一個單元/.test(ge.text) && /陪他看一次〈比例尺〉的重點/.test(ge.act) && /🎯 每日目標/.test(ge.act), '② 地理卡在 m2：抓到〈比例尺〉連 4 天 ' + JSON.stringify(ge));
+  ok(en && en.kind === 'need' && en.n === 2 && en.need === '句型 5 題、片語 5 題' && /英文連續 2 天（12\/08～12\/09）有作答/.test(en.text) && en.from === '261208' && en.to === '261209' && /句型、片語也要做到/.test(en.act), '① 英文 30/30 沒打勾：抓到「還要：句型 5 題、片語 5 題」連 2 天 ' + JSON.stringify(en));
+  ok(ge && ge.kind === 'same' && ge.n === 4 && ge.unit === 'geo:m2' && /地理〈比例尺〉連續 4 天（12\/06～12\/09）都在同一個單元/.test(ge.text) && /陪他看一次〈比例尺〉的重點/.test(ge.act) && /🎯 每日目標/.test(ge.act), '② 地理卡在 m2：抓到〈比例尺〉連 4 天 ' + JSON.stringify(ge));
   ok(fi && fi.kind === 'need' && fi.n === 2 && /看完漫畫（最後一格按「看完了 ✓」）/.test(fi.need) && /漫畫最後一格有按「看完了 ✓」/.test(fi.act), '③ 財商沒按漫畫最後一格：抓到 ' + JSON.stringify(fi));
   ok(by('finance').filter(s => s.kind === 'same').length === 0, '財商同一單元也連了 2 天，但已經用「還要」那條報過：不重複列');
   const m = S.filter(s => s.kind === 'mk');
-  ok(m.length === 2 && m[0].sk === 'math' && m[0].unit === 'g5a7' && m[0].n === 2 && /數學〈線對稱圖形〉錯題本有 2 題，同一題錯了 3 次以上、還沒畢業/.test(m[0].text) && m[1].sk === 'geo' && m[1].n === 1 && /地理〈比例尺〉/.test(m[1].text), '錯題本：同一題錯 ≥3 次、還沒畢業（畢業的、錯 2 次的不算） ' + JSON.stringify(m));
+  ok(m.length === 2 && m[0].sk === 'math' && m[0].unit === 'g5a7' && m[0].n === 2 && /數學〈線對稱圖形〉錯題本有 2 題，同一題錯了 3 次以上、最近 14 天內還錯過、還沒畢業/.test(m[0].text) && m[1].sk === 'geo' && m[1].n === 1 && /地理〈比例尺〉/.test(m[1].text), '錯題本：同一題錯 ≥3 次、還沒畢業、14 天內錯過（畢業的、錯 2 次的、11/26 以前錯的不算） ' + JSON.stringify(m));
   ok(b.cells.map(c => c.st).join() === 'ok,ok,miss,miss,miss,miss,today', '7 格：12/04、12/05 完成，12/06～12/09 沒完成，今天還在做 ' + b.cells.map(c => c.st));
   const h = KD.weekBoardHtml(b);
   ok(/id="wkCard"/.test(h) && /⚠️ 可能卡住了/.test(h) && (h.match(/<li data-kind=/g) || []).length === 5 && /每日清單（7 天完成 2 天）/.test(h) && /id="wkAcc"/.test(h) && /id="wkTop"/.test(h) && /地理〈比例尺〉錯 12 題/.test(h), '畫面：卡關 5 項、7 格、各科、錯最多的單元');
@@ -83,6 +85,39 @@ const hear20 = d => Array.from({ length: 20 }, (_, i) => ({ t: at(d, 19) + i * 1
   // 國一主年級：清單沒有地理、財商 → 不報；英文列叫國一英文
   const j1 = KD.weekBoard(Object.assign({}, o, { main: 'J1', mk: {} })).stuck;
   ok(!j1.some(s => s.key === 'g' || s.key === 'k'), '國一主年級：清單沒有地理、財商，不報 ' + JSON.stringify(j1.map(s => s.key)));
+}
+// ---------- D 12-10f 只報現在還卡著的（今天 12/10） ----------
+{
+  const wb = (dd, R, mk, keMk) => KD.weekBoard({ dd, log: [], today: TODAY, dg: {}, done: {}, main: 'G5', range: R || {}, mk: mk || {}, keMk: keMk || {}, unitOf: KM.unitOf, name }).stuck;
+  const en30 = (dd, d) => add(add(dd, d, 'e', 30), d, 'd', 30), geoM2 = (dd, R, d) => { rg(R, d, 'geo', 'geo:m2', 10, 7); return add(dd, d, 'g', 10, 7); };
+  // ② 早就解決的不報：11/30、12/01 英文 30/30 沒打勾，12/02～12/09 每天都做完（舊版往回看 13 天 → 誤報）
+  let d1 = {}; ['261130', '261201'].forEach(d => { d1 = en30(d1, d); }); for (let i = 0; i < 8; i++) d1 = fullDay(d1, KD.shift('261202', i));
+  ok(!wb(d1).some(s => s.key === 'e'), '② 11/30～12/01 的「還要」早就解決了（12/02 起天天做完）：不報 ' + JSON.stringify(wb(d1)));
+  // ② 昨天沒練英文＝容許跳一天：12/07、12/08 卡著、12/09 沒練 → 報「12/07～12/08」
+  let d2 = {}; ['261207', '261208'].forEach(d => { d2 = en30(d2, d); });
+  const s2 = wb(d2).find(s => s.key === 'e');
+  ok(s2 && s2.n === 2 && s2.from === '261207' && s2.to === '261208' && /英文連續 2 天（12\/07～12\/08）有作答/.test(s2.text), '② 昨天沒練（跳一天）：報 12/07～12/08 ' + JSON.stringify(s2));
+  // ② 跳兩天就不算：12/06、12/07 卡著、12/08、12/09 都沒練 → 不報
+  let d3 = {}; ['261206', '261207'].forEach(d => { d3 = en30(d3, d); });
+  ok(!wb(d3).length, '② 最後卡的那天是 3 天前（12/07）：不報 ' + JSON.stringify(wb(d3)));
+  // ② 昨天有練、已經做完（打勾）：前面再卡也不報
+  let d4 = {}; ['261207', '261208'].forEach(d => { d4 = en30(d4, d); }); d4 = fullDay(d4, '261209');
+  ok(!wb(d4).some(s => s.key === 'e'), '② 昨天做完了：12/07～12/08 那段不報');
+  // ① 今天不算：12/08、12/09、12/10 都在比例尺 → 只算 2 天，不報（舊版把今天算進去 → 3 天、報）
+  let R5 = {}, d5 = {}; ['261208', '261209', '261210'].forEach(d => { d5 = geoM2(d5, R5, d); });
+  ok(!wb(d5, R5).some(s => s.key === 'g'), '① 今天還沒過完不算：12/08～12/10 只算 2 天，不報 ' + JSON.stringify(wb(d5, R5)));
+  // ① 昨天沒練地理＝容許跳一天：12/06～12/08 比例尺、12/09 沒練 → 報「12/06～12/08」
+  let R6 = {}, d6 = {}; ['261206', '261207', '261208'].forEach(d => { d6 = geoM2(d6, R6, d); });
+  const s6 = wb(d6, R6).find(s => s.key === 'g');
+  ok(s6 && s6.n === 3 && s6.from === '261206' && s6.to === '261208' && /地理〈比例尺〉連續 3 天（12\/06～12\/08）都在同一個單元/.test(s6.text), '① 昨天沒練（跳一天）：報 12/06～12/08 ' + JSON.stringify(s6));
+  // ① 跳兩天就不算：12/05～12/07 比例尺、12/08、12/09 沒練
+  let R7 = {}, d7 = {}; ['261205', '261206', '261207'].forEach(d => { d7 = geoM2(d7, R7, d); });
+  ok(!wb(d7, R7).some(s => s.key === 'g'), '① 最後卡的那天是 3 天前：不報');
+  // ③ 只看最近 14 天（11/27～12/10）內還錯過的：英文 ke_mistakes 也一樣
+  const keMk = { 'q:new': { c: 0, w: 3, t: at('261126', 24) + 6e4, u: 1 }, 'q:old': { c: 0, w: 9, t: at('261126', 23), u: 1 }, 'q:bad': { c: 0, w: 5, t: 'x', u: 1 }, 'q:gone': { d: 1, w: 4, t: at('261209'), u: 1 } };
+  const s8 = wb({}, {}, { math: { 'mg:g5a7-a': { c: 0, w: 3, t: at('261126', 22), u: at('261209'), p: { type: 'grade' } } } }, keMk);
+  ok(s8.length === 1 && s8[0].sk === 'english' && s8[0].n === 1, '③ 14 天內錯過才報（11/27 00:01 算、11/26 23:00 不算、t 壞掉不算、畢業的不算） ' + JSON.stringify(s8));
+  ok(KD.mkStuck({ math: { a: { c: 0, w: 3, t: 1 } } }, {}, null).length === 1, '③ mkStuck 沒給 since＝照舊只看次數');
 }
 // ---------- C 壞資料不丟例外 ----------
 {
