@@ -63,6 +63,6 @@ ok(hxL(hearLog(20), null, late).e === 20 && hxL(hearLog(20), null, late).d === 8
 // ⑬ 家長頁「今天」那一行（view）也照學會了扣：⑪ 的情境（聽力 15 題記進英文＋英文 20 題，dd e 35、d 20）→ 英文 20/30、單字 14/20（舊版 15/30、12/20）
 { const SM = require(path.join(__dirname, '..', 'syncmerge.js')); let dd = {}; for (let i = 0; i < 35; i++) { dd = SM.ddAdd(dd, 'dPc', T0 + i * 1000, 'e', true); if (i < 20) dd = SM.ddAdd(dd, 'dPc', T0 + i * 1000, 'd', true); }
   const chk = learned => (KD.view({ dd, log: tb3, learned, today: day, ev: {} }).rows.find(r => r.day === day) || {}).check || '';
-  ok(/英文 20\/30（單字 14\/20/.test(chk(L5)) && /英文 15\/30（單字 12\/20/.test(chk()), '家長頁今天那一行：學會了的聽力題不多扣 ' + chk(L5).split('、')[0]); }
+  ok(/英文 20\/30（還要：單字 6 題/.test(chk(L5)) && /英文 15\/30（還要：單字 8 題/.test(chk()), '家長頁今天那一行：學會了的聽力題不多扣 ' + chk(L5).split('、')[0]); }
 console.log(`daily-need: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

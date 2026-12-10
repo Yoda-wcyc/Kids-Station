@@ -240,9 +240,11 @@
   }
   // 家長頁一行：✓ 全部完成 5/5，或「完成 2/5 項：英文 22/30（單字 12/20、句型 5/5 ✓、片語 10/10 ✓）、數學 ✓、閱讀 未完成、歷史 0/1、地理 —」（— ＝那天的清單沒有這一項）
   const ALL = [['e', '英文', 'english'], ['m', '數學', 'math'], ['r', '閱讀', 'chinese'], ['h', '歷史', 'history'], ['g', '地理', 'geo']];
-  function checkText(c) {
+  //   12-09a fin＝只有「今天」那一行才給（finNeed 的字，財商那一列 need() 讀它）：有 need() 的列寫「（還要：…）」，跟首頁清單同一句；過去的日子不給＝照舊
+  function checkText(c, fin) {
     const sub = r => (r.subs || []).map(s => s.name + ' ' + s.n + '/' + s.goal + (s.full ? ' 🎉 全部學會了' : s.done ? ' ✓' : '')).join('、');
-    const item = r => r.name + ' ' + (r.full ? '🎉 全部學會了' : r.done ? '✓' : r.key === 'r' && !r.n ? '未完成' : r.n + '/' + r.goal) + (!r.done && sub(r) ? '（' + sub(r) + '）' : '');
+    const nd = r => (fin == null ? '' : need(Object.assign({ fin }, r)));
+    const item = r => r.name + ' ' + (r.full ? '🎉 全部學會了' : r.done ? '✓' : r.key === 'r' && !r.n ? '未完成' : r.n + '/' + r.goal) + (nd(r) ? '（還要：' + nd(r) + '）' : !r.done && sub(r) ? '（' + sub(r) + '）' : '');
     const by = {}; c.rows.forEach(r => { by[r.key] = r; });
     const head = c.allDone ? '✓ 全部完成 ' + c.doneN + '/' + c.total : '完成 ' + c.doneN + '/' + c.total + ' 項';
     return head + '：' + ALL.filter(a => (c.off || []).indexOf(a[2]) < 0).map(a => by[a[0]] ? item(by[a[0]]) : a[1] + ' —').join('、') + (by.L ? '、' + item(by.L) : '') + (by.b ? '、' + item(by.b) : '') + (by.k ? '、' + item(by.k) : '');   // 英文聽力（12-06c）排在英文閱讀前面   // 英文閱讀（11/24 起）、財商（FIN_FROM 起）只在那天有這一列時才寫
@@ -276,7 +278,7 @@
         else if (E[s[0]]) noted.push(SNAME(s, o.main));
       });
       const old = (D[OLDC] || [0])[0], prep = (D[PREP] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）；prep＝其中先修題（已算在各科裡）
-      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null, d === today ? hearX(o.log, o.agg, d, dayOf, o.learned) : null)) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
+      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null, d === today ? hearX(o.log, o.agg, d, dayOf, o.learned) : null), d === today ? finNeed(o.done, o.step) : null) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
       const pre = d < start ? 1 : 0, last = rows[rows.length - 1];
       if (last && last.gap && last.pre === pre) last.from = d; else rows.push({ gap: 1, from: d, to: d, pre });
     }
@@ -582,7 +584,7 @@
       const SM = window.KESyncMerge, now = Date.now(), today = SM.ddDay(now);
       const ev = evidence({ seen: ld('kids_coin_seen', {}), mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), mm: ld('kids_mm_progress', {}), done: ld('kids_done', {}), exam: ld('kids_mm_exam', {}), zhRead: ld('kids_zh_reading', {}), zhIdiom: ld('kids_zh_idioms', {}) }, SM.ddDay);
       const dg = ld(K_GOAL, {}), main = mainT();
-      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), ev, today, dg, done: ld('kids_done', {}), full: fullNow(), main }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
+      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), ev, today, dg, done: ld('kids_done', {}), step: ld('kids_fin_step', {}), full: fullNow(), main }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
     } catch (e) { return ''; }
   }
   function goalHtml() { try { const main = mainT(); const day = window.KESyncMerge.ddDay(Date.now()); return goalForm(goalOn(ld(K_GOAL, {}), day, main), true, main, day); } catch (e) { return ''; } }
