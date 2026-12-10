@@ -1,0 +1,162 @@
+// node test/exam.test.js [網站資料夾] — 📝 段考複習（12-10b，exam.js／exam.html）
+// - 範圍：三座島各列哪些科、冊（五六年級島＝五上～六下、國一島＝七上七下、國二島＝八上八下）、每個單元都在這座島（KidsGrades.only）；五六年級國語列成「不能選」
+// - 題庫：每個列出來的單元都出得了題（≥ 5 題、id 唯一、題目 id 的島＝這座島）；只用現有題庫（各科 host 頁真的有載那些 script）
+// - 數學：每一題用 test/mg-verify/<單元>.js 的另一種算法驗算答案（同 math-grade.test.js），照畫面的輸入方式填正解會判對
+// - 判分：正解對、錯的選項錯、沒作答錯（每一題）
+// - 抽題 100 次／島：只出勾選單元的題、題數正確、各單元差最多 1 題、不連續出同一個單元、不重複
+// - 錯題本：各科照現有格式寫（數學 mg:、英文 ke_mistakes、社會自然 mk、國一社會 s7:、地理、國文 jc:）；不記每日清單、學習幣、單元完成；只寫 kids_exam_pick＋錯題
+'use strict';
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; if (fail < 60) console.error('FAIL exam:', m); } };
+const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
+const EX0 = require(path.join(SITE, 'exam.js'));
+
+// ---------- 載一座島（跟 exam.html 一樣：英文資料＋engine、年級登記檔、錯題本、課程目錄；再照各科 host 頁載題庫） ----------
+function mkLS() { const s = {}; return { s, getItem: k => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, removeItem: k => { delete s[k]; }, key: i => Object.keys(s)[i] || null, get length() { return Object.keys(s).length; } }; }
+function island(isl) {
+  const ctx = { console, Date, Math, JSON, setTimeout, clearTimeout, localStorage: mkLS() }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
+  const done = new Set(), run = f => { f = f.split('?')[0]; if (done.has(f)) return; done.add(f); vm.runInContext(read(f), ctx, { filename: f }); };
+  const html = read('exam.html'), list = [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1]);
+  list.filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|migrate\/banner|exam)\.js$/.test(f)).forEach(run);   // 瀏覽器專用的不載；exam.js 最後
+  run('exam.js');
+  return { ctx, run };
+}
+function loadKinds(I, units) {
+  const EX = I.ctx.KidsExam, by = {};
+  units.forEach(u => (by[u.kind] = by[u.kind] || []).push(u.uid));
+  Object.keys(by).forEach(k => {
+    const S = EX.SRC[k]; if (!S) return;
+    const ls = EX.hostScripts(read(S.host), S.host, S.re).filter(p => !S.keep || S.keep(p.split('?')[0], by[k]));
+    ok(ls.length > 0, k + '：' + S.host + ' 有載題庫 script ' + ls.length);
+    ls.forEach(I.run);
+    if (S.unitFile) by[k].forEach(u => { const f = S.unitFile(u, I.ctx); ok(f && fs.existsSync(path.join(SITE, f)), k + ' ' + u + ' 單元資料檔 ' + f); if (f) I.run(f); });
+  });
+}
+
+const WANT = { g5: { subj: 'math,english,social,science,geo', books: /^(五上|五下|六上|六下|地圖技能|臺灣篇|世界篇)$/ }, g7: { subj: 'jc,math,english,social,science', books: /^七[上下]/ }, g8: { subj: 'jc,english', books: /^八[上下]/ } };
+const STORE = { math: 'math', english: 'english', social: 'social', science: 'science', science7: 'science', s7: 'social', geo: 'geo', jc: 'chinese' };
+const MG_ROOT = path.join(SITE, 'test', 'mg-verify');
+const summary = {};
+Object.keys(WANT).forEach(isl => {
+  const I = island(isl), W = I.ctx, EX = W.KidsExam, KG = W.KidsGrades, KC = W.KidsCompletion;
+  ok(KG && KC && EX && W.KE && W.DATA_TEXTBOOK.length > 40, isl + '：載得起來');
+  const R = EX.ranges(KC.catalog({ textbook: W.DATA_TEXTBOOK }), KG.only, isl, k => k === (isl === 'g5' ? 'mg:g5a2' : isl === 'g7' ? 'mg:g7a2' : 'tb:en-g8a-u2'));
+  // 範圍
+  ok(R.subjects.map(s => s.k).join() === WANT[isl].subj, isl + '：科目 ' + R.subjects.map(s => s.k));
+  ok(R.subjects.every(s => s.books.length && s.books.every(b => WANT[isl].books.test(b.name) && b.units.length)), isl + '：冊別 ' + R.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/')).join(' '));
+  const all = EX.allUnits(R);
+  ok(all.every(u => KG.only([u.key], x => x, { subject: R.subjects.find(s => s.books.some(b => b.units.includes(u))).k, island: isl }).length === 1), isl + '：每個單元都在這座島');
+  ok(new Set(all.map(u => u.key)).size === all.length, isl + '：單元不重複');
+  ok(isl === 'g5' ? R.none.some(t => /國語/.test(t)) : !R.none.length, isl + '：沒有題庫的科列在不能選 ' + JSON.stringify(R.none));
+  const lk = all.filter(u => u.locked);
+  ok(lk.length === 1 && EX.defaults(R, []).indexOf(lk[0].key) < 0 && EX.defaults(R, []).length === all.length - 1, isl + '：家長鎖住的照列、預設不勾');
+  ok(EX.defaults(R, [all[3].key, 'mg:nope', lk[0].key]).join() === all[3].key, isl + '：上次選的（還在、沒鎖）優先');
+  if (isl === 'g5') { const m = R.subjects.find(s => s.k === 'math'); ok(m.books.map(b => b.name).join() === '五上,五下,六上,六下' && m.books[0].units.length === 10, 'g5 數學五上～六下、五上 10 單元'); }
+  if (isl === 'g7') ok(R.subjects.find(s => s.k === 'math').books.map(b => b.name).join() === '七上,七下', 'g7 數學七上、七下');
+  // 題庫
+  loadKinds(I, all);
+  const pools = {}; let tot = 0;
+  all.forEach(u => {
+    const p = EX.pool(W, u); pools[u.key] = p; tot += p.length;
+    ok(p.length >= 5, isl + ' ' + u.key + '：題庫 ' + p.length + ' 題（≥5）');
+    ok(new Set(p.map(q => q.id)).size === p.length, isl + ' ' + u.key + '：題目 id 不重複');
+    ok(p.every(q => KG.only([q.id], null, { subject: STORE[q.kind], island: isl }).length === 1), isl + ' ' + u.key + '：錯題 id 帶得出這座島');
+    ok(p.every(q => q.key === u.key && /^(mc|num|frac|text)$/.test(q.type) && q.stem && !/undefined|NaN|\[object/.test(q.stem.replace(/<svg[\s\S]*?<\/svg>/g, '') + (q.opts || []).join())), isl + ' ' + u.key + '：題目格式');
+  });
+  summary[isl] = { units: all.length, questions: tot, by: R.subjects.map(s => s.k + ' ' + s.books.reduce((n, b) => n + b.units.length, 0)).join('、') };
+  // 判分＋數學驗算
+  const H = W.MG && W.MG.H, VC = {};
+  all.forEach(u => pools[u.key].forEach(q => {
+    const t = isl + ' ' + q.id;
+    let right;
+    if (q.type === 'mc') right = q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a);
+    else if (q.type === 'text') right = q.raw.answer;
+    else if (q.type === 'num') right = H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1];
+    else { const r = H.R(q.raw.a); if (q.raw.mixed && r[0] > r[1]) { const w = Math.floor(r[0] / r[1]); right = { w: String(w), n: String(r[0] - w * r[1]), d: String(r[1]) }; } else right = r[1] === 1 ? { w: String(r[0]) } : { n: String(r[0]), d: String(r[1]) }; }
+    ok(EX.judge(W, q, right).ok, t + '：照正解作答判對 ' + JSON.stringify(right));
+    ok(!EX.judge(W, q, null).ok, t + '：沒作答判錯');
+    if (q.type === 'mc') ok(!EX.judge(W, q, (right + 1) % q.opts.length).ok, t + '：別的選項判錯');
+    ok(EX.judge(W, q, right).ans, t + '：有正解文字');
+    if (q.kind !== 'math') return;
+    const uid = q.raw.u, V0 = VC[uid] || (VC[uid] = require(path.join(MG_ROOT, uid + '.js')));
+    const AV = Object.assign({}, ...fs.readdirSync(MG_ROOT).filter(f => /^g7w-/.test(f)).map(f => require(path.join(MG_ROOT, f))));
+    const vf = V0[q.raw.k] || V0[uid + '-' + q.raw.k] || AV[uid + '-' + q.raw.k] || AV[q.raw.k] || V0[q.raw.id] || AV[q.raw.id];
+    ok(typeof vf === 'function', t + '：有 mg-verify 驗算');
+    if (typeof vf !== 'function') return;
+    const exp = vf(q.raw.v, q.raw);
+    if (q.raw.t === 'num') ok(exp != null && H.isR(exp) && H.eq(exp, q.raw.a), t + '：mg-verify 驗算答案 ' + JSON.stringify(q.raw.a) + ' vs ' + JSON.stringify(exp));
+    else { const hit = q.raw.ov.map((x, i) => (H.same(x, exp) ? i : -1)).filter(i => i >= 0); ok(hit.length === 1 && hit[0] === q.raw.a, t + '：mg-verify 只有一個正解而且是它'); }
+  }));
+  // 抽題 100 次
+  const rand = EX.seeded('t|' + isl);
+  for (let r = 0; r < 100; r++) {
+    const k = 1 + Math.floor(rand() * Math.min(8, all.length)), sel = EX.shuffle(all, rand).slice(0, k), n = EX.NS[r % 3];
+    const ps = {}; sel.forEach(u => { ps[u.key] = pools[u.key]; });
+    const paper = EX.build(ps, n, rand), keys = new Set(sel.map(u => u.key)), cnt = {};
+    const cap = sel.reduce((s, u) => s + pools[u.key].length, 0);
+    paper.forEach(q => { cnt[q.key] = (cnt[q.key] || 0) + 1; });
+    const cs = Object.values(cnt), full = sel.filter(u => (cnt[u.key] || 0) < pools[u.key].length).map(u => cnt[u.key] || 0);
+    ok(paper.length === Math.min(n, cap), `${isl} #${r}：題數 ${paper.length}／${n}`);
+    ok(paper.every(q => keys.has(q.key)), `${isl} #${r}：只出勾選單元的題`);
+    ok(new Set(paper.map(q => q.id)).size === paper.length, `${isl} #${r}：不重複`);
+    ok(!full.length || Math.max(...full) - Math.min(...full) <= 1, `${isl} #${r}：各單元平均（差 ≤1）` + JSON.stringify(cnt));
+    ok(k < 2 || Math.max(...cs) > Math.ceil(paper.length / 2) || paper.every((q, i) => !i || paper[i - 1].key !== q.key), `${isl} #${r}：不連續出同一個單元`);
+    ok(k > n || sel.every(u => cnt[u.key] >= 1), `${isl} #${r}：每個勾的單元都有出到`);
+  }
+  // 錯題本：每一種題庫各寫一題錯、一題對
+  const kinds = {};
+  all.forEach(u => pools[u.key].forEach(q => { if (!kinds[q.kind]) kinds[q.kind] = q; }));
+  W.localStorage.s.kids_daily = 'X'; W.localStorage.s.kids_done = '{}';
+  Object.values(kinds).forEach(q => {
+    const wrong = q.type === 'mc' ? (q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a) + 1) % q.opts.length : q.type === 'frac' ? { n: '1', d: '997' } : 'zzz999';
+    const res = EX.judge(W, q, wrong); ok(!res.ok, q.kind + '：錯的答案判錯');
+    const r = EX.mistake(W, q, false, res);
+    ok(r === 'added', q.kind + '：答錯寫進錯題本 ' + r);
+    if (q.kind === 'english') { const m = JSON.parse(W.localStorage.getItem('ke_mistakes'))[q.id]; ok(m && m.c === 0 && m.w === 1 && m.t && m.u, 'english：ke_mistakes 同 app.js 格式'); }
+    else {
+      const b = W.KidsMistakes.loadAll()[STORE[q.kind]] || {}, e = b[q.id];
+      ok(e && e.c === 0 && e.w === 1, q.kind + '：kids_mistakes.' + STORE[q.kind] + ' 有 ' + q.id);
+      const p = (e && e.p) || {};
+      ok(q.kind === 'math' ? p.type === 'grade' && p.qid === q.raw.id && W.MG.fromMistake(p) === q.raw
+        : q.kind === 's7' ? p.ty === 's7' && /^七[上下]$/.test(p.b)
+        : q.kind === 'geo' ? p.ty === 'mc' && p.s
+        : q.kind === 'jc' ? p.a === q.unit.id && p.q === q.raw.id
+        : !!(p.u && p.s && p.a && (q.kind !== 'science7' || /^七[上下]$/.test(p.b))), q.kind + '：p 照那一科的格式 ' + JSON.stringify(p));
+    }
+    ok(EX.mistake(W, q, true, EX.judge(W, q, null)) === (/^(social|science)$/.test(STORE[q.kind]) ? null : 'counted'), q.kind + '：在錯題本裡答對會往畢業走（社會自然隔天複習：今天答對不算）');
+  });
+  const keys = Object.keys(W.localStorage.s).sort();
+  ok(keys.every(k => /^(kids_mistakes|ke_mistakes|kids_daily|kids_done)$/.test(k)) && W.localStorage.s.kids_daily === 'X' && W.localStorage.s.kids_done === '{}', isl + '：只寫錯題本（每日清單、單元完成沒動）' + keys);
+});
+
+// ---------- 純函式 ----------
+const EX = EX0, rnd = EX.seeded('pure');
+{
+  const p = EX.plan({ a: 100, b: 100, c: 2 }, 20, rnd); ok(p.a + p.b + p.c === 20 && p.c === 2 && Math.abs(p.a - p.b) <= 1, 'plan：題庫不夠的少出、差額給別的 ' + JSON.stringify(p));
+  const q = EX.plan(Object.fromEntries(Array.from({ length: 30 }, (_, i) => ['u' + i, 50])), 20, rnd); ok(Object.keys(q).length === 20 && Object.values(q).every(x => x === 1), 'plan：單元比題數多＝隨機挑 20 個單元各 1 題');
+  const s = EX.plan({ a: 3, b: 4 }, 40, rnd); ok(s.a === 3 && s.b === 4, 'plan：全部題庫加起來不夠＝全出');
+  const arr = EX.arrange({ a: [1, 2, 3, 4, 5], b: [6, 7, 8, 9], c: [10] }, rnd), src = x => (x <= 5 ? 'a' : x <= 9 ? 'b' : 'c');
+  ok(arr.length === 10 && arr.every((x, i) => !i || src(arr[i - 1]) !== src(x)), 'arrange：不連續 ' + arr);
+  const S = EX.summary([{ q: { key: 'a' }, ok: 1 }, { q: { key: 'a' }, ok: 0 }, { q: { key: 'b' }, ok: 0 }, { q: { key: 'c' }, ok: 1 }, { q: { key: 'd' }, ok: 0 }, { q: { key: 'd' }, ok: 0 }, { q: { key: 'e' }, ok: 0 }]);
+  ok(S.score === 29 && S.right === 2 && S.total === 7 && S.weak.map(u => u.key).join() === 'd,b,e' && S.units.length === 5, 'summary：總分、最弱 3 個（答對率低、錯得多的先）' + JSON.stringify(S.weak));
+  const hs = EX.hostScripts('<script src="../grade.js?v=abc"></script><script src="grade/g5a1.js"></script><script src="x.js"></script>', 'math/grade.html', /^(grade\.js|math\/grade\/)/).join();
+  ok(hs === 'grade.js?v=abc,math/grade/g5a1.js', 'hostScripts：路徑換成網站根目錄、保留 ?v=、照 re 篩 ' + hs);
+}
+
+// ---------- 接線／靜態 ----------
+const js = read('exam.js'), html = read('exam.html');
+ok(!/KidsDaily|KidsCoins|KidsDone\.record|KidsLock\.bump|kids_mg/.test(js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'exam.js 不記每日清單、學習幣、單元完成、做過幾次、kids_mg');
+ok([...js.matchAll(/setItem\('([^']+)'/g)].map(m => m[1]).sort().join() === 'ke_mistakes' && /sv\(PICK_KEY/.test(js) && /PICK_KEY = 'kids_exam_pick'/.test(js), 'localStorage 只寫 ke_mistakes（英文錯題）＋kids_exam_pick（上次的範圍，只在這台）');
+ok(!/kids_exam_pick/.test(read('syncmerge.js') + read('sync.js')), 'kids_exam_pick 不在同步範圍');
+ok(/<head>[\s\S]*<script src="nocopy\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(html), 'exam.html <head> 載 nocopy.js');
+[...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].forEach(m => ok(fs.existsSync(path.join(SITE, m[1])), 'exam.html 的 script 都在：' + m[1]));
+ok(/data-kids-auth-slot/.test(html) && /id="ex-app"/.test(html), 'exam.html 頂列、#ex-app');
+ok(/href="exam\.html"/.test(read('island.js')), '學習島頁首有 📝 段考複習');
+ok(/exam\.html/.test(read('app.js')) && /段考複習/.test(read('app.js')), '家長區有 📝 段考複習');
+ok(/沒有<\/b>算進今天的每日清單/.test(js), '交卷畫面寫清楚沒算進每日清單');
+
+console.log(JSON.stringify(summary));
+console.log(`exam: ${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -1,0 +1,148 @@
+// test/exam-browser.js — 📝 段考複習（12-10b）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連）。
+// 五六年級島（375×812、1180×820 各一輪）：選範圍頁（科→冊→單元、🔒 家長鎖住預設不勾、國語不能選、不破版）→ 勾 5 個單元（數學、英文、社會、自然、地理）20 題 →
+//   作答（前一半照正解、後一半故意答錯）→ 交卷：分數、各單元答對率、最弱單元＋「去練這個單元 →」、寫清楚沒算進每日清單；錯題進錯題本（kids_mistakes／ke_mistakes）、kids_daily 沒動。
+// 國一島：國文、數學、英文、社會、自然 七上七下；限時開著 → 時間到自動交卷，國文 jc:、國一社會 s7: 的錯題帶得出國一島。學習島頁首有「📝 段考複習」。
+// 用法：node test/exam-browser.js [網站資料夾]；EX_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑
+'use strict';
+const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
+const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), OUT = process.env.EX_SHOTS || '';
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PD = +process.env.EX_PD || 21300 + Math.floor(Math.random() * 90);
+let ORIGIN = 'http://127.0.0.1';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
+  if (p === '/favicon.ico') { res.writeHead(204); return res.end(); }
+  const f = path.join(SITE, p); if (!f.startsWith(SITE)) { res.writeHead(403); return res.end(); }
+  fs.readFile(f, (e, b) => { if (e) { res.writeHead(404); return res.end('404'); } res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); res.end(b); });
+});
+let ws, seq = 0; const pend = new Map(), errors = [], log = [];
+const cdp = (method, params = {}) => { const id = ++seq; ws.send(JSON.stringify({ id, method, params })); return new Promise((ok, no) => pend.set(id, { ok, no, method })); };
+async function ev(expr) { const r = await cdp('Runtime.evaluate', { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error('eval: ' + JSON.stringify(r.exceptionDetails).slice(0, 400)); return r.result.value; }
+const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; } return 1`;
+async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); await sleep(300); for (let i = 0; i < 100 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(500); await ev(HOOK); }
+const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); await sleep(150); };
+async function shot(name) { if (!OUT) return; await ev('window.scrollTo(0,0); return 1'); const r = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
+const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };
+const SEED = gv => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: '${gv}' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); return 1`;
+const FIT = `return document.documentElement.scrollWidth <= innerWidth + 1`;
+// 把勾選清空，只勾 keys（照畫面點：全選本科取消 → 勾單元）
+const PICK = keys => `const sleep = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 20; i++) { const b = [...document.querySelectorAll('[data-allsubj]')].find(x => x.checked || x.indeterminate); if (!b) break; b.click(); await sleep(30); }
+  for (const k of ${JSON.stringify(keys)}) { const b = document.querySelector('[data-k="' + k + '"]'); if (!b) return 'no ' + k; b.click(); await sleep(30); }
+  return [...document.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => x.dataset.k).join()`;
+// 作答：前 nOk 題照正解、其他答錯（選擇題點按鈕、填答題打字），最後交卷（沒寫完要按兩次）
+const ANSWER = nOk => `const sleep = ms => new Promise(r => setTimeout(r, ms)), EX = KidsExam, P = EX._ui.paper, n = P.qs.length;
+  for (let i = 0; i < n; i++) {
+    const q = P.qs[i], good = i < ${nOk};
+    if (q.type === 'mc') { const right = q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a); document.querySelectorAll('.ex-opt')[good ? right : (right + 1) % q.opts.length].click(); }
+    else if (q.type === 'frac') { const H = MG.H, r = H.R(q.raw.a); const v = good ? (r[1] === 1 ? { w: r[0] } : q.raw.mixed && r[0] > r[1] ? { w: Math.floor(r[0] / r[1]), n: r[0] % r[1], d: r[1] } : { n: r[0], d: r[1] }) : { n: 1, d: 997 }; ['w', 'n', 'd'].forEach(k => { const x = document.querySelector('[data-f="' + k + '"]'); if (x) x.value = v[k] == null ? '' : v[k]; }); }
+    else { const x = document.querySelector('#ex-v'); x.value = good ? (q.type === 'num' ? (MG.H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1]) : q.raw.answer) : 'zzz999'; }
+    await sleep(20);
+    const nx = document.querySelector('#ex-next'); if (nx) nx.click(); await sleep(20);
+  }
+  document.querySelector('#ex-sub').click(); await sleep(50); if (!P.done) document.querySelector('#ex-sub').click(); await sleep(200);
+  return { done: P.done, right: P.S && P.S.right, total: P.S && P.S.total, wrong: P.res.filter(r => !r.ok).map(r => r.q.id), keys: P.qs.map(q => q.key) }`;
+const RESULT = `const t = document.querySelector('#ex-app').innerText; return { t, weak: [...document.querySelectorAll('.ex-wr a')].map(a => a.getAttribute('href')), rows: document.querySelectorAll('.ex-t tbody tr').length }`;
+const BOOK = `const a = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), e = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'); return { km: Object.keys(a).flatMap(s => Object.keys(a[s]).map(k => s + '|' + k)), ke: Object.keys(e), daily: localStorage.getItem('kids_daily'), done: localStorage.getItem('kids_done') }`;
+
+async function main() {
+  await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const G5 = ['mg:g5a1', 'tb:hanlin-5-u1', 'mm:social:u1', 'mm:science:n1', 'geo:m1'];
+  for (const [w, h] of [[1180, 820], [375, 812]]) {
+    await size(w, h);
+    await go('/exam.html?seed=' + w); await ev(SEED('G5'));
+    await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV(JSON.parse(localStorage.getItem('kids_done') || '{}'), 'mg:g5a2', 2))); return 1`);
+    await go('/exam.html');
+    const done0 = await ev(`return localStorage.getItem('kids_done')`);
+    const L = await ev(`const R = KidsExam._ui.ranges; return { subj: R.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/')), locked: KidsLock.isLocked('mg:g5a2'), lk: (document.querySelector('[data-k="mg:g5a2"]') || {}).checked, lkb: !!document.querySelector('[data-k="mg:g5a2"]').closest('.ex-u').querySelector('.ex-lkb'), none: document.querySelector('.ex-none') && document.querySelector('.ex-none').innerText, allBook: document.querySelectorAll('[data-allbook]').length, allSubj: document.querySelectorAll('[data-allsubj]').length }`);
+    assert(L.subj.join(' ') === 'math:五上/五下/六上/六下 english:五上/五下/六上/六下 social:五上/五下/六上/六下 science:五上/五下/六上/六下 geo:地圖技能/臺灣篇/世界篇', `${w}：五六年級島範圍＝科→冊（五上～六下）` + JSON.stringify(L.subj));
+    assert(L.locked && L.lk === false && L.lkb, `${w}：章節鎖住的 g5a2 列出來、標 🔒 家長鎖住、預設不勾`);
+    assert(/國語/.test(L.none || '') && L.allSubj === 5 && L.allBook >= 19, `${w}：國語列成不能選、每科全選本科、每冊全選本冊 ` + JSON.stringify([L.none, L.allSubj, L.allBook]));
+    assert(await ev(FIT), `${w}：選範圍頁不破版（沒有橫向捲動）`);
+    const picked = await ev(PICK(G5));
+    assert(picked.split(',').sort().join() === G5.slice().sort().join(), `${w}：勾選 5 個單元 ` + picked);
+    await ev(`document.querySelector('input[name="exn"][value="20"]').click(); return 1`);
+    assert(await ev(`return /已選 5 個單元/.test(document.querySelector('#ex-go').textContent)`), `${w}：開始出題鈕寫已選 5 個單元`);
+    await ev(`const d = document.querySelector('[data-s="2"]'); if (d) d.scrollIntoView(); return 1`);
+    await shot(`${w}-1-pick.png`);
+    await ev(`document.querySelector('#ex-go').click(); return 1`);
+    for (let i = 0; i < 100 && !(await ev('return !!(KidsExam._ui.paper)')); i++) await sleep(200);
+    const P = await ev(`const P = KidsExam._ui.paper; return P && { n: P.qs.length, keys: P.qs.map(q => q.key), kinds: [...new Set(P.qs.map(q => q.kind))] }`);
+    assert(P && P.n === 20 && P.keys.every(k => G5.includes(k)) && G5.every(k => P.keys.filter(x => x === k).length === 4), `${w}：20 題、只出勾的 5 個單元、各 4 題 ` + JSON.stringify(P && P.keys));
+    assert(P && P.keys.every((k, i) => !i || P.keys[i - 1] !== k), `${w}：不連續出同一個單元`);
+    assert(await ev(FIT), `${w}：作答頁不破版`);
+    // 找一題有選項的畫面拍照
+    await ev(`const sleep = ms => new Promise(r => setTimeout(r, ms)), P = KidsExam._ui.paper; for (let k = 0; k < 19 && P.qs[P.i].type !== 'mc'; k++) { document.querySelector('#ex-next').click(); await sleep(20); } return P.i`);
+    await shot(`${w}-2-question.png`);
+    await ev(`const sleep = ms => new Promise(r => setTimeout(r, ms)), P = KidsExam._ui.paper; while (P.i > 0) { document.querySelector('#ex-prev').click(); await sleep(10); } return 1`);
+    const A = await ev(ANSWER(12));
+    assert(A.done && A.right === 12 && A.total === 20, `${w}：前 12 題對、後 8 題錯 → 12/20 ` + JSON.stringify([A.right, A.total]));
+    const RS = await ev(RESULT);
+    assert(/60\s*分/.test(RS.t) && /答對 12 \/ 20 題/.test(RS.t), `${w}：交卷顯示 60 分、答對 12/20`);
+    assert(/沒有算進今天的每日清單/.test(RS.t) && /答錯的 8 題已經放進錯題本/.test(RS.t), `${w}：交卷寫清楚沒算進每日清單、8 題進錯題本`);
+    assert(RS.weak.length >= 1 && RS.weak.length <= 3 && RS.weak.every(h => /^index\.html#/.test(h)) && /去練這個單元/.test(RS.t) && RS.rows === 5, `${w}：最弱單元（≤3）附去練連結、各單元答對率 5 列 ` + JSON.stringify(RS.weak));
+    const B = await ev(BOOK), all = B.km.map(x => x.split('|').slice(1).join('|')).concat(B.ke);
+    assert(A.wrong.every(id => all.includes(id)) && A.wrong.length === 8, `${w}：答錯的 8 題都進錯題本 ` + JSON.stringify(A.wrong));
+    assert(B.daily === null && B.done === done0, `${w}：每日清單 kids_daily 沒寫、單元完成沒記`);
+    assert(await ev(`return ${JSON.stringify(A.wrong)}.every(id => KidsMistakes._core.inIsl(KidsGrades, /^mg:/.test(id) ? 'math' : /^tb:/.test(id) ? 'english' : /^[mtw]\\d-/.test(id) ? 'geo' : /\\|/.test(id) && /^n/.test(id) ? 'science' : 'social', id, 'g5'))`), `${w}：錯題帶得出五六年級島`);
+    assert(await ev(FIT), `${w}：交卷頁不破版`);
+    await shot(`${w}-3-result.png`);
+    await ev(`const d = document.querySelector('.ex-wl'); if (d) d.open = true; return 1`);
+    // 範圍有記住（本機）
+    await go('/exam.html');
+    assert(await ev(`return [...document.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => x.dataset.k).sort().join() === ${JSON.stringify(G5.slice().sort().join())} && JSON.parse(localStorage.getItem('kids_exam_pick')).g5.n === 20`), `${w}：上次選的範圍記在本機（kids_exam_pick）`);
+  }
+  // 國一島：限時、時間到自動交卷
+  await size(1180, 820);
+  await go('/exam.html?g7'); await ev(SEED('J1')); await go('/exam.html');
+  const L7 = await ev(`return KidsExam._ui.ranges.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/'))`);
+  assert(L7.join(' ') === 'jc:七上（翰林）/七下（翰林） math:七上/七下 english:七上/七下 social:七上/七下 science:七上/七下', '國一島範圍 ' + JSON.stringify(L7));
+  const G7 = ['jc:hl-g7a-u1', 'mg:g7a1', 'tb:en-g7a-u1', 's7:g7ag1', 'mm:science:g7a3'];
+  assert((await ev(PICK(G7))).split(',').length === 5, '國一島勾 5 個單元');
+  await ev(`document.querySelector('#ex-timer').click(); return 1`);
+  assert(await ev(`return /共 <span id="ex-min">20<\\/span> 分鐘/.test(document.querySelector('.ex-cfg').innerHTML)`), '限時：20 題 20 分鐘');
+  await ev(`document.querySelector('#ex-go').click(); return 1`);
+  for (let i = 0; i < 100 && !(await ev('return !!(KidsExam._ui.paper)')); i++) await sleep(200);
+  assert(await ev(`return !!document.querySelector('#ex-clock') && /⏱️ (19|20):/.test(document.querySelector('#ex-clock').textContent)`), '作答頁有倒數');
+  const ctx = await ev(`const P = KidsExam._ui.paper; return P.qs.filter(q => q.kind === 'jc').length`);
+  assert(ctx === 4, '國文 4 題');
+  await ev(`KidsExam._ui.paper.end = Date.now() - 1; return 1`); await sleep(1500);
+  const R7 = await ev(RESULT), B7 = await ev(BOOK);
+  assert(/時間到，自動交卷/.test(R7.t) && /(^|\D)0\s*分/.test(R7.t), '時間到自動交卷（沒作答＝0 分）');
+  assert(B7.km.some(x => /^chinese\|jc:hl-g7a-u1:/.test(x)) && B7.km.some(x => /^social\|s7:g7ag1-/.test(x)) && B7.km.some(x => /^science\|g7a3\|/.test(x)) && B7.km.some(x => /^math\|mg:g7a1-/.test(x)) && B7.ke.some(x => /^tb:en-g7a-u1:/.test(x)), '國一：國文 jc:、社會 s7:、自然、數學、英文的錯題都寫進去');
+  assert(await ev(`const a = JSON.parse(localStorage.getItem('kids_mistakes')); return ['chinese', 'social', 'science', 'math'].every(s => Object.keys(a[s]).every(id => KidsMistakes._core.inIsl(KidsGrades, s, id, 'g7') && !KidsMistakes._core.inIsl(KidsGrades, s, id, 'g5')))`), '國一錯題只在國一島（不會跑到五六年級島）');
+  // 學習島頁首入口
+  await go('/index.html#island/g7'); await sleep(1500);
+  assert(await ev(`const a = document.querySelector('#isl-exam'); return !!a && a.getAttribute('href') === 'exam.html' && /段考複習/.test(a.textContent)`), '學習島頁首有「📝 段考複習」');
+  await size(375, 812); await go('/index.html#island/g5'); await sleep(1500);
+  assert(await ev(`const a = document.querySelector('#isl-exam'), r = a && a.getBoundingClientRect(); return !!r && r.width > 0 && r.right <= innerWidth + 1`) && await ev(FIT), '375：學習島頁首的段考複習鈕在畫面內、不破版');
+  if (OUT) { const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, '375-0-island-entry.png'), Buffer.from(r.data, 'base64')); }
+}
+
+(async () => {
+  if (OUT) fs.mkdirSync(OUT, { recursive: true });
+  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'exb-'));
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
+  const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  let code = 0;
+  try {
+    let tgt; for (let i = 0; i < 60 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${PD}/json/list`)).json()).find(t => t.type === 'page'); } catch (e) { } if (!tgt) await sleep(250); }
+    ws = new WebSocket(tgt.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
+    ws.addEventListener('message', m => {
+      const d = JSON.parse(m.data);
+      if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
+      else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));
+    });
+    await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
+    await main();
+    assert(!errors.length, 'no JS errors ' + errors.join(' | '));
+    if (fails.length) throw new Error(fails.length + ' 項沒過');
+  } catch (e) { code = 1; console.error('FAIL ' + e.message); if (errors.length) console.error(errors.join('\n')); }
+  log.forEach(l => console.log(l));
+  console.log(code ? 'exam-browser FAILED' : 'exam-browser OK (' + log.filter(l => /^ok/.test(l)).length + ' checks)');
+  try { ws && ws.close(); } catch (e) { } if (process.platform === 'win32') require('child_process').spawnSync('taskkill', ['/PID', String(chrome.pid), '/T', '/F'], { stdio: 'ignore' }); else chrome.kill();   // 只關自己開的那個 PID
+  srv.close(); setTimeout(() => { try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) { } process.exit(code); }, 500);
+})();

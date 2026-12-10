@@ -1,7 +1,7 @@
 // test/webkit-ipad.js — 用 Playwright 的 WebKit（Safari 引擎）模擬 iPad 跑一遍（12-07d；選用，不在 *-browser.js 全套裡）。
 // iPad 橫 1180×820、直 820×1180，touch＋iPad UA。假登入：頁面載入前把 KidsAuth 換成已登入（沒有登入票＝不會跟帳號同步）；
 //   網路只放行同站 GET／HEAD（data:／blob: 也放），跨站、同站寫入（POST／PUT…）一律擋 → 絕不寫到正式的同步伺服器。
-// 段落：H 首頁＋每日清單、L 🎧 聽力一輪、R 📖 英文閱讀一篇、M 數學練習一輪、P 家長區、G 遊戲島（hero-island）清單＝首頁、DN 12-07b daily-need 情境（時鐘撥到 12-07）。
+// 段落：H 首頁＋每日清單、L 🎧 聽力一輪、R 📖 英文閱讀一篇、M 數學練習一輪、P 家長區、G 遊戲島（hero-island）清單＝首頁、DN 12-07b daily-need 情境（時鐘撥到 12-07）、EX 📝 段考複習（12-10b）。
 // 用法：
 //   一次性安裝（放在 repo 外的資料夾，repo 不加 package.json）：cd <資料夾>; npm i playwright; npx playwright install webkit
 //   node test/webkit-ipad.js [網址或本機資料夾，預設＝這個 repo] [截圖資料夾]   環境變數 PW_DIR＝上面那個資料夾
@@ -168,12 +168,42 @@ async function dnRun(w, h) {
   await c.close();
 }
 
+// EX：📝 段考複習（12-10b；五六年級島）：選範圍頁 → 勾 3 個單元 20 題 → 用 tap 作答（前 10 題對、後 10 題錯）→ 交卷分數、沒算進每日清單、錯題本；kids_daily 沒動
+async function exRun(w, h) {
+  const tag = `${w}x${h}`, { c, p } = await ctx(w, h);
+  await section('EX ' + tag, async () => {
+    await go(p, '/index.html?ex=1'); await ev(p, SEED('G5')); await go(p, '/exam.html', 1500);
+    const L = await ev(p, `return { n: document.querySelectorAll('[data-k]').length, s: document.querySelectorAll('[data-allsubj]').length, hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    check('EX ' + tag + ' 段考複習選範圍', L.n > 50 && L.s === 5 && !L.hs, `單元 ${L.n} 個、科 ${L.s}、橫向捲動 ${L.hs}`);
+    for (let i = 0; i < 6; i++) { const b = await p.$('[data-allsubj]:checked'); if (!b) break; await b.tap(); await sleep(60); }
+    for (const k of ['mg:g5a1', 'tb:hanlin-5-u1', 'geo:m1']) { await p.tap(`[data-k="${k}"]`); await sleep(60); }
+    await shot(p, `wk-${tag}-exam-pick`);
+    await p.tap('#ex-go'); for (let i = 0; i < 50 && !(await ev(p, 'return !!KidsExam._ui.paper')); i++) await sleep(200);
+    const n = await ev(p, 'return KidsExam._ui.paper.qs.length');
+    for (let i = 0; i < n; i++) {
+      const q = await ev(p, `const P = KidsExam._ui.paper, q = P.qs[P.i]; return { t: q.type, r: q.type === 'mc' ? q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a) : null, k: q.opts ? q.opts.length : 0, v: q.type === 'num' ? (MG.H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1]) : q.type === 'text' ? q.raw.answer : null, f: q.type === 'frac' ? MG.H.R(q.raw.a) : null, mx: !!(q.raw && q.raw.mixed) }`);
+      const good = i < n / 2;
+      if (q.t === 'mc') await p.tap(`.ex-opt[data-o="${good ? q.r : (q.r + 1) % q.k}"]`);
+      else if (q.t === 'frac') { const [a, b] = q.f, v = !good ? { n: 1, d: 997 } : b === 1 ? { w: a } : q.mx && a > b ? { w: Math.floor(a / b), n: a % b, d: b } : { n: a, d: b }; for (const k of ['w', 'n', 'd']) if (v[k] != null && await p.$(`[data-f="${k}"]`)) await p.fill(`[data-f="${k}"]`, String(v[k])); }
+      else await p.fill('#ex-v', good ? String(q.v) : 'zzz999');
+      if (i === 0) await shot(p, `wk-${tag}-exam-q1`);
+      if (i < n - 1) await p.tap('#ex-next'); await sleep(40);
+    }
+    await p.tap('#ex-sub'); await sleep(300); if (!(await ev(p, 'return KidsExam._ui.paper.done'))) { await p.tap('#ex-sub'); await sleep(300); }
+    const R = await ev(p, `const P = KidsExam._ui.paper, t = document.querySelector('#ex-app').innerText, km = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), ke = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'), ids = Object.keys(km).flatMap(s => Object.keys(km[s])).concat(Object.keys(ke));
+      return { done: P.done, right: P.S.right, total: P.S.total, daily: /沒有算進今天的每日清單/.test(t), weak: document.querySelectorAll('.ex-wr a').length, miss: P.res.filter(r => !r.ok && !ids.includes(r.q.id)).length, dd: localStorage.getItem('kids_daily'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await shot(p, `wk-${tag}-exam-result`);
+    check('EX ' + tag + ' 段考複習交卷', R.done && R.total === n && n === 20 && R.right === 10 && R.daily && R.weak >= 1 && !R.miss && R.dd === null && !R.hs, JSON.stringify(R));
+  });
+  await c.close();
+}
+
 (async () => {
   if (LOCAL) { await new Promise(r => srv.listen(+process.env.WK_PD || 0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port; }
   try { browser = await pw.webkit.launch(); } catch (e) { console.log('WebKit 開不起來（npx playwright install webkit？）：' + String(e.message).split('\n')[0]); process.exit(2); }
   console.log('WebKit ' + browser.version() + ' → ' + ORIGIN);
   const only = (process.env.WK_ONLY || '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
-  for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); }
+  for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); if (want('ex')) await exRun(w, h); }
   await browser.close(); if (srv) srv.close();
   check('Z console', !errors.length, errors.length ? errors.slice(0, 8).join(' ｜ ') : '頁面錯誤 0');
   console.log('擋掉的請求：' + ([...blocked].join('、') || '無'));
