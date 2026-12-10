@@ -90,7 +90,7 @@
   // 只留 0 以上的整數錯答（小朋友打得出來的）
   var nat = function (list) { return list.filter(function (e) { var x = H.R(e[0]); return x[1] === 1 && x[0] >= 0; }); };
   // 簡便算法・分配律（2026-12-10，quick6～8）：j 0＝a×c±b×c、1＝三項同乘數、2＝好算的數（105×1998＝105×(2000－2)）
-  var DQ = '先找一樣的乘數，把它抽出來';
+  var DQ = '先找一樣的乘數，把它抽出來', DN = '把數拆成好算的數，例如 99＝100－1，兩個都要乘';   // DN＝第 2 型（好算的數）沒有共同乘數，提示不能叫他找一樣的乘數
   function distQ(r, j) {
     var a, b, c, d, o, s, t, ans, why, err;
     if (j === 0) {
@@ -117,7 +117,7 @@
       var af = H.ri(r, 0, 1), xp = function (x, y) { return af ? x + '×' + y : y + '×' + x; };   // af：a 寫在前面
       t = af ? [a, '×', m[0]] : [m[0], '×', a]; ans = a * m[0];
       why = m[0] + ' 很接近 ' + B + '：' + m[0] + '＝' + B + sg + ad + '，所以 ' + S(t) + '＝' + xp(a, '(' + B + sg + ad + ')') + '＝' + xp(a, B) + sg + xp(a, ad) + '＝' + a * B + sg + a * ad + '＝' + ans + '。';
-      err = [[a * B + dd, DQ + '：' + xp(a, '(' + B + sg + ad + ')') + ' 裡的 ' + ad + ' 也要乘 ' + a + '。'], [a * B, DQ + '：' + xp(a, B) + ' 之後還要' + (dd < 0 ? '減掉 ' : '加上 ') + xp(a, ad) + '。']];
+      err = [[a * B + dd, DN + '：' + xp(a, '(' + B + sg + ad + ')') + ' 裡的 ' + ad + ' 也要乘 ' + a + '。'], [a * B, DN + '：' + xp(a, B) + ' 之後還要' + (dd < 0 ? '減掉 ' : '加上 ') + xp(a, ad) + '。']];
     }
     return H.Q('用簡便算法算：' + S(t) + '＝？', why, H.num(ans, { err: E(ans, nat(err)) }), { e: S(t) });
   }
