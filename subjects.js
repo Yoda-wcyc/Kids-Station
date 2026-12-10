@@ -47,7 +47,8 @@
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
     // 2026-12-02：💰 小小巴菲特（finance/，整頁開；規格 kids-member/docs/FINANCE_SPEC.md）。只在學習島上有一座島（KidsIslandsExtra），不加分頁列、不加首頁科目卡；12/03 起每日清單有「財商 1 單元」（kids-daily.js FIN_FROM）
-    finance: [{ id: 'f1u1', title: '1. 需要 vs 想要', grp: '第 1 級 錢從哪裡來', desc: '漫畫＋重點卡＋10 題練習＋5 題測驗：分得出需要和想要，錢不夠時先付需要', icon: '🛒', href: 'finance/unit.html?u=f1u1' },
+    // 12-09a 第一個入口＝下一個該做的單元（以前固定 f1u1）：跟每日清單財商那一列同一個 KidsDaily.finNext（做到一半的 → 沒做過的 → 做過 1 次的；都做滿 2 次＝財商首頁）
+    finance: [{ id: 'f1u1', title: '▶ 下一個單元', desc: () => finDesc(), icon: '🛒', get href() { return finHref(); } },
       { id: 'fhome', title: '全部 20 單元＋動手玩', desc: '四級 20 單元（錢從哪裡來、存錢的魔法、讓錢幫你工作、聰明的大人），還有小小老闆、股票小鎮、物價時光機、防詐小偵探', icon: '💰', href: 'finance/index.html' },
       { id: 'jars', title: '三個罐子', desc: '用真的學習幣：花用罐、存錢罐（預估利息）、分享罐（全站一起完成目標）', icon: '🫙', href: 'finance/jars.html' }],
     history: [{ id: 'comics', title: '世界史漫畫《時光搖搖車》', desc: '阿凱和小禾搭時光搖搖車，從古文明一路坐到今天：7 冊 42 話照時代順序，每話看完有重點、地圖和 5 題小測驗（陸續上架）', icon: '📖', href: 'comics/index.html' },
@@ -172,6 +173,9 @@
   // 國語卡片小字：完成幾篇（kids_done.zh 跟著同步＋本機 kids_zh_reading）
   const zhDesc = () => { let n = 0; try { const d = (JSON.parse(localStorage.getItem('kids_done')) || {}).zh || {}, l = JSON.parse(localStorage.getItem('kids_zh_reading')) || {}; n = new Set(Object.keys(d).concat(Object.keys(l).filter(k => l[k] && l[k].done))).size; } catch (e) { } return '記敘、說明、童詩、新聞、圖表、多篇比較…從讀懂字面到深度思考，分 L1～L4 一級一級往上' + (n ? `｜已完成 ${n} 篇` : ''); };
   // 英文閱讀卡片小字：完成幾篇（本機 kids_en_reading.a[id].done；p＝別台同步來的「照順序完成到第幾篇」，閱讀頁打開時才補進 a）
+  const FIN_LV = ['錢從哪裡來', '存錢的魔法', '讓錢幫你工作', '聰明的大人'];
+  const finHref = () => { try { return window.KidsDaily.finNext() || 'finance/unit.html?u=f1u1'; } catch (e) { return 'finance/unit.html?u=f1u1'; } };
+  const finDesc = () => { const m = /u=f([1-4])u([1-6])/.exec(finHref()); return m ? `第 ${m[1]} 級〈${FIN_LV[m[1] - 1]}〉第 ${m[2]} 單元：看完漫畫＋測驗 5 題對 4 題` : '20 個單元都做滿 2 次了 🎉 到財商首頁複習、動手玩'; };
   const erDesc = () => { const vf = window.KidsGrades && KidsGrades.viewFor('english'); if (vf === 'J1' || vf === 'J2') return KidsGrades.NAMES[vf] + ' 60 篇：一次一篇短文＋題目，從簡單的開始';   // 🎓 國一／國二書架（english-reading/ EN-R、E8-R）
     let n = 0; try { const r = JSON.parse(localStorage.getItem('kids_en_reading')) || {}, a = r.a || {}; n = Math.max(+r.p || 0, Object.keys(a).filter(k => a[k] && a[k].done).length); } catch (e) { } return '一次一篇短文＋3～4 題，從簡單的開始自動變難' + (n ? `｜已完成 ${n} 篇` : ''); };
   // 英文「課本進度」卡小字照目前的島（12-04）：五六年級島＝翰林五年級課本；國中島＝那個年級的課本（還沒上線＝製作中）
