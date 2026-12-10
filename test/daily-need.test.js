@@ -48,5 +48,21 @@ ok(e8.n === 30 && !e8.done && need(e8) === '單字 12 題、句型 5 題、片�
 ok(!rowOf({ e: [49, 49], d: [28, 28], j: [5, 5], p: [4, 4] }, 'e', H20).done && rowOf({ e: [50, 50], d: [28, 28], j: [5, 5], p: [5, 5] }, 'e', H20).done, '30 題非聽力、子目標都到才打勾');
 // ⑩ 沒給 hx（過去的日子、舊呼叫）：照舊不扣
 ok(rowOf({ e: [20, 20], d: [8, 8] }, 'e').n === 20, '沒給 hx：照舊');
+// ---------- 12-08c 按過「學會了」的聽力題不再多扣 ----------
+// ⑪ 聽力 20 題裡 5 題（2 個單字＋3 句課本）作答前那個項目已經按過「學會了」→ 當時沒記進英文（app.js answer() prev＝2）→ 只扣 15、單字只扣 6（舊版扣 20／8）
+const iso = t => new Date(t).toISOString(), L5 = { 'word:w0': { at: iso(T0 - 6e4), score: '15/15' }, 'word:w1': { at: iso(T0 - 1), score: '9/15' }, 'tb:hanlin-5-u1': { at: iso(T0 - 864e5) } };
+const tb3 = hearLog(20).map((e, i) => (i >= 8 && i < 11 ? e : i >= 8 ? Object.assign({}, e, { id: e.id.replace('hanlin-5-u1', 'hanlin-5-u2') }) : e));   // 只有 3 句屬於學會了的那一課
+const hxL = (log, agg, learned) => (typeof KD.hearX === 'function' ? KD.hearX(log, agg, day, dayOf, learned) : {});
+const H15 = hxL(tb3, null, L5);
+ok(H15.e === 15 && H15.d === 6, '聽力 20 題裡 5 題已學會：英文只扣 15、單字只扣 6 ' + JSON.stringify(H15));
+const e11 = rowOf({ e: [35, 35], d: [6 + 14, 20], j: [5, 5], p: [5, 5] }, 'e', H15);
+ok(e11.n === 20 && !e11.done, '聽力 15 題記進英文＋英文 20 題 → 英文 20/30（舊版扣 20 → 15/30）：' + e11.n);
+// ⑫ 學會時間在作答之後（答完才按學會了）＝當時有記 → 照扣；沒有 at、看不懂的時間＝沒學會 → 照扣；不給 learned＝跟 12-07d 一樣
+const late = { 'word:w0': { at: iso(T0 + 3600e3) }, 'word:w1': { removedAt: iso(T0 - 1) }, 'word:w2': { at: 'x' } };
+ok(hxL(hearLog(20), null, late).e === 20 && hxL(hearLog(20), null, late).d === 8 && hxL(hearLog(20)).e === 20, '學會在作答之後／沒有 at／壞時間：照扣 20、單字 8');
+// ⑬ 家長頁「今天」那一行（view）也照學會了扣：⑪ 的情境（聽力 15 題記進英文＋英文 20 題，dd e 35、d 20）→ 英文 20/30、單字 14/20（舊版 15/30、12/20）
+{ const SM = require(path.join(__dirname, '..', 'syncmerge.js')); let dd = {}; for (let i = 0; i < 35; i++) { dd = SM.ddAdd(dd, 'dPc', T0 + i * 1000, 'e', true); if (i < 20) dd = SM.ddAdd(dd, 'dPc', T0 + i * 1000, 'd', true); }
+  const chk = learned => (KD.view({ dd, log: tb3, learned, today: day, ev: {} }).rows.find(r => r.day === day) || {}).check || '';
+  ok(/英文 20\/30（單字 14\/20/.test(chk(L5)) && /英文 15\/30（單字 12\/20/.test(chk()), '家長頁今天那一行：學會了的聽力題不多扣 ' + chk(L5).split('、')[0]); }
 console.log(`daily-need: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
