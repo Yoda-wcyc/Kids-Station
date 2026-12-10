@@ -136,7 +136,13 @@
       '<div class="mh-row"><a class="btn primary big" data-go data-gate="' + esc(g.gate) + '" href="' + esc(g.go) + '">▶ 開始重練（' + g.round + ' 題）</a>' +
       (g.all && g.all !== g.go ? '<a class="btn" href="' + esc(g.all) + '">看全部 ›</a>' : '') + '</div></section>';
   }
+  // 12-08c 財商錯題同步只帶 id：沒帶題目字的照單元載題庫 finance/data/<單元>.js（載好再畫一次）
+  var finAsked = {};
+  function finLoad() {
+    try { H.finUnits(H.read('kids_mistakes')).forEach(function (u) { if (finAsked[u]) return; finAsked[u] = 1; var s = document.createElement('script'); s.src = 'finance/data/' + u + '.js'; s.onload = soon; document.head.appendChild(s); }); } catch (e) { }
+  }
   function render() {
+    finLoad();
     var d; try { d = H.load({ en: en(), grades: window.KidsGrades, island: ALL ? '*' : undefined }); }   /* grades：🎓 年級篩選的接口（WP5 在 mistakes-hub.js 用 trackOf／view） */ catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }
     $('mh-due').innerHTML = d.due ? '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('')
       : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉' + (function (ms) { return ms.length ? '（' + ms.join('、') + '的錯題隔 1、3、7 天複習）' : ''; })(d.tabs.filter(function (t) { return t.k === 'social' || t.k === 'science'; }).map(function (t) { return t.n; })) + '</span>';   // todo7 追加：只列這座島有的科（國二島沒有社會、自然＝不寫括號）

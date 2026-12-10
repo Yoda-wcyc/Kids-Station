@@ -1,5 +1,6 @@
-// test/mkcap-browser.js — 12-08c 錯題同步上限（家長頁同步大小）的 headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰會員後端、不碰 kids-sync）。
+// test/mkcap-browser.js — 12-08c 錯題同步上限＋財商錯題只帶 id 的 headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰會員後端、不碰 kids-sync）。
 // 用法：node test/mkcap-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]
+//   1 錯題本：同步來的財商錯題只有 id＋單元（沒有題目字）→ 照 id 載題庫補回題目字（跟有字的一樣）
 //   2 家長頁裝置同步卡：「同步大小 N KB／上限 1 MB」；有錯題只在這台 → ⚠️ 錯題太多提醒；沒有 → 不顯示提醒
 //   另：整趟 JS 錯誤 0
 'use strict';
@@ -41,8 +42,19 @@ const SEED = (sync) => `localStorage.clear(); const T = Date.now();
   return 1`;
 const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; KidsAuth.api = () => Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } return 1`;
 const UNLOCK = async () => { await ev(HOOK); await ev(`KEApp.render(); return 1`); await sleep(300); await ev(`if (document.getElementById('pgPin1')) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700); };
+// 題庫原題（同 finance.js mkP：前 60 字）
+const FIN = id => { const c = { window: {} }; c.root = c.window; require('vm').createContext(c); require('vm').runInContext(fs.readFileSync(path.join(SITE, 'finance', 'data', id.split('-')[0] + '.js'), 'utf8'), c); const u = c.window.FIN_DATA[id.split('-')[0]], q = u.prac.concat(u.exam).find(x => x.id === id); return q ? String(q.q || '').slice(0, 60) : null; };
 async function run() {
   await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
+  // 1 錯題本：只有 id＋單元的財商錯題照 id 補回題目字
+  await go('/index.html'); await ev(SEED(null)); await go('/mistakes.html'); await ev(HOOK); await sleep(400);
+  await ev(`const t = [...document.querySelectorAll('.mh-tab')].find(x => x.dataset.tab === 'explore'); if (t) t.click(); return 1`); await sleep(1200);
+  const want = { 'f1u1-p01': FIN('f1u1-p01'), 'f2u3-t2': FIN('f2u3-t2') };
+  const got = await ev(`return { html: (document.getElementById('mh-pane') || document.body).innerText, fin: Object.keys(window.FIN_DATA || {}).sort().join() }`);
+  assert(want['f1u1-p01'] && want['f2u3-t2'], '1 題庫找得到這兩題的原題 ' + JSON.stringify(want));
+  assert(got.fin === 'f1u1,f2u3' && got.html.includes(want['f1u1-p01']) && got.html.includes(want['f2u3-t2']) && got.html.includes('有字的那一題'), '1 錯題本：只帶 id 的財商錯題照 id 載題庫（' + got.fin + '）補回題目字，有字的照舊');
+  assert(/第 1 級・單元 1/.test(got.html) && /第 2 級・單元 3/.test(got.html), '1 單元標籤照 p.u');
+  await shotFull('01-錯題本-財商只帶id補回題目字');
   // 2 家長頁：同步大小＋只存在這台的提醒
   for (const [sync, held] of [[{ code: 'ABCD-EFGH', bytes: 87040, held: 12 }, 12], [{ code: 'ABCD-EFGH', bytes: 921000, held: 0 }, 0]]) {
     await go('/index.html'); await ev(SEED(sync)); await go('/index.html?s=' + held + '#parent'); await UNLOCK();

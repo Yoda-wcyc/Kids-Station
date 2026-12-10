@@ -78,9 +78,10 @@
   function noW(e) { var o = {}; Object.keys(e).forEach(function (k) { if (k !== 'w') o[k] = e[k]; }); return canon(o); }
   // 一樣新時：墓碑 ＞ 有 due ＞ 沒 due（墓碑先勝＝不讓畢業的題復活；有 due 勝＝舊版裝置丟掉 due 也蓋不掉排程；三級全序，合併才能交換、結合）
   function rk(e) { return e.d ? 2 : e.due ? 1 : 0; }
+  function pn(e) { return e.d ? 0 : Object.keys(obj(e.p) || {}).length; }   // 12-08c：再一樣時 p 欄位多的勝（同 syncmerge.js pnMk；財商同步不帶題目字）
   function pick(a, b) {
     if (!a) return b; if (!b) return a;
-    var x = a.u !== b.u ? (a.u > b.u ? a : b) : rk(a) !== rk(b) ? (rk(a) > rk(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
+    var x = a.u !== b.u ? (a.u > b.u ? a : b) : rk(a) !== rk(b) ? (rk(a) > rk(b) ? a : b) : pn(a) !== pn(b) ? (pn(a) > pn(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
     if (x.w === w) return x;
     var o = {}; Object.keys(x).forEach(function (k) { o[k] = x[k]; }); o.w = w; return o;
   }

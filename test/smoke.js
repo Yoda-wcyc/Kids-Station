@@ -1078,7 +1078,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 2026-11-26 pk（上傳壓縮）：95,807 → 60,237 B，餘裕 32,193 → 67,763 B。最壞情況整份 packDoc → JSON → normalize 逐值相同；
   //   過渡期（14 天內看到舊版寫過）原寫法也寫一份＝兩種加起來（只在整份 ≤ MAX_BYTES 時才寫，放不下就只寫壓縮的）
   const dualCap = SM.bytes(SM.packDoc(worstDoc, { mm: { x: {} } }, 1.8e12)) + SM.DD_MAX;
-  ok(same(SM.normalize(JSON.parse(JSON.stringify(worstWire))), worstDoc) && !Object.keys(worstWire.mmBlanks).length && !Object.keys(worstWire.mm).length && !('eq' in worstWire) && !Object.keys(worstWire.scratch).length && dualCap > worstPlain && dualCap <= SM.MAX_BYTES,
+  // 2026-12-08c 財商錯題上傳只帶 id＋單元（題目字 p.s 照 id 從題庫補回，mistakes-hub finP）：逐值比對時財商未畢業那幾筆不比 p.s
+  const finBare = d => { const o = JSON.parse(JSON.stringify(d)), f = (o.mk || {}).finance || {}; Object.keys(f).forEach(k => { if (!f[k].d && f[k].p) delete f[k].p.s; }); return o; };
+  ok(same(finBare(SM.normalize(JSON.parse(JSON.stringify(worstWire)))), finBare(worstDoc)) && Object.values(worstWire.mk.finance || {}).every(r => r.d || (r.p && r.p.u && !('s' in r.p))) && !Object.keys(worstWire.mmBlanks).length && !Object.keys(worstWire.mm).length && !('eq' in worstWire) && !Object.keys(worstWire.scratch).length && dualCap > worstPlain && dualCap <= SM.MAX_BYTES,
     'worst case wire (pk) round trip: every value back; nothing left in the old fields; transition (both forms) ' + dualCap + ' B ≤ MAX_BYTES');
   console.log('sync worst case (non-English): ' + worstCap + ' B, headroom ' + (SM.MAX_BYTES / 4 - worstCap) + ' B (must stay ≥ 700 B)；原寫法 ' + worstPlain + ' B（剩 ' + (SM.MAX_BYTES / 4 - worstPlain) + ' B）；過渡期兩種都寫 ' + dualCap + ' B；其中國一數學 +' + j1Wire + ' B（原寫法 +' + j1Plain + ' B，上限 1,500 B）');
   // 2026-12-03 國中分區（JH_CHINESE_SPEC §4-6、§7-5；JH-S）：原寫法上限 MAX_BYTES/4 硬斷言（不放寬）；主文件 +0 B（國中項目進分區時一筆都不留在主文件）；

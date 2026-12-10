@@ -34,8 +34,22 @@
     if (k === 'gept') return p.pt || '英檢';
     return KLABEL[p.k] || '題目';
   }
+  // 12-08c 財商錯題同步只帶 id（syncmerge.js MK_BARE）：p 沒有 u／s 就照 id 補——u＝id 開頭、s＝題庫原題前 60 字（同 finance.js mkP）；
+  //   題庫在 finance/data/<單元>.js（mistakes.html 照 finUnits 載），還沒載到就先空著
+  var FIN_RE = /^(f[1-4]u[1-6])-[pt]\d+$/;
+  function finP(id, p) {
+    if (p.u && p.s) return p;
+    var u = (FIN_RE.exec(id) || [])[1] || '', D = (G.FIN_DATA || {})[u], q = D ? (D.prac || []).concat(D.exam || []).filter(function (x) { return x.id === id; })[0] : null;
+    return { u: p.u || u, s: p.s || (q ? String(q.q || '').slice(0, 60) : '') };
+  }
+  // 還沒畢業、沒帶題目字、題庫也還沒載的財商單元（mistakes.html 要載的 finance/data/<單元>.js）
+  function finUnits(kids) {
+    var b = obj(obj(kids).finance), o = {};
+    Object.keys(b).forEach(function (id) { var e = obj(b[id]), u = (FIN_RE.exec(id) || [])[1]; if (u && !e.d && !obj(e.p).s && !(G.FIN_DATA || {})[u]) o[u] = 1; });
+    return Object.keys(o).sort();
+  }
   var KGN = null;   // 這一輪 build 的 KidsGrades（國一社會錯題沒有題目文字，用登記檔的課名）
-  function item(k, e) { var s7 = e.p.ty === 's7'; return { id: e.id, badge: s7 ? KM.s7Badge(e.p) : badgeOf(k, e.p), text: s7 ? KM.s7Text(e.id, KGN) : textOf(k, e.p), c: e.c || 0, w: e.w || 1, t: e.t || 0 }; }
+  function item(k, e) { var s7 = e.p.ty === 's7', p = k === 'finance' ? finP(e.id, e.p) : e.p; return { id: e.id, badge: s7 ? KM.s7Badge(p) : badgeOf(k, p), text: s7 ? KM.s7Text(e.id, KGN) : textOf(k, p), c: e.c || 0, w: e.w || 1, t: e.t || 0 }; }
   // 一組：live＝未畢業（新的在前）；go＝重練網址；gate＝要先過登入＋練習額度（kind＝額度種類，同 kids-mistakes page()）；all＝看全部的清單頁
   function grp(key, label, k, live, go, gate, all, extra) {
     var g = { key: key, label: label, n: live.length, round: Math.min(live.length, ROUND), items: live.slice(0, RECENT).map(function (e) { return item(k, e); }), go: go, gate: gate || '', all: all || '' };
@@ -151,7 +165,7 @@
     return d;
   }
 
-  var API = { TABS: TABS, RECENT: RECENT, ROUND: ROUND, build: build, load: load, textOf: textOf, badgeOf: badgeOf };
+  var API = { TABS: TABS, RECENT: RECENT, ROUND: ROUND, build: build, load: load, textOf: textOf, badgeOf: badgeOf, finUnits: finUnits, read: read };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   G.KidsMistakesHub = API;
 })(typeof window !== 'undefined' ? window : globalThis);

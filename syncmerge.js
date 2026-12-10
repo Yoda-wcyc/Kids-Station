@@ -296,9 +296,11 @@
   const noW = e => { const o = Object.assign({}, e); delete o.w; return canon(o); };
   // 一樣新時：墓碑 ＞ 有 due ＞ 沒 due（不讓畢業的題復活、舊版丟掉 due 也蓋不掉排程；三級全序，合併才能交換、結合；同 kids-mistakes.js pick）
   const rkMk = e => e.d ? 2 : e.due ? 1 : 0;
+  // 12-08c：再一樣時 p 欄位多的勝（財商上傳不帶題目字 s：這台有字的那份不會被雲端沒字的蓋掉；同 kids-mistakes.js pick）
+  const pnMk = e => e.d ? 0 : Object.keys(obj(e.p)).length;
   function pickMk(a, b) {
     if (!a) return b; if (!b) return a;
-    const x = a.u !== b.u ? (a.u > b.u ? a : b) : rkMk(a) !== rkMk(b) ? (rkMk(a) > rkMk(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
+    const x = a.u !== b.u ? (a.u > b.u ? a : b) : rkMk(a) !== rkMk(b) ? (rkMk(a) > rkMk(b) ? a : b) : pnMk(a) !== pnMk(b) ? (pnMk(a) > pnMk(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
     return x.w === w ? x : Object.assign({}, x, { w });
   }
   function mergeMk(a, b) {
@@ -309,14 +311,16 @@
   // ---- 12-08c 錯題同步上限（Yoda 12-08 決定）----
   // 上傳的樣子（packDoc）每科只帶最新的 MK_UP（300）題沒畢業的（t＝最近一次答錯，新的先；一樣照 id）；更舊的只留本機、不刪：
   //   合併是聯集（文件裡沒有≠刪除，刪除只靠墓碑），別台傳來的文件少了它，本機那筆照留。墓碑照舊每科 ≤ MK_DEL（300）。
+  // 財商（12-08c B）：沒畢業的只帶 id＋單元 p.u，不帶題目字 p.s（題庫原題前 60 字，能從 id 找回；錯題本 mistakes-hub 照 id 補字）。
+  //   本機有字的那份照留（pickMk 一樣新時 p 欄位多的勝）；舊版（12-02～12-07）讀到＝那幾題暫時沒有題目字，重新整理換新版就好；它的合併照舊是聯集，不會刪掉也不會蓋掉錯題
   // 保險：整份上傳的樣子 ≥ UP_MAX（900 KB）時再從最舊的錯題（跨科）少傳，直到 < UP_MAX；> SERVER_MAX（kids-sync 1,048,576 B，超過回 413）一律不送（syncOnce）
-  const MK_UP = 300, UP_MAX = 900 * 1024, SERVER_MAX = 1024 * 1024;
+  const MK_UP = 300, UP_MAX = 900 * 1024, SERVER_MAX = 1024 * 1024, MK_BARE = { finance: 1 };
   const mkLiveN = mk => Object.keys(obj(mk)).reduce((n, s) => n + Object.keys(obj(mk[s])).filter(k => !mk[s][k].d).length, 0);
   function mkUp(mk) {
     const o = {};
     Object.keys(obj(mk)).forEach(s => {
       const b = mk[s], keep = new Set(Object.keys(b).filter(k => !b[k].d).sort((x, y) => (b[y].t - b[x].t) || (x < y ? -1 : 1)).slice(0, MK_UP)), m = {};
-      Object.keys(b).forEach(k => { const e = b[k]; if (e.d) m[k] = e; else if (keep.has(k)) m[k] = e; });
+      Object.keys(b).forEach(k => { const e = b[k]; if (e.d) m[k] = e; else if (keep.has(k)) { if (MK_BARE[s] && e.p && 's' in e.p) { const c = Object.assign({}, e, { p: Object.assign({}, e.p) }); delete c.p.s; m[k] = c; } else m[k] = e; } });
       if (Object.keys(m).length) o[s] = m;
     });
     return o;
@@ -873,7 +877,7 @@
     if (A.s) ke.a = zip(A.s); if (L.s) ke.l = zip(L.s);
     let out = Object.assign({}, d, { agg: A.rest, learned: L.rest, ke }, P.rest, { pk: P.pk });
     if (!('eq' in P.rest)) delete out.eq;
-    if ('mk' in d) out.mk = mkUp(d.mk);   // 12-08c：每科最新 300 題沒畢業的＋墓碑
+    if ('mk' in d) out.mk = mkUp(d.mk);   // 12-08c：每科最新 300 題沒畢業的＋墓碑；財商不帶題目字
     if (seen > 0 && now - seen < KE_OLD_MS) { ke.o = seen; const both = Object.assign({}, out, { agg: d.agg, learned: d.learned }); if (bytes(both) <= MAX_BYTES) out = both; }
     if (pSeen > 0 && now - pSeen < KE_OLD_MS) { P.pk.o = pSeen; const both = Object.assign({}, out, { mm: d.mm, mmBlanks: d.mmBlanks, eq: d.eq, scratch: d.scratch, done: d.done }); if (bytes(both) <= MAX_BYTES && bytes(nonEn(d)) <= BUDGET) out = both; }
     return upFit(out);
