@@ -147,9 +147,10 @@
   const geoDone = (geo, mk, u, s) => { const b = obj(geo)[u + s]; return typeof b === 'number' && (b >= GEO_PASS || geoMk(mk, u, s).some(e => +e.w >= 2)); };
   const geoToday = (geo, mk, u, s, day, dayOf) => typeof obj(geo)[u + s] === 'number' && typeof dayOf === 'function' && geoMk(mk, u, s).some(e => +e.t > 0 && dayOf(+e.t) === day);
   // 地理「下一組」：照單元順序第一個還沒做完、今天也還沒做過的組；都今天做過了＝第一個還沒做完的；全部做完＝地理首頁。geo＝kids_done.geo、mk＝kids_mistakes.geo、day＝今天、dayOf＝時間→日子
+  //   12-09a 連結帶 &set=p1～p3｜t：單元頁直接開那一組（geo.js openSet；參數錯、章節鎖住＝停在那個分頁，跟以前一樣）
   function nextGeo(geo, units, mk, day, dayOf) {
     const open = geoSets(units).filter(x => !geoDone(geo, mk, x[0], x[1])), s = open.find(x => !geoToday(geo, mk, x[0], x[1], day, dayOf)) || open[0];
-    return s ? `geo/unit.html?u=${s[0]}&tab=${s[2]}` : HREF.geo;
+    return s ? `geo/unit.html?u=${s[0]}&tab=${s[2]}&set=${s[1]}` : HREF.geo;
   }
   // 地理那一列「全部學會了」：720 題每題都學過 2 次，或 72 組都做完了（下一組＝地理首頁時，清單不會再要你做一組）
   const geoFull = (geoQ, units, geo, mk) => !!(units && units.length) && (geoSets(units).every(x => geoIds(x[0], x[1]).every(id => !isNew(obj(geoQ)[id]))) || geoSets(units).every(x => geoDone(geo, mk, x[0], x[1])));

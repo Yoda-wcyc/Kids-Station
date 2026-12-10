@@ -62,7 +62,7 @@ async function main() {
   // ① 入口
   await go('/terms.html'); await go('/index.html#home'); await sleep(1500);
   const T1 = await ev(TODAY), R1 = await ev(ROW_G);
-  assert(T1 && T1.href === 'geo/unit.html?u=m3&tab=prac' && T1.n === 0 && !T1.done && !T1.full, '① 比例尺一題一直答錯 → 清單地理連到經緯度 m3（不是比例尺 m2） ' + JSON.stringify(T1));
+  assert(T1 && T1.href === 'geo/unit.html?u=m3&tab=prac&set=p1' && T1.n === 0 && !T1.done && !T1.full, '① 比例尺一題一直答錯 → 清單地理連到經緯度 m3（不是比例尺 m2） ' + JSON.stringify(T1));
   assert(R1 && /u=m3&tab=prac/.test(R1.href) && !/done/.test(R1.cls), '① 首頁 🎯 今天要做的 地理那一列連到 m3 ' + JSON.stringify(R1));
   await shot('geo-next-home.png');
   await go('/index.html#island/g5'); await sleep(1800);
@@ -78,7 +78,7 @@ async function main() {
   const T2 = await ev(TODAY), R2 = await ev(ROW_G);
   assert(T2 && T2.n === 1 && T2.goal === 1 && T2.done, '② 照連結做完一組 → 今天地理 1 / 1 打勾 ' + JSON.stringify(T2));
   assert(R2 && /done/.test(R2.cls), '② 首頁地理那一列打勾 ' + JSON.stringify(R2));
-  assert(T2 && T2.href === 'geo/unit.html?u=m3&tab=prac', '② 下一組＝m3 第 2 組（今天做過的第 1 組先跳過） ' + JSON.stringify(T2));
+  assert(T2 && T2.href === 'geo/unit.html?u=m3&tab=prac&set=p2', '② 下一組＝m3 第 2 組（今天做過的第 1 組先跳過） ' + JSON.stringify(T2));
   await shot('geo-next-home-done.png');
   // 同一組馬上再做一次、一樣的答案 → 不再多算
   await go('/geo/unit.html?u=m3&tab=prac');

@@ -278,13 +278,13 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(cs.rows[3].done && cs.rows[4].done && cs.rows[4].over, 'one episode / one geo set = done');
     ok(KD.checkDay({}, 0, [100, 30, 2, 30, 10, 20, 10, 0, 0]).total === 3, 'history/geo goal 0 → not listed');
     const GU = require(path.join(root, 'completion.js')).GEO_UNITS;
-    ok(KD.nextGeo({}, GU) === 'geo/unit.html?u=m1&tab=prac' && KD.nextGeo({ m1p1: 50 }, GU) === 'geo/unit.html?u=m1&tab=prac' && KD.nextGeo({ m1p1: 90 }, GU) === 'geo/unit.html?u=m1&tab=prac', 'geo next: first set never done');
+    ok(KD.nextGeo({}, GU) === 'geo/unit.html?u=m1&tab=prac&set=p1' && KD.nextGeo({ m1p1: 50 }, GU) === 'geo/unit.html?u=m1&tab=prac&set=p1' && KD.nextGeo({ m1p1: 90 }, GU) === 'geo/unit.html?u=m1&tab=prac&set=p2', 'geo next: first set never done');
     // 12-08a：沒過關（< 80）、還沒做過 2 次的組照舊是下一組；今天做過（錯題本 t 今天）先換下一組；做過 2 次（錯題本 w ≥ 2）就換；地圖技能第二個單元是經緯度 m3（比例尺 m2 移到最後）
     const dOf = t => SM.ddDay(t), tNow = Date.now(), dNow = dOf(tNow), m1p3 = { m1p1: 90, m1p2: 80, m1p3: 70 };
-    ok(KD.nextGeo(m1p3, GU) === 'geo/unit.html?u=m1&tab=prac' && KD.nextGeo(m1p3, GU, { 'm1-p25': { c: 0, w: 1, t: tNow, u: tNow } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=exam' && KD.nextGeo(m1p3, GU, { 'm1-p25': { c: 0, w: 2, t: 1, u: 1 } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=exam' && KD.nextGeo(m1p3, GU, { 'm1-p05': { c: 0, w: 2, t: tNow, u: tNow } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=prac', 'geo next: 70% set again; done today / wrong twice → the test; mistakes of another set do not count');
-    ok(KD.nextGeo({ m1p1: 90, m1p2: 80, m1p3: 80, m1t: 100 }, GU) === 'geo/unit.html?u=m3&tab=prac', 'geo next: unit passed → next unit (m3 經緯度)');
+    ok(KD.nextGeo(m1p3, GU) === 'geo/unit.html?u=m1&tab=prac&set=p3' && KD.nextGeo(m1p3, GU, { 'm1-p25': { c: 0, w: 1, t: tNow, u: tNow } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=exam&set=t' && KD.nextGeo(m1p3, GU, { 'm1-p25': { c: 0, w: 2, t: 1, u: 1 } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=exam&set=t' && KD.nextGeo(m1p3, GU, { 'm1-p05': { c: 0, w: 2, t: tNow, u: tNow } }, dNow, dOf) === 'geo/unit.html?u=m1&tab=prac&set=p3', 'geo next: 70% set again; done today / wrong twice → the test; mistakes of another set do not count');
+    ok(KD.nextGeo({ m1p1: 90, m1p2: 80, m1p3: 80, m1t: 100 }, GU) === 'geo/unit.html?u=m3&tab=prac&set=p1', 'geo next: unit passed → next unit (m3 經緯度)');
     const allG = {}; GU.forEach(u => ['p1', 'p2', 'p3', 't'].forEach(k => { allG[u[0] + k] = 100; })); allG.m3p2 = 60;
-    ok(KD.nextGeo(allG, GU) === 'geo/unit.html?u=m3&tab=prac' && /#s\/geo$/.test(KD.nextGeo(Object.assign({}, allG, { m3p2: 90 }), GU)) && /#s\/geo$/.test(KD.nextGeo({}, null)), 'geo next: all done → first not passed → geo home');
+    ok(KD.nextGeo(allG, GU) === 'geo/unit.html?u=m3&tab=prac&set=p2' && /#s\/geo$/.test(KD.nextGeo(Object.assign({}, allG, { m3p2: 90 }), GU)) && /#s\/geo$/.test(KD.nextGeo({}, null)), 'geo next: all done → first not passed → geo home');
     ok(KD.nextComic({}) === 'comics/v1e1.html' && KD.nextComic({ seen: { v1e1: 1 }, next: 'v1e2' }) === 'comics/v1e2.html' && KD.nextComic({ seen: { v1e1: 1 }, next: '' }) === 'comics/index.html', 'history next: first episode / next unseen / index when all seen');
 
     // ---------- 閱讀：國語閱讀 zh、成語故事 cy001～、成語素養閱讀 cyr 都算；單元測驗 cyu、總測驗不算 ----------

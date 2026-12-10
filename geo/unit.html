@@ -142,6 +142,8 @@ else if (Geo.UNIT_RE.test(GEO_U)) document.write('<script src="data/' + GEO_U + 
 <script src="../kids-lock.js?v=21aed39a37"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
 <script src="../sync.js?v=ba080fa9da"></script>
-<script>try { if (window.GeoPage && !GEO_MK && window.KidsDone) KidsDone.mount(document.getElementById('kdone'), 'geo:' + GEO_U, {}); } catch (e) { }</script>
+<script>try { if (window.GeoPage && !GEO_MK && window.KidsDone) KidsDone.mount(document.getElementById('kdone'), 'geo:' + GEO_U, {}); } catch (e) { }
+/* 12-09a ?set=p1～p3｜t（每日清單的地理連結）：登入、章節鎖都載好了才開那一組（geo.js openSet；不對就停在 &tab= 的分頁） */
+try { var GEO_SET = (/[?&]set=([a-z0-9]+)/.exec(location.search) || [])[1]; if (window.GeoPage && !GEO_MK && GEO_SET) GeoPage.openSet(GEO_SET); } catch (e) { }</script>
 </body>
 </html>

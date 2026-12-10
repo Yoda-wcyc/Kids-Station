@@ -609,8 +609,15 @@
     $('tab-prac').onclick = function () { setTab('prac'); };
     $('tab-exam').onclick = function () { setTab('exam'); };
     var tab = /[?&]tab=(prac|exam|practice|test)/.exec(location.search); setTab(tab ? ({ practice: 'prac', test: 'exam' })[tab[1]] || tab[1] : 'learn');   // learn／其他值＝學
+    // 12-09a 每日清單連過來的 &set=p1～p3｜t：直接開那一組。參數不對、沒登入、練習被章節鎖鎖住 → 不動（停在 &tab= 的分頁，跟以前一樣，不跳登入框、不蓋鎖卡）；回 true＝開了
+    function openSet(s) {
+      var m = /^(?:p([1-3])|t)$/.exec(s || ''), g = m && m[1] ? +m[1] : 0; if (!m) return false;
+      if (safe(function () { return window.KidsAuth && KidsAuth.configured() && !KidsAuth.isLoggedIn(); })) return false;
+      if (g && safe(function () { return window.KidsLock && KidsLock.isLocked('geo:' + uid); })) return false;
+      setTab(g ? 'prac' : 'exam'); start(g ? 'prac' : 'test', g || undefined); return !!run;
+    }
     // goto：測試用（跳到這一輪的第 i 題）
-    return { unit: U, run: function () { return run; }, start: start, setTab: setTab, goto: function (i) { if (run) { run.i = i; one(); } } };
+    return { unit: U, run: function () { return run; }, start: start, setTab: setTab, openSet: openSet, goto: function (i) { if (run) { run.i = i; one(); } } };
   }
 
   /* ---------- 📕 錯題練習（unit.html?mistakes=1；unit.html 先照錯題的 id 載好那幾個單元的資料檔）----------

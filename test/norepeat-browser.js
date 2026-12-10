@@ -112,7 +112,7 @@ async function run() {
   }
   await shot('5-geo-3rd-round-not-counted');
   assert(geoRuns[0].w === 1 && geoRuns[1].w === 2 && geoRuns[0].score === '10 / 10' && !geoRuns[0].note && !geoRuns[1].note, '地理第 1 組全對：第 1、2 次各算 1 組 ' + JSON.stringify(geoRuns.slice(0, 2)));
-  assert(geoRuns[2].w === 2 && /不算今天的「地理 1 組」/.test(geoRuns[2].note) && /unit\.html\?u=m1&tab=prac$/.test(geoRuns[2].href) && /答對 2 次/.test(geoRuns.q1), '第 3 次：不算 1 組（還是 2）、每題有小提示、結果頁提示＋連結到還有新題的組 ' + JSON.stringify(geoRuns[2]));
+  assert(geoRuns[2].w === 2 && /不算今天的「地理 1 組」/.test(geoRuns[2].note) && /unit\.html\?u=m1&tab=prac&set=p2$/.test(geoRuns[2].href) && /答對 2 次/.test(geoRuns.q1), '第 3 次：不算 1 組（還是 2）、每題有小提示、結果頁提示＋連結到還有新題的組 ' + JSON.stringify(geoRuns[2]));
   const gq = await ev(`return [Object.keys(KidsDaily.geoQ()).length, KidsDaily.geoQ()['m1-p01']]`);
   assert(gq[0] === 10 && gq[1] === 2, 'kids_geo_q: the 10 questions of set 1 learned twice (capped) ' + JSON.stringify(gq));
 

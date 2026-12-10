@@ -92,8 +92,8 @@ const sumToday = store => SM.ddSum(JSON.parse(store.kids_daily || '{}'))[SM.ddDa
   ok(rnd.length === 9 && rnd.every(q => q.a > 90), 'multiply: only the not-yet-learned pairs (a ≥ 91) while they last ' + rnd.map(q => q.a + 'x' + q.b));
   ok(MX.pairKey(15, 57) === MX.pairKey(57, 15) && MX.round('d22t', 30, null, () => true).length === 30, 'a×b = b×a; everything learned → still gives a full round');
   // 地理：下一組＝第一個還沒過關、沒做過 2 次的組（12-08a 起不看新題：一題一直答錯不會把孩子卡在同一組）
-  ok(KD.nextGeo({ m1p1: 90, m1p2: 85 }, GU) === 'geo/unit.html?u=m1&tab=prac' && KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU) === 'geo/unit.html?u=m1&tab=exam', 'geo next: p1/p2 passed → p3; practice all passed → the unit test');
-  ok(KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU, { 'm1-p15': { c: 0, w: 9, t: 1, u: 1 } }) === 'geo/unit.html?u=m1&tab=exam', 'geo next: a passed set with a question still wrong is not sent back');
+  ok(KD.nextGeo({ m1p1: 90, m1p2: 85 }, GU) === 'geo/unit.html?u=m1&tab=prac&set=p3' && KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU) === 'geo/unit.html?u=m1&tab=exam&set=t', 'geo next: p1/p2 passed → p3; practice all passed → the unit test');
+  ok(KD.nextGeo({ m1p1: 90, m1p2: 85, m1p3: 100 }, GU, { 'm1-p15': { c: 0, w: 9, t: 1, u: 1 } }) === 'geo/unit.html?u=m1&tab=exam&set=t', 'geo next: a passed set with a question still wrong is not sent back');
   ok(KD.nextComic({ seen: { v1e1: 1, v1e2: 1 }, next: '' }, { n: { v1: '2' } }) === 'comics/v1e2.html', 'history next: everything seen → first episode not done twice');
 }
 

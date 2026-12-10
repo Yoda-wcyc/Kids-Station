@@ -16,15 +16,15 @@ const geo1 = {}, gq1 = {};
 ['m1', 'm2'].forEach(u => ['p1', 'p2', 'p3', 't'].forEach(s => { geo1[u + s] = 90; KD.geoIds(u, s).forEach(id => { gq1[id] = 2; }); }));
 gq1['m2-p05'] = 0;
 const mk1 = { 'm2-p05': { c: 0, w: 5, t: Y, u: Y, p: { ty: 'mc', s: '比例尺' } } };
-ok(next(geo1, mk1) === 'geo/unit.html?u=m3&tab=prac', 'm2 有一題一直答錯、但 4 組都 ≥ 80 → 連到下一個單元 m3：' + next(geo1, mk1));
-ok(next(Object.assign({}, geo1, { m2t: undefined }), mk1) === 'geo/unit.html?u=m2&tab=exam', 'm2 三組練習 ≥ 80、測驗還沒考 → 下一組是 m2 測驗（不是又回 m2 練習）');
+ok(next(geo1, mk1) === 'geo/unit.html?u=m3&tab=prac&set=p1', 'm2 有一題一直答錯、但 4 組都 ≥ 80 → 連到下一個單元 m3：' + next(geo1, mk1));
+ok(next(Object.assign({}, geo1, { m2t: undefined }), mk1) === 'geo/unit.html?u=m2&tab=exam&set=t', 'm2 三組練習 ≥ 80、測驗還沒考 → 下一組是 m2 測驗（不是又回 m2 練習）');
 // ② 沒過關的組：第一次做完 70 → 明天照樣是它；今天做過（今天答錯）→ 今天先換下一組；累計答錯 ≥ 2 次＝做過 2 次 → 換
 const geo2 = { m1p1: 70 }, wrong = (w, t) => ({ 'm1-p03': { c: 0, w, t, u: t } });
-ok(next(geo2, wrong(1, Y)) === 'geo/unit.html?u=m1&tab=prac', '70 分、昨天做的 → 今天還是 m1 第 1 組（第 2 次）');
-ok(next(geo2, wrong(1, now)) === 'geo/unit.html?u=m1&tab=prac' && call('geoToday', geo2, wrong(1, now), 'm1', 'p1', day, dayOf) === true, '70 分、今天做的 → 今天換下一組（m1 第 2 組，一樣在練習分頁）');
-ok(next({ m1p1: 70, m1p2: 90, m1p3: 90 }, wrong(1, now)) === 'geo/unit.html?u=m1&tab=exam', '今天做過的沒過關組跳過 → m1 測驗');
-ok(next({ m1p1: 70, m1p2: 90, m1p3: 90, m1t: 90 }, wrong(1, now), [U3[0]]) === 'geo/unit.html?u=m1&tab=prac', '（只有 m1 一個單元）其他組都做完、只剩今天做過的那組 → 回它再做一次（不是首頁）');
-ok(call('geoDone', geo2, wrong(2, Y), 'm1', 'p1') === true && next({ m1p1: 70, m1p2: 90, m1p3: 90, m1t: 90 }, wrong(2, Y)) === 'geo/unit.html?u=m2&tab=prac', '同一題累計答錯 2 次＝做過 2 次 → 換下一個單元');
+ok(next(geo2, wrong(1, Y)) === 'geo/unit.html?u=m1&tab=prac&set=p1', '70 分、昨天做的 → 今天還是 m1 第 1 組（第 2 次）');
+ok(next(geo2, wrong(1, now)) === 'geo/unit.html?u=m1&tab=prac&set=p2' && call('geoToday', geo2, wrong(1, now), 'm1', 'p1', day, dayOf) === true, '70 分、今天做的 → 今天換下一組（m1 第 2 組，一樣在練習分頁）');
+ok(next({ m1p1: 70, m1p2: 90, m1p3: 90 }, wrong(1, now)) === 'geo/unit.html?u=m1&tab=exam&set=t', '今天做過的沒過關組跳過 → m1 測驗');
+ok(next({ m1p1: 70, m1p2: 90, m1p3: 90, m1t: 90 }, wrong(1, now), [U3[0]]) === 'geo/unit.html?u=m1&tab=prac&set=p1', '（只有 m1 一個單元）其他組都做完、只剩今天做過的那組 → 回它再做一次（不是首頁）');
+ok(call('geoDone', geo2, wrong(2, Y), 'm1', 'p1') === true && next({ m1p1: 70, m1p2: 90, m1p3: 90, m1t: 90 }, wrong(2, Y)) === 'geo/unit.html?u=m2&tab=prac&set=p1', '同一題累計答錯 2 次＝做過 2 次 → 換下一個單元');
 ok(call('geoDone', {}, wrong(2, Y), 'm1', 'p1') === false && call('geoToday', {}, wrong(1, now), 'm1', 'p1', day, dayOf) === false, '沒有分數（沒做完過一輪、只在錯題本答錯）→ 不算做過');
 // ③ 全部做完 → 地理首頁、那一列算全部學會（清單不會要你做一組卻連到首頁）
 const all = {}; KC.GEO_UNITS.forEach(([u]) => ['p1', 'p2', 'p3', 't'].forEach(s => { all[u + s] = 85; }));
