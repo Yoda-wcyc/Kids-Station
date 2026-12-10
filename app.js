@@ -1077,7 +1077,7 @@
       + pg('report', '📊 這週報告', '最近 7 天', `${KD ? KidsDaily.reportHtml() : ''}
       ${KD && KidsDaily.rangeHtml ? KidsDaily.rangeHtml() : ''}
       ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}
-      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a></p></section>
+      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a> <a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>
       <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
       ${KD ? KidsDaily.html(true) : ''}
       <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>

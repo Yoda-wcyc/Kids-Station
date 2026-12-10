@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fff8ec">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>段考複習 · 小朋友學習站</title>
+<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<style>
+/* 📝 段考複習（12-10b，exam.js）：選範圍 → 作答 → 交卷；版面照 mistakes.html 的頂列＋卡片 */
+.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar-in{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mbar-in .brand{flex:1;min-width:0;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
+.mwrap a.btn,.mbar a.btn{text-decoration:none}
+.ex-head h1{margin:6px 0 4px;font-size:1.5rem}.ex-head p{margin:0 0 12px}
+.ex-subj summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:1.2rem;font-weight:800;min-height:44px}
+.ex-sn{flex:1;min-width:0}.ex-sc{font-size:.95rem;color:var(--muted);font-weight:700}
+.ex-book{border:2px solid var(--line);border-radius:14px;margin:10px 0 0;padding:6px 10px 10px;min-width:0}
+.ex-book legend{font-weight:800;padding:0 6px}
+.ex-all{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:800;margin:2px 0}
+.ex-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px}
+.ex-u{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 4px;border-radius:10px;line-height:1.3;min-width:0}
+.ex-u span{min-width:0;word-break:break-word}
+.ex-u.ex-lk span{color:var(--muted)}.ex-lkb{flex:none;background:#e3e6ea;color:#4a5563;border-radius:999px;padding:0 .5em;font-weight:800;white-space:nowrap}
+.ex-units input,.ex-all input,.ex-n input{width:22px;height:22px;flex:none;margin:0}
+.ex-cfg .ex-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px}
+.ex-n{display:inline-flex;align-items:center;gap:6px;min-height:44px}
+.ex-cfg .btn.big{width:100%}.ex-note{margin:8px 0 0}
+.ex-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 6px;font-size:1.05rem}
+.ex-tag{flex:1;min-width:0;color:var(--muted);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-clock{font-weight:800;font-variant-numeric:tabular-nums}.ex-hurry{color:#c0392b}
+.ex-prog{height:8px;border-radius:99px;background:#eee;overflow:hidden;margin:0 0 10px}.ex-prog i{display:block;height:100%;background:var(--pri)}
+.ex-stem{font-size:1.25rem;line-height:1.6;margin:0 0 12px;word-break:break-word}.ex-stem svg,.ex-fig svg{max-width:100%;height:auto}
+.ex-sub{font-size:1rem;color:var(--muted);margin-top:4px}
+.ex-ctx{background:#f6f8fb;border-left:4px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 12px;line-height:1.7}
+.ex-opts{display:grid;gap:10px}
+.ex-opt{font:inherit;font-size:1.15rem;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation;word-break:break-word}
+.ex-opt.on{border-color:var(--pri);background:#fff3e8;box-shadow:0 0 0 2px var(--pri) inset}
+.ex-opt svg{max-width:100%;height:auto;vertical-align:middle}
+.ex-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ex-in input{flex:1 1 200px;min-width:0;font:inherit;font-size:1.25rem;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
+.ex-frac{display:flex;align-items:center;gap:10px}.ex-frac input{width:4.2em;font:inherit;font-size:1.2rem;padding:8px;border:2px solid var(--line);border-radius:10px;text-align:center}
+.ex-fnd{display:inline-flex;flex-direction:column;align-items:center;gap:4px}.ex-fnd i{display:block;width:100%;height:3px;background:var(--ink)}
+.ex-nav{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.ex-nav .btn{flex:1 1 140px;min-height:52px}
+.ex-score{text-align:center}.ex-score h1{margin:4px 0;font-size:1.5rem}.ex-big{margin:4px 0;font-size:1.3rem}.ex-big b{font-size:3rem;color:var(--pri)}
+.ex-daily{background:#f6f8fb;border-radius:12px;padding:10px 12px;text-align:left}
+.ex-wr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line)}.ex-wr span{flex:1 1 220px;min-width:0}
+.ex-t{width:100%;border-collapse:collapse}.ex-t th,.ex-t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.ex-t td:nth-child(n+2),.ex-t th:nth-child(n+2){text-align:right;white-space:nowrap}
+.ex-w{border-top:1px dashed var(--line);padding:8px 0}.ex-wl summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .1em}.fr-n{border-bottom:2px solid currentColor;padding:0 .15em}.fr-d{padding:0 .15em}
+@media (max-width:600px){.ex-units{grid-template-columns:1fr}.ex-stem{font-size:1.15rem}}
+</style>
+<script src="nocopy.js"></script>
+</head>
+<body>
+<header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
+<main class="mwrap" id="ex-app"><p class="center muted">載入中…</p></main>
+<script src="data/words.js"></script>
+<script src="data/words-2.js"></script>
+<script src="data/words-3.js"></script>
+<script src="data/words-4.js"></script>
+<script src="data/words-5.js"></script>
+<script src="data/words-6.js"></script>
+<script src="data/words-7.js"></script>
+<script src="data/words-8.js"></script>
+<script src="data/phrases.js"></script>
+<script src="data/phrases-2.js"></script>
+<script src="data/en-grade-map.js"></script>
+<script src="data/roots.js"></script>
+<script src="data/roots-jh.js"></script>
+<script src="data/grammar.js"></script>
+<script src="data/grammar-g7.js"></script>
+<script src="data/grammar-g8-1.js"></script>
+<script src="data/grammar-g8-2.js"></script>
+<script src="data/grammar-g8-3.js"></script>
+<script src="data/grammar-g8-4.js"></script>
+<script src="data/en-grade-map-gr.js"></script>
+<script src="data/patterns.js"></script>
+<script src="data/patterns-2.js"></script>
+<script src="data/textbook.js"></script>
+<script src="data/textbook-g7.js"></script>
+<script src="data/textbook-g7-words-a.js"></script>
+<script src="data/textbook-g7-words-b.js"></script>
+<script src="data/textbook-g7-a1.js"></script>
+<script src="data/textbook-g7-a2.js"></script>
+<script src="data/textbook-g7-a3.js"></script>
+<script src="data/textbook-g7-b1.js"></script>
+<script src="data/textbook-g7-b2.js"></script>
+<script src="data/textbook-g7-b3.js"></script>
+<script src="data/textbook-g7-listen.js"></script>
+<script src="data/textbook-g8.js"></script>
+<script src="data/textbook-g8-words-a.js"></script>
+<script src="data/textbook-g8-words-b.js"></script>
+<script src="data/textbook-g8-a1.js"></script>
+<script src="data/textbook-g8-a2.js"></script>
+<script src="data/textbook-g8-a3.js"></script>
+<script src="data/textbook-g8-b1.js"></script>
+<script src="data/textbook-g8-b2.js"></script>
+<script src="data/textbook-g8-b3.js"></script>
+<script src="data/textbook-g8-listen.js"></script>
+<script src="data/oral.js"></script>
+<script src="engine.js"></script>
+<script src="kids-auth.js"></script>
+<script src="grades.js"></script>
+<script src="grades/j1-math.js"></script>
+<script src="grades/j1-english.js"></script>
+<script src="grades/j2-english.js"></script>
+<script src="grades/j1-chinese.js"></script>
+<script src="grades/j2-chinese.js"></script>
+<script src="grades/j1-social.js"></script>
+<script src="grades/j1-science.js"></script>
+<script src="data/textbook-versions.js"></script>
+<script src="kids-mistakes.js"></script>
+<script src="syncmerge.js"></script>
+<script src="completion.js"></script>
+<script src="kids-done.js"></script>
+<script src="kids-lock.js"></script>
+<script src="syncauto.js"></script>
+<script src="sync.js"></script>
+<script src="exam.js"></script>
+<script src="migrate/banner.js"></script>
+</body>
+</html>

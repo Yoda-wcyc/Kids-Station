@@ -226,7 +226,7 @@
   // ---------- 畫面 ----------
   sec.className = 'isl';
   sec.setAttribute('aria-label', '小朋友學習島');
-  sec.innerHTML = `<header class="isl-top"><h1 id="isl-h1">🏝️ 小朋友學習島</h1><a class="isl-b isl-coin" id="isl-coin" href="account.html" hidden></a>`
+  sec.innerHTML = `<header class="isl-top"><h1 id="isl-h1">🏝️ 小朋友學習島</h1><a class="isl-b" id="isl-exam" href="exam.html">📝 段考複習</a><a class="isl-b isl-coin" id="isl-coin" href="account.html" hidden></a>`
     + `<button type="button" class="isl-b" id="isl-time" aria-label="切換時段"></button><button type="button" class="isl-b" id="isl-help" aria-label="看導覽">？</button>`
     + `<button type="button" class="isl-b" id="isl-listbtn" aria-expanded="false" aria-controls="isl-list">☰ 清單</button></header>`
     + `<p class="isl-pool" id="isl-pool" role="status" hidden></p>`
