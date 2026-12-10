@@ -3,6 +3,7 @@
 // - 題庫：每個列出來的單元都出得了題（≥ 5 題、id 唯一、題目 id 的島＝這座島）；只用現有題庫（各科 host 頁真的有載那些 script）
 // - 數學：每一題用 test/mg-verify/<單元>.js 的另一種算法驗算答案（同 math-grade.test.js），照畫面的輸入方式填正解會判對
 // - 判分：正解對、錯的選項錯、沒作答錯（每一題）
+// - 選項洗牌（12-10e）：題庫正解多半放第 0 個 → 抽 200 題（三個以上選項），正解在畫面第 0 個的 < 40%；畫面上正解那格的字＝題庫的正解（答案跟著選項走）
 // - 抽題 100 次／島：只出勾選單元的題、題數正確、各單元差最多 1 題、不連續出同一個單元、不重複
 // - 錯題本：各科照現有格式寫（數學 mg:、英文 ke_mistakes、社會自然 mk、國一社會 s7:、地理、國文 jc:）；不記每日清單、學習幣、單元完成；只寫 kids_exam_pick＋錯題
 'use strict';
@@ -11,6 +12,8 @@ const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; if (fail < 60) console.error('FAIL exam:', m); } };
 const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const MCOF = { english: 1, s7: 1, geo: 1, social: 1, science: 1, science7: 1 };   // 用 mcOf 的題庫（數學 MG.optOrder、國文 JC.shuffle 本來就洗）
 const EX0 = require(path.join(SITE, 'exam.js'));
 
 // ---------- 載一座島（跟 exam.html 一樣：英文資料＋engine、年級登記檔、錯題本、課程目錄；再照各科 host 頁載題庫） ----------
@@ -89,6 +92,20 @@ Object.keys(WANT).forEach(isl => {
     if (q.raw.t === 'num') ok(exp != null && H.isR(exp) && H.eq(exp, q.raw.a), t + '：mg-verify 驗算答案 ' + JSON.stringify(q.raw.a) + ' vs ' + JSON.stringify(exp));
     else { const hit = q.raw.ov.map((x, i) => (H.same(x, exp) ? i : -1)).filter(i => i >= 0); ok(hit.length === 1 && hit[0] === q.raw.a, t + '：mg-verify 只有一個正解而且是它'); }
   }));
+  // 選項洗牌：抽 200 題（三個以上選項）看正解在畫面第幾個；答案跟著選項走
+  const mcs = [].concat(...all.map(u => pools[u.key])).filter(q => q.type === 'mc' && MCOF[q.kind]);
+  mcs.forEach(q => {
+    const raw = q.raw, want = q.kind === 'english' ? raw.answer : raw.type === 'tf' ? (raw.a ? '⭕ 對' : '❌ 錯') : raw.opts[raw.a], src = q.kind === 'english' ? raw.options : raw.type === 'tf' ? ['⭕ 對', '❌ 錯'] : raw.opts;
+    ok(q.opts[q.ord.indexOf(q.kind === 'english' ? raw.options.indexOf(raw.answer) : q.a)] === esc(want) && q.opts.slice().sort().join('') === src.map(esc).sort().join(''), isl + ' ' + q.id + '：洗牌後畫面上正解那格＝題庫正解、選項沒少');
+  });
+  summary[isl].at0 = {};
+  Object.keys(MCOF).forEach(kind => {   // 每一種題庫各抽 200 題（不到 200 就全部；少於 30 題不算）
+    const many = mcs.filter(q => q.kind === kind && q.opts.length > 2); if (many.length < 30) return;
+    const smp = EX.shuffle(many, EX.seeded('ord|' + isl + kind)).slice(0, 200);
+    const at0 = smp.filter(q => q.ord.indexOf(q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a) === 0).length;
+    ok(at0 / smp.length < 0.4, `${isl} ${kind}：選項有洗牌（抽 ${smp.length} 題，正解在第 0 個 ${at0} 題 < 40%）`);
+    summary[isl].at0[kind] = at0 + '/' + smp.length;
+  });
   // 抽題 100 次
   const rand = EX.seeded('t|' + isl);
   for (let r = 0; r < 100; r++) {
@@ -123,7 +140,7 @@ Object.keys(WANT).forEach(isl => {
         : q.kind === 's7' ? p.ty === 's7' && /^七[上下]$/.test(p.b)
         : q.kind === 'geo' ? p.ty === 'mc' && p.s
         : q.kind === 'jc' ? p.a === q.unit.id && p.q === q.raw.id
-        : !!(p.u && p.s && p.a && (q.kind !== 'science7' || /^七[上下]$/.test(p.b))), q.kind + '：p 照那一科的格式 ' + JSON.stringify(p));
+        : !!(p.u && p.s && p.a && (q.kind !== 'science7' || (/^七[上下]$/.test(p.b) && p.e))), q.kind + '：p 照那一科的格式 ' + JSON.stringify(p));
     }
     ok(EX.mistake(W, q, true, EX.judge(W, q, null)) === (/^(social|science)$/.test(STORE[q.kind]) ? null : 'counted'), q.kind + '：在錯題本裡答對會往畢業走（社會自然隔天複習：今天答對不算）');
   });
@@ -156,6 +173,14 @@ ok(/data-kids-auth-slot/.test(html) && /id="ex-app"/.test(html), 'exam.html 頂�
 ok(/href="exam\.html"/.test(read('island.js')), '學習島頁首有 📝 段考複習');
 ok(/exam\.html/.test(read('app.js')) && /段考複習/.test(read('app.js')), '家長區有 📝 段考複習');
 ok(/沒有<\/b>算進今天的每日清單/.test(js), '交卷畫面寫清楚沒算進每日清單');
+{ // 12-10e：額度先判斷（startActivity 回 false 就不出題）、作答中不重出題；負數題有 ± 鈕；kids_exam_pick 壞掉當 {}
+  const st = js.slice(js.indexOf('function start()'), js.indexOf('function unitName'));
+  ok(/!A\.startActivity\([^)]*, start\)\) return;/.test(st) && st.indexOf('startActivity') < st.indexOf('loadFor(') && (st.match(/startActivity\(/g) || []).length === 1, 'start()：額度在出題前判斷、回 false 就停（retry＝start）');
+  ok(/PAPER && !PAPER\.done\)\) return;/.test(st), 'start()：作答中不重出題');
+  ok(/q\.raw\.neg \?[^:]*data-pm/.test(js) && /hasAttribute\('data-pm'\)/.test(js), '負數題（raw.neg）有 ± 鈕');
+  ok(/function picks\(\)/.test(js) && !/ld\(PICK_KEY, \{\}\)\[/.test(js), 'kids_exam_pick 讀取有型別保護');
+  ok(/confirm\(/.test(js) && /\.mbar/.test(js), '作答中按頂列離開先 confirm');
+}
 
 console.log(JSON.stringify(summary));
 console.log(`exam: ${pass} passed, ${fail} failed`);

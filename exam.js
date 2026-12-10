@@ -129,8 +129,10 @@
   var EN_MC = { 'tb-fill': 1, 'tb-answer': 1 }, EN_TYPE = { 'tb-fill-type': 1, 'zh2en-type': 1, 'tb-answer-type': 1 };
   function mmHash(W) { var K = W.KidsMistakes; return K && K.hash ? K.hash : K && K._core ? K._core.hash : String; }
   var isSvg = function (o) { return typeof o === 'string' && /^\s*<svg[\s>]/i.test(o); };
+  // 選項洗牌（同 quizkit.js prep／geo.js perm：題庫的正解多半放第 0 個）；ord[畫面第幾個]＝原始索引，判分照 ord 換回去；是非題 ⭕ 對／❌ 錯 不洗
   function mcOf(key, kind, id, stem, opts, a, ex) {
-    return Object.assign({ key: key, kind: kind, id: id, type: 'mc', stem: stem, ctx: '', opts: opts.map(esc), ord: opts.map(function (_, i) { return i; }), a: a }, ex || {});
+    var ord = opts.map(function (_, i) { return i; }); if (opts !== TF) ord = shuffle(ord, Math.random);
+    return Object.assign({ key: key, kind: kind, id: id, type: 'mc', stem: stem, ctx: '', opts: ord.map(function (i) { return esc(opts[i]); }), ord: ord, a: a }, ex || {});
   }
   var POOL = {
     math: function (W, u) {
@@ -208,13 +210,20 @@
     }
     if (q.kind === 'english') {
       var E = enEngine(W);
-      r.ok = !blank && !!E.check(raw, q.type === 'mc' ? raw.options[v] : String(v)).ok;
+      r.ok = !blank && !!E.check(raw, q.type === 'mc' ? raw.options[q.ord[v]] : String(v)).ok;
       r.ans = esc(raw.answer); r.why = esc(raw.why || ''); return r;
     }
     r.ok = !blank && q.ord[v] === q.a;
     r.ans = q.opts[q.ord.indexOf(q.a)];
     r.why = esc((raw && (raw.why || raw.ex)) || '');
+    if (!r.ok && q.it && /^g[7-9][ab]\d/.test(q.it.u || '')) r.e = mmErr(W, q, blank ? -1 : q.ord[v], blank);
     return r;
+  }
+  // 國一自然答錯的錯誤類型 e（同 mindmap.js errOf：oe[選的那格]（是非 0＝對、1＝錯）→ 題目 e → 單元 e0 → 'read'；沒作答＝'blank'）
+  function mmErr(W, q, i, blank) {
+    if (blank) return 'blank';
+    var raw = q.raw, D = W.DATA_SCIENCE, U = ((D && D.units) || []).filter(function (x) { return x.id === q.it.u; })[0] || {};
+    return (raw.oe && i >= 0 && raw.oe[i]) || raw.e || U.e0 || 'read';
   }
 
   // ---------- 錯題本（各科現有格式；答對也照各頁的寫法送，已經在錯題本的才會往畢業走）----------
@@ -231,6 +240,7 @@
         case 'social': case 'science': case 'science7': {   // 同 mindmap.js 交卷：p＝{u, k, s, a}；國一 p.b＝七上／七下
           if (!K) return null; var it = q.it, p = { u: it.u, k: it.pk || (it.src === 'x' ? 'X' : 'q'), s: String(raw.q).slice(0, 120), a: String(raw.type === 'tf' ? (raw.a ? '對' : '錯') : raw.opts[raw.a]).slice(0, 120) };
           if (/^g7[ab]/.test(it.u)) p.b = /^g7a/.test(it.u) ? '七上' : '七下';
+          if (!ok && res && res.e) p.e = res.e;
           return K.record(q.subj || 'social', it.mk, !!ok, ok ? null : p);
         }
         case 's7': return K ? K.record('social', q.id, !!ok, W.S7.mkP(raw.id)) : null;
@@ -301,11 +311,13 @@
   }
 
   function data() { var KD = W.KidsDone; return KD ? KD.data() : { textbook: W.DATA_TEXTBOOK || [] }; }
+  // kids_exam_pick 壞掉（null、字串、數字、陣列）＝當成 {}
+  function picks() { var v = ld(PICK_KEY, {}); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
   function initRanges() {
     var KC = W.KidsCompletion, KL = W.KidsLock;
     R = ranges(KC ? KC.catalog(data()) : [], KG && KG.only ? KG.only : null, ISL, KL && KL.isLocked ? function (k) { return KL.isLocked(k); } : null);
-    var last = ld(PICK_KEY, {})[ISL] || {};
-    PICK = {}; defaults(R, last.keys).forEach(function (k) { PICK[k] = 1; });
+    var last = picks()[ISL]; if (!last || typeof last !== 'object') last = {};
+    PICK = {}; defaults(R, Array.isArray(last.keys) ? last.keys : []).forEach(function (k) { PICK[k] = 1; });
     CFG.n = NS.indexOf(+last.n) >= 0 ? +last.n : 20; CFG.timer = !!last.timer;
   }
 
@@ -347,9 +359,9 @@
   // ---------- 2. 出題 ----------
   function start() {
     var A = W.KidsAuth, sel = units0().filter(function (u) { return PICK[u.key]; });
-    if (!sel.length) return;
-    try { if (A && A.requireLogin && !A.requireLogin('做段考複習')) return; } catch (e) { }
-    var all = ld(PICK_KEY, {}); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all);
+    if (!sel.length || (PAPER && !PAPER.done)) return;   // 作答中不重出題（額度的 retry 晚到也一樣）
+    try { if (A && A.requireLogin && !A.requireLogin('做段考複習')) return; if (A && A.startActivity && !A.startActivity(sel[0].subj === 'geo' ? 'social' : sel[0].subj, start)) return; } catch (e) { }   // 額度：同 mistakes.html，先判斷、過了才出題；擋下＝後端說可以時自己再呼叫 start（地理同 geo.js 算 social）
+    var all = picks(); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all);
     app.innerHTML = '<div class="card ex-wait"><p>📚 準備題目中…</p></div>';
     loadFor(sel).then(function () {
       var pools = {}; sel.forEach(function (u) { var p = pool(W, u); if (p.length) pools[u.key] = p; });
@@ -357,7 +369,6 @@
       if (!qs.length) { app.innerHTML = '<div class="card"><p>這個範圍的題目載不出來，請換個範圍再試。</p><button class="btn" id="ex-back">← 回去選範圍</button></div>'; return; }
       var names = {}; sel.forEach(function (u) { names[u.key] = u; });
       PAPER = { qs: qs, ans: qs.map(function () { return null; }), i: 0, names: names, end: CFG.timer ? Date.now() + qs.length * SEC * 1000 : 0, done: false };
-      try { if (A && A.startActivity) A.startActivity(sel[0].subj, start); } catch (e) { }
       renderQ(); tick();
     });
   }
@@ -366,7 +377,7 @@
   function inputHtml(q, v) {
     if (q.type === 'mc') return '<div class="ex-opts">' + q.opts.map(function (o, i) { return '<button type="button" class="ex-opt' + (v === i ? ' on' : '') + '" data-o="' + i + '">' + o + '</button>'; }).join('') + '</div>';
     if (q.type === 'frac') { v = v || {}; return '<div class="ex-frac"><input inputmode="numeric" data-f="w" aria-label="整數" value="' + esc(v.w || '') + '"><span class="ex-fnd"><input inputmode="numeric" data-f="n" aria-label="分子" value="' + esc(v.n || '') + '"><i></i><input inputmode="numeric" data-f="d" aria-label="分母" value="' + esc(v.d || '') + '"></span>' + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div><p class="muted ex-tip"><small>左邊是整數（沒有就空著），右邊上面分子、下面分母。</small></p>'; }
-    return '<div class="ex-in"><input type="text" id="ex-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
+    return '<div class="ex-in"><input type="text" id="ex-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.type === 'num' && q.raw.neg ? '<button type="button" class="btn ex-pm" data-pm="1" aria-label="正負號">±</button>' : '') + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
   }
   function renderQ() {
     var P = PAPER, q = P.qs[P.i], n = P.qs.length, left = P.ans.filter(function (a) { return a == null; }).length;
@@ -386,6 +397,7 @@
   function go(i) { readIn(); PAPER.i = Math.max(0, Math.min(PAPER.qs.length - 1, i)); renderQ(); W.scrollTo(0, 0); }
   function onQ(e) {
     var b = e.target.closest && e.target.closest('button'); if (!b || !PAPER || PAPER.done) return;
+    if (b.hasAttribute('data-pm')) { var f = $('#ex-v'), s = f.value.trim(); f.value = /^[-−－]/.test(s) ? s.replace(/^[-−－]\s*/, '') : '−' + s; return; }   // 同 grade.html pm()：iPad 數字鍵盤沒有負號
     if (b.hasAttribute('data-o')) { PAPER.ans[PAPER.i] = +b.getAttribute('data-o'); [].forEach.call(document.querySelectorAll('.ex-opt'), function (x) { x.classList.toggle('on', x === b); }); return; }
     if (b.id === 'ex-prev') go(PAPER.i - 1);
     else if (b.id === 'ex-next') go(PAPER.i + 1);
@@ -422,7 +434,14 @@
     if (PAPER) onQ(e);
   });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && PAPER && !PAPER.done && e.target.tagName === 'INPUT') { e.preventDefault(); var n = $('#ex-next'); if (n) n.click(); } });
-  W.addEventListener('beforeunload', function (e) { if (PAPER && !PAPER.done) { e.preventDefault(); e.returnValue = ''; } });
+  var leaving = false;
+  W.addEventListener('beforeunload', function (e) { if (PAPER && !PAPER.done && !leaving) { e.preventDefault(); e.returnValue = ''; } });
+  // 作答中按頂列「← 回學習站」：先問（iPad Safari 不跳 beforeunload）
+  var bar = document.querySelector('.mbar');
+  if (bar) bar.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a || !PAPER || PAPER.done) return;
+    if (W.confirm('考卷還沒交，離開的話這次寫的會不見。確定要離開嗎？')) leaving = true; else e.preventDefault();
+  });
   initRanges(); renderPick();
   EX._ui = { get paper() { return PAPER; }, get ranges() { return R; }, get pick() { return PICK; }, cfg: CFG, island: ISL };
 })(typeof window !== 'undefined' ? window : globalThis);

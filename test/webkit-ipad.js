@@ -168,7 +168,7 @@ async function dnRun(w, h) {
   await c.close();
 }
 
-// EX：📝 段考複習（12-10b；五六年級島）：選範圍頁 → 勾 3 個單元 20 題 → 用 tap 作答（前 10 題對、後 10 題錯）→ 交卷分數、沒算進每日清單、錯題本；kids_daily 沒動
+// EX：📝 段考複習（12-10b；五六年級島）：選範圍頁 → 勾 3 個單元 20 題 → 作答中點「← 回學習站」取消（12-10e）→ 用 tap 作答（前 10 題對、後 10 題錯）→ 交卷分數、沒算進每日清單、錯題本；kids_daily 沒動
 async function exRun(w, h) {
   const tag = `${w}x${h}`, { c, p } = await ctx(w, h);
   await section('EX ' + tag, async () => {
@@ -180,6 +180,12 @@ async function exRun(w, h) {
     await shot(p, `wk-${tag}-exam-pick`);
     await p.tap('#ex-go'); for (let i = 0; i < 50 && !(await ev(p, 'return !!KidsExam._ui.paper')); i++) await sleep(200);
     const n = await ev(p, 'return KidsExam._ui.paper.qs.length');
+    { // 12-10e：作答中點「← 回學習站」先跳 confirm（Safari 不跳 beforeunload），取消＝留在原地、卷子還在
+      let msg = ''; p.once('dialog', d => { msg = d.message(); d.dismiss(); });
+      await p.tap('#back'); await sleep(600);
+      const st = await ev(p, `return { ex: /exam\.html/.test(location.pathname), q: !!(KidsExam._ui.paper && KidsExam._ui.paper.qs.length) }`);
+      check('EX ' + tag + ' 作答中離開先問', /還沒交/.test(msg) && st.ex && st.q, JSON.stringify([msg, st]));
+    }
     for (let i = 0; i < n; i++) {
       const q = await ev(p, `const P = KidsExam._ui.paper, q = P.qs[P.i]; return { t: q.type, r: q.type === 'mc' ? q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a) : null, k: q.opts ? q.opts.length : 0, v: q.type === 'num' ? (MG.H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1]) : q.type === 'text' ? q.raw.answer : null, f: q.type === 'frac' ? MG.H.R(q.raw.a) : null, mx: !!(q.raw && q.raw.mixed) }`);
       const good = i < n / 2;
