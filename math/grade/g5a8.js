@@ -89,6 +89,38 @@
   }
   // 只留 0 以上的整數錯答（小朋友打得出來的）
   var nat = function (list) { return list.filter(function (e) { var x = H.R(e[0]); return x[1] === 1 && x[0] >= 0; }); };
+  // 簡便算法・分配律（2026-12-10，quick6～8）：j 0＝a×c±b×c、1＝三項同乘數、2＝好算的數（105×1998＝105×(2000－2)）
+  var DQ = '先找一樣的乘數，把它抽出來';
+  function distQ(r, j) {
+    var a, b, c, d, o, s, t, ans, why, err;
+    if (j === 0) {
+      c = H.ri(r, 12, 99); o = H.pick(r, ['＋', '－']);
+      if (o === '＋') { s = H.pick(r, [100, 100, 1000]); a = H.ri(r, 11, s - 11); b = s - a; } else { s = H.pick(r, [10, 100]); b = H.ri(r, 11, 89); a = b + s; }
+      if (a % 10 === 0 || b % 10 === 0 || a === c || b === c) return null;
+      var pos = H.ri(r, 0, 2);
+      t = pos === 0 ? [a, '×', c, o, b, '×', c] : pos === 1 ? [c, '×', a, o, c, '×', b] : [a, '×', c, o, c, '×', b]; ans = s * c;
+      why = '兩項都有乘 ' + c + '。' + DQ + '：(' + a + o + b + ')×' + c + '＝' + s + '×' + c + '＝' + ans + '。';
+      err = [[s + c, DQ + '：抽出 ' + c + ' 以後是「(' + a + o + b + ')×' + c + '」，要用乘的。'],
+        o === '－' ? [(a + b) * c, DQ + '；原本是減，括號裡也要減：(' + a + '－' + b + ')×' + c + '。'] : [a * c + b, DQ + '：' + b + ' 也要乘 ' + c + '。']];
+    } else if (j === 1) {
+      c = H.ri(r, 6, 99); o = H.pick(r, ['＋', '－']);
+      if (o === '＋') { a = H.ri(r, 11, 60); b = H.ri(r, 11, 89 - a); d = 100 - a - b; } else { d = H.ri(r, 11, 60); a = H.ri(r, 51, 99); b = 100 + d - a; }
+      if ([a, b, d].some(function (x) { return x < 11 || x > 99 || x % 10 === 0 || x === c; })) return null;
+      var cf = H.ri(r, 0, 1), tm = function (x) { return cf ? [c, '×', x] : [x, '×', c]; };
+      t = tm(a).concat(['＋'], tm(b), [o], tm(d)); ans = 100 * c;
+      why = '三項都有乘 ' + c + '。' + DQ + '：(' + a + '＋' + b + o + d + ')×' + c + '＝100×' + c + '＝' + ans + '。';
+      err = [[100 + c, DQ + '：抽出 ' + c + ' 以後是「(' + a + '＋' + b + o + d + ')×' + c + '」，要用乘的。'],
+        o === '＋' ? [(a + b) * c + d, DQ + '：三項都有乘 ' + c + '，' + d + ' 也要放進括號裡一起乘。'] : [(a + b + d) * c, DQ + '；' + d + ' 前面原本是減，括號裡也要減。']];
+    } else {
+      var m = H.pick(r, [[1998, 2000], [2002, 2000], [998, 1000], [1002, 1000], [999, 1000], [1001, 1000], [99, 100], [101, 100], [198, 200], [202, 200]]), B = m[1], dd = m[0] - B, sg = dd < 0 ? '－' : '＋', ad = Math.abs(dd);
+      a = H.ri(r, 12, 150); if (a % 10 === 0) return null;
+      var af = H.ri(r, 0, 1), xp = function (x, y) { return af ? x + '×' + y : y + '×' + x; };   // af：a 寫在前面
+      t = af ? [a, '×', m[0]] : [m[0], '×', a]; ans = a * m[0];
+      why = m[0] + ' 很接近 ' + B + '：' + m[0] + '＝' + B + sg + ad + '，所以 ' + S(t) + '＝' + xp(a, '(' + B + sg + ad + ')') + '＝' + xp(a, B) + sg + xp(a, ad) + '＝' + a * B + sg + a * ad + '＝' + ans + '。';
+      err = [[a * B + dd, DQ + '：' + xp(a, '(' + B + sg + ad + ')') + ' 裡的 ' + ad + ' 也要乘 ' + a + '。'], [a * B, DQ + '：' + xp(a, B) + ' 之後還要' + (dd < 0 ? '減掉 ' : '加上 ') + xp(a, ad) + '。']];
+    }
+    return H.Q('用簡便算法算：' + S(t) + '＝？', why, H.num(ans, { err: E(ans, nat(err)) }), { e: S(t) });
+  }
 
   MG.unit({
     id: 'g5a8', pending: '待課本核對',
@@ -382,7 +414,9 @@
           H.mc(X + (same ? Y : N), [X + (same ? N : Y), W + Y, W + N]), { t: S(t), u: S(u) });
       } },
       // d1 簡便算法（每日第 3 題）：加法湊整、連減＝減去兩數的和、連除＝除以兩數的積，只填答案
-      { k: 'quick', d: 1, n: 6, f: function (r, _, i) {
+      // 2026-12-10 加分配律（紙本作業常錯）：quick6～8＝兩項同乘數、三項同乘數、好算的數（105×1998）；quick0～5 不動（錯題 id 不變）
+      { k: 'quick', d: 1, n: 9, f: function (r, _, i) {
+        if (i >= 6) return distQ(r, i - 6);
         var j = i % 3, T, a, b, c, t, ans, why, err;
         if (j < 2) { T = 100 * H.ri(r, 1, 5); b = H.ri(r, 11, T - 11); if (b % 10 === 0) return null; c = T - b; }
         if (j === 0) {

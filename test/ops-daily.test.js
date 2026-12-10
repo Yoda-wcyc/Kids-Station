@@ -29,6 +29,29 @@ for (let n = 0; n < 120; n++) {
 }
 ok(sets.size >= 100, '120 days → at least 100 different sets: ' + sets.size);
 
+// ---------- 12-10 第 3 型簡便算法加分配律：quick6～8＝a×c±b×c、三項同乘數、好算的數；quick0～5 一字不變（錯題 id 不變） ----------
+{
+  const qk = MG.bank('g5a8').filter(q => q.k === 'quick'), D = qk.slice(6), e = q => q.v.e, tip = '先找一樣的乘數，把它抽出來';
+  ok(qk.length === 9 && qk.map(q => q.id).join() === [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => 'g5a8-quick' + i).join(), 'quick: 9 questions quick0～quick8');
+  ok(JSON.stringify(qk.slice(0, 6).map(e)) === JSON.stringify(['393＋182＋318', '1116－197－303', '21000÷125÷8', '295＋141＋59', '595－133－367', '33000÷4÷250']), 'quick0～5 unchanged (加法湊整、連減、連除): ' + qk.slice(0, 6).map(e));
+  const two = /^(\d+)×(\d+)[＋－](\d+)×(\d+)$/.exec(e(D[0])), three = e(D[1]).split(/[＋－]/), near = /^(\d+)×(\d+)$/.exec(e(D[2]));
+  ok(two && new Set([two[1], two[2]].filter(x => [two[3], two[4]].includes(x))).size === 1, 'quick6: a×c±b×c (one common factor): ' + e(D[0]));
+  ok(three.length === 3 && three.map(t => t.split('×')).reduce((s, p) => s.filter(x => p.includes(x)), three[0].split('×')).length === 1, 'quick7: three terms with the same factor: ' + e(D[1]));
+  ok(near && [near[1], near[2]].some(x => /^(99|101|198|202|998|999|1001|1002|1998|2002)$/.test(x)), 'quick8: 好算的數 (like 105×1998): ' + e(D[2]));
+  D.forEach(q => {
+    ok(H.eq(q.a, V.quick(q.v, q)) && q.t === 'num' && q.d === 1, q.id + ': answer passes test/mg-verify/g5a8.js ' + e(q) + '＝' + H.fmt(q.a));
+    ok((q.err || []).length >= 1 && q.err.every(x => x[1].startsWith(tip) && !H.eq(x[0], q.a)), q.id + ': every wrong-answer hint starts with 「' + tip + '」');
+    ok(/抽出來/.test(q.why) || /很接近/.test(q.why), q.id + ': explanation shows the factoring: ' + MG.plain(q.why));
+    const w = MG.check(q, String(H.R(q.err[0][0])[0]));
+    ok(!w.ok && w.msg === q.err[0][1], q.id + ': the common wrong answer ' + H.fmt(q.err[0][0]) + ' is graded wrong and shows the hint: ' + w.msg);
+  });
+  // 105×1998＝105×(2000－2) 的寫法：照題目順序
+  ok(/＝\(?\d+[＋－]\d+\)?×|×\(\d+[＋－]\d+\)/.test(MG.plain(D[2].why)), 'quick8 why writes the number as (整數±差): ' + MG.plain(D[2].why));
+  // 每天 5 題照舊一型一題；分配律輪得到（120 天裡 quick6～8 至少出現 20 天）
+  let nd = 0; for (let n = 0; n < 120; n++) if (/quick[678]$/.test(U.daily(dayOf(n))[2].id)) nd++;
+  ok(nd >= 20 && nd <= 70, 'daily: 分配律 appears as the 3rd question on ' + nd + ' of 120 days');
+}
+
 // ---------- 錯題：照現有 grade 格式（mg:<題目id>），單元 g5a8、五六年級島 ----------
 {
   const q = U.daily(dayOf(0))[1], e = MG.mkEntry(q);
