@@ -5,6 +5,7 @@
 //   ② 照連結做 m3 第 1 組，那 3 題又答錯（7 / 10，這一輪沒答對任何新題）→ 今天地理 1 / 1 打勾（舊版：不算、還說沒做完）；
 //      同一組馬上再做一次一樣的答案 → 不再多算（那 3 題累計答錯 2 次＝做過 2 次）；答錯的 3 題在地理錯題本、錯題練習載得到。
 //   ③ 72 組都 ≥ 80 → 入口＝地理首頁、地理那一列算達成（舊版：kids_geo_q 是空的 → 連 m1、不算達成）。
+//   ⑤ 12-10f &set= 只自動開一次：開完網址就拿掉 set=；做完停在結果畫面重新整理 → 不再自動開同一組（不再多回報「開始練習」）。
 //   ④ 地圖技能卡片順序與編號：1. 方位 2. 經緯度 3. 等高線與地形圖 4. 圖例與地圖種類 5. 比例尺（id 不變，比例尺卡片小字照舊讀 m2 的分數）。
 // iPad 橫 1180×820。用法：node test/geo-next-browser.js [網站資料夾]；GN_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑；GN_PD＝除錯 port
 'use strict';
@@ -71,8 +72,13 @@ async function main() {
   await shot('geo-next-island.png');
   // ② 照連結做 m3 第 1 組：那 3 題又答錯
   await go('/' + T1.href);
+  const S0 = await ev(`const R = GeoPage.run(); return { q: location.search, run: !!R && R.mode }`);
+  assert(S0.q === '?u=m3&tab=prac' && S0.run === 'prac', '⑤ 從清單帶 &set=p1 進來：自動開了那一組、網址的 set= 拿掉了 ' + JSON.stringify(S0));
   const D1 = await ev(RUN(W.concat('m2-p05')));
   assert(D1.score === '7 / 10' && D1.best === 70 && !D1.note, '② m3 第 1 組 7 / 10（那 3 題又答錯；沒有「不算今天」的提示） ' + JSON.stringify(D1));
+  await cdp('Page.reload'); await sleep(300); for (let i = 0; i < 80 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(400);
+  const S1 = await ev(`return { q: location.search, run: !!GeoPage.run(), prac: !document.getElementById('prac').hidden }`);
+  assert(S1.q === '?u=m3&tab=prac' && !S1.run && S1.prac, '⑤ 停在結果畫面重新整理：不再自動開同一組（停在練習分頁） ' + JSON.stringify(S1));
   await shot('geo-next-set-done.png');
   await go('/index.html#home'); await sleep(1500);
   const T2 = await ev(TODAY), R2 = await ev(ROW_G);
