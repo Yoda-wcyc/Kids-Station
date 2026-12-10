@@ -582,7 +582,9 @@
   const lnT = () => (window.KidsDaily && KidsDaily.lnGoal ? KidsDaily.lnGoal() : LN().TOTAL);   // 12-07a 家長設定每天幾題（10／20／30，跟每日清單同一個目標）
   function listenSet() {
     const KG = window.KidsGrades, isl = KE.island(), units = (KG ? KG.only(D.textbook, u => 'tb:' + u.id, { subject: 'english' }) : D.textbook).filter(u => !tbHidden(u.id)), got = new Set();
-    S.okN.forEach((n, id) => { const m = /^tb:([^:]+):/.exec(id); if (m && n > 0) got.add(m[1]); });
+    // 學到哪只算今天以前答對的（今天答對的扣掉）：不然今天聽力答對後面單元的題，再聽一次／繼續就換一組（亂數種子同一個，單元變了）
+    const day = lnDay(), okToday = new Map(); (S.log || []).forEach(e => { if (e && e.ok && e.id && SM.ddDay(+e.t) === day) okToday.set(e.id, (okToday.get(e.id) || 0) + 1); });
+    S.okN.forEach((n, id) => { const m = /^tb:([^:]+):/.exec(id); if (m && n - (okToday.get(id) || 0) > 0) got.add(m[1]); });
     wby = wby || new Map(D.words.map(w => [KE.wordKey(w), w]));
     return LN().build({ seed: lnDay() + '|' + isl, units, learned: id => got.has(id), words: pathWords(islandScope(), isl), byKey: k => wby.get(k), wordKey: KE.wordKey, has: id => !!E.byId[id], total: lnT() });
   }
