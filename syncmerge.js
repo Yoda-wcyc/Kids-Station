@@ -306,6 +306,20 @@
     MK_SUBJ.forEach(s => { if (!a[s] && !b[s]) return; const x = a[s] || {}, y = b[s] || {}, m = {}; Object.keys(Object.assign({}, x, y)).sort().forEach(k => { m[k] = pickMk(x[k], y[k]); }); o[s] = m; });
     return normMk(o);
   }
+  // ---- 12-08c 錯題同步上限（Yoda 12-08 決定）----
+  // 上傳的樣子（packDoc）每科只帶最新的 MK_UP（300）題沒畢業的（t＝最近一次答錯，新的先；一樣照 id）；更舊的只留本機、不刪：
+  //   合併是聯集（文件裡沒有≠刪除，刪除只靠墓碑），別台傳來的文件少了它，本機那筆照留。墓碑照舊每科 ≤ MK_DEL（300）。
+  const MK_UP = 300;
+  const mkLiveN = mk => Object.keys(obj(mk)).reduce((n, s) => n + Object.keys(obj(mk[s])).filter(k => !mk[s][k].d).length, 0);
+  function mkUp(mk) {
+    const o = {};
+    Object.keys(obj(mk)).forEach(s => {
+      const b = mk[s], keep = new Set(Object.keys(b).filter(k => !b[k].d).sort((x, y) => (b[y].t - b[x].t) || (x < y ? -1 : 1)).slice(0, MK_UP)), m = {};
+      Object.keys(b).forEach(k => { const e = b[k]; if (e.d) m[k] = e; else if (keep.has(k)) m[k] = e; });
+      if (Object.keys(m).length) o[s] = m;
+    });
+    return o;
+  }
 
   // ---- done：單元完成用的補存紀錄（kids_done；completion.js 讀）----
   const pct = x => { const v = num(x, null); return v == null ? null : Math.max(0, Math.min(100, Math.round(v))); };
@@ -832,6 +846,7 @@
     if (A.s) ke.a = zip(A.s); if (L.s) ke.l = zip(L.s);
     let out = Object.assign({}, d, { agg: A.rest, learned: L.rest, ke }, P.rest, { pk: P.pk });
     if (!('eq' in P.rest)) delete out.eq;
+    if ('mk' in d) out.mk = mkUp(d.mk);   // 12-08c：每科最新 300 題沒畢業的＋墓碑
     if (seen > 0 && now - seen < KE_OLD_MS) { ke.o = seen; const both = Object.assign({}, out, { agg: d.agg, learned: d.learned }); if (bytes(both) <= MAX_BYTES) out = both; }
     if (pSeen > 0 && now - pSeen < KE_OLD_MS) { P.pk.o = pSeen; const both = Object.assign({}, out, { mm: d.mm, mmBlanks: d.mmBlanks, eq: d.eq, scratch: d.scratch, done: d.done }); if (bytes(both) <= MAX_BYTES) out = both; }
     return out;
@@ -893,12 +908,13 @@
       if (canon(fresh) !== canon(normalize(io.readLocal()))) { io.writeLocal(fresh); changedLocal = true; }
       // 比「上傳的樣子」：agg 在文件裡只有封頂的次數，本機比較準的數字不算新東西（不然每次都 PUT）
       // opts.strip（國中分區，sync.js）：上傳前拿掉「分區已經成功寫過」的項目；本機（上面 writeLocal）照舊全部留著
-      const now = opts.now || Date.now(), out = packDoc(opts.strip ? opts.strip(merged) : merged, remote.doc, now);
-      if (canon(out) === canon(packDoc(rdoc, remote.doc, now))) return { ok: true, puts, changedLocal };
+      // 12-08c：bytes＝上傳的樣子多大、held＝這台有、但這次沒傳的錯題數（每科 300 題上限；只在本機，不刪）
+      const now = opts.now || Date.now(), src = opts.strip ? opts.strip(merged) : merged, out = packDoc(src, remote.doc, now), sz = bytes(out), held = mkLiveN(src.mk) - mkLiveN(out.mk);
+      if (canon(out) === canon(packDoc(rdoc, remote.doc, now))) return { ok: true, puts, changedLocal, bytes: sz, held };
       const r = await io.put(code, out, remote.etag);
       if (r && r.conflict) continue;
       puts++;
-      return { ok: true, puts, changedLocal };
+      return { ok: true, puts, changedLocal, bytes: sz, held };
     }
     return { ok: false, conflict: true, puts, changedLocal };
   }
@@ -1228,7 +1244,7 @@
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function normCode(s) { const c = String(s || '').toUpperCase().replace(/[\s-]/g, ''); return c.length === 8 && [...c].every(ch => ALPHA.includes(ch)) ? c.slice(0, 4) + '-' + c.slice(4) : null; }
 
-  const SM = { packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
+  const SM = { MK_UP, mkUp, packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
   if (typeof module !== 'undefined' && module.exports) module.exports = SM;
   root.KESyncMerge = SM;
 })(typeof window !== 'undefined' ? window : globalThis);
