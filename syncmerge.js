@@ -309,7 +309,8 @@
   // ---- 12-08c 錯題同步上限（Yoda 12-08 決定）----
   // 上傳的樣子（packDoc）每科只帶最新的 MK_UP（300）題沒畢業的（t＝最近一次答錯，新的先；一樣照 id）；更舊的只留本機、不刪：
   //   合併是聯集（文件裡沒有≠刪除，刪除只靠墓碑），別台傳來的文件少了它，本機那筆照留。墓碑照舊每科 ≤ MK_DEL（300）。
-  const MK_UP = 300;
+  // 保險：整份上傳的樣子 ≥ UP_MAX（900 KB）時再從最舊的錯題（跨科）少傳，直到 < UP_MAX；> SERVER_MAX（kids-sync 1,048,576 B，超過回 413）一律不送（syncOnce）
+  const MK_UP = 300, UP_MAX = 900 * 1024, SERVER_MAX = 1024 * 1024;
   const mkLiveN = mk => Object.keys(obj(mk)).reduce((n, s) => n + Object.keys(obj(mk[s])).filter(k => !mk[s][k].d).length, 0);
   function mkUp(mk) {
     const o = {};
@@ -318,6 +319,19 @@
       Object.keys(b).forEach(k => { const e = b[k]; if (e.d) m[k] = e; else if (keep.has(k)) m[k] = e; });
       if (Object.keys(m).length) o[s] = m;
     });
+    return o;
+  }
+  function upFit(out) {
+    let n = bytes(out); if (n < UP_MAX || !out.mk) return out;
+    const mk = {}, o = Object.assign({}, out, { mk }), all = [];
+    Object.keys(out.mk).forEach(s => { mk[s] = Object.assign({}, out.mk[s]); Object.keys(mk[s]).forEach(k => { if (!mk[s][k].d) all.push([s, k]); }); });
+    all.sort((a, b) => (mk[a[0]][a[1]].t - mk[b[0]][b[1]].t) || (a[0] + '|' + a[1] < b[0] + '|' + b[1] ? -1 : 1));   // 最舊答錯的先少傳
+    let i = 0;
+    while (n >= UP_MAX && i < all.length) {
+      for (let cut = n - UP_MAX + 1; cut > 0 && i < all.length; i++) { const [s, k] = all[i]; cut -= bytes({ [k]: mk[s][k] }) - 1; delete mk[s][k]; }
+      Object.keys(mk).forEach(s => { if (!Object.keys(mk[s]).length) delete mk[s]; });
+      n = bytes(o);
+    }
     return o;
   }
 
@@ -838,18 +852,31 @@
   //   舊版裝置寫過（ke：有 agg／learned、沒有 ke；pk：原欄位有東西、沒有 pk）→ ke.o／pk.o＝現在。KE_OLD_MS（14 天）內舊寫法也整份寫一份：
   //   舊版那台看得到全部（學會、學過 2 次、過關…都一致），也不會因為「本機有、文件沒有」每次都 PUT、跟新版來回蓋。
   //   加起來超過 MAX_BYTES 就只寫壓縮的（舊版那台只看得到自己的；它 PUT 時丟掉 ke／pk，新版下次同步補回）。14 天沒再看到舊版就不寫舊寫法了。
-  function packDoc(d, remote, now) {
+  // 舊版裝置最近一次出現在同步紀錄的時間（ke.o／pk.o，或這份文件就是舊版寫的＝now）：seen＝看不懂 ke 的、pSeen＝看不懂 pk 的
+  function oldAt(remote, now) {
     const r = obj(remote), ro = num(obj(r.ke).o, 0), po = num(obj(r.pk).o, 0);
-    const seen = Math.max(ro <= now + 864e5 ? ro : 0, !r.ke && (Object.keys(obj(r.agg)).length || Object.keys(obj(r.learned)).length) ? now : 0);
-    const pSeen = Math.max(po <= now + 864e5 ? po : 0, pkOldWrote(r) ? now : 0);
+    return { seen: Math.max(ro <= now + 864e5 ? ro : 0, !r.ke && (Object.keys(obj(r.agg)).length || Object.keys(obj(r.learned)).length) ? now : 0),
+      pSeen: Math.max(po <= now + 864e5 ? po : 0, pkOldWrote(r) ? now : 0) };
+  }
+  // 12-08c 非英文預算（Yoda 12-08，12-07c 方案 P1 有保險的版本）：BUDGET＝MAX_BYTES/4（128,000 B，沒放寬）。
+  //   14 天內同步紀錄裡看過舊版裝置＝照舊量原寫法；都沒看過＝量上傳的樣子（wire）。量的是英文（log／agg／learned／英文錯題）以外、錯題只算財商（其他科錯題另有上限：每科 300 題＋900 KB 保險）。
+  //   保險：有舊版裝置、原寫法超過 BUDGET → 不替舊版多寫一份原寫法（packDoc；舊版只看得到自己的，它 PUT 時丟掉 pk，新版下次同步補回＝跟放不進 MAX_BYTES 時一樣）
+  const BUDGET = MAX_BYTES / 4;
+  const nonEn = d => Object.assign({}, d, { log: [], cut: 0, agg: {}, learned: {}, mistakes: {}, mk: obj(d.mk).finance ? { finance: d.mk.finance } : {} });
+  function budget(doc, remote, now) {
+    const d = normalize(doc), a = oldAt(remote, now), old = [a.seen, a.pSeen].some(t => t > 0 && now - t < KE_OLD_MS), n = nonEn(d), b = old ? bytes(n) : bytes(packDoc(n, null, now));
+    return { old, form: old ? 'plain' : 'wire', bytes: b, limit: BUDGET, ok: b <= BUDGET };
+  }
+  function packDoc(d, remote, now) {
+    const { seen, pSeen } = oldAt(remote, now);
     const A = aggPack(obj(d.agg)), L = lPack(obj(d.learned)), ke = {}, P = pkPack(d);
     if (A.s) ke.a = zip(A.s); if (L.s) ke.l = zip(L.s);
     let out = Object.assign({}, d, { agg: A.rest, learned: L.rest, ke }, P.rest, { pk: P.pk });
     if (!('eq' in P.rest)) delete out.eq;
     if ('mk' in d) out.mk = mkUp(d.mk);   // 12-08c：每科最新 300 題沒畢業的＋墓碑
     if (seen > 0 && now - seen < KE_OLD_MS) { ke.o = seen; const both = Object.assign({}, out, { agg: d.agg, learned: d.learned }); if (bytes(both) <= MAX_BYTES) out = both; }
-    if (pSeen > 0 && now - pSeen < KE_OLD_MS) { P.pk.o = pSeen; const both = Object.assign({}, out, { mm: d.mm, mmBlanks: d.mmBlanks, eq: d.eq, scratch: d.scratch, done: d.done }); if (bytes(both) <= MAX_BYTES) out = both; }
-    return out;
+    if (pSeen > 0 && now - pSeen < KE_OLD_MS) { P.pk.o = pSeen; const both = Object.assign({}, out, { mm: d.mm, mmBlanks: d.mmBlanks, eq: d.eq, scratch: d.scratch, done: d.done }); if (bytes(both) <= MAX_BYTES && bytes(nonEn(d)) <= BUDGET) out = both; }
+    return upFit(out);
   }
 
   // 整理成 v7：補 r、去重、排序；t ≤ cut 的舊紀錄只保留「答對過」到 agg；新欄位缺了就是空的（讀舊文件不會壞）
@@ -908,9 +935,10 @@
       if (canon(fresh) !== canon(normalize(io.readLocal()))) { io.writeLocal(fresh); changedLocal = true; }
       // 比「上傳的樣子」：agg 在文件裡只有封頂的次數，本機比較準的數字不算新東西（不然每次都 PUT）
       // opts.strip（國中分區，sync.js）：上傳前拿掉「分區已經成功寫過」的項目；本機（上面 writeLocal）照舊全部留著
-      // 12-08c：bytes＝上傳的樣子多大、held＝這台有、但這次沒傳的錯題數（每科 300 題上限；只在本機，不刪）
+      // 12-08c：bytes＝上傳的樣子多大（家長頁「同步大小」）、held＝這台有、但這次沒傳的錯題數（每科 300 題上限＋900 KB 保險；只在本機，不刪）
       const now = opts.now || Date.now(), src = opts.strip ? opts.strip(merged) : merged, out = packDoc(src, remote.doc, now), sz = bytes(out), held = mkLiveN(src.mk) - mkLiveN(out.mk);
       if (canon(out) === canon(packDoc(rdoc, remote.doc, now))) return { ok: true, puts, changedLocal, bytes: sz, held };
+      if (sz > SERVER_MAX) return { ok: false, tooBig: true, puts, changedLocal, bytes: sz, held };   // 伺服器會回 413：不送
       const r = await io.put(code, out, remote.etag);
       if (r && r.conflict) continue;
       puts++;
@@ -1244,7 +1272,7 @@
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function normCode(s) { const c = String(s || '').toUpperCase().replace(/[\s-]/g, ''); return c.length === 8 && [...c].every(ch => ALPHA.includes(ch)) ? c.slice(0, 4) + '-' + c.slice(4) : null; }
 
-  const SM = { MK_UP, mkUp, packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
+  const SM = { MK_UP, UP_MAX, SERVER_MAX, BUDGET, budget, mkUp, packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
   if (typeof module !== 'undefined' && module.exports) module.exports = SM;
   root.KESyncMerge = SM;
 })(typeof window !== 'undefined' ? window : globalThis);

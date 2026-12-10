@@ -1086,7 +1086,17 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   錯題用真的上限（normPart 擠到 mkLive／mkDel）量；d 一律用正式 codec 實算：jzh＝JC.worst(catalog)、jso＝SO.worst()（1,719 題全 2＋154 完成）、jsc＝SC.worst()（41 節全滿）、
   //   jen＝國二題目 ke（EN，主對話 12-03 定）：國一真題 id（載 textbook-g7*）照 j2-english.test.js 的投影換成國二 12 單元 × 421 題，亂數狀態（比全 2 難壓＝更大）
   //   過渡期：各分區的 d 舊版看不到、絕不進主文件；舊版寫回主文件的＝它本機的國中錯題、tb（下面 zhMk／soMk／scMk、tb）＋國二 ke（照壓縮的 ke 算，所有舊版都壓 ke）
-  ok(worstPlain <= SM.MAX_BYTES / 4, 'non-English 原寫法 ≤ MAX_BYTES/4 (128,000 B, not loosened): ' + worstPlain + ' B');
+  // 2026-12-08c 預算照 wire 算（有保險）：14 天內看過舊裝置 → 照原寫法 128,000 B 算，放不下就不替舊裝置寫原寫法那份；都沒看過 → 照上傳的樣子算
+  const bOld = SM.budget(worstDoc, { mm: { x: {} } }, 1.8e12), bNew = SM.budget(worstDoc, null, 0);
+  ok(SM.BUDGET === SM.MAX_BYTES / 4 && (worstPlain <= SM.BUDGET || !Object.keys(SM.packDoc(worstDoc, { mm: { x: {} } }, 1.8e12).mm).length) && bOld.form === 'plain' && bNew.form === 'wire' && bNew.ok && bNew.bytes + SM.DD_MAX <= SM.BUDGET - 700,
+    'non-English 預算（128,000 B 不放寬）：有舊裝置照原寫法 ' + (bOld.bytes + SM.DD_MAX) + ' B、放不下就不寫原寫法那份；沒有舊裝置照 wire ' + (bNew.bytes + SM.DD_MAX) + ' B');
+  // 2026-12-08c A：全部科目錯題塞滿（test/mk-worst.js；12-07c 只算財商）＝原寫法 4,047,827 B／wire 4,012,451 B（超過 kids-sync 1,048,576 B）
+  //   → 錯題同步上限（Yoda 12-08）：每科只傳最新 300 題沒畢業的、墓碑 ≤ 300、上傳 ≥ 900 KB 再少傳最舊的；本機一筆不少（整份同步 3 輪 → test/sync-mkcap.test.js ⑥）
+  { const mkAll = require(path.join(root, 'test', 'mk-worst.js'))(root, { capWorst: true }).mk, docA = SM.normalize(Object.assign({}, worstDoc, { mk: mkAll })), outA = SM.packDoc(docA, null, 0);
+    const liveOf = m => Object.keys(m).map(s => Object.keys(m[s]).filter(k => !m[s][k].d).length), wireA = SM.bytes(outA) + SM.DD_MAX, plainA = SM.bytes(Object.assign({}, docA, { mk: outA.mk })) + SM.DD_MAX;
+    ok(wireA < SM.UP_MAX && liveOf(outA.mk).every(n => n <= SM.MK_UP) && Object.values(outA.mk).every(b => Object.keys(b).filter(k => b[k].d).length <= 300) && SM.canon(docA.mk) === SM.canon(SM.normalize({ mk: mkAll }).mk),
+      'A 全部科目錯題塞滿：上傳的樣子 ' + wireA + ' B < 900 KB、每科 ≤ 300 題、本機那份一筆不少');
+    console.log('sync worst case A（全部科目錯題）：原寫法 ' + plainA + ' B、wire ' + wireA + ' B（12-08c 前 4,047,827／4,012,451 B）'); }
   { const G7 = require(path.join(root, 'data', 'textbook-g7.js')), REC = { best: 100, last: 100, at: 1.8e12 }, tb = {};
     G7.UNITS.map(u => u.id).concat(G7.MOCKS.map(m => m.id)).forEach(id => { tb[id] = REC; tb[id.replace('-g7', '-g8')] = REC; });
     const zh30 = '題'.repeat(30), ans10 = '答'.repeat(10), mkW = (n, pre, d0, p) => { const o = {}; for (let i = 0; i < n; i++) o[pre + String(i).padStart(3, '0')] = d0 ? { d: 1, w: 99, t: 1.8e12 + i, u: 1.8e12 + i } : { c: 2, w: 99, t: 1.8e12 + i, u: 1.8e12 + i, p }; return o; };

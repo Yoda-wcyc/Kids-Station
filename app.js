@@ -903,19 +903,25 @@
     draw();
   }
   // ---------- 裝置同步（家長頁）----------
+  // 12-08c：同步大小（上傳的樣子；伺服器上限 1 MB）＋錯題太多時有幾題只在這台（每科同步最新 300 題、900 KB 保險；不刪）
+  function syncSize(P) {
+    const i = (P.info && P.info()) || {};
+    if (!i.on || !i.bytes) return '';
+    return `<p class="muted sync-size" style="font-size:.85em">同步大小 ${Math.max(1, Math.round(i.bytes / 1024))} KB／上限 1 MB</p>` + (i.held > 0 ? `<p class="muted sync-held" style="font-size:.85em">⚠️ 錯題太多，部分舊錯題只存在這台裝置（${i.held} 題沒有同步到別台；這台照樣看得到、練得到）</p>` : '');
+  }
   function syncCard() {
     const P = window.KESync; if (!P) return '';
     // 已登入：同步碼跟著帳號走（不顯示碼、不用手動配對）；手動同步碼只給沒登入時用
     const A = window.KidsAuth;
     if (A && A.isLoggedIn && A.isLoggedIn()) return `<section class="card sync-card"><h2>☁️ 裝置同步（iPad ↔ 電腦）</h2><p><b>已改用帳號自動同步</b>：同一個帳號登入的 iPad、電腦，紀錄會自動合併。</p><div class="row wrap"><button class="btn primary" id="snow">🔄 立即同步</button><a class="btn" href="account.html">帳號頁</a></div>
-      <p class="sync-status">${esc(P.statusText())}</p>
+      <p class="sync-status">${esc(P.statusText())}</p>${syncSize(P)}
       <p class="muted">會同步：作答紀錄、學會紀錄、錯題庫；語音速度等設定每台各自保存。登出後這台就不再同步（紀錄會留在這台）。</p></section>`;
     const code = P.code();
     return `<section class="card sync-card"><h2>☁️ 裝置同步（iPad ↔ 電腦）</h2>${code
       ? `<p>這台已開啟同步，同步碼：<b class="sync-code">${esc(code)}</b></p><div class="row wrap"><button class="btn" id="scopy">📋 複製同步碼</button><button class="btn" id="sshare">🔗 傳送同步連結</button><button class="btn primary" id="snow">🔄 立即同步</button><button class="btn danger" id="soff">取消同步</button></div>`
       : `<p>在第一台按「產生同步碼」，再到另一台輸入同一組同步碼（或打開同步連結），兩台的紀錄就會自動合在一起。</p><div class="row wrap"><button class="btn primary" id="sgen">產生同步碼</button></div>
         <div class="row wrap"><input id="scode" class="code-in" data-paste-ok placeholder="輸入同步碼 ABCD-EFGH" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="輸入同步碼"><button class="btn" id="spair">連線</button></div>`}
-      <p class="sync-status">${esc(P.statusText())}</p>
+      <p class="sync-status">${esc(P.statusText())}</p>${syncSize(P)}
       <p class="muted">會同步：作答紀錄、學會紀錄、錯題庫；語音速度等設定每台各自保存。⚠️ 拿到同步碼的人都看得到練習紀錄（只有練習資料，沒有姓名等個人資料），請不要公開分享。</p></section>`;
   }
   function bindSync() {

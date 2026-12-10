@@ -75,6 +75,7 @@
     async put(code, doc, etag, keepalive, part) {
       const h = { 'Content-Type': 'application/json' }; if (etag) h['If-Match'] = etag;
       const body = JSON.stringify(doc), o = { method: 'PUT', headers: h, body };
+      if (byteLen(body) > (SM.SERVER_MAX || 1048576)) throw Object.assign(new Error('too large'), { status: 413 });   // 12-08c：伺服器上限 1,048,576 B，超過的一律不送（主文件、分區都是）
       if (keepalive && byteLen(body) < KEEPALIVE_MAX) o.keepalive = true;
       const r = await fetch(API + '?code=' + encodeURIComponent(code) + (part ? '&part=' + part : ''), o);
       if (r.status === 412 || (part && r.status === 409)) return { conflict: true }; if (!r.ok) throw httpErr(r);   // 分區 409＝主文件還沒有：當衝突重試（最多 3 次）
@@ -261,10 +262,12 @@
     opts.fix = scrFix;   // 雲端文件裡舊的 '<帳號>|<堂>'：對到這個帳號的併進來，下一次 PUT 改寫成 '<堂>'；別人的丟掉
     const okParts = jhOkParts(code); if (okParts.length) opts.strip = d => SM.stripJH(d, okParts);   // 國中分區：成功寫過的才從主文件拿掉
     const r = await SM.syncOnce(io, code, opts);
+    if (r.bytes != null && code === st.code) { st.bytes = r.bytes; st.held = r.held || 0; }   // 12-08c 家長頁「同步大小」、「部分舊錯題只存在這台」（只存本機 ke_sync，不是同步欄位）
     if (r.ok) { try { if (await syncParts(code)) r.changedLocal = true; } catch (e) { /* 分區失敗：主文件照舊帶著它的項目，下次再試 */ } }
     if (r.changedLocal) dataChanged();
     if (code === st.code) {
       if (r.notFound) { cache = null; lastErr = '找不到這台的同步碼，要重新登入或配對'; setStatus('找不到這個同步碼，請重新配對'); }
+      else if (r.tooBig) { st.pending = true; saveSt(); lastErr = '紀錄太大，雲端不收（超過 1 MB）'; setStatus('紀錄太大，沒同步'); }
       else if (!r.ok) { st.pending = true; saveSt(); lastErr = '一直跟別台的上傳撞在一起，稍後會再試'; setStatus('同步衝突，稍後再試'); }
       else {
         lastOk = Date.now(); lastErr = '';
@@ -465,7 +468,7 @@
   const standalone = () => { try { return navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches); } catch (e) { return false; } };
   function info() {
     return { on: !!st.code, bound: bound(), lastAt: lastIso(), pending: !!st.pending, busy: running || !!binding, offline: netDown, fails, polling: !!pollT,
-      err: lastErr, dirty: dirty(), lastUp: st.lastUp || null, lastDown: st.lastDown || null, tail: st.code ? String(st.code).slice(-2) : '', app: standalone() ? 'home' : 'browser', localOnly: localOnly() };
+      err: lastErr, dirty: dirty(), lastUp: st.lastUp || null, lastDown: st.lastDown || null, tail: st.code ? String(st.code).slice(-2) : '', bytes: +st.bytes || 0, held: +st.held || 0, app: standalone() ? 'home' : 'browser', localOnly: localOnly() };
   }
 
   // ---------- 頁角小雲朵（登入小元件旁）：☁️ 已同步・剛剛／⏳ 上傳中／📴 離線；點一下看最後同步時間 ----------
