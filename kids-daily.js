@@ -148,8 +148,9 @@
   const geoToday = (geo, mk, u, s, day, dayOf) => typeof obj(geo)[u + s] === 'number' && typeof dayOf === 'function' && geoMk(mk, u, s).some(e => +e.t > 0 && dayOf(+e.t) === day);
   // 地理「下一組」：照單元順序第一個還沒做完、今天也還沒做過的組；都今天做過了＝第一個還沒做完的；全部做完＝地理首頁。geo＝kids_done.geo、mk＝kids_mistakes.geo、day＝今天、dayOf＝時間→日子
   //   12-09a 連結帶 &set=p1～p3｜t：單元頁直接開那一組（geo.js openSet；參數錯、章節鎖住＝停在那個分頁，跟以前一樣）
-  function nextGeo(geo, units, mk, day, dayOf) {
-    const open = geoSets(units).filter(x => !geoDone(geo, mk, x[0], x[1])), s = open.find(x => !geoToday(geo, mk, x[0], x[1], day, dayOf)) || open[0];
+  //   12-11e locked(u)＝那個單元的練習被 kids-lock 鎖住（第 3 組這一輪做滿 2 次；單元測驗不鎖）→ 跳過它的練習組，不連去鎖住的組；不給＝不看鎖。做完了沒（geoDone／geoFull）不變
+  function nextGeo(geo, units, mk, day, dayOf, locked) {
+    const open = geoSets(units).filter(x => !geoDone(geo, mk, x[0], x[1]) && !(x[2] === 'prac' && locked && locked(x[0]))), s = open.find(x => !geoToday(geo, mk, x[0], x[1], day, dayOf)) || open[0];
     return s ? `geo/unit.html?u=${s[0]}&tab=${s[2]}&set=${s[1]}` : HREF.geo;
   }
   // 地理那一列「全部學會了」：720 題每題都學過 2 次，或 72 組都做完了（下一組＝地理首頁時，清單不會再要你做一組）
@@ -723,7 +724,9 @@
   function geoBump(id) { try { const g = geoQ(); if ((+g[id] || 0) >= LEARN_MAX) return; g[id] = (+g[id] || 0) + 1; localStorage.setItem('kids_geo_q', JSON.stringify(g)); if (window.KESync && KESync.touch) KESync.touch(); } catch (e) { } }
   // 12-08a 地理：錯題本（kids_mistakes.geo）、下一組（清單、小助理、島卡、geo.js 都用這個）、這一組現在還沒做完沒（geo.js 開始一輪時問）
   const geoMkNow = () => obj(obj(ld('kids_mistakes', {})).geo);
-  function geoNext() { try { const SM = window.KESyncMerge, KC = window.KidsCompletion; return nextGeo(obj(ld('kids_done', {})).geo, KC && KC.GEO_UNITS, geoMkNow(), SM.ddDay(Date.now()), SM.ddDay); } catch (e) { return HREF.geo; } }
+  // 12-11e 鎖住的地理練習（kids-lock.js 的 isLocked，同一個判斷）。shortcut: 沒載 kids-lock.js 的頁（遊戲小鎮）看不到鎖、照舊可能連到鎖住的組；要擋就在那頁加載 kids-lock.js
+  const geoLocked = u => { try { return !!(G.KidsLock && G.KidsLock.isLocked && G.KidsLock.isLocked('geo:' + u)); } catch (e) { return false; } };
+  function geoNext() { try { const SM = window.KESyncMerge, KC = window.KidsCompletion; return nextGeo(obj(ld('kids_done', {})).geo, KC && KC.GEO_UNITS, geoMkNow(), SM.ddDay(Date.now()), SM.ddDay, geoLocked); } catch (e) { return HREF.geo; } }
   function geoOpen(u, s) { try { return !geoDone(obj(ld('kids_done', {})).geo, geoMkNow(), u, s); } catch (e) { return false; } }
   // 今天各項「全部學會了」沒
   function fullNow() {

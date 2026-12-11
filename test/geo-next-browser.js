@@ -109,6 +109,16 @@ async function main() {
   const uniq = [...new Set(CARDS)];
   assert(uniq.join(' ') === '1. 方位 2. 經緯度 3. 等高線與地形圖 4. 圖例與地圖種類 5. 比例尺', '④ 地理首頁地圖技能卡片：' + uniq.join(' '));
   await shot('geo-next-cards.png');
+  // ⑥ 12-11e kids-lock 鎖住的練習不連：m1 三組練習都 70（沒過關），第 3 組這一輪做滿 2 次（kids_done.n.gm＝'2'）→ m1 練習鎖住；清單連 m1 單元測驗、點過去不被擋
+  await ev(`${BASE} localStorage.setItem('kids_done', JSON.stringify({ geo: { m1p1: 70, m1p2: 70, m1p3: 70 }, n: { gm: '2' } })); return 1`);
+  await go('/terms.html'); await go('/index.html#home'); await sleep(1500);
+  const L6 = await ev(`return KidsLock.isLocked('geo:m1')`), T6 = await ev(TODAY), R6 = await ev(ROW_G);
+  assert(L6 === true && T6 && T6.href === 'geo/unit.html?u=m1&tab=exam&set=t' && !T6.done, '⑥ m1 練習鎖住 → 清單地理連 m1 單元測驗（舊版連鎖住的練習第 1 組） ' + JSON.stringify({ L6, T6 }));
+  assert(R6 && /u=m1&tab=exam/.test(R6.href), '⑥ 首頁地理那一列連 m1 單元測驗 ' + JSON.stringify(R6));
+  await go('/' + T6.href);
+  const S6 = await ev(`const R = GeoPage.run(); return { gate: !!document.getElementById('kl-gate'), run: !!R && R.mode }`);
+  assert(S6.gate === false && S6.run === 'test', '⑥ 點過去：沒有鎖住的卡、直接開單元測驗 ' + JSON.stringify(S6));
+  await shot('geo-next-locked.png');
 }
 
 (async () => {

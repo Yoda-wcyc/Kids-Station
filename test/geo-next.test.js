@@ -37,5 +37,13 @@ ok(KD.geoFull({}, KC.GEO_UNITS, all2, { 'w7-t04': { c: 0, w: 2, t: Y, u: Y } }) 
 ok(KC.GEO_UNITS.filter(x => x[2] === '地圖技能').map(x => x[0] + x[1]).join(' ') === 'm1方位 m3經緯度 m4等高線與地形圖 m5圖例與地圖種類 m2比例尺', '地圖技能順序：' + KC.GEO_UNITS.slice(0, 5).map(x => x[1]).join('→'));
 const ev = KC.evaluate('geo:m2', {}, { done: { geo: { m2p1: 80, m2p2: 80, m2p3: 80, m2t: 80 } } });
 ok(ev && ev.status === 'done', '舊的完成紀錄（key m2p1…）照樣對到比例尺：' + (ev && ev.status));
+// ⑥ 12-11e kids-lock 鎖住的練習不連：m1 三組練習 70 分（沒過關、錯題本推不出做過 2 次 → geoDone 說還沒做完），但第 3 組這一輪做滿 2 次（kids_done.n.gm＝'2'）→ kids-lock 鎖住 m1 練習
+const KL = require(path.join(root, 'kids-lock.js'));
+const done6 = { geo: { m1p1: 70, m1p2: 70, m1p3: 70 }, n: { gm: '2' } }, L6 = KL.lookup({}, { done: done6 }), lk6 = u => L6.state('geo:' + u).locked;
+ok(lk6('m1') && !lk6('m3'), '⑥ kids-lock：m1 練習鎖住、m3 沒鎖');
+ok(KD.nextGeo(done6.geo, U3, {}, day, dayOf, lk6) === 'geo/unit.html?u=m1&tab=exam&set=t', '⑥ m1 練習鎖住 → 連 m1 單元測驗（測驗不鎖），不連鎖住的練習第 1 組：' + KD.nextGeo(done6.geo, U3, {}, day, dayOf, lk6));
+ok(KD.nextGeo(Object.assign({ m1t: 90 }, done6.geo), U3, {}, day, dayOf, lk6) === 'geo/unit.html?u=m2&tab=prac&set=p1', '⑥ m1 測驗也過了 → 下一個單元 m2');
+ok(KD.nextGeo(done6.geo, U3, {}, day, dayOf) === 'geo/unit.html?u=m1&tab=prac&set=p1', '⑥ 不給 locked＝照舊（不看鎖）');
+ok(KD.geoDone(done6.geo, {}, 'm1', 'p1') === false && !KD.geoFull({}, U3, done6.geo, {}), '⑥ 完成標準不變：鎖住的組照樣算還沒做完');
 console.log(`geo-next: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
