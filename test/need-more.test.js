@@ -23,7 +23,7 @@ const today = KD.nextGeo({ m1p1: 70 }, GU, { 'm1-p03': { c: 0, w: 1, t: Date.now
 ok(KD.need(row('g', { href: today })) === '做完〈方位〉練習第 2 組（10 題）', '今天做過沒過關的第 1 組 → 寫第 2 組（同 nextGeo）');
 ok(GU.every(([u, nm]) => ['p1', 'p2', 'p3', 't'].every(s => { const g = Object.assign({}, (() => { const a = {}; GU.forEach(([x]) => ['p1', 'p2', 'p3', 't'].forEach(y => { a[x + y] = 90; })); return a; })()); delete g[u + s];
   return KD.need(geoRow(g)) === `做完〈${nm}〉${s === 't' ? '單元測驗' : '練習第 ' + s.charAt(1) + ' 組'}（10 題）`; })), '72 組每一組：need 寫的＝連結那一組');
-ok(KD.need(row('g')) === '做完 1 組還沒過關的地理練習或單元測驗（10 題）', '沒有入口（過去的日子、預設連結）：通用句子');
+ok(KD.need(row('g')) === '做完 1 組地理練習或單元測驗（10 題，分數不限；挑還沒考到 80 分、也還沒做過 2 次的組）', '沒有入口（過去的日子、預設連結）：通用句子＝實際打勾條件（12-11e：開始時還沒做完的組，分數不限）');
 ok(KD.need(geoRow({}, { g: Object.assign(G.slice(), { 8: 2 }) })) === '再做完 2 組地理（每組 10 題），下一組：〈方位〉練習第 1 組', '目標 2 組');
 ok(KD.need(geoRow({}, { D: { w: [1, 1] } })) === '', '做了 1 組＝打勾、沒有還要');
 const full = row('g', { full: { g: true } });
@@ -61,7 +61,7 @@ ok(vt && /地理 0\/1（還要：做完〈比例尺〉練習第 3 組（10 題�
   && /閱讀 未完成（還要：讀完 \d 篇沒完成過的/.test(vt.check), '今天那一行：' + (vt && vt.check));
 ok(vy && !/還要/.test(vy.check) && /地理 0\/1(、|$)/.test(vy.check), '昨天照舊：' + (vy && vy.check));
 const V0 = KD.view({ dd, ev: {}, today: day, dg: {}, done: {}, step: {}, main: 'G5', dayOf });
-ok(/地理 0\/1（還要：做完 1 組還沒過關的地理練習或單元測驗（10 題））/.test(V0.rows.find(r => r.day === day).check), '沒給 nx：通用句子');
+ok(/地理 0\/1（還要：做完 1 組地理練習或單元測驗（10 題，分數不限；挑還沒考到 80 分、也還沒做過 2 次的組））/.test(V0.rows.find(r => r.day === day).check), '沒給 nx：通用句子');
 
 console.log(`need-more: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
