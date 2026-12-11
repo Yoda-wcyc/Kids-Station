@@ -31,7 +31,11 @@ let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648
   ok(same(SM.duToks(du, day(1)), ['geo:m2.p2', 'v1e2']) && same(SM.duToks(du, day(2)), ['fin:f4u5']) && !SM.duToks(du, day(3)).length && Object.values(du).every(s => /^[0-9a-v]+$/.test(s)), 'duAdd／duToks 來回；不在表上的不記 ' + C(du));
   const raw = { [day(13)]: '1', [day(14)]: '1', [KD.shift(T, 1)]: '1', [KD.shift(T, 2)]: '1', bad: '1', [day(3)]: 5, [day(4)]: '!!', [day(5)]: 'v'.repeat(80) };
   const nd = SM.normDu(raw, NOW);
-  ok(same(Object.keys(nd).sort(), [day(13), day(5), KD.shift(T, 1)].sort()) && SM.duToks(nd, day(5)).length === 134, '只留今天往回 13 天～明天、壞的丟掉、超出表的格子丟掉 ' + C(nd));
+  ok(same(Object.keys(nd).sort(), [day(13), day(5), KD.shift(T, 1)].sort()) && SM.duToks(nd, day(5)).length === 134 && nd[day(5)] === 'v'.repeat(64), '只留今天往回 13 天～明天、壞的丟掉；表外的格子（< 320 格）留著、讀的時候不算 ' + C(nd));
+  // 審查 A1：以後的版本在 DU_TOK 後面加單元（第 135 格＝index 134），經過這版合併、整理、再合併都還在；這版讀的時候不算
+  { const fut = { [day(1)]: '0'.repeat(26) + 'g' }, mine = duOn({}, day(1), 'geo:m2.p2'), m1 = SM.mergeDu(fut, mine, NOW), m2 = SM.mergeDu(SM.normalize({ du: m1 }).du, duOn({}, day(1), 'v1e2'), NOW);
+    const has134 = x => 'ghijklmnopqrstuv'.indexOf((x[day(1)] || '')[26] || '-') >= 0;   // 第 27 個字的第 5 格（16）＝index 134
+    ok(has134(m1) && has134(m2) && has134(SM.normDu(m2, NOW)) && same(SM.duToks(m2, day(1)).sort(), ['geo:m2.p2', 'v1e2']), '新版多了第 135 格：這版合併、normalize、再合併後仍然保留，duToks 只回表上的 ' + C(m2)); }
   ok(!('du' in SM.normalize({ v: 9 })) && !('du' in SM.normalize({ du: {} })) && same(SM.normalize({ du }).du, du), 'normalize：沒有 du 就不放（舊文件形狀不變）；有就整理');
   // 合併：交換、結合、冪等；每天＝聯集
   const gen = () => { let x = {}; for (let i = 0; i < 12; i++) x = duOn(x, day(rnd(16)), SM.DU_TOK[rnd(134)]); return x; };
@@ -42,10 +46,13 @@ let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648
     const m = M(a, b); for (let k = 0; k < 14; k++) { const u = [...new Set(SM.duToks(a, day(k)).concat(SM.duToks(b, day(k))))].sort(); if (!same(SM.duToks(m, day(k)).sort(), u)) uni = false; }
   }
   ok(props && uni, 'mergeDu：交換、結合、冪等；每天的結果＝兩邊聯集（200 組亂數）');
-  const all = {}; for (let k = -1; k < 14; k++) all[KD.shift(T, -k)] = Array.from({ length: 134 }, () => 'v').join('');
+  let all = {}; for (let k = -1; k < 14; k++) SM.DU_TOK.forEach(t => { all = SM.duAdd(all, KD.shift(T, -k), t, NOW); });
   const worst = SM.bytes({ du: SM.normDu(all, NOW) });
   ok(Object.keys(SM.normDu(all, NOW)).length === 15 && worst <= 700, 'du 最壞（15 天 × 134 格全滿）＝' + worst + ' B ≤ 700 B');
-  console.log('du worst: ' + worst + ' B');
+  const fx = {}; for (let k = -1; k < 14; k++) fx[KD.shift(T, -k)] = 'v'.repeat(80);
+  const worstF = SM.bytes({ du: SM.normDu(fx, NOW) });
+  ok(worstF <= 1200, 'du 理論上限（以後的版本 320 格全滿，這版照留）＝' + worstF + ' B ≤ 1,200 B');
+  console.log('du worst: ' + worst + ' B（320 格全滿 ' + worstF + ' B）');
 }
 
 // ---------- 2 兩台交錯練 ----------

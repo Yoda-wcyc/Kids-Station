@@ -1100,8 +1100,15 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'A 全部科目錯題塞滿：上傳的樣子 ' + wireA + ' B < 900 KB、每科 ≤ 300 題、本機那份一筆不少');
     console.log('sync worst case A（全部科目錯題）：原寫法 ' + plainA + ' B、wire ' + wireA + ' B（12-08c 前 4,047,827／4,012,451 B）'); }
   // 2026-12-11a 卡關跨裝置：du（最近 14 天練了哪些單元／組，最壞 15 天 × 134 格全滿）＋錯題 b（每題都帶 3 位數的 b）；上限都沒動
+  //   審查 A2：非英文那份的財商未畢業錯題也帶 b（同下面 A 的 998）一起量；原寫法超過 BUDGET 時照實記，runtime 由 12-08c 保險接住（有舊裝置也不替它寫原寫法那份），上限不動
   { const now = Date.now(), all = {}; for (let k = -1; k < 14; k++) all[SM.ddDay(now - k * 864e5)] = 'v'.repeat(27);
-    const du = SM.normDu(all, now), duB = SM.bytes({ du }) - 2, docN = Object.assign({}, worstDoc, { du }), wireN = SM.bytes(SM.packDoc(docN, null, 0)) + SM.DD_MAX, plainN = SM.bytes(docN) + SM.DD_MAX;
+    const finB = JSON.parse(JSON.stringify(worstDoc.mk.finance)); Object.values(finB).forEach(e => { if (!e.d) e.b = 998; });
+    const du = SM.normDu(all, now), duB = SM.bytes({ du }) - 2, docN = SM.normalize(Object.assign({}, worstDoc, { du, mk: Object.assign({}, worstDoc.mk, { finance: finB }) })), wireN = SM.bytes(SM.packDoc(docN, null, 0)) + SM.DD_MAX, plainN = SM.bytes(docN) + SM.DD_MAX;
+    //   runtime 的 budget／packDoc 量的是帶著 dd 的真文件 → 這裡也放封頂的 dd（maxDoc.dd，整理後 ≤ DD_MAX）再問
+    const docNd = SM.normalize(Object.assign({}, docN, { dd: maxDoc.dd })), oldN = SM.packDoc(docNd, { mm: { x: {} } }, 1.8e12), bOldN = SM.budget(docNd, { mm: { x: {} } }, 1.8e12);
+    //   plainN 的 dd 照 DD_MAX 上限算（保守的上界）→ ≥ runtime 真量的；超過 BUDGET 不是錯：runtime 照 budget().ok 決定寫不寫原寫法那份（超過就不寫，sync-mkcap ⑤ 驗過）
+    ok(Object.values(docN.mk.finance).filter(e => !e.d).every(e => e.b === 998) && bOldN.form === 'plain' && plainN >= bOldN.bytes && (plainN <= SM.BUDGET || bOldN.bytes <= SM.BUDGET || !Object.keys(oldN.mm).length) && (Object.keys(oldN.mm).length > 0) === bOldN.ok,
+      '12-11a 財商錯題帶 b：非英文原寫法（dd 照上限 ' + SM.DD_MAX + ' B 算）' + plainN + ' B' + (plainN > SM.BUDGET ? ' > BUDGET 128,000' : ' ≤ BUDGET') + '；帶封頂 dd 的真文件 runtime 量 ' + bOldN.bytes + ' B → ' + (bOldN.ok ? '有舊裝置照樣寫原寫法那份' : '有舊裝置也不寫原寫法那份（12-08c 保險）') + '；packDoc＝budget().ok');
     const mkB = require(path.join(root, 'test', 'mk-worst.js'))(root, { capWorst: true, b: true }).mk, docB = SM.normalize(Object.assign({}, worstDoc, { mk: mkB, du })), outB = SM.packDoc(docB, null, 0), wireB = SM.bytes(outB) + SM.DD_MAX, plainB = SM.bytes(Object.assign({}, docB, { mk: outB.mk })) + SM.DD_MAX;
     ok(Object.keys(du).length === 15 && duB <= 700 && wireN <= SM.BUDGET - 700 && wireB < SM.UP_MAX && Object.values(outB.mk).every(bk => Object.values(bk).every(e => e.d || e.b === 998)) && outB.du && SM.canon(outB.du) === SM.canon(du),
       '12-11a du ' + duB + ' B ＋ 錯題 b：非英文 wire ' + wireN + ' B ≤ BUDGET − 700；全部科目錯題（都帶 b）＋du wire ' + wireB + ' B < 900 KB（upFit 照樣保護）');

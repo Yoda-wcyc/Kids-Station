@@ -505,7 +505,8 @@
   // ---- du：最近 14 天每天練了哪些單元／組（12-11a，家長頁「同一單元連幾天」跨裝置；本機存在 kids_daily_range.s，同一個格式）----
   //   {YYMMDD: 位元圖}，位元圖同 pg 的 f（base32，一個字 5 格）；第 i 格＝DU_TOK[i]：地理 18 單元 × 4 組（p1、p2、p3＝第 1～3 組練習，t＝單元測驗）、
   //   歷史漫畫 7 冊 × 6 話、財商 20 單元。DU_TOK 只能往後加（改順序＝舊紀錄對錯格）；不在表上的單元不記。
-  //   合併＝每天聯集（兩台同一天練的都留、不會互刪）；只留「今天往回 13 天～明天」（時鐘差一天也收），其他天丟掉。最壞 15 天 × 38 B ≈ 0.6 KB。
+  //   合併＝每天聯集（兩台同一天練的都留、不會互刪）；只留「今天往回 13 天～明天」（時鐘差一天也收），其他天丟掉。最壞 15 天 × 38 B ≈ 0.6 KB（表上 134 格）；
+//   表外的格子（以後的版本往後加的）存、合併都原樣留著（< PG_FSLOT 320 格，最壞 15 天 × 75 B ≈ 1.1 KB），只有 duToks 讀的時候不算。
   //   舊版裝置（12-10f 以前）不認得 du：normalize 丟掉、它 PUT 回去的文件沒有 du；新版下次同步從本機補回（同 pg 那次）
   const DU_TOK = [].concat(
     ['m1', 'm2', 'm3', 'm4', 'm5', 't1', 't2', 't3', 't4', 't5', 't6', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'].reduce((a, u) => a.concat(['p1', 'p2', 'p3', 't'].map(s => 'geo:' + u + '.' + s)), []),
@@ -514,7 +515,7 @@
   const DU_KEEP = 14, duIdx = {}; DU_TOK.forEach((t, i) => { duIdx[t] = i; });
   function normDu(x, now) {
     const d = obj(x), n = now == null ? Date.now() : +now, lo = ddDay(n - (DU_KEEP - 1) * 864e5), hi = ddDay(n + 864e5), o = {};
-    Object.keys(d).filter(k => /^\d{6}$/.test(k) && k >= lo && k <= hi && typeof d[k] === 'string').sort().forEach(k => { const s = bitStr(bitsOf(d[k]).filter(i => i < DU_TOK.length)); if (s) o[k] = s; });
+    Object.keys(d).filter(k => /^\d{6}$/.test(k) && k >= lo && k <= hi && typeof d[k] === 'string').sort().forEach(k => { const s = bitStr(bitsOf(d[k])); if (s) o[k] = s; });   // 存、合併都留 < PG_FSLOT 的每一格（以後 DU_TOK 往後加的格子這版不認得也不刪）；只有 duToks 讀的時候才濾掉表外的
     return o;
   }
   function mergeDu(a, b, now) { a = obj(a); b = obj(b); const o = {}; Object.keys(Object.assign({}, a, b)).forEach(k => { o[k] = bitStr(bitsOf(a[k]).concat(bitsOf(b[k]))); }); return normDu(o, now); }
