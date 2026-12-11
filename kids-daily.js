@@ -482,14 +482,22 @@
   //   ③ 錯題本裡同一題答錯 ≥ 3 次（w，跟著同步）、還沒畢業，而且最近 14 天內還錯過（12-10f：w 畢業後會接著累加、沒有「這次回錯題本後錯幾次」的欄位 → 用最近一次答錯 t 濾掉很久以前的）
   const STUCK_N = 3, NEED_N = 2, MK_W = 3, WK_BACK = 14;
   const ROWC = { e: 'e', m: 'm', r: 'c', h: 'h', g: 'g', k: 'i' };   // 清單哪一列看哪個 dd 代碼判「那天這科有作答」
-  // 每一天的清單判定（同 view() 那一行的 checkDay）：[{day, D, c}]，今天往回 n 天；finNeed＝財商那一列的「還要」（kids_fin_step 只有現在的狀態 → shortcut: 過去的日子也用現在的，要更準得逐日存 step）
+  // 12-11c 財商「還要」逐日紀錄：R＝kids_daily_range（本機、不同步），R.f＝{YYMMDD: 那天最後一次算出的「還要」}；只留 WK_BACK 天，舊的、壞的刪掉
+  function finLogAdd(R, day, text) {
+    R = obj(R); if (!/^\d{6}$/.test(day)) return R;
+    const f = R.f = Object.assign({}, obj(R.f)), cut = shift(day, 1 - WK_BACK); f[day] = String(text || '');
+    Object.keys(f).forEach(k => { if (!/^\d{6}$/.test(k) || k < cut || typeof f[k] !== 'string') delete f[k]; });
+    return R;
+  }
+  // 每一天的清單判定（同 view() 那一行的 checkDay）：[{day, D, c}]，今天往回 n 天
+  //   財商那一列的「還要」：有逐日紀錄（o.range.f，12-11c）的日子用那天記下的；沒紀錄的舊日子照舊用現在的 kids_fin_step 推（o.finNeed）
   function dayChecks(o, n) {
-    const SM = SMx(), today = o.today, dayOf = o.dayOf || SM.ddDay, sum = SM.ddSum(o.dd), reads = readDays(o.done, dayOf), hd = hearDays(o.log, dayOf);
+    const SM = SMx(), today = o.today, dayOf = o.dayOf || SM.ddDay, sum = SM.ddSum(o.dd), reads = readDays(o.done, dayOf), hd = hearDays(o.log, dayOf), fl = obj(obj(o.range).f);
     const logs = (Array.isArray(o.log) ? o.log : []).filter(e => e && isFinite(+e.t)), logFrom = logs.length ? dayOf(Math.min.apply(null, logs.map(e => +e.t))) : today, out = [];
     for (let i = 0; i < n; i++) {
       const d = shift(today, -i), D = obj(sum[d]);
       const c = checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null, d === today ? hearX(o.log, o.agg, d, dayOf, o.learned) : null);
-      c.rows.forEach(r => { if (r.key === 'k' && o.finNeed) r.fin = o.finNeed; });
+      c.rows.forEach(r => { const f = typeof fl[d] === 'string' ? fl[d] : o.finNeed; if (r.key === 'k' && f) r.fin = f; });
       out.push({ day: d, D, c });
     }
     return out;
@@ -577,7 +585,7 @@
       + `<p class="muted">題數、清單跟下面「每日學習紀錄」同一套算法（會同步）；「同一單元連幾天」「錯最多的單元」看孩子這台的練習紀錄（📖 各科練習範圍，別台練的不算）。錯題本「同一題錯 3 次以上、最近 14 天內還錯過」會同步。</p></section>`;
   }
 
-  const core = { dayChecks, mkStuck, stuckOf, weekBoard, weekBoardHtml, STUCK_N, NEED_N, MK_W, evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { dayChecks, finLogAdd, mkStuck, stuckOf, weekBoard, weekBoardHtml, STUCK_N, NEED_N, MK_W, evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoDone, geoToday, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -609,6 +617,8 @@
   const mainT = () => { try { return KG() ? KG().main() : 'G5'; } catch (e) { return 'G5'; } };
   // unit（第 6 個，12-03）：{id, name} 這一題的單元／章節（id 跟 kids-lock 的單元 key 一樣，例 'mg:g5b3'、'tb:hanlin-5-u1'、'jc:hl-g7a-u2'）；只進本機練習範圍 kids_daily_range，不進同步
   const K_RANGE = 'kids_daily_range';
+  // 12-11c 財商「還要」逐日紀錄（kids_daily_range.f，只在這台、不同步、留 14 天）：首頁清單算財商那一列、作答財商題時記下當下的「還要」，同一天後面的蓋前面的
+  function finLog(day, text) { try { if (!loggedIn()) return; const R = obj(ld(K_RANGE, {})); if (obj(R.f)[day] === text) return; localStorage.setItem(K_RANGE, JSON.stringify(finLogAdd(R, day, text))); } catch (e) { } }
   // q（第 7 個，12-04 年級島）：英文題目的 meta（engine 的 {id, module, lv, tb, topic…}）；enInIsl 判它在不在某座島四區的主區
   //   單字 KE.wordZones、片語 KE.phraseGrade（E 包）；文法、字根 KE.grIsland（F 包；沒有＝看冊別前綴 g8b-…，KidsGrades.islandOfKey）
   //   舊字根（沒有 id）的例字題 r:<字>:word／type 的 key 是例字 → 在 DATA_ROOTS 找回它的字根再查島（同 engine itemOfQ）
@@ -638,6 +648,7 @@
       if (fresh && subj === 'english' && (track === 'J2' || (mainT() === 'J2' && enInIsl(q, 'g8')))) d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題（課本＋國二島四區）：主年級 J2 的清單英文只數這個
       localStorage.setItem(K, JSON.stringify(d));
       if (unit && unit.id) try { localStorage.setItem(K_RANGE, JSON.stringify(rangeAdd(ld(K_RANGE, {}), SM.ddDay(t), t, subj, unit, ok == null ? null : !!ok))); } catch (e) { }
+      if (subj === 'finance') finLog(SM.ddDay(t), finNeed(ld('kids_done', {}), ld('kids_fin_step', {})));
       if (window.KESync && KESync.touch) KESync.touch();
       return fresh;
     } catch (e) { return null; /* 統計壞掉也不能讓練習頁壞掉 */ }
@@ -763,7 +774,7 @@
     c.rows.forEach(r => {
       if (r.key === 'h') r.href = nextComic(ld('kids_comic', {}), done);
       if (r.key === 'g') r.href = geoNext();
-      if (r.key === 'k') { const st = ld('kids_fin_step', {}); r.href = nextFin(done, st); r.fin = finNeed(done, st); }   // 12-08b：做到一半的單元優先、寫出還差哪一步
+      if (r.key === 'k') { const st = ld('kids_fin_step', {}); r.href = nextFin(done, st); r.fin = finNeed(done, st); finLog(day, r.fin); }   // 12-08b：做到一半的單元優先、寫出還差哪一步
     });
     // 每日清單真的做完才送遊戲時間（後端只守每天一次，不驗清單；gametime.js 自己記今天送過沒）
     if (c.allDone && c.total > 0) try { if (G.KidsGameTime) G.KidsGameTime.dailyDone(day); } catch (e) { }
