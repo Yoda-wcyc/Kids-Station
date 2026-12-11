@@ -252,10 +252,27 @@
   // 12-07b「做完了還說沒做完」：有「其中」的列（英文、數學）總題數到了、子目標沒到 → 照舊不打勾（標準不放寬），畫面用這句寫出還差哪幾項。
   //   12-07d 起聽力題不算英文題數（hearX），這句只剩「非聽力的題夠了、子目標沒到」。回 '' ＝沒有沒到的子目標
   //   12-08b 財商那一列（k）：today() 放的 r.fin（finNeed：看完漫畫／測驗對 4 題）
-  const need = r => (!r || r.done ? '' : r.key === 'k' ? String(r.fin || '') : Array.isArray(r.subs) ? r.subs.filter(s => s && !s.done).map(s => s.name + ' ' + s.left + ' 題').join('、') : '');
+  //   12-11b 地理、閱讀、歷史、聽力也寫（以前只有「0/1」）：只描述現有的完成標準，標準不變。地理、歷史照這一列的入口 r.href（today()：nextGeo／nextComic）寫是哪一組／哪一話，沒有就寫通用的
+  const need = r => (!r || r.done ? '' : r.key === 'k' ? String(r.fin || '') : Array.isArray(r.subs) ? r.subs.filter(s => s && !s.done).map(s => s.name + ' ' + s.left + ' 題').join('、') : /^[ghrL]$/.test(r.key) ? needMore(r) : '');
+  const READ_PASS = 70;   // ＝chinese/reading-core.js PASS：一篇「完成」＝題目都做、答對 ≥ 70%、問答題都有寫（kids_done.zh／cy 只記這種，readDays 只數第一次）
+  function needMore(r) {
+    const n = r.left, h = String(r.href || '');
+    if (r.key === 'r') return `讀完 ${n} 篇沒完成過的閱讀文章或成語故事（題目對 ${READ_PASS / 10} 成以上、問答題都要寫才算）`;   // 不寫「答對 7 成」：家長頁「答對 N%」是正確率
+    if (r.key === 'L') return `再聽 ${n} 題（答錯也算，同一題今天只算 1 次）`;
+    if (r.key === 'h') {   // 一話＝看完漫畫、做完後面的測驗（comic.js epDone；那一話做過 2 次的不算）
+      const m = /comics\/v(\d+)e(\d+)\.html/.exec(h), ep = m ? `第 ${m[1]} 冊第 ${m[2]} 話` : '';
+      return n > 1 ? `再看完 ${n} 話漫畫，每話都做完後面的測驗${ep ? '（下一話：' + ep + '）' : ''}` : `看完${ep || ' 1 話'}漫畫，做完後面的測驗`;
+    }
+    // 地理一組＝一組練習或單元測驗 10 題做完（geo.js：開始時還沒過關、沒做過 2 次的組，做完就算，分數不限）
+    const m = /[?&]u=(\w+)&tab=\w+&set=(?:p([1-3])|t)(?:&|$)/.exec(h), KC = G.KidsCompletion, u = m && ((KC && KC.GEO_UNITS) || []).find(x => x[0] === m[1]);
+    const s = m ? `〈${u ? u[1] : m[1]}〉${m[2] ? '練習第 ' + m[2] + ' 組' : '單元測驗'}` : '';
+    return n > 1 ? `再做完 ${n} 組地理（每組 10 題）${s ? '，下一組：' + s : ''}` : `做完${s || ' 1 組還沒過關的地理練習或單元測驗'}（10 題）`;
+  }
   // 慶祝一天只跳一次（這台）：stored＝上次跳的那天
   const partyDue = (stored, day, allDone) => !!allDone && stored !== day;
 
+  // 12-11b 今天那一行的地理、歷史入口（nx＝{g: 下一組, h: 下一話}，html() 給；跟 today() 同一個）→ need() 寫得出是哪一組／哪一話
+  const nxOf = (c, nx) => { if (nx) c.rows.forEach(r => { if (nx[r.key]) r.href = nx[r.key]; }); return c; };
   // 畫面資料：rows 由新到舊，{day, n, ok, den, pct, subj:[{name,n,pct}], noted:[科名]} 或 {gap:1, from, to, pre}（pre＝上線日以前沒紀錄，不敢說沒練）
   function view(o) {
     const SM = SMx(), today = o.today, start = o.start || START, low = shift(today, 1 - SM.DD_DAYS), days = {}, ev = o.ev || {}, dayOf = o.dayOf || SM.ddDay;
@@ -278,7 +295,7 @@
         else if (E[s[0]]) noted.push(SNAME(s, o.main));
       });
       const old = (D[OLDC] || [0])[0], prep = (D[PREP] || [0])[0];   // 2026-11-21 起：學過 2 次的舊題（不算進上面各科、不算清單）；prep＝其中先修題（已算在各科裡）
-      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null, d === today ? hearX(o.log, o.agg, d, dayOf, o.learned) : null), d === today ? finNeed(o.done, o.step) : null) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
+      if (n || noted.length || old) { rows.push(Object.assign({ day: d, n, ok, den, pct: den ? Math.round(ok / den * 100) : null, subj, noted, check: d >= start ? checkText(nxOf(checkDay(D, reads[d], goalOn(o.dg, d, o.main), d === today ? o.full : null, d, o.main, d > logFrom || d === today ? hd[d] || 0 : null, d === today ? hearX(o.log, o.agg, d, dayOf, o.learned) : null), d === today && o.nx), d === today ? finNeed(o.done, o.step) : null) : '' }, old ? { old } : {}, prep ? { prep } : {})); continue; }
       const pre = d < start ? 1 : 0, last = rows[rows.length - 1];
       if (last && last.gap && last.pre === pre) last.from = d; else rows.push({ gap: 1, from: d, to: d, pre });
     }
@@ -698,7 +715,7 @@
       const SM = window.KESyncMerge, now = Date.now(), today = SM.ddDay(now);
       const ev = evidence({ seen: ld('kids_coin_seen', {}), mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), mm: ld('kids_mm_progress', {}), done: ld('kids_done', {}), exam: ld('kids_mm_exam', {}), zhRead: ld('kids_zh_reading', {}), zhIdiom: ld('kids_zh_idioms', {}) }, SM.ddDay);
       const dg = ld(K_GOAL, {}), main = mainT();
-      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), ev, today, dg, done: ld('kids_done', {}), step: ld('kids_fin_step', {}), full: fullNow(), main }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
+      return cardHtml(view({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), ev, today, dg, done: ld('kids_done', {}), step: ld('kids_fin_step', {}), full: fullNow(), main, nx: { g: geoNext(), h: nextComic(ld('kids_comic', {}), ld('kids_done', {})) } }), today, openMore, noGoal ? null : goalOn(dg, today, main), main);
     } catch (e) { return ''; }
   }
   function goalHtml() { try { const main = mainT(); const day = window.KESyncMerge.ddDay(Date.now()); return goalForm(goalOn(ld(K_GOAL, {}), day, main), true, main, day); } catch (e) { return ''; } }

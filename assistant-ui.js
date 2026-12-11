@@ -103,7 +103,8 @@
     const side = r.full ? '<span class="td-note td-full">🎉 這裡全部學會了</span>' : r.done ? (r.over ? '<span class="td-note">今天超標了 🎉</span>' : '') : `<span class="td-note">${cur && r.left ? `還差 ${r.left} ${r.unit}` : ''}</span><span class="btn td-go">${r.n ? '繼續' : '開始'}</span>`;
     // 12-07b：總題數到了、「其中」沒到（英文 30 / 30 卻沒打勾）→ 寫出還差哪幾項，不只給灰色小字
     //   12-08b 財商（k）：還沒算 1 單元就寫還差哪一步（看完漫畫／測驗對 4 題）
-    const nd = (r.n >= r.goal || r.key === 'k') && window.KidsDaily && KidsDaily.need ? KidsDaily.need(r) : '';
+    //   12-11b 沒有「其中」的列（地理、閱讀、歷史、聽力…）：need() 有字就寫（下一組／下一話、閱讀怎樣才算）；有「其中」的照舊，總數沒到只寫小字
+    const nd = (r.n >= r.goal || !r.subs) && window.KidsDaily && KidsDaily.need ? KidsDaily.need(r) : '';
     const hint = r.done ? '' : nd ? `<small class="td-hint td-need">${r.n >= r.goal ? '題數夠了，' : ''}還要：${esc(nd)}</small>` : r.subs && r.subs.length ? `<small class="td-hint">${esc(subLine(r))}</small>` : r.key === 'm' && r.mx ? '<small class="td-hint">⚡ 快算 3 題算 1 題</small>' : r.key === 'r' ? '<small class="td-hint">閱讀文章或成語故事，讀完一篇都算</small>' : '';
     return `<a class="td-r ${r.done ? 'done' : cur ? 'cur' : ''}" data-key="${r.key}" href="${esc(link(r.href))}"><span class="td-i" aria-hidden="true">${r.done ? '✅' : cur ? '▶' : '○'}</span><b class="td-n">${esc(r.name)}</b><span class="td-v">${num(r)}</span>${hint}<span class="td-side">${side}</span></a>` + (cur ? subHtml(r) : '');
   }
