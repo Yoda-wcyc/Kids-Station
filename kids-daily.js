@@ -652,6 +652,8 @@
   const K_RANGE = 'kids_daily_range';
   // 12-11c 財商「還要」逐日紀錄（kids_daily_range.f，只在這台、不同步、留 14 天）：首頁清單算財商那一列、作答財商題時記下當下的「還要」，同一天後面的蓋前面的
   function finLog(day, text) { try { if (!loggedIn()) return; const R = obj(ld(K_RANGE, {})); if (obj(R.f)[day] === text) return; localStorage.setItem(K_RANGE, JSON.stringify(finLogAdd(R, day, text))); } catch (e) { } }
+  // 12-11e finance.js finStep（看完漫畫、測驗及格）改了 kids_fin_step 之後也記一次（以前只在作答、首頁記 → 看完漫畫後沒再作答，那天就停在舊的「還要」）
+  function finLogNow() { try { finLog(window.KESyncMerge.ddDay(Date.now()), finNeed(ld('kids_done', {}), ld('kids_fin_step', {}))); } catch (e) { } }
   // q（第 7 個，12-04 年級島）：英文題目的 meta（engine 的 {id, module, lv, tb, topic…}）；enInIsl 判它在不在某座島四區的主區
   //   單字 KE.wordZones、片語 KE.phraseGrade（E 包）；文法、字根 KE.grIsland（F 包；沒有＝看冊別前綴 g8b-…，KidsGrades.islandOfKey）
   //   舊字根（沒有 id）的例字題 r:<字>:word／type 的 key 是例字 → 在 DATA_ROOTS 找回它的字根再查島（同 engine itemOfQ）
@@ -823,5 +825,5 @@
   function party(day, allDone) { let s = null; try { s = localStorage.getItem(K_PARTY); } catch (e) { } if (!partyDue(s, day, allDone)) return false; try { localStorage.setItem(K_PARTY, day); } catch (e) { } return true; }
   // 12-08b 財商下一個單元（finance.js 做完舊單元時給連結；網址從站根算）
   const finNext = () => nextFin(ld('kids_done', {}), ld('kids_fin_step', {}));
-  G.KidsDaily = { rec, finish, finUnit, finNext, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, geoNext, geoOpen, fullNow, isNew, _core: core };
+  G.KidsDaily = { rec, finish, finUnit, finNext, finLogNow, html, goalHtml, reportHtml, rangeHtml, bind, today, party, lnGoal, need, saveGoal, oldNote, geoQ, geoBump, geoNext, geoOpen, fullNow, isNew, _core: core };
 })(typeof window !== 'undefined' ? window : globalThis);

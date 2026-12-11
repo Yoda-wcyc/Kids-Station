@@ -68,6 +68,16 @@ async function run() {
   await ev(`const C = KidsDaily._core, T = KESyncMerge.ddDay(Date.now()); localStorage.setItem('kids_daily_range', JSON.stringify({ f: { [C.shift(T, -2)]: ${COMIC}, [C.shift(T, -1)]: ${COMIC} } })); KEApp.render(); return 1`); await sleep(400);
   await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
   const b = await ev(FIN);
+  // 5 12-11e 單元頁看完漫畫（finance.js finStep 'c'）也記：只差漫畫 → 看完 → 今天換成「測驗…」；測驗及格過（p）再看完漫畫＝完成 → 換成下一個單元的「看完漫畫＋測驗…」（舊版停在舊的）
+  const END = `const fr = document.querySelector('.fi-frame'); for (let i = 0; i < 80 && !(fr && fr.contentWindow && fr.contentWindow.document.readyState === 'complete'); i++) await new Promise(r => setTimeout(r, 100));
+    fr.contentWindow.eval("parent.postMessage({ finComic: 'f1u2', k: 'end' }, location.origin)"); await new Promise(r => setTimeout(r, 400));
+    const R = JSON.parse(localStorage.getItem('kids_daily_range') || '{}'), T = KESyncMerge.ddDay(Date.now()); return { f: R.f && R.f[T], st: localStorage.getItem('kids_fin_step'), msg: (document.getElementById('fi-st') || {}).textContent || '' }`;
+  for (const [st, want, name] of [[{}, EXAM, '沒做過 → 看完漫畫 → 「測驗 5 題…」'], [{ f1u2: 'p' }, `KidsDaily._core.finNeed({}, {})`, '測驗及格過 → 看完漫畫＝完成 → 「看完漫畫＋測驗…才算 1 單元」']]) {
+    await go('/index.html'); await ev(HOOK); await ev(BASE + `localStorage.setItem('kids_fin_step', ${JSON.stringify(JSON.stringify(st))}); localStorage.setItem('kids_daily_range', JSON.stringify({ f: { [T]: C.finNeed({}, ${JSON.stringify(st)}) } })); return 1`);
+    await go('/finance/unit.html?u=f1u2'); await ev(HOOK);
+    const w = await ev(`return ${want}`), e = await ev(END);
+    assert(e.f === w, '單元頁 ' + name + ' ' + JSON.stringify(e));
+  }
   assert(Array.isArray(b) && b.length === 1 && /^need｜財商連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*看完漫畫（最後一格按「看完了 ✓」）/.test(b[0]), '家長頁：兩天都只差漫畫 → 報 ' + JSON.stringify(b));
   assert(!errors.length, 'JS 錯誤 0 ' + errors.join(' | '));
 }

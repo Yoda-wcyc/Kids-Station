@@ -71,6 +71,7 @@
       try { if (root.KidsCoins) root.KidsCoins.report({ type: 'finance_unit', item: 'finance:unit:' + id, correct: 1, total: 1 }); } catch (e) { }
     }
     try { localStorage.setItem(FK, JSON.stringify(o)); } catch (e) { }
+    try { if (root.KidsDaily && root.KidsDaily.finLogNow) root.KidsDaily.finLogNow(); } catch (e) { }   // 12-11e 狀態變了＝記今天的「還要」（家長頁「這一週」讀；只存本機）
     return r;
   }
   // 12-08b：單元頁講清楚算不算（清單只寫還差什麼，做的當下要知道）
