@@ -95,7 +95,7 @@ const LOCAL = () => ({
     await A.K.syncNow('full'); await B.K.syncNow('full'); await sleep(50);
     const pa = probes(A), pb = probes(B), diff = Object.keys(pa).filter(k => !same(pa[k], pb[k]));
     ok(!diff.length, 'B 強制同步後 ' + Object.keys(pa).length + ' 處進度都跟 A 一樣；不一樣：' + diff.map(k => k + ' A=' + pa[k] + ' B=' + pb[k]).join(' ｜ '));
-    ok(pa['首頁「下一話」'] === 'comics/v1e2.html' && /✓1/.test(pa['英檢 ✓1']) && pa['社會 單元測驗卡 u1'] === '🏅 最高 92 分・最近 64 分', '（確認 A 那邊真的有這些進度）');
+    ok(pa['首頁「下一話」'] === 'comics/v1e2.html' && /✓1/.test(pa['英檢 ✓1']) && pa['社會 單元測驗卡 u1'] === '🏅 最高 92 分・最近 64 分' && pa['家長頁 這一週 同一單元（du）'] !== '{}', '（確認 A 那邊真的有這些進度）');
     // A 再同步一次：沒有新東西 → 不 PUT
     const puts0 = H.server.puts; await A.K.syncNow('full'); await B.K.syncNow('full');
     ok(H.server.puts === puts0, '兩台都已一致：再強制同步不會再 PUT');
@@ -292,6 +292,7 @@ function actOnA(A) {
   A.set('kids_mm_lit', { 'social:u1-L1': { best: 100, n: 1, at: now, open: { q3: '我覺得…' } } });
   A.set('kids_mm_cards', { 'social:u1-01': now, 'social:u1-02': now });
   A.set('kids_word_lv', { gw: { 1: 3, 2: 1 } });
+  A.set('kids_daily_range', { d: {}, u: {}, s: SM.duAdd({}, SM.ddDay(now), 'geo:m1.p1') });   // 12-11a du：KidsDaily.rec 記地理第 1 組
   A.K.touch();
 }
 // ---------- 畫面上的進度（照各頁原始碼讀本機）----------
@@ -328,6 +329,7 @@ function probes(D) {
     '社會 單元測驗卡 u1': exCard('social:u1'), '社會 段考模擬卡': exCard('social:mock-u1-u2'), '社會 素養題組': litCard('social:u1-L1'),
     '社會 閃卡看過': Object.keys(cards).filter(k => /^social:/.test(k)).sort().join(','),
     '應用題分級': WL.maxD(obj(wl.gw)) + '★', '作文 修辭課 L01': lSt('L01'), '作文 修辭課 L02': lSt('L02'),
-    '小助理 單元測驗最近分數': String(obj(ex['social:u1']).last)
+    '小助理 單元測驗最近分數': String(obj(ex['social:u1']).last),
+    '家長頁 這一週 同一單元（du）': C(obj(g('kids_daily_range', {})).s || {})
   };
 }

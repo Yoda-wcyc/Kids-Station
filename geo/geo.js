@@ -508,7 +508,7 @@
     safe(function () { if (window.KidsCoins) KidsCoins.answer(!!ok, 'social'); });
     var K = window.KidsDaily, prev = q && K && K.geoQ ? +K.geoQ()[q.id] || 0 : null, c = null;
     if (q && ok && K && K.geoBump) safe(function () { K.geoBump(q.id); });
-    safe(function () { if (K) c = KidsDaily.rec('geo', !!ok, null, prev, null, q ? { id: 'geo:' + String(q.id).split('-')[0], name: String(q.id).split('-')[0] } : null); });
+    safe(function () { if (K) c = KidsDaily.rec('geo', !!ok, null, prev, null, q ? { id: 'geo:' + String(q.id).split('-')[0], name: String(q.id).split('-')[0], q: String(q.id) } : null); });
     return { prev: prev, old: c === false };
   }
   // 下一組（../ 開頭，給 unit.html 用）：跟每日清單同一個（12-08a KidsDaily.geoNext：第一個還沒過關、沒做過 2 次的組）

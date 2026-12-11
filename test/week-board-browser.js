@@ -73,7 +73,7 @@ async function run() {
   const a = await ev(CARD);
   assert(a && a.pg === 'pg-report' && a.first, '「這一週」卡在 📊 這週報告最上面 ' + JSON.stringify(a && { pg: a.pg, first: a.first }));
   const has = re => a.stuck.some(s => re.test(s));
-  assert(has(/^need｜英文連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*還要：句型 5 題、片語 5 題/) && has(/^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元/) && has(/^need｜財商連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*看完漫畫（最後一格按「看完了 ✓」）/) && has(/^mk｜數學〈線對稱圖形〉錯題本有 1 題，同一題錯了 3 次以上、最近 14 天內還錯過/), '三個案例＋錯題本都列在卡關清單 ' + JSON.stringify(a.stuck));
+  assert(has(/^need｜英文連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*還要：句型 5 題、片語 5 題/) && has(/^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元/) && has(/^need｜財商連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*看完漫畫（最後一格按「看完了 ✓」）/) && has(/^mk｜數學〈線對稱圖形〉錯題本有 1 題，同一題回到錯題本之後又錯了 3 次以上、最近 14 天內還錯過/), '三個案例＋錯題本都列在卡關清單 ' + JSON.stringify(a.stuck));
   assert(a.stuck.every(s => /建議：/.test(s)), '每一項都有給家長的建議動作');
   assert(a.cells.length === 7 && a.cells[0] === 'ok' && a.cells[1] === 'ok' && a.cells.slice(2, 6).every(c => c === 'miss') && /今天還在做|today|off/.test(a.cells[6]), '7 格：6、5 天前 ✓，4～1 天前 ✗ ' + a.cells);
   assert(a.acc.some(t => t === '英文12092%') && a.acc.some(t => t === '地理6077%') && a.top.length === 2 && /^地理〈比例尺〉錯 12 題（40 題答對 70%）$/.test(a.top[0]) && /^數學〈線對稱圖形〉錯 6 題/.test(a.top[1]), '各科題數＋答對率、錯最多的單元 ' + JSON.stringify({ acc: a.acc, top: a.top }));
@@ -92,6 +92,16 @@ async function run() {
   await go('/index.html#parent'); await UNLOCK();
   const n = await ev(CARD);
   assert(n && !n.stuck.length && /這週沒有看到卡住的跡象/.test(n.none) && n.cells.every(c => c === 'ok') && /7 天完成 7 天/.test(n.h3.join()), '正常的一週：沒有誤報、7 格都 ✓ ' + JSON.stringify(n && { stuck: n.stuck, cells: n.cells, h3: n.h3 }));
+  // 12-11a：地理是別台練的（本機練習範圍沒有，只有同步來的 kids_daily_range.s＝du）→ 照樣抓到、追到第 2 組；這台作答 rec 會記進 s
+  const GEO_LOCAL = "[4, 3, 2, 1].forEach(k => { add(k, 'g', 10, 7); rg(k, 'geo', 'geo:m2', 10, 7); });";
+  assert(CASES.includes(GEO_LOCAL), '（測試資料：地理那段在 CASES 裡）');
+  await go('/index.html'); await ev(HOOK); await ev(CASES.replace(GEO_LOCAL, "[4, 3, 2, 1].forEach(k => { add(k, 'g', 10, 7); R.s = SM.duAdd(R.s, day(k), 'geo:m2.p2'); });"));
+  await go('/index.html?r=1'); await ev(HOOK); await go('/index.html?r=1#parent'); await UNLOCK();
+  await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
+  const x = await ev(CARD);
+  assert(x && x.stuck.some(s => /^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元（每天都練了第 2 組）/.test(s)) && x.fit && x.page, '地理只有別台的紀錄（du）：家長頁照樣列〈比例尺〉連 4 天、每天都練了第 2 組 ' + JSON.stringify(x && x.stuck));
+  const s1 = await ev(`KidsDaily.rec('geo', false, null, 0, null, { id: 'geo:m2', name: 'm2', q: 'm2-p13' }); KidsDaily.rec('history', true, null, 0, null, { id: 'v1e2' }); const s = JSON.parse(localStorage.getItem('kids_daily_range')).s; return KESyncMerge.duToks(s, KESyncMerge.ddDay(Date.now()))`);
+  assert(Array.isArray(s1) && s1.indexOf('geo:m2.p2') >= 0 && s1.indexOf('v1e2') >= 0, '這台作答：rec 把今天的地理第 2 組、漫畫那一話記進 kids_daily_range.s ' + JSON.stringify(s1));
   assert(!errors.length, 'JS 錯誤 0 ' + errors.join(' | '));
 }
 

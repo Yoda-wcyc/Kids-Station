@@ -55,7 +55,9 @@ const finSt = (f, finNeed) => KD.weekBoard(Object.assign({}, base, { range: f ? 
 // ---------- C 只存本機、不新增 key、不加同步欄位 ----------
 {
   const src = fs.readFileSync(path.join(ROOT, 'kids-daily.js'), 'utf8');
-  ok(!/kids_daily_range|finLog/.test(fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8') + fs.readFileSync(path.join(ROOT, 'syncmerge.js'), 'utf8')), 'sync.js／syncmerge.js 不碰 kids_daily_range（不同步）');
+  // 12-11a 起 kids_daily_range 的 s（＝同步欄位 du，最近 14 天練了哪些單元／組）有同步；f（財商「還要」逐日紀錄）照舊只在本機
+  { const sy = fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8'), sm = fs.readFileSync(path.join(ROOT, 'syncmerge.js'), 'utf8'), rgl = sy.split('\n').filter(l => /K_RG\b/.test(l));
+    ok(!/finLog/.test(sy + sm) && !/kids_daily_range'?\)?\.f\b|R\.f\b/.test(sy + sm) && rgl.length >= 2 && rgl.every(l => !/\.f\b/.test(l)) && /R\.s = SM\.mergeDu\(R\.s, d\.du\)/.test(sy), 'sync.js／syncmerge.js 不碰 kids_daily_range 的 f（不同步；12-11a 起只同步 s＝du）'); }
   const keys = [...src.matchAll(/localStorage\.(?:getItem|setItem)\(\s*(['"`])([^'"`\\$]+)\1/g)].map(m => m[2]), kconst = [...src.matchAll(/\bK_[A-Z]+ = '([a-z_]+)'/g)].map(m => m[1]);
   const fl = /function finLog\(day, text\) \{[^\n]*\}/.exec(src);
   ok(!!fl && /localStorage\.setItem\(K_RANGE,/.test(fl[0]) && (fl[0].match(/localStorage\.setItem/g) || []).length === 1 && /loggedIn\(\)/.test(fl[0]), 'finLog 只寫 kids_daily_range、沒登入不寫');

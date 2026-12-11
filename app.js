@@ -134,7 +134,7 @@
     if (ok && !S.correct.has(q.id)) { S.correct.add(q.id); save('ke_correct', [...S.correct]); }
     // u（同步比新舊用）比這題上一次的 u 晚（SM.stamp：別台時鐘快也不會蓋掉這台後來的作答／畢業）；t（最近一次答錯）照舊用真的時間
     const m = S.mistakes, t0 = Date.now(), now = SM.stamp(m[q.id] && (m[q.id].u || m[q.id].t), t0), prev = m[q.id] && !m[q.id].d ? m[q.id] : null;
-    if (!ok) m[q.id] = { c: 0, w: ((m[q.id] || {}).w || 0) + 1, t: t0, u: now };
+    if (!ok) { const o = m[q.id] || {}, b = +(o.d ? o.w : o.b) || 0; m[q.id] = { c: 0, w: (o.w || 0) + 1, t: t0, u: now }; if (b > 0) m[q.id].b = b; }   // 12-11a b＝畢業後又回錯題本那一刻的 w（家長頁「錯 3 次」只算 w − b）
     else if (prev) {
       prev.c++; prev.u = now;
       if (prev.c >= 3) { m[q.id] = { d: 1, w: prev.w, t: prev.t, u: now }; Q.graduated++; } // 畢業＝墓碑，同步到別台才不會復活

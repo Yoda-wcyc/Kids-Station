@@ -1,4 +1,6 @@
 /* syncmerge.js — 裝置同步的合併規則（純函式，不碰 DOM／網路以外的東西；瀏覽器與 Node 共用）
+   2026-12-11a 卡關偵測跨裝置（不升版、上限都沒動）：多一個欄位 du:{YYMMDD:位元圖}＝最近 14 天每天練了哪些地理單元的哪一組／哪一話漫畫／哪個財商單元（格式見 DU_TOK 那段）；
+    錯題（mk、英文 mistakes）還在錯題本的那筆可多帶 b＝畢業後又回錯題本那一刻的 w（「錯 3 次」只算 w − b）。舊版（12-10f 以前）丟掉 du、b，新版下次同步補回；凍結版＝test/fixtures/syncmerge-old-1210f.js，測試 test/sync-du.test.js。
    2026-12-03 國中分區（JH_CHINESE_SPEC §4；主文件格式、上限都沒動）：國中科目的項目另存 kids-sync/v1/<碼>.<part>.json（JH_PARTS／normPart／stripJH／splitJH／joinJH／syncPart，在檔尾 normCode 前）。
     開 jzh（國文：kids_jh_zh 經國文 codec JC＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目的 ke 經 EN；rev 2 起＋國一、國二新文法字根 ke 在 d.xa／xl）、jso（社會：kids_jh_so 經 SO＋s7: 錯題）、jsc（自然：kids_jh_sc 經 SC＋g7a3|… 錯題）；
     主文件在該分區成功寫過一次後才拿掉它的項目（sync.js ke_sync_jh；jen 要 rev 1 以後寫的）。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js、只有 jzh／jen tb 那版＝syncmerge-old-1203b.js。
@@ -135,6 +137,16 @@
   // 兩筆取「事件較新」的；一樣新就取 canon 字串較大的（兩邊結果一致）
   function newest(a, b, ev) { if (!a) return b; if (!b) return a; const ea = ev(a), eb = ev(b); if (ea !== eb) return ea > eb ? a : b; return canon(a) >= canon(b) ? a : b; }
   function mergeMap(a, b, ev) { const o = {}; Object.keys(Object.assign({}, a, b)).sort().forEach(k => { const v = newest(a[k], b[k], ev); if (v) o[k] = v; }); return o; }
+  // 英文錯題（mistakes）：照舊 u 新的整筆勝；12-11a 再補 b（回錯題本那一刻的 w，同 mk 的 pickMk：墓碑的基準＝它的 w，取大、封頂 w − 1）
+  function mergeKeMk(a, b) {
+    const o = mergeMap(a, b, evM), base = e => (e && typeof e === 'object' ? (e.d ? nat(e.w) : nat(e.b)) : 0);
+    Object.keys(o).forEach(k => {
+      const x = o[k]; if (!x || typeof x !== 'object' || x.d || !a[k] || !b[k]) return;
+      const v = Math.min(nat(x.w) - 1, Math.max(base(a[k]), base(b[k])));
+      if ((nat(x.b) || 0) !== Math.max(v, 0)) { const y = Object.assign({}, x); if (v > 0) y.b = v; else delete y.b; o[k] = y; }
+    });
+    return o;
+  }
   function addFc(agg, e) { if (!e.ok) return; const g = agg[e.id] || (agg[e.id] = { n: 0, k: 0 }); if (g.fc == null || e.t < g.fc) g.fc = e.t; }
   function mergeAgg(a, b) {
     const o = {};
@@ -283,6 +295,7 @@
     if (e.d) return { d: 1, w: nat(e.w), t, u };
     const o = { c: Math.min(nat(e.c), MK_GRAD - 1), w: Math.max(1, nat(e.w)), t, u, p: normMkP(e.p) };
     if (nat(e.due)) o.due = nat(e.due);   // 🔁 隔天複習的下次到期日（社會／自然，2026-11-01；不升版：舊版裝置會丟掉，那題就當今天到期）
+    if (nat(e.b) && nat(e.b) < o.w) o.b = nat(e.b);   // 12-11a：畢業後又回錯題本那一刻的 w（見 mkBase）
     return o;
   }
   function normMkBook(b) {
@@ -293,15 +306,21 @@
   }
   function normMk(x) { const o = {}, d = obj(x); MK_SUBJ.forEach(s => { const b = normMkBook(d[s]); if (Object.keys(b).length) o[s] = b; }); return o; }
   // 同一題：u 新的勝（墓碑＝已畢業也是，別台舊的那份不會把它救回來）；一樣新比內容（不含 w）；答錯次數 w 取較大
-  const noW = e => { const o = Object.assign({}, e); delete o.w; return canon(o); };
+  const noW = e => { const o = Object.assign({}, e); delete o.w; delete o.b; return canon(o); };
   // 一樣新時：墓碑 ＞ 有 due ＞ 沒 due（不讓畢業的題復活、舊版丟掉 due 也蓋不掉排程；三級全序，合併才能交換、結合；同 kids-mistakes.js pick）
   const rkMk = e => e.d ? 2 : e.due ? 1 : 0;
   // 12-08c：再一樣時 p 欄位多的勝（財商上傳不帶題目字 s：這台有字的那份不會被雲端沒字的蓋掉；同 kids-mistakes.js pick）
   const pnMk = e => e.d ? 0 : Object.keys(obj(e.p)).length;
+  // 12-11a 「錯 3 次」只算這次回錯題本之後：還在錯題本的那筆帶 b＝回來那一刻的 w（kids-mistakes.js mark、app.js record 寫）；w − b＝回來後錯幾次。
+  //   合併：b 取兩邊的「基準」較大的（墓碑的基準＝它的 w：舊版裝置把畢業的題重新收回、沒寫 b，合併時從墓碑補回），封頂 w − 1；舊版丟掉 b 的那份，新版下次合併照樣從自己這份補回
+  const mkBase = e => (e.d ? nat(e.w) : nat(e.b));
   function pickMk(a, b) {
     if (!a) return b; if (!b) return a;
     const x = a.u !== b.u ? (a.u > b.u ? a : b) : rkMk(a) !== rkMk(b) ? (rkMk(a) > rkMk(b) ? a : b) : pnMk(a) !== pnMk(b) ? (pnMk(a) > pnMk(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
-    return x.w === w ? x : Object.assign({}, x, { w });
+    const v = x.d ? 0 : Math.min(w - 1, Math.max(mkBase(a), mkBase(b)));
+    if (x.w === w && (x.b || 0) === v) return x;
+    const o = Object.assign({}, x, { w }); if (v > 0) o.b = v; else delete o.b;
+    return o;
   }
   function mergeMk(a, b) {
     a = normMk(a); b = normMk(b); const o = {};
@@ -482,6 +501,26 @@
   const pickDg = (a, b) => { if (!a) return b; if (!b) return a; const x = dgSeq(a), y = dgSeq(b); return x !== y ? (x > y ? a : b) : (a >= b ? a : b); };
   function normDg(x) { const d = obj(x), o = {}; Object.keys(d).filter(k => /^\d{6}$/.test(k) && typeof d[k] === 'string' && DG_VAL.test(d[k])).sort().slice(-DG_KEEP).forEach(k => { o[k] = d[k]; }); return o; }
   function mergeDg(a, b) { a = normDg(a); b = normDg(b); const o = {}; Object.keys(Object.assign({}, a, b)).forEach(k => { o[k] = pickDg(a[k], b[k]); }); return normDg(o); }
+
+  // ---- du：最近 14 天每天練了哪些單元／組（12-11a，家長頁「同一單元連幾天」跨裝置；本機存在 kids_daily_range.s，同一個格式）----
+  //   {YYMMDD: 位元圖}，位元圖同 pg 的 f（base32，一個字 5 格）；第 i 格＝DU_TOK[i]：地理 18 單元 × 4 組（p1、p2、p3＝第 1～3 組練習，t＝單元測驗）、
+  //   歷史漫畫 7 冊 × 6 話、財商 20 單元。DU_TOK 只能往後加（改順序＝舊紀錄對錯格）；不在表上的單元不記。
+  //   合併＝每天聯集（兩台同一天練的都留、不會互刪）；只留「今天往回 13 天～明天」（時鐘差一天也收），其他天丟掉。最壞 15 天 × 38 B ≈ 0.6 KB。
+  //   舊版裝置（12-10f 以前）不認得 du：normalize 丟掉、它 PUT 回去的文件沒有 du；新版下次同步從本機補回（同 pg 那次）
+  const DU_TOK = [].concat(
+    ['m1', 'm2', 'm3', 'm4', 'm5', 't1', 't2', 't3', 't4', 't5', 't6', 'w1', 'w2', 'w3', 'w4', 'w5', 'w6', 'w7'].reduce((a, u) => a.concat(['p1', 'p2', 'p3', 't'].map(s => 'geo:' + u + '.' + s)), []),
+    Array.from({ length: 42 }, (_, i) => 'v' + (Math.floor(i / 6) + 1) + 'e' + (i % 6 + 1)),
+    [[1, 4], [2, 5], [3, 6], [4, 5]].reduce((a, [l, n]) => a.concat(Array.from({ length: n }, (_, i) => 'fin:f' + l + 'u' + (i + 1))), []));
+  const DU_KEEP = 14, duIdx = {}; DU_TOK.forEach((t, i) => { duIdx[t] = i; });
+  function normDu(x, now) {
+    const d = obj(x), n = now == null ? Date.now() : +now, lo = ddDay(n - (DU_KEEP - 1) * 864e5), hi = ddDay(n + 864e5), o = {};
+    Object.keys(d).filter(k => /^\d{6}$/.test(k) && k >= lo && k <= hi && typeof d[k] === 'string').sort().forEach(k => { const s = bitStr(bitsOf(d[k]).filter(i => i < DU_TOK.length)); if (s) o[k] = s; });
+    return o;
+  }
+  function mergeDu(a, b, now) { a = obj(a); b = obj(b); const o = {}; Object.keys(Object.assign({}, a, b)).forEach(k => { o[k] = bitStr(bitsOf(a[k]).concat(bitsOf(b[k]))); }); return normDu(o, now); }
+  // 記一筆：day 那天練了 tok（不在表上＝原樣回傳）
+  function duAdd(x, day, tok, now) { const o = Object.assign({}, obj(x)), i = duIdx[tok]; if (i == null || !/^\d{6}$/.test(day)) return normDu(o, now); o[day] = bitStr(bitsOf(o[day]).concat([i])); return normDu(o, now); }
+  const duToks = (x, day) => bitsOf(obj(x)[day]).filter(i => i < DU_TOK.length).map(i => DU_TOK[i]);
 
   // ---- pg：只在本機頁面存的進度（2026-11-19，跟 dd 一樣不升版；格式見檔頭 pg 段）----
   // 三種壓縮寫法（全部是字串，群組之間逗號隔開、照群組名排序）：
@@ -896,14 +935,15 @@
     const o = { v: VERSION, cut, log: [...seen.values()].sort(cmpLog), agg, learned: mergeMap(obj(d.learned), lUnpack(unzip(ke.l)), evL), mistakes: capDead(mergeMap(obj(d.mistakes), {}, evM)),
       mm: section(d.mm, normProg), mmBlanks: section(d.mmBlanks, normBl), eq: normEq(d.eq), scratch: normScr(d.scratch), ctr: normCtr(d.ctr), mk: normMk(d.mk), done: docDone(d.done), dd: normDd(d.dd), dg: normDg(d.dg) };
     const pg = normPg(d.pg); if (Object.keys(pg).length) o.pg = pg;   // 沒有就不放（舊文件、舊測試的形狀不變）
+    const du = normDu(d.du); if (Object.keys(du).length) o.du = du;   // 12-11a：同上
     return o;
   }
   function merge(a, b) {
     a = normalize(a); b = normalize(b);
     const cut = Math.max(a.cut, b.cut);
-    return normalize({ cut, log: a.log.concat(b.log), agg: mergeAgg(a.agg, b.agg), learned: mergeMap(a.learned, b.learned, evL), mistakes: mergeMap(a.mistakes, b.mistakes, evM),
+    return normalize({ cut, log: a.log.concat(b.log), agg: mergeAgg(a.agg, b.agg), learned: mergeMap(a.learned, b.learned, evL), mistakes: mergeKeMk(a.mistakes, b.mistakes),
       mm: mergeSection(a.mm, b.mm, mergeProg), mmBlanks: mergeSection(a.mmBlanks, b.mmBlanks, mergeBl), eq: mergeEq(a.eq, b.eq),
-      scratch: mergeSection(a.scratch, b.scratch, earliest), ctr: mergeSection(a.ctr, b.ctr, mergeCtr), mk: mergeMk(a.mk, b.mk), done: mergeDone(a.done, b.done), dd: mergeDd(a.dd, b.dd), dg: mergeDg(a.dg, b.dg), pg: mergePg(a.pg, b.pg) });
+      scratch: mergeSection(a.scratch, b.scratch, earliest), ctr: mergeSection(a.ctr, b.ctr, mergeCtr), mk: mergeMk(a.mk, b.mk), done: mergeDone(a.done, b.done), dd: mergeDd(a.dd, b.dd), dg: mergeDg(a.dg, b.dg), pg: mergePg(a.pg, b.pg), du: mergeDu(a.du, b.du) });
   }
   // 太大就把最舊的 1/4 壓進 agg（保留每題第一次答對的時間），重複到夠小（2026-11-23 起量的是上傳的樣子 packDoc）
   function compact(doc, maxBytes) {
@@ -1276,7 +1316,7 @@
   const ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   function normCode(s) { const c = String(s || '').toUpperCase().replace(/[\s-]/g, ''); return c.length === 8 && [...c].every(ch => ALPHA.includes(ch)) ? c.slice(0, 4) + '-' + c.slice(4) : null; }
 
-  const SM = { MK_UP, UP_MAX, SERVER_MAX, BUDGET, budget, mkUp, packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
+  const SM = { DU_TOK, normDu, mergeDu, duAdd, duToks, mergeKeMk, MK_UP, UP_MAX, SERVER_MAX, BUDGET, budget, mkUp, packDoc, zip, unzip, KE_OLD_MS, stamp, STAMP_MAX_AHEAD, MAX_BYTES, VERSION, MAX_EQ, MAX_EQ_DEL, MK_DEL, rid, canon, bytes, normalize, merge, compact, expandBl, correctIds, syncOnce, scrOut, scrIn, normCode, normEq, eqFromLocal, ctrSum, normMk, mergeMk, normDone, mergeDone, docDone, zhDoneBack, N_ABC, normN, mergeN, MP_K, MX_K, FR_K, DD_DAYS, DD_MAX, DG_MAX_BYTES, ddDay, normDd, mergeDd, ddAdd, ddSum, normDg, mergeDg, normPg, mergePg, pgFromLocal, pgApply, COMIC_EPS, PG_MOCK, JH_V, JH_PART_MAX, JH_PART_RE, JH_PARTS, jhOn, normPart, mergePart, stripJH, splitJH, joinJH, syncPart };
   if (typeof module !== 'undefined' && module.exports) module.exports = SM;
   root.KESyncMerge = SM;
 })(typeof window !== 'undefined' ? window : globalThis);

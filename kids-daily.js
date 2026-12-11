@@ -491,12 +491,12 @@
       + '<p class="muted">只記章節名稱和題數，不記題目內容；留 60 天。✓✓／🔒 跟「🔧 範圍與上鎖」是同一份紀錄（會同步）。</p></section>';
   }
 
-  // ---------- 12-10a 家長頁「🗓️ 這一週」＋卡關偵測（孩子端不顯示）：只用既有紀錄現算，不存檔、不加同步欄位 ----------
+  // ---------- 12-10a 家長頁「🗓️ 這一週」＋卡關偵測（孩子端不顯示）：只用既有紀錄現算（12-11a 起多讀同步欄位 du＋錯題的 b，見 syncmerge.js 檔頭） ----------
   //   起因：「做完卻說沒做完」一週三次（英文、地理、財商），都是孩子抱怨後家長才知道 → 家長頁主動抓三種：
-  //   ① 同一單元連 3 天以上、清單那一列都沒打勾（地理、歷史、財商：清單會連到某一組／話／單元的列；看本機 kids_daily_range＝只看孩子這台）
+  //   ① 同一單元連 3 天以上、清單那一列都沒打勾（地理、歷史、財商：清單會連到某一組／話／單元的列；12-11a 起本機 kids_daily_range＋同步的 du＝每台練的都算，地理追到組）
   //   ② 那天那科有作答、那一列沒打勾、「還要：…」（need）連 2 天一字不差
   //   ①② 12-10f：只算「現在還卡著」＝連續那一段的最後一天是昨天，或前天（昨天這科沒練＝容許跳一天）；今天還沒過完不算；句子帶日期
-  //   ③ 錯題本裡同一題答錯 ≥ 3 次（w，跟著同步）、還沒畢業，而且最近 14 天內還錯過（12-10f：w 畢業後會接著累加、沒有「這次回錯題本後錯幾次」的欄位 → 用最近一次答錯 t 濾掉很久以前的）
+  //   ③ 錯題本裡同一題「這次回錯題本之後」答錯 ≥ 3 次（w − b，跟著同步；b＝畢業後又答錯那一刻的 w，12-11a 起才有，之前回來的題沒有 b＝照舊算 w）、還沒畢業，而且最近 14 天內還錯過
   const STUCK_N = 3, NEED_N = 2, MK_W = 3, WK_BACK = 14;
   const ROWC = { e: 'e', m: 'm', r: 'c', h: 'h', g: 'g', k: 'i' };   // 清單哪一列看哪個 dd 代碼判「那天這科有作答」
   // 12-11c 財商「還要」逐日紀錄：R＝kids_daily_range（本機、不同步），R.f＝{YYMMDD: 那天最後一次算出的「還要」}；只留 WK_BACK 天，舊的、壞的刪掉
@@ -519,16 +519,23 @@
     }
     return out;
   }
+  const duToksOf = (du, day) => { const SM = SMx(); return SM && SM.duToks ? SM.duToks(du, day) : []; };
+  // 12-11a du 的一格（syncmerge.js DU_TOK）：地理＝'geo:<單元>.<組>'（題目 id 'm2-p13'→第 2 組 p2、'm2-t03'→單元測驗 t；unit.q＝題目 id）、歷史＝話 id、財商＝'fin:<單元>'；其他科不記
+  function duTok(subj, unit) {
+    const id = String(obj(unit).id || '');
+    if (subj === 'geo') { const m = /^([mtw]\d)-(p|t)(\d\d)$/.exec(String(obj(unit).q || '')); return m ? 'geo:' + m[1] + '.' + (m[2] === 't' ? 't' : 'p' + (Math.floor((+m[3] - 1) / 10) + 1)) : ''; }
+    return subj === 'history' || subj === 'finance' ? id : '';
+  }
   const did = x => Object.keys(x.D).some(k => (x.D[k] || [0])[0] > 0);   // 那天有練（含重做舊題 r）
   // 錯題本裡同一題錯 ≥ 3 次、還沒畢業、最近一次答錯（t）在 since 那天以後：[{sk, unit, n}]（mk＝kids_mistakes、keMk＝ke_mistakes；unitOf＝kids-mistakes.js _core.unitOf；since 沒給＝不看 t）
   function mkStuck(mk, keMk, unitOf, since, dayOf) {
     const out = {}, add = (sk, u) => { const k = sk + '|' + u; (out[k] = out[k] || { sk, unit: u, n: 0 }).n++; };
-    const hit = e => !e.d && +e.w >= MK_W && (!since || (isFinite(+e.t) && +e.t > 0 && (dayOf || SMx().ddDay)(+e.t) >= since));
+    const hit = e => !e.d && (+e.w || 0) - (+e.b > 0 && +e.b < +e.w ? +e.b : 0) >= MK_W && (!since || (isFinite(+e.t) && +e.t > 0 && (dayOf || SMx().ddDay)(+e.t) >= since));
     Object.keys(obj(mk)).forEach(sk => Object.keys(obj(mk[sk])).forEach(id => { const e = obj(mk[sk][id]); if (hit(e)) { let u = ''; try { u = unitOf ? unitOf(sk, id, e.p) || '' : ''; } catch (x) { } add(sk, u); } }));
     Object.values(obj(keMk)).forEach(e => { if (hit(obj(e))) add('english', ''); });
     return Object.values(out).sort((a, b) => b.n - a.n || (a.sk + a.unit < b.sk + b.unit ? -1 : 1));
   }
-  // 卡關清單：o＝{days: dayChecks（今天在前，≥ 7 天）, range: kids_daily_range, mk, keMk, unitOf, name(科, 單元id)→名稱, today}
+  // 卡關清單：o＝{days: dayChecks（今天在前，≥ 7 天）, range: kids_daily_range, du: 同步的 du（＝kids_daily_range.s）, mk, keMk, unitOf, name(科, 單元id)→名稱, today}
   function stuckOf(o) {
     const days = o.days || [], rg = obj(obj(o.range).d), nm = o.name || ((sk, id) => id), out = [], seen = {};
     const SN = { e: '英文', m: '數學', k: '財商' }, ACT = { g: '地理', h: '歷史', k: '財商' };
@@ -546,26 +553,34 @@
         act: key === 'k' ? '建議：陪他打開那個財商單元，確認漫畫最後一格有按「看完了 ✓」、測驗 5 題對 ' + FIN_PASS + ' 題，兩樣都做到才算 1 單元。' : `建議：跟他說「其中」的${t.replace(/ \d+ 題/g, '')}也要做到才會打勾（總題數夠了不一定算完成）；或到「🎯 每日目標」調整「其中」的題數。` });
     });
     // ① 同一單元連 3 天以上、那一列都沒打勾
+    //   12-11a：每天練了哪些單元＝這台的 kids_daily_range ∪ 同步來的 du（別台練的也算）；地理再追到組（du 才有組：第 1～3 組練習、單元測驗）
+    const DUK = { geo: /^geo:([mtw]\d)\.(p[123]|t)$/, history: /^(v\d+e\d+)$/, finance: /^(fin:f\d+u\d+)$/ };
+    const duOf = (day, sk) => { const S = {}; (o.du ? duToksOf(o.du, day) : []).forEach(t => { const m = DUK[sk].exec(t); if (m) (S[sk === 'geo' ? 'geo:' + m[1] : m[1]] = S[sk === 'geo' ? 'geo:' + m[1] : m[1]] || []).push(m[2] || ''); }); return S; };
     [['g', 'geo'], ['h', 'history'], ['k', 'finance']].forEach(([key, sk]) => {
       if (seen[key]) return;
-      const usOf = x => { const S = obj(obj(rg[x.day])[sk]); return Object.keys(S).filter(id => Array.isArray(S[id]) && +S[id][0] > 0).sort((a, b) => S[b][0] - S[a][0] || (a < b ? -1 : 1)); };
-      const i0 = from(x => !usOf(x).length);
+      // 那天這科練過的單元：本機題數多的在前，別台才有的接在後面（照 id）
+      const usOf = x => { const S = obj(obj(rg[x.day])[sk]), D = duOf(x.day, sk), us = Object.keys(S).filter(id => Array.isArray(S[id]) && +S[id][0] > 0).sort((a, b) => S[b][0] - S[a][0] || (a < b ? -1 : 1));
+        return us.concat(Object.keys(D).filter(id => us.indexOf(id) < 0).sort()); };
+      const i0 = from(x => !usOf(x).length), lim = Math.min(days.length, WK_BACK);
+      // 從 i0 那天練過的每個單元往回數，取連最多天的（一樣多取前面的）
       let u = null, n = 0;
-      for (let i = i0; i < Math.min(days.length, WK_BACK); i++) {
-        const x = days[i], us = usOf(x), r = x.c.rows.find(y => y.key === key);
-        if (!us.length || !r || r.done) break;
-        if (u == null) u = us[0]; else if (us.indexOf(u) < 0) break;
-        n++;
-      }
+      (days[i0] ? usOf(days[i0]) : []).forEach(c => {
+        let k = 0; for (let i = i0; i < lim; i++) { const x = days[i], r = x.c.rows.find(y => y.key === key); if (!r || r.done || usOf(x).indexOf(c) < 0) break; k++; }
+        if (k > n) { u = c; n = k; }
+      });
       if (n < STUCK_N) return;
+      // 地理：這幾天都練到的組（每天都有 du 紀錄、交集不空才寫）
+      let set = null;
+      if (sk === 'geo') for (let i = i0; i < i0 + n; i++) { const s = duOf(days[i].day, sk)[u] || []; set = set == null ? s : set.filter(v => s.indexOf(v) >= 0); if (!set.length) break; }
+      const sn = set && set.length ? set.slice().sort().map(v => (v === 't' ? '單元測驗' : `第 ${v.slice(1)} 組`)).join('、') : '';
       const un = nm(sk, u);
-      out.push({ kind: 'same', key, sk, unit: u, n, from: days[i0 + n - 1].day, to: days[i0].day, text: `${ACT[key]}〈${un}〉連續 ${n} 天（${span(i0, i0 + n - 1)}）都在同一個${key === 'h' ? '話' : '單元'}，清單那一列都沒打勾，可能卡住了。`,
-        act: `建議：陪他看一次〈${un}〉的重點、一起做一題；或到「🎯 每日目標」把${ACT[key]}先填 0（清單先跳過），過幾天再改回來。` });
+      out.push({ kind: 'same', key, sk, unit: u, set: sn, n, from: days[i0 + n - 1].day, to: days[i0].day, text: `${ACT[key]}〈${un}〉連續 ${n} 天（${span(i0, i0 + n - 1)}）都在同一個${key === 'h' ? '話' : '單元'}${sn ? `（每天都練了${sn}）` : ''}，清單那一列都沒打勾，可能卡住了。`,
+        act: `建議：陪他看一次〈${un}〉${sn ? sn : ''}的重點、一起做一題；或到「🎯 每日目標」把${ACT[key]}先填 0（清單先跳過），過幾天再改回來。` });
     });
     // ③ 錯題本同一題錯 3 次以上
     mkStuck(o.mk, o.keMk, o.unitOf, shift(o.today, 1 - WK_BACK), o.dayOf).forEach(x => {
       const sn = NAME[x.sk] || (x.sk === 'gept' ? '全民英檢' : x.sk), un = x.unit ? nm(x.sk, x.unit) : '';
-      out.push({ kind: 'mk', sk: x.sk, unit: x.unit, n: x.n, text: `${sn}${un ? '〈' + un + '〉' : ''}錯題本有 ${x.n} 題，同一題錯了 ${MK_W} 次以上、最近 ${WK_BACK} 天內還錯過、還沒畢業（連對 3 次才畢業）。`, act: '建議：陪他看一次這幾題的解說，再到 📕 錯題本重做。' });
+      out.push({ kind: 'mk', sk: x.sk, unit: x.unit, n: x.n, text: `${sn}${un ? '〈' + un + '〉' : ''}錯題本有 ${x.n} 題，同一題回到錯題本之後又錯了 ${MK_W} 次以上、最近 ${WK_BACK} 天內還錯過、還沒畢業（連對 3 次才畢業）。`, act: '建議：陪他看一次這幾題的解說，再到 📕 錯題本重做。' });
     });
     return out;
   }
@@ -599,10 +614,10 @@
       + `<p class="muted">✓ 完成　✗ 有練但沒做完　… 今天還在做　· 沒練習　— 那天沒有清單</p>`
       + `<h3>各科題數與答對率</h3>${b.subj.length ? `<div class="tblwrap"><table class="tbl" id="wkAcc"><thead><tr><th>科目</th><th>做了幾題</th><th>答對率</th></tr></thead><tbody>${b.subj.map(s => `<tr><td>${escP(s.name)}</td><td>${s.n}</td><td>${s.pct == null ? '—' : s.pct + '%'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted" id="wkAcc">這 7 天還沒有作答。</p>'}`
       + `<h3>這週錯最多的 3 個單元</h3>${b.top.length ? `<ol id="wkTop">${b.top.map(t => `<li>${escP(t.subj)}〈${escP(t.name)}〉錯 ${t.bad} 題（${t.g} 題答對 ${t.pct}%）</li>`).join('')}</ol>` : '<p class="muted" id="wkTop">這週沒有答錯的紀錄。</p>'}`
-      + `<p class="muted">題數、清單跟下面「每日學習紀錄」同一套算法（會同步）；「同一單元連幾天」「錯最多的單元」看孩子這台的練習紀錄（📖 各科練習範圍，別台練的不算）。錯題本「同一題錯 3 次以上、最近 14 天內還錯過」會同步。</p></section>`;
+      + `<p class="muted">題數、清單跟下面「每日學習紀錄」同一套算法（會同步）；「同一單元連幾天」每台練的都算（12-11 起同步）；「錯最多的單元」看孩子這台的練習紀錄（📖 各科練習範圍，別台練的不算）。錯題本「回到錯題本之後同一題又錯 3 次以上、最近 14 天內還錯過」會同步。</p></section>`;
   }
 
-  const core = { dayChecks, finLogAdd, mkStuck, stuckOf, weekBoard, weekBoardHtml, STUCK_N, NEED_N, MK_W, evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
+  const core = { duTok, dayChecks, finLogAdd, mkStuck, stuckOf, weekBoard, weekBoardHtml, STUCK_N, NEED_N, MK_W, evidence, view, cardHtml, week, learnedWeek, weekHtml, shift, START, OPS_FROM, OPS_N, GOAL_DEF, GOAL_V3D, GOAL_V2D, GOAL_V2, GOAL_V3, GOAL_V4, goalOn, setGoal, readDays, checkDay, checkText, need, partyDue, validGoal, nextGeo, nextComic, FIN_FROM, FIN_GOAL, FIN_UNITS, LN_FROM, LN_GOAL, LN_SET, lnOf, hearDays, hearX, finTimes, finAdd, finFull, nextFin, finNeed, FIN_PASS, PREP, EN2, J1_FROM, GOAL_J1, goalForm, prepOf,
     RG_KEEP, RG_SHOW, rangeAdd, rangeView, rangeRuns, rangeLine, rangeCard, LEARN_MAX, NEW_RULE, READ_N, COMIC_N, GEO_PER, isNew, okCounts, newFirst, geoIds, geoSetNew, geoDone, geoToday, geoFull, epTimes, histFull, readFull, fullOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = { _core: core };
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
@@ -632,7 +647,8 @@
   const KG = () => G.KidsGrades || null;
   const isPrepT = t => { try { return !!(t && KG() && KG().isPrep(t)); } catch (e) { return false; } };
   const mainT = () => { try { return KG() ? KG().main() : 'G5'; } catch (e) { return 'G5'; } };
-  // unit（第 6 個，12-03）：{id, name} 這一題的單元／章節（id 跟 kids-lock 的單元 key 一樣，例 'mg:g5b3'、'tb:hanlin-5-u1'、'jc:hl-g7a-u2'）；只進本機練習範圍 kids_daily_range，不進同步
+  // unit（第 6 個，12-03）：{id, name} 這一題的單元／章節（id 跟 kids-lock 的單元 key 一樣，例 'mg:g5b3'、'tb:hanlin-5-u1'、'jc:hl-g7a-u2'）；進本機練習範圍 kids_daily_range（d、u、c 不同步）
+  //   12-11a：地理、歷史、財商另記進 kids_daily_range.s（會同步＝du，見 duTok；地理要多給 q＝題目 id 才分得出第幾組）
   const K_RANGE = 'kids_daily_range';
   // 12-11c 財商「還要」逐日紀錄（kids_daily_range.f，只在這台、不同步、留 14 天）：首頁清單算財商那一列、作答財商題時記下當下的「還要」，同一天後面的蓋前面的
   function finLog(day, text) { try { if (!loggedIn()) return; const R = obj(ld(K_RANGE, {})); if (obj(R.f)[day] === text) return; localStorage.setItem(K_RANGE, JSON.stringify(finLogAdd(R, day, text))); } catch (e) { } }
@@ -664,7 +680,11 @@
       if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, true);
       if (fresh && subj === 'english' && (track === 'J2' || (mainT() === 'J2' && enInIsl(q, 'g8')))) d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題（課本＋國二島四區）：主年級 J2 的清單英文只數這個
       localStorage.setItem(K, JSON.stringify(d));
-      if (unit && unit.id) try { localStorage.setItem(K_RANGE, JSON.stringify(rangeAdd(ld(K_RANGE, {}), SM.ddDay(t), t, subj, unit, ok == null ? null : !!ok))); } catch (e) { }
+      if (unit && unit.id) try {
+        const R = rangeAdd(ld(K_RANGE, {}), SM.ddDay(t), t, subj, unit, ok == null ? null : !!ok), tk = duTok(subj, unit);
+        if (tk && SM.duAdd) R.s = SM.duAdd(R.s, SM.ddDay(t), tk, t);   // 12-11a：最近 14 天練了哪個單元／組（R.s 會同步＝du）
+        localStorage.setItem(K_RANGE, JSON.stringify(R));
+      } catch (e) { }
       if (subj === 'finance') finLog(SM.ddDay(t), finNeed(ld('kids_done', {}), ld('kids_fin_step', {})));
       if (window.KESync && KESync.touch) KESync.touch();
       return fresh;
@@ -732,7 +752,7 @@
   function weekCardHtml() {
     const SM = window.KESyncMerge, today = SM.ddDay(Date.now()), done = ld('kids_done', {}), KM = window.KidsMistakes, st = ld('kids_fin_step', {});
     return weekBoardHtml(weekBoard({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), today, dg: ld(K_GOAL, {}), done, full: fullNow(), main: mainT(),
-      finNeed: finHalf(done, st) ? finNeed(done, st) : '', range: ld(K_RANGE, {}), mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), unitOf: KM && KM._core ? KM._core.unitOf : null, name: unitName }));
+      finNeed: finHalf(done, st) ? finNeed(done, st) : '', range: ld(K_RANGE, {}), du: obj(ld(K_RANGE, {})).s, mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), unitOf: KM && KM._core ? KM._core.unitOf : null, name: unitName }));
   }
   function reportHtml() {
     let wc = ''; try { wc = weekCardHtml(); } catch (e) { }   // 12-10a 🗓️ 這一週（卡關＋週報）放最上面；壞掉不影響下面的報告

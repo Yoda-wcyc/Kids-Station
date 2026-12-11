@@ -254,7 +254,7 @@
   function enMistake(W, id, ok) {
     var LS = W.localStorage, SM = W.KESyncMerge, m; try { m = JSON.parse(LS.getItem('ke_mistakes') || '{}') || {}; } catch (e) { m = {}; }
     var t0 = Date.now(), cur = m[id], now = SM && SM.stamp ? SM.stamp(cur && (cur.u || cur.t), t0) : t0, prev = cur && !cur.d ? cur : null, r = null;
-    if (!ok) { m[id] = { c: 0, w: ((cur || {}).w || 0) + 1, t: t0, u: now }; r = 'added'; }
+    if (!ok) { var b = +(cur ? (cur.d ? cur.w : cur.b) : 0) || 0; m[id] = { c: 0, w: ((cur || {}).w || 0) + 1, t: t0, u: now }; if (b > 0) m[id].b = b; r = 'added'; }   // 12-11a b：同 app.js record
     else if (prev) { prev.c++; prev.u = now; r = 'counted'; if (prev.c >= 3) { m[id] = { d: 1, w: prev.w, t: prev.t, u: now }; r = 'graduated'; } }
     if (r) { try { LS.setItem('ke_mistakes', JSON.stringify(m)); } catch (e) { } try { if (W.KESync && W.KESync.touch) W.KESync.touch(); } catch (e) { } }
     return r;

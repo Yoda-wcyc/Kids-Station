@@ -1099,6 +1099,13 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     ok(wireA < SM.UP_MAX && liveOf(outA.mk).every(n => n <= SM.MK_UP) && Object.values(outA.mk).every(b => Object.keys(b).filter(k => b[k].d).length <= 300) && SM.canon(docA.mk) === SM.canon(SM.normalize({ mk: mkAll }).mk),
       'A 全部科目錯題塞滿：上傳的樣子 ' + wireA + ' B < 900 KB、每科 ≤ 300 題、本機那份一筆不少');
     console.log('sync worst case A（全部科目錯題）：原寫法 ' + plainA + ' B、wire ' + wireA + ' B（12-08c 前 4,047,827／4,012,451 B）'); }
+  // 2026-12-11a 卡關跨裝置：du（最近 14 天練了哪些單元／組，最壞 15 天 × 134 格全滿）＋錯題 b（每題都帶 3 位數的 b）；上限都沒動
+  { const now = Date.now(), all = {}; for (let k = -1; k < 14; k++) all[SM.ddDay(now - k * 864e5)] = 'v'.repeat(27);
+    const du = SM.normDu(all, now), duB = SM.bytes({ du }) - 2, docN = Object.assign({}, worstDoc, { du }), wireN = SM.bytes(SM.packDoc(docN, null, 0)) + SM.DD_MAX, plainN = SM.bytes(docN) + SM.DD_MAX;
+    const mkB = require(path.join(root, 'test', 'mk-worst.js'))(root, { capWorst: true, b: true }).mk, docB = SM.normalize(Object.assign({}, worstDoc, { mk: mkB, du })), outB = SM.packDoc(docB, null, 0), wireB = SM.bytes(outB) + SM.DD_MAX, plainB = SM.bytes(Object.assign({}, docB, { mk: outB.mk })) + SM.DD_MAX;
+    ok(Object.keys(du).length === 15 && duB <= 700 && wireN <= SM.BUDGET - 700 && wireB < SM.UP_MAX && Object.values(outB.mk).every(bk => Object.values(bk).every(e => e.d || e.b === 998)) && outB.du && SM.canon(outB.du) === SM.canon(du),
+      '12-11a du ' + duB + ' B ＋ 錯題 b：非英文 wire ' + wireN + ' B ≤ BUDGET − 700；全部科目錯題（都帶 b）＋du wire ' + wireB + ' B < 900 KB（upFit 照樣保護）');
+    console.log('sync worst case 12-11a：du ' + duB + ' B；非英文 wire ' + wireN + ' B、原寫法 ' + plainN + ' B（BUDGET 128,000；超過時不替 11-26 以前的舊版多寫原寫法，12-08c 保險）；A＋b＋du 原寫法 ' + plainB + ' B、wire ' + wireB + ' B'); }
   { const G7 = require(path.join(root, 'data', 'textbook-g7.js')), REC = { best: 100, last: 100, at: 1.8e12 }, tb = {};
     G7.UNITS.map(u => u.id).concat(G7.MOCKS.map(m => m.id)).forEach(id => { tb[id] = REC; tb[id.replace('-g7', '-g8')] = REC; });
     const zh30 = '題'.repeat(30), ans10 = '答'.repeat(10), mkW = (n, pre, d0, p) => { const o = {}; for (let i = 0; i < n; i++) o[pre + String(i).padStart(3, '0')] = d0 ? { d: 1, w: 99, t: 1.8e12 + i, u: 1.8e12 + i } : { c: 2, w: 99, t: 1.8e12 + i, u: 1.8e12 + i, p }; return o; };
@@ -1223,7 +1230,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   ok(Object.keys(AB).join() === 'social,science,math,ai'.split(',').filter(s => AB[s]).join() && AB.social.q1.w === 5 && AB.social.q1.t === 100 && AB.social.q3 && AB.math['eq:x+5=12'] && AB.ai['ask-well|1'], 'mk merge: union across subjects, newer entry wins, w = max: ' + C(AB.social.q1));
   ok(AB.social.q2.d === 1 && AB.social.q2.w === 3, 'mk merge: graduated tombstone (newer) beats the old live copy → not resurrected');
   ok(SM.merge(SM.merge(A, B), Cc).mk.social.q3.d === 1, 'mk merge: graduated on another device propagates');
-  ok(same(SM.merge({ mk: { social: { q: live(1, 900) } } }, { mk: { social: { q: { d: 1, w: 4, t: 1, u: 800 } } } }).mk.social.q, Object.assign(live(1, 900), { w: 4 })), 'mk merge: wrong again after graduating (newer) wins, w = max(1,4)');
+  ok(same(SM.merge({ mk: { social: { q: live(1, 900) } } }, { mk: { social: { q: { d: 1, w: 4, t: 1, u: 800 } } } }).mk.social.q, Object.assign(live(1, 900), { w: 4, b: 3 })), 'mk merge: wrong again after graduating (newer) wins, w = max(1,4); 12-11a b = tombstone w capped at w − 1 (wrongs since it came back = 1)');
   props(A, B, Cc, 'mk');
   // 跟 kids-mistakes.js 的整理規則一致（本機存的 = 同步文件裡的）
   const garbage = { social: { ok: live(1, 5), _x: live(1, 5), '': live(1, 5), bad: 7, neg: { c: -3, w: 0, t: 'x' } }, music: { a: live(1, 1) }, math: [] };   // music＝不是錯題庫的科（chinese 2026-11-01 起是）

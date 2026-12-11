@@ -89,7 +89,7 @@
   const has = k => { try { return localStorage.getItem(k) != null; } catch (e) { return false; } };
   // 內容一樣就不寫（避免別的分頁／子框收到沒意義的 storage 事件）
   const svIf = (k, v) => { try { const s = JSON.stringify(v); if (localStorage.getItem(k) !== s) localStorage.setItem(k, s); } catch (e) { } };
-  const K_MM = 'kids_mm_progress', K_MMB = 'kids_mm_blanks', K_EQ = 'tianping-eq-list-v2', K_EQS = 'ke_sync_eq', K_SCR = 'kids_scratch_done', K_PROG = 'ke_progress', K_CTR = 'ke_sync_ctr', K_MK = 'kids_mistakes', K_DONE = 'kids_done', K_DD = 'kids_daily', K_DG = 'kids_daily_goal';
+  const K_MM = 'kids_mm_progress', K_MMB = 'kids_mm_blanks', K_EQ = 'tianping-eq-list-v2', K_EQS = 'ke_sync_eq', K_SCR = 'kids_scratch_done', K_PROG = 'ke_progress', K_CTR = 'ke_sync_ctr', K_MK = 'kids_mistakes', K_DONE = 'kids_done', K_DD = 'kids_daily', K_DG = 'kids_daily_goal', K_RG = 'kids_daily_range';
   // 同步範圍裡的 localStorage：別的分頁／子框（Scratch 講義、心智圖、天平）寫進來 → 也算變動，排一次上傳
   // pg（2026-11-19）：各頁自己存的進度 key → syncmerge.js pgFromLocal／pgApply 的名字
   const PG_KEYS = { comic: 'kids_comic', anim: 'kids_anim', writing: 'kids_writing', gept: 'kids_gept', exam: 'kids_mm_exam', lit: 'kids_mm_lit', cards: 'kids_mm_cards', wordLv: 'kids_word_lv', zhRead: 'kids_zh_reading', zhIdiom: 'kids_zh_idioms', geoQ: 'kids_geo_q', mg: 'kids_mg', er: 'kids_en_reading', lab: 'kids_lab', labOk: 'kids_lab_ok', fin: 'kids_fin_step', tbv: 'ke_settings' };   // tbv：📚 教科書版本（2026-12-04，只同步 ke_settings.tbv／tbn；不進 WATCH，textbook-versions.js choose() 自己 touch）   // fin：⭐ 財商每題答對幾次（2026-12-03，只同步 ok；c／p 半完成狀態只留本機）   // labOk：⭐ AI 小課堂每題答對幾次（2026-12-03，只同步 '<課>|<題>'；實驗室關卡次數只留本機）   // lab：🤖 機器人實驗室每關星星（2026-12-02，只同步 s）   // er：英文閱讀只同步 p（照順序完成到第幾篇，2026-11-24）；geoQ：地理每題答對幾次（2026-11-21）；mg：數學年級單元每題答對幾次（2026-11-24 只同步線對稱 g5a7）
@@ -117,7 +117,7 @@
   const readLocal = () => {
     const a = ld('ke_agg', {}) || {};
     return { log: ld('ke_log', []), cut: a.cut || 0, agg: a.agg || {}, learned: ld('ke_learned', {}), mistakes: ld('ke_mistakes', {}),
-      mm: ld(K_MM, {}), mmBlanks: ld(K_MMB, {}), eq: localEq(), scratch: scrStrip(ld(K_SCR, {})), ctr: localCtr(), mk: ld(K_MK, {}), done: ld(K_DONE, {}), dd: ld(K_DD, {}), dg: ld(K_DG, {}), pg: SM.pgFromLocal(readPg()) };
+      mm: ld(K_MM, {}), mmBlanks: ld(K_MMB, {}), eq: localEq(), scratch: scrStrip(ld(K_SCR, {})), ctr: localCtr(), mk: ld(K_MK, {}), done: ld(K_DONE, {}), dd: ld(K_DD, {}), dg: ld(K_DG, {}), pg: SM.pgFromLocal(readPg()), du: (ld(K_RG, {}) || {}).s || {} };
   };
   function writeLocal(d) {
     sv('ke_log', d.log); sv('ke_agg', { cut: d.cut, agg: d.agg }); sv('ke_learned', d.learned); sv('ke_mistakes', d.mistakes);
@@ -144,6 +144,8 @@
     // 每日學習統計：合併結果已含本機全部（各欄取大），整份換掉
     if (Object.keys(d.dd || {}).length || has(K_DD)) svIf(K_DD, d.dd || {});
     if (Object.keys(d.dg || {}).length || has(K_DG)) svIf(K_DG, d.dg || {});
+    // 12-11a 最近 14 天練了哪些單元／組（du）：存在練習範圍 kids_daily_range 的 s（不開新 key）；其他欄位（d、u、c）不動
+    if (Object.keys(d.du || {}).length) { const R0 = ld(K_RG, {}), R = isObj(R0) ? R0 : {}; R.s = SM.mergeDu(R.s, d.du); svIf(K_RG, R); }
     // 各頁自己的進度（pg）：只補上、變大，本機的細節（作文內容、開放題、時間）都留著
     const pp = SM.pgApply(d.pg, readPg()); Object.keys(pp).forEach(n => svIf(PG_KEYS[n], pp[n]));
     // 星星／回數：本機總數＝全部裝置加總

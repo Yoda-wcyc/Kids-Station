@@ -4,7 +4,7 @@
    - 在錯題庫裡的題：連續答對 3 次（GRAD）就畢業移出，留墓碑 {d:1}，同步到別台才不會被救回來。
    - 「只練錯題」＝把還在錯題庫裡的題混成一輪作答（每科最多 30 題）；一輪結束送 practice_round '<科>:mistakes'。
    localStorage kids_mistakes = { social:{id:entry}, science:{…}, math:{…}, ai:{…} }
-     entry＝{c, w, t, u, p}；墓碑＝{d:1, w, t, u}
+     entry＝{c, w, t, u, p, b?}；墓碑＝{d:1, w, t, u}；b（12-11a）＝畢業後又答錯、回到錯題本那一刻的 w（家長頁「同一題錯 3 次」只算 w − b；從沒畢業過就沒有 b）
      c＝在錯題庫裡連續答對幾次、w＝累計答錯次數、t＝最近一次答錯、u＝最後更新、p＝顯示／重練用的資料（各科不同，見下）
      社會／自然 id＝'<單元>|w|<重點pid>|<詞>'（考考自己）、'<單元>|a|<節點id>'（背架構）、'<單元>|q|<題目雜湊>'（練習題）、'<單元>|L|<題組id>:<題id>'（素養題組，2026-11-01）
        p＝{u:單元, k:'w'|'a'|'q'|'L', s:那句重點／上層位置／題目, a:正確答案, pid?, ci?}
@@ -57,6 +57,7 @@
     if (e.d) return { d: 1, w: nat(e.w), t: t, u: u };
     var o = { c: Math.min(nat(e.c), GRAD - 1), w: Math.max(1, nat(e.w)), t: t, u: u, p: normP(e.p) };
     if (nat(e.due)) o.due = nat(e.due);
+    if (nat(e.b) && nat(e.b) < o.w) o.b = nat(e.b);   // 12-11a：畢業後又回錯題本那一刻的 w（見 pick）
     return o;
   }
   function okId(k) { return typeof k === 'string' && k.length > 0 && k.length <= MAX_ID && k.charAt(0) !== '_'; }
@@ -75,16 +76,19 @@
     return o;
   }
   // 兩筆取哪一筆：u 新的勝；一樣新比內容（不含 w，順序才跟 w 無關＝結合律成立）；w 一律取較大
-  function noW(e) { var o = {}; Object.keys(e).forEach(function (k) { if (k !== 'w') o[k] = e[k]; }); return canon(o); }
+  function noW(e) { var o = {}; Object.keys(e).forEach(function (k) { if (k !== 'w' && k !== 'b') o[k] = e[k]; }); return canon(o); }
   // 一樣新時：墓碑 ＞ 有 due ＞ 沒 due（墓碑先勝＝不讓畢業的題復活；有 due 勝＝舊版裝置丟掉 due 也蓋不掉排程；三級全序，合併才能交換、結合）
   function rk(e) { return e.d ? 2 : e.due ? 1 : 0; }
   function pn(e) { return e.d ? 0 : Object.keys(obj(e.p) || {}).length; }   // 12-08c：再一樣時 p 欄位多的勝（同 syncmerge.js pnMk；財商同步不帶題目字）
   function pick(a, b) {
     if (!a) return b; if (!b) return a;
     var x = a.u !== b.u ? (a.u > b.u ? a : b) : rk(a) !== rk(b) ? (rk(a) > rk(b) ? a : b) : pn(a) !== pn(b) ? (pn(a) > pn(b) ? a : b) : (noW(a) >= noW(b) ? a : b), w = Math.max(a.w, b.w);
-    if (x.w === w) return x;
-    var o = {}; Object.keys(x).forEach(function (k) { o[k] = x[k]; }); o.w = w; return o;
+    // 12-11a b：取兩邊「基準」較大的（墓碑的基準＝它的 w），封頂 w − 1（同 syncmerge.js pickMk）
+    var v = x.d ? 0 : Math.min(w - 1, Math.max(base(a), base(b)));
+    if (x.w === w && (x.b || 0) === v) return x;
+    var o = {}; Object.keys(x).forEach(function (k) { o[k] = x[k]; }); o.w = w; if (v > 0) o.b = v; else delete o.b; return o;
   }
+  function base(e) { return e.d ? nat(e.w) : nat(e.b); }
   function mergeBook(a, b) {
     a = normBook(a); b = normBook(b);
     var o = {}; Object.keys(a).concat(Object.keys(b)).sort().forEach(function (k) { if (!(k in o)) o[k] = pick(a[k], b[k]); });
@@ -99,7 +103,11 @@
   // spaced＝間隔制（社會、自然）：答錯 due＝明天；到期答對才 c＋1、排下一個間隔，第 3 次（7 天）到期答對畢業
   function mark(book, id, ok, p, now, spaced) {
     var cur = book[id], live = cur && !cur.d ? cur : null, t = Math.max(nat(now), cur ? cur.u + 1 : 0);
-    if (!ok) { book[id] = { c: 0, w: ((cur && cur.w) || 0) + 1, t: t, u: t, p: obj(p) ? normP(p) : ((live && live.p) || {}) }; if (spaced) book[id].due = dayIdx(now) + IV[0]; return 'added'; }
+    if (!ok) {
+      book[id] = { c: 0, w: ((cur && cur.w) || 0) + 1, t: t, u: t, p: obj(p) ? normP(p) : ((live && live.p) || {}) };
+      var b0 = cur ? (cur.d ? nat(cur.w) : nat(cur.b)) : 0; if (b0 > 0) book[id].b = b0;   // 12-11a：畢業後又答錯＝回錯題本，記下那一刻的 w；還在錯題本就沿用
+      if (spaced) book[id].due = dayIdx(now) + IV[0]; return 'added';
+    }
     if (!live) return null;
     if (spaced && !isDue(live, now)) return null;
     live.c++; live.u = t; if (obj(p)) live.p = normP(p);
@@ -162,7 +170,7 @@
     var n = 0;
     (rows || []).forEach(function (r) {
       var t = r && nat(r.t), o = r && okId(r.was) && r.was !== r.id ? book[r.was] : null;
-      if (t && okId(r.id) && !book[r.id] && !(o && o.d) && now - t <= SEED_DAYS * DAY) { book[r.id] = { c: o ? o.c : 0, w: o ? o.w : 1, t: t, u: t, p: normP(r.p) }; n++; }
+      if (t && okId(r.id) && !book[r.id] && !(o && o.d) && now - t <= SEED_DAYS * DAY) { book[r.id] = { c: o ? o.c : 0, w: o ? o.w : 1, t: t, u: t, p: normP(r.p) }; if (o && nat(o.b)) book[r.id].b = nat(o.b); n++; }
       if (o && !o.d && book[r.id]) { book[r.was] = { d: 1, w: o.w, t: o.t, u: Math.max(nat(now), o.u + 1) }; n++; }
     });
     return n;

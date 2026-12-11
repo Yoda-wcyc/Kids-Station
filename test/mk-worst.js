@@ -6,7 +6,7 @@ const vm = require('vm'), fs = require('fs'), path = require('path');
 module.exports = function (root, opt) {
   opt = opt || {};   // opt.capWorst（12-08c 上傳上限之後的最壞）：沒上限的科留 300 個 id 最長的當墓碑（題庫夠大才有），其他照樣都是沒畢業的
   const KMc = require(path.join(root, 'kids-mistakes.js'))._core, P = KMc.plain, T = 1.8e12;
-  const live = (i, p, due) => Object.assign({ c: 2, w: 999, t: T + i, u: T + i, p }, due ? { due: 20500 } : {});
+  const live = (i, p, due) => Object.assign({ c: 2, w: 999, t: T + i, u: T + i, p }, due ? { due: 20500 } : {}, opt.b ? { b: 998 } : {});   // opt.b（12-11a）：每題都帶 b（回錯題本那一刻的 w，最長 3 位數）
   const dead = i => ({ d: 1, w: 999, t: T + i, u: T + i });
   const out = {}, note = {};
   // 一科：items＝[[id, p]]；cap＝未畢業上限；due＝隔天複習（社會、自然）；extraDead＝題庫以外還能產生的墓碑 id（隨機題）
