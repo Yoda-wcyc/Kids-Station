@@ -357,7 +357,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
         ] },
         { id: "n4-a3", rel: "觀察", title: "力的平衡", keys: ["平衡"], points: [
             { t: "模擬拔河：迴紋針兩頭各用一個彈簧秤鉤住，平放在桌上，中間的記號對準桌面的中線。", cands: [{ w: "彈簧秤", core: true }, { w: "中線" }] },
-            { t: "甲用200公克重、乙用150公克重拉，迴紋針會往甲方移動。", cands: [{ w: "甲方", core: true }] },
+            { t: "甲用200公克重、乙用150公克重拉，迴紋針會往甲方移動。", cands: [{ w: "甲方", core: true, alts: ["甲"] }] },
             { t: "兩邊都用150公克重拉，力量一樣大，迴紋針就停在中線不動。", cands: [{ w: "一樣大", core: true }, { w: "不動" }] }
           ], children: [
           { id: "n4-a3a", rel: "驗證", title: "兩個力平衡的時候，物體會保持靜止", keys: ["平衡", "靜止"],
