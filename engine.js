@@ -8,17 +8,17 @@
   const PHRASE_LV = { 1: '必會', 2: '基本', 3: '進階' };
   const TYPES = { 'listen-choose': '聽音選字', zh2en: '看中文選英文', en2zh: '看英文選中文', spell: '聽寫拼字', 'root-meaning': '字首字尾的意思', 'root-word': '用字根組單字', 'grammar-fill': '文法填空', 'grammar-fix': '挑出正確的句子', reorder: '句子重組', 'pattern-choose': '看中文選句子', 'phrase-fill': '片語填空', 'zh2en-type': '中翻英打字', 'root-type': '字根拼字（打字）', speak: '🎤 說說看', 'grammar-fill-type': '文法填空（打字）', 'grammar-fix-type': '改正錯句（打字）', 'word-gap': '填空拼字', 'phrase-fill-type': '例句填空（打字）', 'phrase-dictation': '聽寫片語',
     // 課本單元專屬題（2026-10-18，只在 📘 課本進度的練習／考試出）
-    'tb-fill': '選出正確的字', 'tb-fill-type': '填空（打字）', 'tb-ask-type': '看提示造問句（打字）', 'tb-answer': '選出正確的回答', 'tb-answer-type': '打出回答', 'tb-listen': '聽力：選出意思' };
+    'tb-fill': '選出正確的字', 'tb-fill-type': '填空（打字）', 'tb-ask-type': '看提示造問句（打字）', 'tb-answer': '選出正確的回答', 'tb-answer-type': '打出回答', 'tb-listen': '聽力：選出意思', 'tb-write': '✍️ 完整句子書寫' };
   // 國一（G7_ENGLISH_SPEC §9-2）：會考聽力 辨識句意 pic、言談理解 talk；單元短文 rd；-ed 念法 ed
   // shortcut: 設成不可列舉，因為國一單元資料（EN2～EN7、EN-L）還沒進來前 smoke「每個 TYPES 都要有題」會擋；資料進來後改成上面一般欄位
   Object.entries({ 'tb-pic': '聽力：選出對的圖', 'tb-talk': '聽力：聽對話回答', 'tb-read': '閱讀：短文題組', 'tb-ed': '-ed 怎麼念' }).forEach(([k, v]) => Object.defineProperty(TYPES, k, { value: v, enumerable: false }));
-  const TB_TYPES = ['tb-fill', 'tb-fill-type', 'tb-ask-type', 'tb-answer', 'tb-answer-type', 'tb-listen', 'tb-pic', 'tb-talk', 'tb-read', 'tb-ed'];
+  const TB_TYPES = ['tb-fill', 'tb-fill-type', 'tb-ask-type', 'tb-answer', 'tb-answer-type', 'tb-listen', 'tb-pic', 'tb-talk', 'tb-read', 'tb-ed', 'tb-write'];
   // 只放在「練習這組」的題型（一般練習回合不出，題型組成維持原樣）；課本專屬題也不進一般練習
   const SET_ONLY_TYPES = ['word-gap', 'grammar-fill-type', 'grammar-fix-type', 'phrase-fill-type', 'phrase-dictation'].concat(TB_TYPES);
   const MOD_TYPES = { words: ['listen-choose', 'zh2en', 'en2zh', 'spell', 'zh2en-type', 'speak'], phrases: ['listen-choose', 'zh2en', 'en2zh', 'phrase-fill', 'zh2en-type', 'phrase-fill-type', 'phrase-dictation', 'speak'], roots: ['root-meaning', 'root-word', 'root-type'], grammar: ['grammar-fill', 'grammar-fix', 'reorder', 'zh2en-type', 'grammar-fill-type', 'grammar-fix-type', 'speak'], patterns: ['reorder', 'pattern-choose', 'zh2en-type', 'speak'] };
   const TYPED = 'zh2en-type';
   // 鍵盤打字題（練習一組時排最後；共用同一個打字介面與判分）
-  const TYPED_TYPES = ['spell', 'zh2en-type', 'root-type', 'grammar-fill-type', 'grammar-fix-type', 'word-gap', 'tb-fill-type', 'tb-ask-type', 'tb-answer-type', 'phrase-fill-type', 'phrase-dictation'];
+  const TYPED_TYPES = ['spell', 'zh2en-type', 'root-type', 'grammar-fill-type', 'grammar-fix-type', 'word-gap', 'tb-fill-type', 'tb-ask-type', 'tb-answer-type', 'phrase-fill-type', 'phrase-dictation', 'tb-write'];
   // 排序等級：選擇類 0 → 🎤 說說看 1 → 填空拼字 2 → 其他打字 3（練習這組照這個順序；答錯重排也不越級）
   const typedRank = q => (q && q.type === 'speak' ? 1 : !isTyped(q) ? 0 : q.type === 'word-gap' ? 2 : 3);
   // 文法、句型的固定題組：10 題非打字＋5 題打字（打字題排最後）；總數不足 15 時照 2:1 的比例
@@ -180,6 +180,139 @@
       return ns.some(n => targets.some(t => n === t || (mode === 'word' && (' ' + n + ' ').includes(' ' + t + ' '))));
     });
     return { ok: at >= 0, at, heard: at >= 0 ? list[at] : (list[0] || '') };
+  }
+  // ---- ✍️ 完整句子書寫（2026-12-13）：嚴格批改大小寫、標點、漏字，錯誤分類講 ----
+  // 先把答案和輸入都拆成「字」和「標點」，縮寫拆開（He's → He＋is，所以縮寫、展開都收），兩邊對齊後逐一說是哪一種錯。
+  // 回傳 {ok, errs:[{g, msg}]}：g＝'w' 寫法（大小寫、標點、撇號、the）、's' 拼字、'x' 漏字／多字／用錯字。彎引號、多的空白、句尾 ! 代替 . 、數字 1～10 寫阿拉伯數字都算對
+  const W_APOS = { its: 'it is', isnt: 'is not', arent: 'are not', dont: 'do not', doesnt: 'does not', im: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', youre: 'you are', wheres: 'where is', whats: 'what is', theres: 'there is', thats: 'that is' };
+  const W_KNOWN = new Set('a an the i you he she it we they am is are do does did has have in on at to of for and what when where who how yes no not there this that'.split(' '));
+  function writeTokens(s) {
+    const out = [];
+    (String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(/[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
+      if (!/[A-Za-z0-9]/.test(src)) { const p = { '，': ',', '、': ',', '。': '.', '．': '.', '？': '?', '！': '!' }[src]; out.push({ p: p || src, src, fw: !!p }); return; }
+      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()], n = /^(is|are|do|does|did|was|were|have|has)(n't)$/i.exec(src), b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src);
+      const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && NUM_WORDS[+t] || t.toLowerCase(), src }, o || {}));
+      if (n) { add(n[1]); add(n[2] === "n't" ? 'not' : 'NOT', { con: 1 }); }
+      else if (b) { const v = { m: 'am', re: 'are', s: 'is' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
+      else if (up) { const [x, y] = up.split(' '); add(bare.slice(0, x.length), { apos: 1 }); add(y, { con: 1, cut: y !== 'not' }); }
+      else add(src);
+    });
+    return out;
+  }
+  function editDist(a, b) {
+    let r = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(r[j] + 1, q[j - 1] + 1, r[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); r = q; }
+    return r[b.length];
+  }
+  // 對齊（編輯距離）：回傳 {cost, ops:[[答案第幾個｜-1, 輸入第幾個｜-1]]}
+  function writeAlign(A, B, near) {
+    const gap = t => (t.p ? 0.35 : 1), same = (a, b) => (a.p ? (b.p ? (a.p === b.p || (a.p + b.p).replace(/[.!]/g, '') === '' ? 0 : 0.3) : 9) : b.p ? 9 : a.low === b.low ? (a.t === b.t ? 0 : 0.1) : near(a, b) ? 0.6 : 1.1);
+    const n = A.length, m = B.length, C = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
+    for (let i = n; i >= 0; i--) for (let j = m; j >= 0; j--) {
+      if (i === n && j === m) continue;
+      C[i][j] = Math.min(i < n && j < m ? C[i + 1][j + 1] + same(A[i], B[j]) : 99, i < n ? C[i + 1][j] + gap(A[i]) : 99, j < m ? C[i][j + 1] + gap(B[j]) : 99);
+    }
+    const ops = []; let i = 0, j = 0; const eq = (x, y) => Math.abs(x - y) < 1e-9;
+    while (i < n || j < m) {
+      if (i < n && j < m && eq(C[i][j], C[i + 1][j + 1] + same(A[i], B[j]))) ops.push([i++, j++]);
+      else if (i < n && eq(C[i][j], C[i + 1][j] + gap(A[i]))) ops.push([i++, -1]);
+      else ops.push([-1, j++]);
+    }
+    return { cost: C[0][0], ops };
+  }
+  function writeGrade(answer, alts, input, known) {
+    const isWord = w => W_KNOWN.has(w) || !!(known && known.has(w));
+    const near = (a, b) => !isWord(b.low) && editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2);
+    let best = null;
+    [answer].concat(alts || []).forEach(en => {
+      const A = writeTokens(en), B = writeTokens(input), words = A.filter(t => !t.p), errs = [];
+      // 該分開的連在一起（postoffice）、該連在一起的分開（book store）：先記下來再對齊
+      for (let j = 0; j < B.length; j++) {
+        const b = B[j], k = b.p ? -1 : words.findIndex((w, i) => words[i + 1] && !w.con && !words[i + 1].con && w.low + words[i + 1].low === b.low);
+        if (k >= 0 && !words.some(w => w.low === b.low)) { errs.push({ g: 's', msg: `「${b.src}」要分開寫成兩個字` }); const c = words[k].low.length; B.splice(j, 1, { t: b.t.slice(0, c), low: b.low.slice(0, c), src: b.t.slice(0, c) }, { t: b.t.slice(c), low: b.low.slice(c), src: b.t.slice(c) }); j++; }
+        else if (!b.p && B[j + 1] && !B[j + 1].p && words.some(w => w.low === b.low + B[j + 1].low)) { errs.push({ g: 's', msg: `「${b.src} ${B[j + 1].src}」要連在一起，是一個字` }); B.splice(j, 2, { t: b.t + B[j + 1].t, low: b.low + B[j + 1].low, src: b.t + B[j + 1].t }); }
+      }
+      const r = writeAlign(A, B, near); if (!best || r.cost + errs.length < best.cost) best = { cost: r.cost + errs.length, ops: r.ops, A, B, errs };
+    });
+    const { A, B, ops, errs } = best, w = [], s = errs.slice(), x = [], put = (list, msg) => { if (!list.some(e => e.msg === msg)) list.push({ g: list === w ? 'w' : list === s ? 's' : 'x', msg }); };
+    const got = new Array(A.length).fill(-1); ops.forEach(([i, j]) => { if (i >= 0 && j >= 0) got[i] = j; });
+    const sameW = i => got[i] >= 0 && !A[i].p && (A[i].low === B[got[i]].low || near(A[i], B[got[i]]));
+    const sent = []; A.reduce((k, t, i) => { sent[i] = k; return t.p && t.p !== ',' ? k + 1 : k; }, 0);
+    const first = i => !i || sent[i - 1] !== sent[i], lastS = sent[A.length - 1];
+    const wordsOf = k => A.map((t, i) => i).filter(i => sent[i] === k && !A[i].p), endTxt = p => (p === '?' ? '問號' : '句點');
+    const hit = A.filter((t, i) => sameW(i)).length, total = A.filter(t => !t.p).length, skip = new Set();
+    // 幾乎都不對：不逐字挑，只說看清楚題目（Yes／No 只寫一個字的另外說）
+    const yn = /^(yes|no)$/.test(A[0].low), other = yn && B[0] && /^(yes|no)$/.test(B[0].low) && B[0].low !== A[0].low, far = hit * 5 < total * 2 && !(yn && sameW(0)), z = B[B.length - 1], q = A[A.length - 1].p;
+    if (other || far) {
+      if (B[0] && /^[a-z]/.test(B[0].t || '')) put(w, '句首要大寫');
+      if (z && !z.p) put(w, `句尾少了${endTxt(q)}「${q === '?' ? '?' : '.'}」`);
+      put(x, other ? `看清楚提示：這題要用 ${A[0].t} 回答` : '跟題目要寫的句子差很多，看清楚題目再寫一次');
+      return { ok: false, errs: w.concat(x) };
+    }
+    {
+      // Yes／No 後面沒寫完整（只寫 No、少了 isn't）：一次講完，後面不再一個一個字挑
+      if (yn && sameW(0)) {
+        const short = wordsOf(0).filter(i => i > 0), no = A[0].low === 'no', miss = short.filter(i => got[i] < 0);
+        if (short.length && (miss.length === short.length || (no && short.some(i => A[i].low === 'not' && got[i] < 0)))) {
+          const it = wordsOf(1).some(i => got[i] >= 0);
+          put(x, !no ? '只寫 Yes 不夠：Yes 後面要寫完整（主詞＋動詞）' : miss.length === 1 ? 'No 後面的回答要有 not（n\'t）' : it ? 'No 後面要先寫完整的回答（主詞＋有 n\'t 的字），再寫下一句' : '只寫 No 不夠：No 後面要寫完整（主詞＋有 n\'t 的字）');
+          A.forEach((t, i) => { if (got[i] < 0 && (sent[i] === 0 || (sent[i] === 1 && it))) skip.add(i); });
+        }
+      }
+      for (let k = 1; k <= lastS; k++) if (wordsOf(k).every(i => got[i] < 0)) { put(x, '還少一句：後面要再寫一句，說出正確的答案'); A.forEach((t, i) => { if (sent[i] === k) skip.add(i); }); }
+      // 漏字：the、be 動詞講清楚，其他說在哪個字後面少了幾個字；同一個字又漏又多＝順序錯
+      const extra = ops.filter(([i, j]) => i < 0).map(([, j]) => j), moved = new Set();
+      for (let i = 0; i < A.length; i++) {
+        if (A[i].p || got[i] >= 0 || skip.has(i)) continue;
+        const e = extra.find(j => !moved.has(j) && B[j].low === A[i].low);
+        if (e != null) { moved.add(e); put(x, `「${B[e].src}」的位置不對，字的順序再想想`); continue; }
+        if (A[i].low === 'the') { put(w, '地點前面少了 the'); continue; }
+        if (/^(am|is|are)$/.test(A[i].low)) { put(x, '少了 be 動詞（am／is／are）'); continue; }
+        let k = i, n = 0; while (k < A.length && !A[k].p && got[k] < 0 && !/^(the|am|is|are)$/.test(A[k].low)) { k++; n++; }
+        let pv = i - 1; while (pv >= 0 && (A[pv].p || got[pv] < 0) && !A[pv].p) pv--;
+        put(x, pv >= 0 && !A[pv].p ? `「${B[got[pv]].src}」後面少了 ${n} 個字` : `句子前面少了 ${n} 個字`); i = k - 1;
+      }
+      extra.filter(j => !moved.has(j)).forEach(j => { if (!B[j].p) put(x, `多了「${B[j].src}」`); else if (!/[.,!?]/.test(B[j].p)) put(w, `多了「${B[j].src}」這個符號`); else put(w, B[j].p === ',' ? '多了逗號「,」' : '多了標點「' + B[j].src + '」'); });
+      ops.forEach(([i, j]) => {
+        if (i < 0 || j < 0 || A[i].p || A[i].low === B[j].low) return;
+        const a = A[i].low, b = B[j].low;
+        if (!W_KNOWN.has(b) && (a === b + 's' || a === b + 'es')) put(x, `「${B[j].src}」後面要加 s`);
+        else if (b === a + 's' || b === a + 'es') put(x, `「${B[j].src}」這裡不用加 s`);
+        else if (near(A[i], B[j])) put(s, `「${B[j].src}」拼錯了`);
+        else put(x, a === 'the' ? `地點前面要用 the，不是「${B[j].src}」` : `「${B[j].src}」用錯字了`);
+      });
+    }
+    // 大小寫
+    const shout = B.filter(b => !b.p && /[A-Z]{2}/.test(b.src) && !/^(PE)$/.test(b.src)).length > 2;
+    if (shout) put(w, '不要整句都大寫，只有句首、I 和名字（星期、街名…）的第一個字母要大寫');
+    else A.forEach((a, i) => {
+      if (a.p || !sameW(i)) return;
+      const b = B[got[i]]; if (/^\d/.test(b.t)) return;
+      const lower = /^[a-z]/.test(b.t);
+      if (a.low === 'i') { if (lower) put(w, (first(i) ? '句首要大寫，而且' : '') + '「I」（我）不管在哪裡都要大寫'); return; }
+      if (a.t === 'PE') { if (b.t !== 'PE') put(w, 'PE 兩個字母都要大寫'); return; }
+      const st = a.t === 'Street' ? i : A[i + 1] && A[i + 1].t === 'Street' ? i + 1 : 0;
+      if (first(i) && lower) put(w, sent[i] ? '第二句的開頭也要大寫' : '句首要大寫');
+      else if (/^[A-Z]/.test(a.t) && lower) put(w, st ? `${A[st - 1].t} Street 兩個字都要大寫` : `「${b.src}」第一個字母要大寫`);
+      if (/[A-Z]/.test(/^[A-Z]/.test(a.t) ? b.t.slice(1) : b.t)) put(w, /^[A-Z]/.test(a.t) ? `「${b.src}」只要第一個字母大寫` : `「${b.src}」不用大寫`);
+    });
+    // 撇號、句尾縮寫、全形標點
+    B.forEach((b, j) => {
+      if (b.apos) put(w, `「${b.src}」的撇號（'）漏了或位置不對`);
+      if (b.cut && (!B[j + 1] || B[j + 1].p)) put(w, `「${b.src}」在句尾不能縮寫，要分開寫成兩個字`);
+      if (b.fw) put(w, `標點「${b.src}」是中文的，要換成英文的「${b.p}」`);
+    });
+    // 標點
+    A.forEach((a, i) => {
+      if (!a.p || skip.has(i)) return;
+      const b = got[i] >= 0 ? B[got[i]].p : '', end = !A.some((t, k) => k > i && !t.p && !skip.has(k));
+      if (b === a.p || (a.p !== ',' && a.p !== '?' && /[.!]/.test(b))) return;
+      if (a.p === ',') put(w, b ? `「${A[i - 1].t}」後面要用逗號「,」` : `「${A[i - 1].t}」後面少了逗號`);
+      else if (!b) put(w, end ? `句尾少了${endTxt(a.p)}「${a.p === '?' ? '?' : '.'}」` : '兩句中間少了句點「.」');
+      else put(w, a.p === '?' ? '這是問句，句尾要用問號「?」' : end ? '這不是問句，句尾要用句點「.」' : '兩句中間要用句點「.」');
+    });
+    const all = w.concat(s, x);
+    return { ok: !all.length, errs: all };
   }
   // 練習一組時的排序：選擇類洗牌 → 說說看 → 填空拼字 → 其他打字題（打字類一律排最後，順序照題組）
   function drillOrder(qs) { return shuffle(qs.filter(q => typedRank(q) === 0)).concat([1, 2, 3].flatMap(r => qs.filter(q => typedRank(q) === r))); }
@@ -491,6 +624,12 @@
         const how = !/^hanlin-/.test(u.id) ? '打出回答' : /^No,.*\. \S/.test(r.en) ? '寫兩句：先回答，再寫出正確的答案' : /^(Yes|No)\b/.test(r.en) ? '打出回答' : '用完整的句子回答';
         reg('anst', `${base}:anst:${r.key}`, 'tb-answer-type', `${r.q} → ${r.en}`, r.card || r.key, () => ({ prompt: r.q, en: true, play: true, sub: `（${r.cue}）${how}${cs ? CASE_SUB : ''}`, input: 'type', options: null, cs, answer: r.en, alts: alts.slice(), speakText: r.q, why }), { kind: r.kind });
       });
+      // ✍️ 完整句子書寫（2026-12-13，五上；資料 u.write）：fix 改錯重寫、ans 看問題寫完整答句、zh 看中文寫整句；只在課本單元頁的書寫卡（tbWrite）和錯題庫出
+      (u.write || []).forEach(x => reg('wr', `${base}:wr:${x.key}`, 'tb-write', x.en, null, () => {
+        const n = x.t === 'fix' ? this.check({ type: 'tb-write', answer: x.en, alts: x.alts }, x.q).errs.length : 0;
+        return { prompt: x.t === 'zh' ? x.zh : x.q, en: x.t !== 'zh', play: x.t === 'ans', input: 'type', options: null, answer: x.en, alts: (x.alts || []).slice(), speakText: x.t === 'ans' ? x.q : x.en, kind: x.t, why: '',
+          sub: x.t === 'fix' ? `意思：${x.zh}　有 ${n} 個地方要改，把整句重新寫對` : x.t === 'ans' ? `（${x.cue}）${/^No,.*\. /.test(x.en) ? '寫兩句：先寫 No 的完整回答，再寫正確的答案' : '寫出完整的回答'}` : '寫出整句英文' };
+      }));
       // 情境對話：每句重組／🎤／中翻英打字；情境選擇題
       ((u.dialog && u.dialog.lines) || []).forEach((l, i) => {
         const why = `情境對話：${l.en}（${l.zh}）`;
@@ -621,6 +760,11 @@
       // 2026-11-01：先輪流在每個家族找「這一輪還沒用過的句子」；某個家族的句子都用過了就換別的家族（以前會直接重複同一句），全部都沒有才放寬
       for (const strictOnly of [true, false]) for (let round = 0; out.length < n && round < n; round++) fams.forEach(fm => { if (out.length < n) out.push(...this.tbPick(unitId, fm + (typed ? 'T' : ''), 1, used, null, strictOnly)); });
       return out;
+    },
+    // ✍️ 完整句子書寫一輪 9 題：改錯 3 → 看問題回答 3 → 看中文寫 3（還沒寫對 2 次的先出）；沒有資料的單元回傳 []
+    tbWrite(unitId) {
+      const ids = this.newFirst(shuffle((this.tbq[unitId] || {}).wr || [])).map(id => this.get(id));
+      return ['fix', 'ans', 'zh'].flatMap(t => ids.filter(q => q.kind === t).slice(0, 3));
     },
     // ✏️ 專屬題一輪（練習）：聽力 1、選空格 2、選回答 1、重組 2、情境 1（沒有就再一題重組）、🎤 1（裝置支援才出）、打空格 1、打回答 1、造問句 1（沒有就選回答）、中翻英 2
     // （2026-10-25：原本「選回答 2＋造句或中翻英 2」改成這樣，打字 ≥ 3、中翻英 ≥ 2，總題數不變）
@@ -854,6 +998,7 @@
       // 🎤 說說看：input 可以是辨識結果的 alternatives 陣列或一個字串；單字題含有目標字就算，片語／句子要整句一樣
       if (q.type === 'speak') return speakGrade(q.answer, q.alts, input, q.speakMode || (/\s/.test(q.answer) ? 'sentence' : 'word'), q.keys);
       if (q.type === 'word-gap') return gapGrade(q.answer, q.gaps, input);
+      if (q.type === 'tb-write') return writeGrade(q.answer, q.alts, input, this.wordSet || (this.wordSet = new Set(this.D.words.flatMap(w => w.w.toLowerCase().split(' ')).concat(this.D.textbook.flatMap(u => (u.sents || []).flatMap(x => x.en.toLowerCase().match(/[a-z]+/g) || []))))));
       if (isTyped(q)) return typeGrade(q.answer, q.alts, input, q.cs);
       if (q.type === 'reorder') return { ok: norm(input) === norm(q.answer) };
       return { ok: input === q.answer };
@@ -875,7 +1020,7 @@
     return out.sort((a, b) => a[0] - b[0]).map(x => x[1]);
   }
 
-  const KE = { Engine, phraseInEx, REVIEW_DAYS, reviewDue, wordKey, wordInPath, wordScopeOk, wordZones, lvWeave, zoneCycle, phraseGrade, phraseIn, island, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, rootKey, grIsland, slug };
+  const KE = { Engine, phraseInEx, REVIEW_DAYS, reviewDue, wordKey, wordInPath, wordScopeOk, wordZones, lvWeave, zoneCycle, phraseGrade, phraseIn, island, POS, PATTERN_LV, PHRASE_LV, phraseItemId, TAGS, ROOT_T, MODULES, TYPES, MOD_TYPES, SRC_LABEL, shuffle, norm, tokens, fillBlank, fmtTaipei, clampRate, gatePassed, typeNorm, typeGrade, writeGrade, speakNorm, speakGrade, wordGaps, gapGrade, seededPick, SET_ONLY_TYPES, typedRank, isTyped, dailyKind, TYPED_TYPES, SET_CHOICE, SET_TYPED, composeSet, TB_TYPES, expandContr, drillOrder, requeue, correctIds, setLearned, unsetLearned, wordItemId, patternItemId, grammarItemId, rootItemId, rootKey, grIsland, slug };
   if (typeof module !== 'undefined' && module.exports) module.exports = KE;
   root.KE = KE;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -312,7 +312,7 @@ ok(E.check(E.get('w:shop:type'), 'store').ok && E.check(E.get('w:store:type'), '
       if (m.type === 'tb-fill' || m.type === 'tb-fill-type') ok((q.prompt.match(/___/g) || []).length === 1, 'one blank ' + q.id + ' ' + q.prompt);
       // 🎤 口語考試的參考答案含開放欄 ___（類別關鍵字要填了才判對），自我檢查改在 test/oral.test.js 填字後做
       if (!q.oral) ok(E.check(q, q.answer).ok && (q.alts || []).every(x => E.check(q, x).ok), 'tb self/alts ' + q.id);
-      if (KE.isTyped(q)) { const full = KE.expandContr(q.answer); if (full !== q.answer.toLowerCase()) ok(E.check(q, full).ok && E.check(q, full.toUpperCase()).ok, 'tb typed accepts expansion: ' + q.id + ' → ' + full); }
+      if (KE.isTyped(q) && q.type !== 'tb-write') { const full = KE.expandContr(q.answer); if (full !== q.answer.toLowerCase()) ok(E.check(q, full).ok && E.check(q, full.toUpperCase()).ok, 'tb typed accepts expansion: ' + q.id + ' → ' + full); }
       if (/^tb:[^:]+:anst?:/.test(q.id)) ok(!q.speakText.includes(q.answer), 'short-answer audio does not read the answer ' + q.id);
     });
     // 專屬題（練習）：一輪 12 題＋🎤 1 題（裝置支援才出）；選擇類在前、🎤、打字最後；同一輪同一句（card）不重複
@@ -345,7 +345,7 @@ ok(E.check(E.get('w:shop:type'), 'store').ok && E.check(E.get('w:store:type'), '
   ok(E.sets['grammar:do-does-on'].length === 15 && E.get('g:do-does-on:13:type').sub.includes('Do 或 Does') && E.check(E.get('g:do-does-on:13:type'), 'does').ok, 'grammar do-does-on set 15 + hints');
   (u.dialog.choose || []).forEach(c => ok(c.options.includes(c.answer) && new Set(c.options).size === 4, 'dialog choose ' + c.id));
   for (let k = 0; k < 15; k++) ok(E.tbExam(U).filter(q => q.sec === '六、回答問句').map(q => q.id.slice(-1)).sort().join() === 'n,y', 'U2 exam: one ⭕ one ❌');
-  const tbT = E.meta.filter(m => m.module === 'textbook' && m.topic === U && KE.isTyped(m));
+  const tbT = E.meta.filter(m => m.module === 'textbook' && m.topic === U && KE.isTyped(m) && m.type !== 'tb-write');   // ✍️ 完整句子書寫另外算（test/en-write.test.js）
   ok(tbT.length === 96 * 4 + 192 + 3, 'U2 typed questions (same ids as first release): ' + tbT.length);
   const C = id => E.get(id);
   ok(E.check(C('tb:hanlin-5-u2:anst:you:art:tuesday:n'), 'No, I do not.').ok && E.check(C('tb:hanlin-5-u2:anst:you:art:tuesday:n'), "no I don't").ok && !E.check(C('tb:hanlin-5-u2:anst:you:art:tuesday:n'), "No, I doesn't.").ok && E.check(C('tb:hanlin-5-u2:anst:she:art:tuesday:y'), 'yes she does').ok && !E.check(C('tb:hanlin-5-u2:anst:she:art:tuesday:y'), 'Yes, she do.').ok, 'short answers: contraction / comma / wrong aux');
@@ -1770,7 +1770,7 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 // 國一數學學頁元件 headless Chrome 實測（g7-ui.js，2026-12-03 E 包接上；Chrome port 19300–19399）；沒有 Chrome 的機器略過
 { const CH = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', f = path.join(root, 'test', 'g7-ui-browser.js');
   if (fs.existsSync(f) && fs.existsSync(CH)) { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root, timeout: 600000 }); ok(r.status === 0, 'test/g7-ui-browser.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); } }
-['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js', 'en-write.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-03 國中國文／社會／自然接平台（平台 B）：內容測試、首頁載入順序（登記檔在 grades.js 之後、subjects.js 之前）、完成判定讀 KidsDone.ctx
 ['j1-social.test.js', 'j1-science.test.js', 'jh-chinese.test.js', 'jh-copyright.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 { const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');
