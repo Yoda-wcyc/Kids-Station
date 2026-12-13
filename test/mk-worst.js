@@ -55,6 +55,7 @@ module.exports = function (root, opt) {
     const cc = ld(CC.ready.map(n => 'chinese/idioms/data/set' + n + '.js'));
     (cc.window.DATA_CY || []).forEach(o => [].concat(o.rq || [], o.pq || [], o.xq || []).filter(q => !CY.isOpen(q)).forEach(q => items.push([CY.mkId(o, q), CY.mkP(o, q)])));
     (cc.window.DATA_CY_READ || []).forEach(o => (o.qs || []).filter(q => !CY.isOpen(q)).forEach(q => items.push([CY.mkId(o, q), CY.mkP(o, q)])));
+    ['c5zy', 'c5zx', 'c5cy', 'c5ch', 'c5jx', 'c5xc', 'c5yd'].forEach(u => { const c5 = ld(['chinese/g5/data/' + u + '.js']); c5.window.DATA_C5[u].questions.forEach(q => items.push([q.id, {}])); });   // 📝 五年級國語（段考複習）：只存 id
     book('chinese', items, null, false); }
 
   // ---- 數學：五上～國一題庫 mg:（真 mkEntry）＋紙本＋異分母 50＋墓碑 300 ----

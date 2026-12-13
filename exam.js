@@ -1,9 +1,9 @@
 /* exam.js — 📝 段考複習（12-10b，Yoda：「我點選段考複習模式的時候，你再列出所有範圍讓我點選，然後再出題」）。
    流程：選範圍（目前這座島的 科 → 冊 → 單元，勾選；全選本冊／全選本科）→ 題數 20／30／40、限時（每題 1 分鐘，可關）→ 作答 → 交卷（總分、各單元答對率、最弱 3 個單元＋去練連結）。
    題目一律用各科現有的題庫與出題引擎（不另寫題）：數學 math/grade.js（MG.bank）、英文 engine.js（課本題 tb:）、社會自然五六年級 mindmap/exam.js（MMExam.unitPaper）、
-     國一自然 同上＋sgen.js、國一社會 social7（S7 單元測驗＋練習）、地理 geo/geo.js（Geo.unit）、國文 chinese/jh/jh-core.js（JC.bank＋toMc）。
-   只出畫面上一格就能答的題：選擇、是非、數字填答（數學分數格）、英文打字；聽力、重組、配對、地圖、圖表、題組、列舉、點格子不出（那些在各科單元頁練）。
-   範圍＝課程地圖（KidsCompletion.catalog）的單元，經 KidsGrades.only 只留這座島；被章節鎖鎖住的（KidsLock.isLocked）照列、標「🔒 家長鎖住」、預設不勾。五六年級國語只有閱讀分級＋成語、沒有課本單元題庫 → 列出來但不能選。
+     國一自然 同上＋sgen.js、國一社會 social7（S7 單元測驗＋練習）、地理 geo/geo.js（Geo.unit）、國文 chinese/jh/jh-core.js（JC.bank＋toMc）、五六年級國語 chinese/g5/data（語文能力 7 單元，不分版本；2026-12-13，專門給段考複習用的題庫，不在課程地圖、不算完成率）。
+   只出畫面上一格就能答的題：選擇、是非、數字填答（數學分數格）、英文打字；聽力、重組、配對、地圖、圖表、題組、列舉、點格子不出（那些在各科單元頁練）。五年級國語有短文的題例外：短文放在題目旁邊，同一篇的題一起抽、排在一起。
+   範圍＝課程地圖（KidsCompletion.catalog）的單元，經 KidsGrades.only 只留這座島；被章節鎖鎖住的（KidsLock.isLocked）照列、標「🔒 家長鎖住」、預設不勾。exam.html?u=<單元key>＝只勾那個單元（五年級國語「去練這個單元」用；這樣進來的不存成上次選的範圍）。
    抽題：題數平均分給勾選的單元（各單元差最多 1 題；題庫不夠的單元少出、差額分給別的單元）→ 排順序時不連續出同一個單元（plan、arrange，純函式）。
    紀錄：不算每日清單、不給學習幣、不記單元完成／做過幾次、成績不存；只記錯題（各科現有格式：KidsMistakes.record／英文 ke_mistakes，同 app.js），島＝題目 id 本來就帶（KidsGrades.trackOf），沒有新同步欄位。
    本機：上次選的範圍 kids_exam_pick（只在這台、不同步；不在同步範圍裡）；第一次打開＝都不勾（12-13）。
@@ -27,6 +27,7 @@
     science7: { host: 'mindmap/science7.html', re: /^mindmap\/(data\/science\/g7\/g7[ab]\d+\.js|sgen\.js|exam\.js)$/ },
     s7: { host: 'social7/unit.html', re: /^social7\/(s7-core|catalog)\.js$/, unitFile: function (u) { return 'social7/data/' + u + '.js'; } },
     geo: { host: 'geo/unit.html', re: /^geo\/(places|geo)\.js$/, unitFile: function (u) { return 'geo/data/' + u + '.js'; } },
+    c5: { unitFile: function (u) { return 'chinese/g5/data/' + u + '.js'; } },   // 五年級國語：只有資料檔，沒有要借的頁
     jc: { host: 'chinese/jh/jh.html', re: /^(quizkit\.js|chinese\/jh\/(jh-core|data\/catalog)\.js)$/, unitFile: function (u, W) { var x = W.JC && W.JC_CATALOG ? W.JC.unit(W.JC_CATALOG, u) : null; return x ? 'chinese/jh/data/t/' + x.tid + '.js' : ''; } }
   };
   // host 頁的 HTML → 要載的 script（相對網站根目錄，保留 ?v=）
@@ -54,13 +55,16 @@
     if ((m = /^jc:(.+)$/.exec(s))) return { kind: 'jc', subj: 'chinese', uid: m[1] };
     return null;
   }
-  var ORDER = ['jc', 'math', 'english', 'social', 'science', 'geo'];   // 科的順序（國文、數學、英文、社會、自然、地理）
-  // 島上有、但沒有單元題庫的科：列出來、不能選（課程地圖的國語閱讀、成語是分級不是課本單元，unitOf 認不得、本來就不會列）
-  var NONE = { g5: ['國語：目前只有閱讀分級和成語故事，沒有課本單元的題庫，不能選。'] };
+  var ORDER = ['chinese', 'jc', 'math', 'english', 'social', 'science', 'geo'];   // 科的順序（國文、數學、英文、社會、自然、地理）
+  // 五六年級島的國語：語文能力 7 單元（單元清單在 kids-mistakes.js）；課程地圖的國語閱讀、成語是分級不是課本單元，unitOf 認不得、不會列
+  function c5Subj() {
+    var K = root.KidsMistakes, us = (K && K._core.C5) || [];
+    return { k: 'chinese', name: '國語', icon: '📝', books: [{ name: '語文能力（五年級，不分版本）', units: us.map(function (x) { return { key: x[0], kind: 'c5', uid: x[0], subj: 'chinese', title: x[1], href: 'exam.html?u=' + x[0], locked: false }; }) }] };
+  }
   /* catalog＝KidsCompletion.catalog(data)；only(units, keyFn, opts)＝KidsGrades.only；isl＝島 id；locked(key)＝KidsLock.isLocked
-     回 { subjects:[{k, name, icon, books:[{name, units:[{key, kind, uid, title, href, locked}]}]}], none:[說明…] } */
+     回 { subjects:[{k, name, icon, books:[{name, units:[{key, kind, uid, title, href, locked}]}]}] } */
   function ranges(catalog, only, isl, locked) {
-    var subs = [], none = (NONE[isl] || []).slice();
+    var subs = isl === 'g5' && c5Subj().books[0].units.length ? [c5Subj()] : [];
     (catalog || []).forEach(function (s) {
       var us = only ? only(s.units || [], function (u) { return u.key; }, { subject: s.k, island: isl }) : (s.units || []);
       if (!us.length) return;
@@ -74,7 +78,7 @@
       if (books.length) subs.push({ k: s.k, name: s.name, icon: s.icon, books: books });
     });
     subs.sort(function (a, b) { return idx(a.k) - idx(b.k); });
-    return { subjects: subs, none: none };
+    return { subjects: subs };
   }
   function idx(k) { var i = ORDER.indexOf(k); return i < 0 ? 99 : i; }
   function allUnits(R) { var o = []; R.subjects.forEach(function (s) { s.books.forEach(function (b) { b.units.forEach(function (u) { o.push(u); }); }); }); return o; }
@@ -100,16 +104,23 @@
     Object.keys(out).forEach(function (k) { if (!out[k]) delete out[k]; });
     return out;
   }
-  // 排順序：每一步從「剩最多題、而且不是上一題那個單元」的挑（同數隨機）→ 做得到就不會連續出同一個單元
+  // 有短文的題（grp＝同一篇）綁成一塊，其他題一題一塊；照第一次出現的順序
+  function blocks(list) {
+    var by = {}, out = [];
+    list.forEach(function (q) { if (q.grp && by[q.grp]) return by[q.grp].push(q); var b = [q]; if (q.grp) by[q.grp] = b; out.push(b); });
+    return out;
+  }
+  // 排順序：每一步從「剩最多題、而且不是上一題那個單元」的挑（同數隨機）→ 做得到就不會連續出同一個單元（同一篇短文的題例外：整塊一起出）
   function arrange(groups, rand) {
     rand = rand || Math.random;
     var g = {}, out = [], last = null, total = 0;
-    Object.keys(groups).forEach(function (k) { g[k] = shuffle(groups[k], rand); total += g[k].length; });
-    for (var i = 0; i < total; i++) {
+    Object.keys(groups).forEach(function (k) { g[k] = blocks(shuffle(groups[k], rand)); total += groups[k].length; });
+    var left = function (k) { return g[k].reduce(function (n, b) { return n + b.length; }, 0); };
+    while (out.length < total) {
       var ks = shuffle(Object.keys(g).filter(function (k) { return g[k].length; }), rand), c = ks.filter(function (k) { return k !== last; });
       if (!c.length) c = ks;
-      c.sort(function (a, b) { return g[b].length - g[a].length; });
-      last = c[0]; out.push(g[last].shift());
+      c.sort(function (a, b) { return left(b) - left(a); });
+      last = c[0]; out = out.concat(g[last].shift());
     }
     return out;
   }
@@ -123,14 +134,14 @@
     rand = rand || Math.random;
     var sizes = {}; Object.keys(pools).forEach(function (k) { sizes[k] = (pools[k] || []).length; });
     var p = plan(sizes, n, rand), groups = {};
-    Object.keys(p).forEach(function (k) { groups[k] = uniqFirst(shuffle(pools[k], rand)).slice(0, p[k]); });
+    Object.keys(p).forEach(function (k) { groups[k] = [].concat.apply([], blocks(uniqFirst(shuffle(pools[k], rand)))).slice(0, p[k]); });   // 短文題整篇整篇抽，最後一篇可能抽不滿
     return arrange(groups, rand);
   }
   function shuffle(a, rand) { a = (a || []).slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(rand() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function seeded(seed) { var a = 0; for (var i = 0; i < seed.length; i++) a = (a * 31 + seed.charCodeAt(i)) | 0; a = a || 1; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // ---------- 各科題庫 → 統一的題目 ----------
-  // 題目：{key 單元, kind 題庫, id 錯題 id, type 'mc'|'num'|'frac'|'text', stem(HTML), ctx(HTML), opts[HTML], ord[原始索引], suf, raw}
+  // 題目：{key 單元, kind 題庫, id 錯題 id, type 'mc'|'num'|'frac'|'text', stem(HTML), ctx(HTML), opts[HTML], ord[原始索引], suf, raw, grp 同一篇短文（五年級國語）}
   var EN_MC = { 'tb-fill': 1, 'tb-answer': 1 }, EN_TYPE = { 'tb-fill-type': 1, 'zh2en-type': 1, 'tb-answer-type': 1 };
   function mmHash(W) { var K = W.KidsMistakes; return K && K.hash ? K.hash : K && K._core ? K._core.hash : String; }
   var isSvg = function (o) { return typeof o === 'string' && /^\s*<svg[\s>]/i.test(o); };
@@ -170,6 +181,14 @@
       var U = W.Geo && W.Geo.unit(u.uid); if (!U) return [];
       return (U.practice || []).concat(U.test || []).filter(function (q) { return q.type === 'mc' && !q.fig && Array.isArray(q.opts); })
         .map(function (q) { return mcOf(u.key, 'geo', q.id, esc(q.q), q.opts, q.a, { raw: q }); });
+    },
+    c5: function (W, u) {
+      var D = W.DATA_C5 && W.DATA_C5[u.uid]; if (!D) return [];
+      return D.questions.map(function (q) {
+        var x = q.pid && D.passages.filter(function (p) { return p.pid === q.pid; })[0], ex = { raw: q };
+        if (x) { ex.grp = u.key + '|' + q.pid; ex.ctx = jcCtx({ kind: 'psg', title: x.title, text: x.text }); }
+        return q.type === 'tf' ? mcOf(u.key, 'c5', q.id, esc(q.q), TF, q.a ? 0 : 1, ex) : mcOf(u.key, 'c5', q.id, esc(q.q), q.opts, q.a, ex);
+      });
     },
     jc: function (W, u) {
       var JC = W.JC, U = JC && W.JC_CATALOG ? JC.unit(W.JC_CATALOG, u.uid) : null, t = U && JC.T[U.tid]; if (!t) return [];
@@ -257,6 +276,7 @@
         }
         case 's7': return K ? K.record('social', q.id, !!ok, W.S7.mkP(raw.id)) : null;
         case 'geo': return K ? K.record('geo', q.id, !!ok, { ty: raw.type, s: raw.q }) : null;
+        case 'c5': return K ? K.record('chinese', q.id, !!ok, null) : null;   // 只存 id，題目字由題庫補（kids-mistakes.js c5P）
         case 'jc': return K ? K.record('chinese', q.id, !!ok, ok ? null : W.JC.mkP(q.unit, q.text, raw)) : null;
       }
     } catch (e) { if (W.console) W.console.error(e); }
@@ -305,7 +325,7 @@
     return o.qs.length ? o : null;
   }
 
-  var EX = { SS_KEY: SS_KEY, numIn: numIn, uniqFirst: uniqFirst, pack: pack, unpack: unpack, NS: NS, SEC: SEC, PICK_KEY: PICK_KEY, SRC: SRC, ORDER: ORDER, NONE: NONE, hostScripts: hostScripts, unitOf: unitOf, ranges: ranges, allUnits: allUnits, defaults: defaults,
+  var EX = { SS_KEY: SS_KEY, numIn: numIn, uniqFirst: uniqFirst, pack: pack, unpack: unpack, NS: NS, SEC: SEC, PICK_KEY: PICK_KEY, SRC: SRC, ORDER: ORDER, hostScripts: hostScripts, unitOf: unitOf, ranges: ranges, allUnits: allUnits, defaults: defaults,
     plan: plan, arrange: arrange, build: build, shuffle: shuffle, seeded: seeded, pool: pool, judge: judge, mistake: mistake, enMistake: enMistake, summary: summary, enEngine: enEngine };
   root.KidsExam = EX;
   if (typeof module !== 'undefined' && module.exports) module.exports = EX;
@@ -318,6 +338,7 @@
   var KG = W.KidsGrades, ISL = KG && KG.island ? KG.island() : 'g5', ISLX = (KG && KG.ISLANDS || []).filter(function (x) { return x.id === ISL; })[0] || { name: '學習島', icon: '🏝️' };
   var ld = function (k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   var sv = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  var ONE = new URLSearchParams(location.search).get('u');   // ?u=<單元key>：只勾這個單元
   var R = null, PICK = null, CFG = { n: 20, timer: false }, PAPER = null;
 
   // 載 script（同一支只載一次；照順序）
@@ -332,6 +353,7 @@
   var hostHtml = {};
   function hostList(name, uids) {
     var S = SRC[name]; if (!S) return Promise.resolve();
+    if (!S.host) return seq(uids.map(function (u) { return S.unitFile(u, W); }));
     var h = hostHtml[S.host] || (hostHtml[S.host] = fetch(S.host, { cache: 'no-cache' }).then(function (r) { return r.text(); }));
     return h.then(function (html) {
       var list = hostScripts(html, S.host, S.re).filter(function (p) { return !S.keep || S.keep(p.split('?')[0], uids); });
@@ -351,7 +373,8 @@
     var KC = W.KidsCompletion, KL = W.KidsLock;
     R = ranges(KC ? KC.catalog(data()) : [], KG && KG.only ? KG.only : null, ISL, KL && KL.isLocked ? function (k) { return KL.isLocked(k); } : null);
     var last = picks()[ISL]; if (!last || typeof last !== 'object') last = {};
-    PICK = {}; defaults(R, Array.isArray(last.keys) ? last.keys : []).forEach(function (k) { PICK[k] = 1; });
+    ONE = allUnits(R).some(function (u) { return u.key === ONE && !u.locked; }) ? ONE : '';
+    PICK = {}; defaults(R, ONE ? [ONE] : Array.isArray(last.keys) ? last.keys : []).forEach(function (k) { PICK[k] = 1; });
     CFG.n = NS.indexOf(+last.n) >= 0 ? +last.n : 20; CFG.timer = !!last.timer;
   }
 
@@ -373,7 +396,6 @@
               + '<div class="ex-units">' + b.units.map(function (u) { return '<label class="ex-u' + (u.locked ? ' ex-lk' : '') + '"><input type="checkbox" data-k="' + esc(u.key) + '"' + (PICK[u.key] ? ' checked' : '') + '> <span>' + esc(u.title) + '</span>' + (u.locked ? ' <small class="ex-lkb">🔒 家長鎖住</small>' : '') + '</label>'; }).join('') + '</div></fieldset>';
           }).join('') + '</details>';
       }).join('')
-      + (R.none.length ? '<div class="card ex-none">' + R.none.map(function (t) { return '<p class="muted">🚫 ' + esc(t) + '</p>'; }).join('') + '</div>' : '')
       + '<div class="card ex-cfg"><div class="ex-row"><b>題數</b>' + NS.map(function (k) { return '<label class="ex-n"><input type="radio" name="exn" value="' + k + '"' + (CFG.n === k ? ' checked' : '') + '> ' + k + ' 題</label>'; }).join('') + '</div>'
       + '<div class="ex-row"><label class="ex-n"><input type="checkbox" id="ex-timer"' + (CFG.timer ? ' checked' : '') + '> ⏱️ 限時（每題 1 分鐘，共 <span id="ex-min">' + CFG.n + '</span> 分鐘）</label></div>'
       + '<p class="muted ex-note">段考複習不算進今天的每日清單，答錯的題會放進錯題本。</p></div>'
@@ -401,7 +423,7 @@
     if (PAPER && !PAPER.done) return;   // 作答中不重出題（額度的 retry 晚到也一樣）
     if (!sel.length) { $('#ex-need').textContent = '先勾選要考的單元，再開始出題。'; return; }
     try { if (A && A.requireLogin && !A.requireLogin('做段考複習')) return; if (A && A.startActivity && !A.startActivity(sel[0].subj === 'geo' ? 'social' : sel[0].subj, start)) return; } catch (e) { }   // 額度：同 mistakes.html，先判斷、過了才出題；擋下＝後端說可以時自己再呼叫 start（地理同 geo.js 算 social）
-    var all = picks(); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all);
+    if (!ONE) { var all = picks(); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all); }
     poolsOf(sel).then(function (pools) {
       var qs = build(pools, CFG.n);
       if (!qs.length) { app.innerHTML = '<div class="card"><p>這個範圍的題目載不出來，請換個範圍再試。</p><button class="btn" id="ex-back">← 回去選範圍</button></div>'; return; }
@@ -442,7 +464,7 @@
     app.innerHTML = (P.i === 0 && n < P.n ? '<p class="card ex-short">這個範圍只有 ' + n + ' 題，這次出 ' + n + ' 題。</p>' : '')
       + '<div class="ex-bar"><span>第 <b>' + (P.i + 1) + '</b> / ' + n + ' 題</span><span class="ex-tag">' + esc(subjIcon(q.key) + ' ' + unitName(q.key)) + '</span>' + (P.end ? '<span id="ex-clock" class="ex-clock"></span>' : '') + '</div>'
       + '<div class="ex-prog"><i style="width:' + Math.round((n - left) / n * 100) + '%"></i></div>'
-      + '<div class="card ex-q">' + (q.ctx || '') + '<div class="ex-stem">' + q.stem + '</div>' + inputHtml(q, P.ans[P.i]) + '</div>'
+      + '<div class="card ex-q' + (q.grp ? ' ex-psg' : '') + '">' + (q.ctx || '') + '<div><div class="ex-stem">' + q.stem + '</div>' + inputHtml(q, P.ans[P.i]) + '</div></div>'
       + '<div class="ex-nav"><button type="button" class="btn" id="ex-prev"' + (P.i ? '' : ' disabled') + '>← 上一題</button>'
       + (P.i < n - 1 ? '<button type="button" class="btn primary" id="ex-next">下一題 →</button>' : '') + '<button type="button" class="btn' + (P.i === n - 1 ? ' primary' : '') + '" id="ex-sub">交卷</button></div>'
       + '<div id="ex-msg" role="status"></div><div class="ex-nums" id="ex-nums" role="group" aria-label="題號"></div>';
@@ -502,7 +524,7 @@
       + '<p class="ex-daily">📋 這次段考複習<b>沒有</b>算進今天的每日清單（清單照舊看各科練習）。' + (wrong.length ? '答錯 ' + (wrong.length - blank) + ' 題' + (blank ? '、沒寫 ' + blank + ' 題' : '') + '，已經放進錯題本。' : '全部答對，錯題本沒有新增。') + '</p></div>'
       + (S.weak.length ? '<div class="card ex-weak"><h2>最需要再練的單元</h2>' + S.weak.map(function (u, i) { var x = P.names[u.key] || {}; return '<div class="ex-wr"><span>' + (i + 1) + '. ' + esc(subjIcon(u.key) + ' ' + (x.title || u.key)) + '　<b>' + u.pct + '%</b>（' + u.right + '/' + u.total + '）</span>' + (x.href ? '<a class="btn small" href="' + esc(x.href) + '">去練這個單元 →</a>' : '') + '</div>'; }).join('') + '</div>' : '<div class="card"><p>🎉 每個單元都全對！</p></div>')
       + '<div class="card ex-units-r"><h2>各單元答對率</h2><table class="ex-t"><thead><tr><th>單元</th><th>答對</th><th>答對率</th></tr></thead><tbody>' + S.units.map(function (u) { return '<tr><td>' + esc(subjIcon(u.key) + ' ' + unitName(u.key)) + '</td><td>' + u.right + '/' + u.total + '</td><td>' + u.pct + '%</td></tr>'; }).join('') + '</tbody></table></div>'
-      + (wrong.length ? '<details class="card ex-wl"><summary>看答錯' + (blank ? '、沒寫' : '') + '的題（' + wrong.length + '）</summary>' + wrong.map(function (r) { return '<div class="ex-w"><div class="ex-stem">' + r.q.stem + '</div><p>你的答案：<b>' + mine(r.q, r.v) + '</b></p>' + (r.msg && r.v != null ? '<p>💡 ' + r.msg + '</p>' : '') + '<p>正確答案：<b>' + r.ans + '</b></p>' + (r.why ? '<p class="muted">' + r.why + '</p>' : '') + '</div>'; }).join('') + '</details>' : '')
+      + (wrong.length ? '<details class="card ex-wl"><summary>看答錯' + (blank ? '、沒寫' : '') + '的題（' + wrong.length + '）</summary>' + wrong.map(function (r) { return '<div class="ex-w">' + (r.q.grp ? r.q.ctx.replace(' open>', '>') : '') + '<div class="ex-stem">' + r.q.stem + '</div><p>你的答案：<b>' + mine(r.q, r.v) + '</b></p>' + (r.msg && r.v != null ? '<p>💡 ' + r.msg + '</p>' : '') + '<p>正確答案：<b>' + r.ans + '</b></p>' + (r.why ? '<p class="muted">' + r.why + '</p>' : '') + '</div>'; }).join('') + '</details>' : '')
       + '<div class="ex-nav"><button type="button" class="btn primary" id="ex-again">同一個範圍再考一次</button><button type="button" class="btn" id="ex-back">改範圍</button><a class="btn" href="index.html#island/' + esc(ISL) + '">回島上</a></div>';
   }
 

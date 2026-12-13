@@ -22,6 +22,8 @@
        連對 3 次畢業；題庫會越寫越多 → 未畢業最多留 MAX_GEPT＝100 題，超過把最舊答錯的蓋墓碑擠掉，同異分母；2026-11-15）
      💰 財商 finance id＝finance/data 的題目 id＝單元＋題號（'f1u1-p03' 練習、'f1u1-t5' 測驗；上線後不能改，改了舊錯題就找不回原題），p＝{u:單元, s:題目（≤ 60 字）}
        （finance/finance.js；finance/unit.html?mistakes=1[&u=<單元>] 用 id 找回原題重做；連對 3 次畢業；未畢業最多留 MAX_FIN＝60 題，超過把最舊答錯的蓋墓碑擠掉，同全民英檢；2026-12-02）
+     📝 五年級國語「語文能力」chinese id＝chinese/g5/data 的題目 id（'c5zy-01'；7 個單元見 C5，上線後不能改 id），p＝{}：存檔、同步都只有 id，題目、短文、正解、解說用 c5P 從題庫補（liveList 一律補好；
+       題庫由 c5Load 照錯題用到的單元載）；在 chinese/reading.html?mistakes=1 重練（2026-12-13，段考複習 exam.js 收進來）
      地理 id＝geo/data 的題目 id（'t1-p04'、'w3-t02'；單元由 id 推），p＝{ty:題型 tap|drag|mc|puzzle, s:題目文字}（只存這兩樣，不存圖；geo/unit.html?mistakes=1 用 id 找回原題、原題型重出，連對 3 次畢業，2026-11-09）
    🔁 隔天複習（間隔重複，2026-11-01，只開在社會、自然＝SPACED；國語、數學、AI 照舊「連對 3 次」）：
      答錯 → c＝0、due＝明天；到期（台北時間的日子 ≥ due）答對 → c＋1，due＝今天＋[1,3,7][c]（1 天 → 3 天 → 7 天）；7 天那次也答對（c 已經是 2）→ 畢業留墓碑。
@@ -122,6 +124,21 @@
     ids.forEach(function (k) { var e = book[k]; book[k] = { d: 1, w: e.w, t: e.t, u: Math.max(nat(now), e.u + 1) }; });
     return ids.length;
   }
+  // 📝 五年級國語「語文能力」（見檔頭）：題庫 window.DATA_C5[單元]＝{passages:[{pid,title,text}], questions:[{id,pid,type:'mc'|'tf',q,opts,a,why}]}
+  var C5 = [['c5zy', '字音'], ['c5zx', '字形'], ['c5cy', '詞語'], ['c5ch', '成語'], ['c5jx', '句型與標點'], ['c5xc', '修辭'], ['c5yd', '短文閱讀']];
+  var C5_RE = new RegExp('^(' + C5.map(function (x) { return x[0]; }).join('|') + ')-\\d+$');
+  function c5Unit(id) { return (C5_RE.exec(id) || [])[1] || ''; }
+  // id → {q:題目, art:短文|null}；題庫還沒載、題目不在＝null
+  function c5Q(id) {
+    var D = (G.DATA_C5 || {})[c5Unit(id)], q = D && D.questions.filter(function (x) { return x.id === id; })[0];
+    return q ? { q: q, art: q.pid ? D.passages.filter(function (x) { return x.pid === q.pid; })[0] : null } : null;
+  }
+  function c5P(id, p) {
+    var u = c5Unit(id); if (!u) return p;
+    var x = c5Q(id), q = x && x.q, o = { t: '語文能力・' + C5.filter(function (c) { return c[0] === u; })[0][1], s: '', ans: '' };
+    if (q) { o.s = q.q; o.ans = q.type === 'tf' ? (q.a ? '對' : '錯') : q.opts[q.a]; o.why = q.why; o.art = x.art; }
+    return o;
+  }
   // 到期該複習的（社會／自然；沒有 due 的舊錯題＝今天到期）
   function dueList(book, now, unit) { var b = obj(book) || {}; return liveList(b, unit).filter(function (e) { return isDue(b[e.id], now); }); }
   // 還在錯題庫裡的題（最近答錯的在前）；unit＝只看某單元（p.u）
@@ -129,7 +146,7 @@
     var b = obj(book) || {};
     return Object.keys(b).filter(function (k) { var e = b[k]; return e && !e.d && (!unit || (e.p && e.p.u === unit)); })
       .sort(function (x, y) { return (b[y].t - b[x].t) || (x < y ? -1 : 1); })
-      .map(function (k) { var e = b[k]; return { id: k, c: e.c, w: e.w, t: e.t, u: e.u, due: e.due, p: e.p || {} }; });
+      .map(function (k) { var e = b[k]; return { id: k, c: e.c, w: e.w, t: e.t, u: e.u, due: e.due, p: c5P(k, e.p || {}) }; });
   }
   // 小雜湊（練習題沒有 id，用題目文字算）
   function hash(s) { var h = 5381; s = String(s == null ? '' : s); for (var i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0; return h.toString(36); }
@@ -201,11 +218,11 @@
     return (nm ? nm + '・' : '') + { p: '練習', t: '單元測驗', x: '補充題' }[m[2]] + '第 ' + (+m[3]) + ' 題';
   }
 
-  var core = { inIsl: inIsl, s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
+  var core = { C5: C5, c5Unit: c5Unit, c5Q: c5Q, c5P: c5P, inIsl: inIsl, s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { _core: core }; return; }
 
   // ================= 瀏覽器：存取 =================
-  var KEY = 'kids_mistakes';
+  var KEY = 'kids_mistakes', ROOT = ((typeof document !== 'undefined' && document.currentScript || {}).src || '').replace(/kids-mistakes\.js.*$/, '');
   function loadAll() { try { return normAll(JSON.parse(localStorage.getItem(KEY) || 'null')); } catch (e) { return {}; } }
   function topWin() { try { var t = window.top; return t !== window && t.location.origin === location.origin ? t : null; } catch (e) { return null; } }
   function syncTouch() { try { var K = window.KESync || ((topWin() || {}).KESync); if (K) K.touch(); } catch (e) { } }
@@ -240,6 +257,14 @@
   function list(subj, unit, here) { return here_(subj, liveList(loadAll()[subj], unit), here); }
   function count(subj, unit, here) { return list(subj, unit, here).length; }
   function due(subj, unit, here) { return spaced(subj) ? here_(subj, dueList(loadAll()[subj], now(), unit), here) : []; }   // 🔁 今天要複習（社會、自然）
+
+  // 📝 載還沒畢業的五年級國語錯題用到的題庫（每個單元只載一次）：有要載的＝回 true，全部載完（含載失敗）呼叫 cb
+  var c5Asked = {};
+  function c5Load(cb) {
+    var us = liveList(loadAll().chinese).map(function (e) { return c5Unit(e.id); }).filter(function (u, i, a) { return u && !c5Asked[u] && !(G.DATA_C5 || {})[u] && a.indexOf(u) === i; }), n = us.length;
+    us.forEach(function (u) { c5Asked[u] = 1; var s = document.createElement('script'); s.src = ROOT + 'chinese/g5/data/' + u + '.js'; s.onload = s.onerror = function () { if (!--n) cb(); }; document.head.appendChild(s); });
+    return n > 0;
+  }
 
   // ================= 瀏覽器：畫面（首頁 #s/<科>/mistakes） =================
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -333,7 +358,7 @@
     function dueText(e) { var d = (e.due || today) - today; return d <= 0 ? '🔁 今天複習' : d === 1 ? '明天複習' : d + ' 天後複習'; }
     var li = function (e) {
       var u = e.p.u && ulab[e.p.u] ? '<small class="muted">' + ulab[e.p.u] + '</small> ' : '';
-      return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p, e.id))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small></li>';
+      return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p, e.id))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small>' + (k === 'chinese' && e.p.why ? '<details class="mk-why"><summary>' + (e.p.art ? '看短文和解說' : '看解說') + '</summary>' + (e.p.art ? '<p><b>' + esc(e.p.art.title) + '</b></p>' + e.p.art.text.split('\n').map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') : '') + '<p>💡 ' + esc(e.p.why) + '</p></details>' : '') + '</li>';
     }, ulist = k === 'math' ? gradeUlist(o.ulist || o.units, G.KidsGrades) : o.ulist || o.units;
     box.innerHTML = '<header class="top"><a class="btn" href="#s/' + k + '">← 回' + esc(o.n) + '</a><h1>📕 ' + esc(o.n) + '錯題庫</h1></header>' +
       '<div class="card"><p>' + (sp ? '答錯的題目（還有閃卡按「再想想」的）會來這裡，隔 <b>1 天、3 天、7 天</b>各複習一次；到期都答對就畢業離開 🎓' : '答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓') + '</p>' + filt +
@@ -341,6 +366,7 @@
       (jcN ? ' <button class="btn primary big" id="mk-go-' + JH[2] + '" type="button">' + JH[1] + '（' + Math.min(jcN, ROUND) + ' 題）</button>' : '') +
       (items.length > ROUND ? '<p class="muted">一輪最多 ' + ROUND + ' 題，先練最近答錯的。</p>' : '') + '</div>' +
       paperBox(paper, ulist) + (items.length ? '<div id="mk-list">' + groups(k, items, ulist, li, 'card') + '</div>' : '<p class="center muted" id="mk-empty">目前沒有錯題 🎉</p>');
+    if (k === 'chinese') c5Load(function () { if (box.querySelector('li[data-id^="c5"]')) page(box, o); });   // 📝 五年級國語：題庫載好再畫一次
     var go = box.querySelector('#mk-go');
     if (go) go.onclick = function start() {
       if (!authOK('練錯題')) return;
@@ -412,5 +438,5 @@
     draw();
   }
 
-  G.KidsMistakes = { _core: core, KEY: KEY, SUBJ: SUBJ, GRAD: GRAD, ROUND: ROUND, SPACED: SPACED, now: now, record: record, seedPaper: seedPaper, list: list, count: count, due: due, loadAll: loadAll, page: page, aiPlay: aiPlay, hash: hash, plain: plain, mathType: mathType, mathCount: mathCount, mathMore: mathMore };
+  G.KidsMistakes = { _core: core, KEY: KEY, SUBJ: SUBJ, GRAD: GRAD, ROUND: ROUND, SPACED: SPACED, now: now, record: record, c5Load: c5Load, seedPaper: seedPaper, list: list, count: count, due: due, loadAll: loadAll, page: page, aiPlay: aiPlay, hash: hash, plain: plain, mathType: mathType, mathCount: mathCount, mathMore: mathMore };
 })(typeof window !== 'undefined' ? window : globalThis);

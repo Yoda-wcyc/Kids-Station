@@ -314,12 +314,13 @@ ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世�
   → 交卷：總分、各單元答對率、最弱 3 個單元＋「去練這個單元 →」（課程地圖的連結）
 ```
 
-- 範圍＝課程地圖（KidsCompletion.catalog）照島篩（KidsGrades.only），沒有單元題庫的科列成不能選（五六年級國語：只有閱讀分級、成語）。
+- 範圍＝課程地圖（KidsCompletion.catalog）照島篩（KidsGrades.only）；五六年級國語不在課程地圖，另列「語文能力」7 單元（下一點）。
+- **五年級國語「語文能力」（2026-12-13，不分版本）**：字音、字形、詞語、成語、句型與標點、修辭、短文閱讀，題庫 `chinese/g5/data/<單元>.js`（`window.DATA_C5`，格式與單元清單見 `kids-mistakes.js` 的 `C5`；題目 id `c5zy-01` 上線後不能改），只給段考複習用：不算完成率、不進每日清單、沒有另做練習頁（「去練」＝`exam.html?u=c5zy`，只勾那個單元）。有短文的題短文放在題目旁邊，同一篇的題一起抽、排在一起。答錯進國語錯題本，**存檔和同步都只有題目 id**（`p` 空的），題目、短文、正解、解說由 `c5P` 從題庫補，在 `chinese/reading.html?mistakes=1` 重練、連對 3 次畢業，只在五六年級島。
 - 題目只用現有題庫：數學 MG.bank（不出 lit／ctx 題）、英文 KE 課本單元（tb-fill／tb-answer 選擇、tb-fill-type／zh2en-type／tb-answer-type 打字；不出聽音、排句）、社會自然 MMExam.unitPaper（國一自然加 SGen）、國一社會 S7（mc／tf，不出地圖、圖表）、地理 Geo（mc 沒圖的）、國文 JC.bank＋JC.toMc。各科題庫檔照它自己的頁（math/grade.html、mindmap/*.html、social7/unit.html、geo/unit.html、chinese/jh/jh.html）的 script 清單載，不另列一份；英文資料在 exam.html 直接載（跟 mistakes.html 同一串）。
 - **作答（2026-12-13）**：下面一排題號（寫過＝實框＋✓，點了跳題）；有空白題時每次交卷都列出沒寫的題號、再按「確定交卷」。作答和成績存 sessionStorage `kids_exam_paper`（只存題目 id、選項順序、作答、結束時間；不同步）：重新整理、返回接著寫，限時照原結束時間；題庫裡找不到的題丟掉。成績頁每題列「你的答案」，數學帶 MG.grade 的提醒。數字題把「=」、句尾「。」、同一個單位一起打進去也算對（`numIn`，不改 MG.grade）。英文同一句先只出一題（`uniqFirst`）。題數不足寫在第一題上方。
 - 判分用各科自己的（MG.grade、E.check、選項比對）；答錯照各科原本格式寫進錯題本（數學 mg:、英文 ke_mistakes、社會自然 uid|X|…／uid|q|…、國一社會 s7:、地理、國文 jc:），錯題 id 本來就帶得出島，不加欄位。
 - **不算**每日清單、學習幣、單元完成、做過幾次（不呼叫 KidsDaily／KidsCoins／KidsDone.record／MG.answer）；分數不存，只有錯題進錯題本。交卷畫面寫清楚。
-- 測試：test/exam.test.js（三座島範圍、每個單元題庫 ≥5、每題判分、數學 mg-verify 驗算、抽題 100 次、錯題格式）、test/exam-browser.js（375／1180、鎖、限時、錯題本、kids_daily 沒動）。
+- 測試：test/exam.test.js（三座島範圍、每個單元題庫 ≥5、每題判分、數學 mg-verify 驗算、抽題 100 次、錯題格式）、test/exam-browser.js（375／1180、鎖、限時、錯題本、kids_daily 沒動；五年級國語：短文題版面、去練連結、錯題本補字、重練到畢業、國中島看不到）。
 
 ## 🃏 名詞閃卡＋🔁 隔天複習（社會、自然，2026-11-01）
 

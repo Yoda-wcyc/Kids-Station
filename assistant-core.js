@@ -94,6 +94,8 @@
       href: '{mk}', btn: '📕 只練國語錯題' },
     zhIdiom: { steps: ['📖 先重讀一次成語故事', '💡 再看「成語解說」裡的例句和 ⚠️ 常見誤用', '📕 到國語錯題庫按「只練錯題」再做一次'],
       href: '{unit}', btn: '📜 去讀成語故事', href2: '{mk}', btn2: '📕 只練國語錯題' },
+    zhC5: { steps: ['📕 到國語錯題庫按「只練錯題」，答完把解說讀一遍', '📖 有短文的題，先點「📖 看文章」再選答案', '📝 再到「段考複習」只勾這個單元考一次'],
+      href: '{mk}', btn: '📕 只練國語錯題', href2: '{unit}', btn2: '📝 段考複習' },
     mmExam: { steps: ['📖 進單元先按「看重點」，把重點讀一遍', '📕 到錯題庫按「只練錯題」，把考錯的題練回來', '📄 再考一次「單元測驗」（會換題），看看進步了多少'],
       href: '{unit}', btn: '📖 去看重點', href2: '{mk}', btn2: '📕 只練錯題' },
     mmLocked: { steps: ['🔒 這個單元已經練 2 次了（要再進單元請爸爸媽媽到「家長」頁解鎖）', '📕 先到錯題庫按「只練錯題」，把錯的題練回來', '🔁 之後每天按「🔁 今天要複習」，隔 1、3、7 天都答對就畢業 🎓'],
@@ -316,9 +318,10 @@
       Object.keys(by).forEach(kd => { const ids = by[kd]; if (!ids.length) return; const ex = [...new Set(ids.map(enLabel).filter(Boolean))].slice(0, 3);
         groups.push({ k: 'english', kind: SOL[kd], n: ids.length, title: NM[kd], unitHref: 'index.html#learn/words', mkHref: SBY.english.mk, extra: ex.length ? `例如：${ex.join('、')}` : '' }); });
     }
-    { const ids = live(mk.chinese), cy = ids.filter(id => /^cy/.test(id)), rd = ids.filter(id => !/^cy/.test(id));
+    { const ids = live(mk.chinese), cy = ids.filter(id => /^cy/.test(id)), c5 = ids.filter(id => /^c5/.test(id)), rd = ids.filter(id => !/^c[y5]/.test(id));
       if (rd.length) groups.push({ k: 'chinese', kind: 'zhRead', n: rd.length, title: CN + '・閱讀理解', unitHref: SBY.chinese.home, mkHref: SBY.chinese.mk, extra: '' });
       if (cy.length) groups.push({ k: 'chinese', kind: 'zhIdiom', n: cy.length, title: CN + '・成語', unitHref: 'index.html#s/chinese/idioms', mkHref: SBY.chinese.mk, extra: '' });   // 成語錯題 id 都是 cy 開頭
+      if (c5.length) groups.push({ k: 'chinese', kind: 'zhC5', n: c5.length, title: CN + '・語文能力', unitHref: 'exam.html', mkHref: SBY.chinese.mk, extra: '' });   // 五年級國語（段考複習，c5zy-01…）
     }
     // 社會／自然〈📄 單元測驗〉最近一次 < EXAM_WEAK 分 → 列為弱點（同單元已有錯題組就併進去）
     { const ex = obj(snap.exam);

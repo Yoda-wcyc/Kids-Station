@@ -174,7 +174,7 @@ async function exRun(w, h) {
   await section('EX ' + tag, async () => {
     await go(p, '/index.html?ex=1'); await ev(p, SEED('G5')); await go(p, '/exam.html', 1500);
     const L = await ev(p, `return { n: document.querySelectorAll('[data-k]').length, s: document.querySelectorAll('[data-allsubj]').length, hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
-    check('EX ' + tag + ' 段考複習選範圍', L.n > 50 && L.s === 5 && !L.hs, `單元 ${L.n} 個、科 ${L.s}、橫向捲動 ${L.hs}`);
+    check('EX ' + tag + ' 段考複習選範圍', L.n > 50 && L.s === 6 && !L.hs, `單元 ${L.n} 個、科 ${L.s}、橫向捲動 ${L.hs}`);
     for (let i = 0; i < 6; i++) { const b = await p.$('[data-allsubj]:checked'); if (!b) break; await b.tap(); await sleep(60); }
     for (const k of ['mg:g5a1', 'tb:hanlin-5-u1', 'geo:m1']) { await p.tap(`[data-k="${k}"]`); await sleep(60); }
     await shot(p, `wk-${tag}-exam-pick`);

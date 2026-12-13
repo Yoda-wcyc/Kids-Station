@@ -56,7 +56,9 @@
   function okN(id) { var p = String(id).split(':'), r = store()[p[0]]; return Math.min(2, +((r && r.ok) || {})[p[1]] || 0); }
   function okBump(id) { var p = String(id).split(':'), s = store(), r = s[p[0]] = s[p[0]] || {}, o = r.ok = r.ok || {}; if (!p[1] || (+o[p[1]] || 0) >= 2) return; o[p[1]] = (+o[p[1]] || 0) + 1; save(s); }
   function rePrev(id) { return Math.max(R && R.old ? 2 : 0, id ? okN(id) : 0); }
-  function coinAnswer(ok, id) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id); }
+  function coinAnswer(ok, id) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? unitRef(id) : null); if (ok && id) okBump(id); }
+  // 家長頁練習範圍記的單元：篇 id；📝 五年級國語「語文能力」錯題（c5zy-01…，段考複習收進來的）＝單元＋名稱
+  function unitRef(id) { var C = (window.KidsMistakes || {})._core, u = C && C.c5Unit(id); return u ? { id: u, name: C.c5P(id).t } : { id: String(id).split(':')[0] }; }
   function coinRound(item, c, n) { try { if (window.KidsCoins && n > 0) KidsCoins.report({ type: 'practice_round', item: item, correct: c, total: n }); } catch (e) { } }
   function mkRec(id, ok, p) { try { return window.KidsMistakes ? KidsMistakes.record('chinese', id, ok, p) : null; } catch (e) { return null; } }
   function doneRec(id, pct) { try { if (window.KidsDone) KidsDone.record('zh', id, pct); } catch (e) { } }
@@ -137,7 +139,7 @@
     var q = it.q, open = ZR.isOpen(q), cls = it.done ? (open || it.right ? ' ok' : ' no') : '';
     var ctx = it.art ? '<details class="zr-mk-art"><summary>📖 看文章〈' + esc(it.art.title) + '〉</summary><div class="zr-art">' + articleHTML(it.art) + '</div></details>' : '';
     var fb = !open && it.done ? '<div class="fb ' + (it.right ? 'ok' : 'no') + '"><div class="fbh">' + (it.right ? '答對了！🎉' : '再看一次 👀') + '</div><div>' + esc(q.why) + QK.extra(it) + '</div></div>' : '';
-    return '<div class="zr-q' + cls + '" id="zq' + i + '" data-i="' + i + '"><div class="zr-qh"><span>第 ' + (i + 1) + ' 題</span><span>' + (ZR.PIRLS[q.p] || '成語') + '</span><span aria-label="難度 ' + q.d + '">' + stars(q.d) + '</span><span class="qtype" style="margin:0">' + (open ? '✍️ 想一想' : QK.TYPES[q.type]) + '</span></div>' +
+    return '<div class="zr-q' + cls + '" id="zq' + i + '" data-i="' + i + '"><div class="zr-qh"><span>第 ' + (i + 1) + ' 題</span><span>' + esc(it.lab || ZR.PIRLS[q.p] || '成語') + '</span>' + (q.d ? '<span aria-label="難度 ' + q.d + '">' + stars(q.d) + '</span>' : '') + '<span class="qtype" style="margin:0">' + (open ? '✍️ 想一想' : QK.TYPES[q.type]) + '</span></div>' +
       ctx + (q.ctx ? '<div class="cy-ctx">' + esc(q.ctx) + '</div>' : '') + '<p class="zr-qt">' + esc(q.q) + '</p>' + (open ? openHTML(it) : QK.body(it)) + fb + '<p class="zr-msg" data-msg aria-live="polite"></p></div>';
   }
   function paintCard(i) { var el = document.getElementById('zq' + i); if (el) el.outerHTML = cardHTML(R.items[i], i); }
@@ -229,6 +231,7 @@
   // ---------- 只練錯題 ----------
   // 成語（idioms/，錯題 id cy001:p2／cyr01:q3）也在這裡練：成語的「文章」＝故事、題目＝閱讀題＋練習題＋考題；素養閱讀照一般文章
   function cyArt(id) { var I = window.ZhIdiom, it = I && I.find(window.DATA_CY, id); return it ? { id: it.id, title: it.word, body: it.story, qs: it.rq.concat(it.pq, it.xq) } : I ? I.find(window.DATA_CY_READ, id) : null; }
+  function mkList() { return KidsMistakes.list('chinese', '', true).filter(function (e) { return !/^jc:/.test(e.id); }); }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
   function mkView() {
     document.title = '國語錯題練習｜小朋友學習站';
     var back = '<a class="btn" href="../index.html#s/chinese/mistakes" target="_top">← 回錯題庫</a>';
@@ -236,17 +239,19 @@
       box.innerHTML = '<div class="zr-wrap">' + top('📕 國語錯題練習', back) + '<div class="card center"><p>要先登入，才可以練錯題喔！</p><button type="button" class="btn primary" data-z="mkLogin">🔑 登入後開始</button></div></div>';
       return;
     }
-    var L = []; try { L = KidsMistakes.list('chinese', '', true).filter(function (e) { return !/^jc:/.test(e.id); }); } catch (e) { }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
+    var L = []; try { L = mkList(); } catch (e) { }
     // 只載前 30 題錯題用到的檔：閱讀照 catalog.js；成語先載成語目錄 idioms/data/catalog.js，再交給 ZhIdiom.need（只載 READY、每檔一次）
     var top30 = L.filter(function (e) { return e.p; }).slice(0, 30), cyIds = top30.map(function (e) { return e.p.a; }).filter(function (a) { return /^cy/.test(a); });
     var src = {}; top30.forEach(function (e) { if (setSrc(e.p.a)) src[setSrc(e.p.a)] = 1; });
-    Promise.all([loadAll(Object.keys(src)), cyIds.length ? loadJs('idioms/data/catalog.js').then(function () { return new Promise(function (ok) { ZhIdiom.need(cyIds, ok); }); }) : 0])
-      .then(function () { mkPaint(L, back); });
+    Promise.all([loadAll(Object.keys(src)), cyIds.length ? loadJs('idioms/data/catalog.js').then(function () { return new Promise(function (ok) { ZhIdiom.need(cyIds, ok); }); }) : 0, new Promise(function (ok) { if (!KidsMistakes.c5Load(ok)) ok(); })])
+      .then(function () { mkPaint(mkList(), back); });   // 📝 五年級國語的題目字這時才補得到，重讀一次
   }
   function mkPaint(L, back) {
     var items = [];
     L.forEach(function (e) {
       if (items.length >= 30 || !e.p) return;
+      var c5 = KidsMistakes._core.c5Q(e.id);   // 📝 五年級國語「語文能力」：題目、短文在 chinese/g5/data
+      if (c5) { var x = newItem(c5.q, e.id); x.lab = e.p.t; x.art = c5.art && { title: c5.art.title, body: c5.art.text.split('\n') }; items.push(x); return; }
       var a = /^cy/.test(e.p.a) ? cyArt(e.p.a) : full(e.p.a), q = ZR.qOf(a, e.p.q); if (!q || ZR.isOpen(q)) return;
       var it = newItem(q, e.id); it.art = a; items.push(it);
     });

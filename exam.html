@@ -41,6 +41,10 @@
 .ex-stem{font-size:1.25rem;line-height:1.6;margin:0 0 12px;word-break:break-word}.ex-stem svg,.ex-fig svg{max-width:100%;height:auto}
 .ex-sub{font-size:1rem;color:var(--muted);margin-top:4px}
 .ex-ctx{background:#f6f8fb;border-left:4px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 12px;line-height:1.7}
+.ex-ctx summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+.ex-psg .ex-ctx{font-size:1.15rem;line-height:1.85}.ex-ctx p{margin:0 0 .6em;text-indent:2em}
+/* 五年級國語短文題：寬螢幕（iPad 橫向、桌機）短文在左、題目在右 */
+@media (min-width:900px){.ex-psg{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}}
 .ex-opts{display:grid;gap:10px}
 .ex-opt{font:inherit;font-size:1.15rem;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation;word-break:break-word}
 .ex-opt.on{border-color:var(--pri);background:#fff3e8;box-shadow:0 0 0 2px var(--pri) inset}
@@ -89,7 +93,7 @@
 <script src="data/en-grade-map-gr.js?v=288ba4d130"></script>
 <script src="data/patterns.js?v=1c853f15a5"></script>
 <script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=5ec5316760"></script>
+<script src="data/textbook.js?v=5fb605816f"></script>
 <script src="data/textbook-g7.js?v=d06ad2859a"></script>
 <script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
 <script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
@@ -111,7 +115,7 @@
 <script src="data/textbook-g8-b3.js?v=24af736edf"></script>
 <script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
 <script src="data/oral.js?v=0b25183302"></script>
-<script src="engine.js?v=84b15542b4"></script>
+<script src="engine.js?v=eb4dd20812"></script>
 <script src="kids-auth.js?v=ab09da02e0"></script>
 <script src="grades.js?v=bad5dc92ef"></script>
 <script src="grades/j1-math.js?v=85735ce7bd"></script>
@@ -122,14 +126,14 @@
 <script src="grades/j1-social.js?v=3cee8b32fd"></script>
 <script src="grades/j1-science.js?v=d16c8249e7"></script>
 <script src="data/textbook-versions.js?v=41fe144d8b"></script>
-<script src="kids-mistakes.js?v=15bb53b7ea"></script>
+<script src="kids-mistakes.js?v=45b38c2dcd"></script>
 <script src="syncmerge.js?v=52c7caf06c"></script>
 <script src="completion.js?v=dfcd177a5c"></script>
 <script src="kids-done.js?v=524e1e8a93"></script>
 <script src="kids-lock.js?v=21aed39a37"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
 <script src="sync.js?v=19645cc7e9"></script>
-<script src="exam.js?v=ef01ceb177"></script>
+<script src="exam.js?v=a68df70ba4"></script>
 <script src="migrate/banner.js?v=44e3017036"></script>
 </body>
 </html>

@@ -579,7 +579,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ['社自 素養題組', 'mindmap/mindmap.js', 'coinAnswer(ok); dailyRec(ok, qN(u.id, qk)); if(ok) qBump(u.id, qk);'],
       ['社自 單元測驗／段考', 'mindmap/mindmap.js', 'coinAnswer(oks[i]); dailyRec(oks[i], it.u ? qN(it.u, qk) : undefined, it.u);'],
       // 國語
-      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id);"],
+      ['國語 閱讀自動判分＋只練錯題（2026-11-26 起重讀的傳 prev）', 'chinese/reading.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? unitRef(id) : null); if (ok && id) okBump(id);"],
       ['國語 閱讀想一想', 'chinese/reading.js', "KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (oid) okBump(oid);"],
       ['國語 成語＋測驗（2026-11-26 起重讀的傳 prev）', 'chinese/idioms/idioms.js', "KidsCoins.answer(!!ok, 'chinese'); } catch (e) { } if (window.KidsDaily) KidsDaily.rec('chinese', !!ok, null, rePrev(id), null, id ? { id: String(id).split(':')[0] } : null); if (ok && id) okBump(id);"],
       ['國語 成語想一想', 'chinese/idioms/idioms.js', "KidsDaily.rec('chinese', null, null, rePrev(oid), null, oid ? { id: String(oid).split(':')[0] } : null); if (WIRE && oid) okBump(oid);"],

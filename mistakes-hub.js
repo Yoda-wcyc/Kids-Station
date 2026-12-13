@@ -1,6 +1,6 @@
 /* mistakes-hub.js — 📕 我的錯題本（全科合一頁 mistakes.html，2026-12-02）的「讀取轉接層」。只讀、不寫、不搬資料、不加同步欄位。
    讀兩份既有存檔：
-   - kids_mistakes（kids-mistakes.js）：chinese（國語閱讀・成語；jc: 開頭＝國中國文，照單元年級另成「國文・國一／國二」組 → chinese/jh/jh.html?mistakes=1&t=<年級>）、math（含紙本 p.type 'paper'）、social（s7: 開頭＝國一社會 → social7/unit.html?mistakes=1&t=<年級>）、science（g7a3|… 開頭＝國一自然 → mindmap/science7.html?mistakes=1&t=<年級>）、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）、finance（探索分頁；重練 finance/unit.html?mistakes=1）
+   - kids_mistakes（kids-mistakes.js）：chinese（國語閱讀・成語・五年級語文能力；jc: 開頭＝國中國文，照單元年級另成「國文・國一／國二」組 → chinese/jh/jh.html?mistakes=1&t=<年級>）、math（含紙本 p.type 'paper'）、social（s7: 開頭＝國一社會 → social7/unit.html?mistakes=1&t=<年級>）、science（g7a3|… 開頭＝國一自然 → mindmap/science7.html?mistakes=1&t=<年級>）、ai、geo、gept（p.u＝e|i|u|a 英檢；p.u＝'r' 英文閱讀）、finance（探索分頁；重練 finance/unit.html?mistakes=1）
    - ke_mistakes（app.js 英文）：{id:{c,w,t,u}}，墓碑 {d:1}；題目文字在 engine.js 的 byId[id].title（沒在題庫的、裝置不能錄音時的 🎤 題不算，同 app.js mistakeIds）
    畢業＝墓碑，一律不列（kids-mistakes liveList 已排除）；畢業規則各科照舊（連對 3 次／社會自然 1→3→7 天）。
    今天要複習＝只有社會、自然有排程（kids-mistakes SPACED、dueList）；其他科沒有排程不算。
@@ -116,7 +116,7 @@
       return grp('jc-' + t, '國文・' + JN[g][1], 'chinese', xs, 'chinese/jh/jh.html?mistakes=1&t=' + t, 'chinese', hub + 'chinese/mistakes', tk(t));
     }).filter(function (g) { return g.n; });
     var G_ = {
-      chinese: [grp('chinese', '國語（閱讀・成語）', 'chinese', zhAll.filter(function (e) { return !isJc(e); }), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))].concat(jcG),
+      chinese: [grp('chinese', '國語（閱讀・成語・語文能力）', 'chinese', zhAll.filter(function (e) { return !isJc(e); }), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))].concat(jcG),
       math: [grp('math', mathUp.length ? '數學・五六年級' : '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper' && up.indexOf(trOf('math', e.id)) < 0; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes', tk('G5'))]
         .concat(mathUp, [grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes', tk('G5'))]),
       // #mistakes/go：一鍵直接開始（2026-12-02，app.js）；國中島的課本題另成一組時，主組只剩不分年級的 → &t=any，按下去出的題＝主組題數

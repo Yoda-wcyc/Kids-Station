@@ -1,9 +1,11 @@
 // test/exam-browser.js — 📝 段考複習（12-10b）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連）。
-// 五六年級島（375×812、1180×820 各一輪）：選範圍頁（科→冊→單元、🔒 家長鎖住預設不勾、國語不能選、不破版）→ 勾 5 個單元（數學、英文、社會、自然、地理）20 題 →
+// 五六年級島（375×812、1180×820 各一輪）：選範圍頁（科→冊→單元、🔒 家長鎖住預設不勾、國語語文能力、不破版）→ 勾 5 個單元（數學、英文、社會、自然、地理）20 題 →
 //   作答（前一半照正解、後一半故意答錯）→ 交卷：分數、各單元答對率、最弱單元＋「去練這個單元 →」、寫清楚沒算進每日清單；錯題進錯題本（kids_mistakes／ke_mistakes）、kids_daily 沒動。
 // 國一島：國文、數學、英文、社會、自然 七上七下；限時開著 → 時間到自動交卷，國文 jc:、國一社會 s7: 的錯題帶得出國一島。學習島頁首有「📝 段考複習」。
 // 12-10e：額度用完（startActivity 回 false）不出題、後端說可以才出題，作答中 retry 晚到不重出題；國一負數題有 ± 鈕、按了打得出負號而且判對；
 //   國一自然錯題帶 p.e；kids_exam_pick 壞掉（null／字串／數字）照樣開；作答中按「← 回學習站」先 confirm（取消＝留在原地、卷子還在）。
+// 12-13 五年級國語「語文能力」（c5）：只勾國語 → 同一篇短文排在一起、短文在題目旁邊（375、768×1024 上下、1180×820 左右）→ 全錯交卷 → 去練連結只勾那個單元 →
+//   錯題本（mistakes.html、首頁國語錯題庫）看得到題目、短文、正解、解說 → reading.html?mistakes=1 重練 3 次到畢業；國一國二島看不到。
 // 用法：node test/exam-browser.js [網站資料夾]；EX_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -120,6 +122,67 @@ async function fixes1213() {
   assert(/開始重練（\d+ 題錯題＋打字練習）/.test(ME), '錯題本英文重練鈕寫「N 題錯題＋打字練習」');
 }
 
+// 📝 五年級國語「語文能力」
+async function c5() {
+  const wait = async () => { for (let i = 0; i < 100 && !(await ev('return !!(KidsExam._ui.paper)')); i++) await sleep(200); };
+  await size(1180, 820); await go('/exam.html?c5'); await ev('sessionStorage.clear(); ' + SEED('G5')); await go('/exam.html');
+  await ev(PICK([])); await ev(`document.querySelector('[data-allsubj="0"]').click(); return 1`);
+  assert(await ev(`return [...document.querySelectorAll('[data-k]:checked')].map(x => x.dataset.k).join() === 'c5zy,c5zx,c5cy,c5ch,c5jx,c5xc,c5yd'`), 'c5：全選本科＝國語 7 單元');
+  // 短文題版面：只勾短文閱讀
+  await ev(PICK(['c5yd'])); await ev(`document.querySelector('#ex-go').click(); return 1`); await wait();
+  const G = await ev(`return KidsExam._ui.paper.qs.map(q => q.grp)`);
+  assert(G.every((g, i) => g && G.indexOf(g) + G.filter(x => x === g).length > i), 'c5：同一篇短文的題排在一起 ' + G.length + ' 題');
+  for (const [w, h, two] of [[1180, 820, true], [768, 1024, false], [375, 812, false]]) {
+    await size(w, h);
+    const B = await ev(`const c = document.querySelector('.ex-ctx'), s = document.querySelector('.ex-stem'), a = c.getBoundingClientRect(), b = s.getBoundingClientRect(); return { open: c.open, txt: c.innerText.length, fs: parseFloat(getComputedStyle(c).fontSize), side: b.left >= a.right, below: b.top >= a.bottom }`);
+    assert(B.open && B.txt > 60 && B.fs >= 18 && (two ? B.side : B.below) && await ev(FIT), `c5 ${w}×${h}：短文打開、${two ? '左右並排' : '在題目上面'}、不破版 ` + JSON.stringify(B));
+    await shot(`c5-${w}-psg.png`);
+  }
+  const A = await ev(ANSWER(0));
+  assert(A.done && A.right === 0 && A.wrong.length === A.total, 'c5：全部答錯交卷 ' + A.total);
+  const RS = await ev(RESULT); assert(RS.weak.join() === 'exam.html?u=c5yd', 'c5：去練連結 ' + RS.weak);
+  const wl = await ev(`const d = document.querySelector('.ex-wl'); d.open = true; const x = d.querySelector('.ex-w'); return { psg: !!x.querySelector('.ex-ctx') && !x.querySelector('.ex-ctx').open, t: x.innerText }`);
+  assert(wl.psg && /正確答案/.test(wl.t) && await ev(FIT), 'c5：看答錯的題附短文（收合）、正解、不破版');
+  const mk = await ev(`return JSON.parse(localStorage.getItem('kids_mistakes')).chinese`);
+  assert(A.wrong.every(id => mk[id] && mk[id].w === 1 && !Object.keys(mk[id].p || {}).length), 'c5：錯題本只存題目 id');
+  // 去練連結：只勾那個單元、不改上次選的範圍
+  const pk = await ev(`localStorage.setItem('kids_exam_pick', '{"g5":{"keys":["mg:g5a1"],"n":30,"timer":false}}'); return 1`) && await ev(`document.querySelector('.ex-wr a').click(); return 1`); await sleep(1500); await ev(HOOK);
+  assert(pk && await ev(`return [...document.querySelectorAll('[data-k]:checked')].map(x => x.dataset.k).join() === 'c5yd'`), 'c5：按「去練這個單元」只勾短文閱讀');
+  await ev(`document.querySelector('#ex-go').click(); return 1`); await wait();
+  assert(await ev(`const r = KidsExam._ui.paper.qs.every(q => q.key === 'c5yd') && /mg:g5a1/.test(localStorage.getItem('kids_exam_pick')); KidsExam._ui.paper.done = true; sessionStorage.clear(); return r`), 'c5：去練只出這個單元、上次選的範圍沒被蓋掉');
+  // 錯題本：留 2 題（1 題有短文、1 題沒有）
+  await go('/exam.html?u=c5zy'); await ev(`document.querySelector('#ex-go').click(); return 1`); await wait();
+  const Z = await ev(ANSWER(0)); const keep = [A.wrong[0], Z.wrong[0]];
+  await ev(`const a = JSON.parse(localStorage.getItem('kids_mistakes')); Object.keys(a.chinese).forEach(k => { if (!${JSON.stringify(keep)}.includes(k)) delete a.chinese[k]; }); localStorage.setItem('kids_mistakes', JSON.stringify(a)); return 1`);
+  await go('/mistakes.html'); await sleep(800);
+  const Q = await ev(`return ${JSON.stringify(keep)}.map(id => KidsMistakes._core.c5Q(id).q.q)`);
+  assert(await ev(`const t = document.body.innerText; return /語文能力/.test(t) && ${JSON.stringify(Q)}.every(q => t.includes(q.slice(0, 12)))`), 'c5：📕 錯題本看得到兩題的題目');
+  await shot('c5-375-hub.png');
+  await go('/index.html#s/chinese/mistakes'); await sleep(1200);
+  const PG = await ev(`const ls = [...document.querySelectorAll('#mk-list li[data-id^="c5"]')]; ls.forEach(l => { const d = l.querySelector('details'); if (d) d.open = true; }); return ls.map(l => l.innerText)`);
+  assert(PG.length === 2 && PG.every(t => /語文能力/.test(t) && /→/.test(t) && /💡/.test(t)) && PG.some(t => /看短文和解說/.test(t)) && await ev(FIT), 'c5：國語錯題庫有題目、正解、解說、短文，不破版');
+  await shot('c5-375-list.png');
+  // 重練：連對 3 次畢業
+  for (let r = 0; r < 3; r++) {
+    await go('/chinese/reading.html?mistakes=1'); await sleep(600);
+    const X = await ev(`const cs = [...document.querySelectorAll('.zr-q')], core = KidsMistakes._core, ids = KidsMistakes.list('chinese').map(e => e.id); const out = { n: cs.length, art: cs.filter(c => c.querySelector('.zr-mk-art')).length, t: cs.map(c => c.innerText).join('|') };
+      for (let i = 0; i < cs.length; i++) { const c = document.querySelector('#zq' + i), x = core.c5Q(ids.find(id => c.innerText.includes(core.c5Q(id).q.q))).q, o = [...c.querySelectorAll('.opt')], right = x.type === 'tf' ? (x.a ? '對' : '錯') : x.opts[x.a], b = o.find(y => y.innerText.trim().endsWith(right)); b.click(); await new Promise(r => setTimeout(r, 30)); }
+      out.why = [...document.querySelectorAll('.zr-q .fb.ok')].length; return out`);
+    assert(X.n === 2 && X.art === 1 && X.why === 2 && /語文能力・字音/.test(X.t) && !/undefined|★/.test(X.t), `c5：重練第 ${r + 1} 次 2 題、有短文的附「看文章」、答完有解說 ` + JSON.stringify([X.n, X.art, X.why]));
+    if (!r) { assert(await ev(FIT), 'c5：重練頁 375 不破版'); await shot('c5-375-redo.png'); }
+  }
+  const E = await ev(`const a = JSON.parse(localStorage.getItem('kids_mistakes')).chinese; return { d: ${JSON.stringify(keep)}.map(k => a[k] && a[k].d), live: KidsMistakes.list('chinese').length }`);
+  assert(E.d.join() === '1,1' && E.live === 0, 'c5：連對 3 次畢業 ' + JSON.stringify(E));
+  // 國一、國二島：範圍沒有、錯題看不到
+  for (const t of ['J1', 'J2']) {
+    await go('/exam.html?' + t); await ev(SEED(t)); await ev(`const now = Date.now(); localStorage.setItem('kids_mistakes', JSON.stringify({ chinese: { 'c5zy-01': { c: 0, w: 1, t: now, u: now, p: {} } } })); return 1`); await go('/exam.html?u=c5zy');
+    assert(await ev(`return !document.querySelector('[data-k^="c5"]') && document.querySelectorAll('[data-k]').length > 10 && !document.querySelector('[data-k]:checked')`), `c5 ${t}：段考複習沒有五年級國語、?u=c5zy 沒作用`);
+    await go('/mistakes.html'); await sleep(600);
+    assert(await ev(`return !/語文能力・|樣本/.test(document.body.innerText)`), `c5 ${t}：錯題本看不到五年級國語`);
+  }
+  await size(1180, 820);
+}
+
 async function main() {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const G5 = ['mg:g5a1', 'tb:hanlin-5-u1', 'mm:social:u1', 'mm:science:n1', 'geo:m1'];
@@ -129,11 +192,11 @@ async function main() {
     await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV(JSON.parse(localStorage.getItem('kids_done') || '{}'), 'mg:g5a2', 2))); return 1`);
     await go('/exam.html');
     const done0 = await ev(`return localStorage.getItem('kids_done')`);
-    const L = await ev(`const R = KidsExam._ui.ranges; return { subj: R.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/')), locked: KidsLock.isLocked('mg:g5a2'), lk: (document.querySelector('[data-k="mg:g5a2"]') || {}).checked, lkb: !!document.querySelector('[data-k="mg:g5a2"]').closest('.ex-u').querySelector('.ex-lkb'), none: document.querySelector('.ex-none') && document.querySelector('.ex-none').innerText, allBook: document.querySelectorAll('[data-allbook]').length, allSubj: document.querySelectorAll('[data-allsubj]').length }`);
-    assert(L.subj.join(' ') === 'math:五上/五下/六上/六下 english:五上/五下/六上/六下 social:五上/五下/六上/六下 science:五上/五下/六上/六下 geo:地圖技能/臺灣篇/世界篇', `${w}：五六年級島範圍＝科→冊（五上～六下）` + JSON.stringify(L.subj));
+    const L = await ev(`const R = KidsExam._ui.ranges; return { subj: R.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/')), locked: KidsLock.isLocked('mg:g5a2'), lk: (document.querySelector('[data-k="mg:g5a2"]') || {}).checked, lkb: !!document.querySelector('[data-k="mg:g5a2"]').closest('.ex-u').querySelector('.ex-lkb'), zh: document.querySelectorAll('[data-k^="c5"]').length, allBook: document.querySelectorAll('[data-allbook]').length, allSubj: document.querySelectorAll('[data-allsubj]').length }`);
+    assert(L.subj.join(' ') === 'chinese:語文能力（五年級，不分版本） math:五上/五下/六上/六下 english:五上/五下/六上/六下 social:五上/五下/六上/六下 science:五上/五下/六上/六下 geo:地圖技能/臺灣篇/世界篇', `${w}：五六年級島範圍＝科→冊（五上～六下）` + JSON.stringify(L.subj));
     assert(await ev(`return document.querySelectorAll('[data-k]:checked').length`) === 0, `${w}：第一次打開都不勾`);
     assert(L.locked && L.lk === false && L.lkb, `${w}：章節鎖住的 g5a2 列出來、標 🔒 家長鎖住、預設不勾`);
-    assert(/國語/.test(L.none || '') && L.allSubj === 5 && L.allBook >= 19, `${w}：國語列成不能選、每科全選本科、每冊全選本冊 ` + JSON.stringify([L.none, L.allSubj, L.allBook]));
+    assert(L.zh === 7 && L.allSubj === 6 && L.allBook >= 20, `${w}：國語列 7 個單元、每科全選本科、每冊全選本冊 ` + JSON.stringify([L.zh, L.allSubj, L.allBook]));
     assert(await ev(FIT), `${w}：選範圍頁不破版（沒有橫向捲動）`);
     const picked = await ev(PICK(G5));
     assert(picked.split(',').sort().join() === G5.slice().sort().join(), `${w}：勾選 5 個單元 ` + picked);
@@ -168,6 +231,7 @@ async function main() {
     await go('/exam.html');
     assert(await ev(`return [...document.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => x.dataset.k).sort().join() === ${JSON.stringify(G5.slice().sort().join())} && JSON.parse(localStorage.getItem('kids_exam_pick')).g5.n === 20`), `${w}：上次選的範圍記在本機（kids_exam_pick）`);
   }
+  await c5();
   // 國一島：限時、時間到自動交卷
   await size(1180, 820);
   await go('/exam.html?g7'); await ev(SEED('J1')); await go('/exam.html');

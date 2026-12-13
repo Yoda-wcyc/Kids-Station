@@ -65,7 +65,7 @@
 <script src="data/en-grade-map-gr.js?v=288ba4d130"></script>
 <script src="data/patterns.js?v=1c853f15a5"></script>
 <script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=5ec5316760"></script>
+<script src="data/textbook.js?v=5fb605816f"></script>
 <script src="data/textbook-g7.js?v=d06ad2859a"></script>
 <script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
 <script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
@@ -87,7 +87,7 @@
 <script src="data/textbook-g8-b3.js?v=24af736edf"></script>
 <script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
 <script src="data/oral.js?v=0b25183302"></script>
-<script src="engine.js?v=84b15542b4"></script>
+<script src="engine.js?v=eb4dd20812"></script>
 <script src="kids-auth.js?v=ab09da02e0"></script>
 <script src="grades.js?v=bad5dc92ef"></script>
 <script src="grades/j1-math.js?v=85735ce7bd"></script>
@@ -97,11 +97,11 @@
 <script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
 <script src="grades/j1-social.js?v=3cee8b32fd"></script>
 <script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="kids-mistakes.js?v=15bb53b7ea"></script>
+<script src="kids-mistakes.js?v=45b38c2dcd"></script>
 <script src="syncmerge.js?v=52c7caf06c"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
 <script src="sync.js?v=19645cc7e9"></script>
-<script src="mistakes-hub.js?v=0674345854"></script>
+<script src="mistakes-hub.js?v=cdac3d6478"></script>
 <script>
 /* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
    同步進來（kids-sync-updated）、別的分頁改了錯題（storage）、從重練頁按上一頁回來（pageshow）就重畫。 */
@@ -142,7 +142,7 @@
     try { H.finUnits(H.read('kids_mistakes')).forEach(function (u) { if (finAsked[u]) return; finAsked[u] = 1; var s = document.createElement('script'); s.src = 'finance/data/' + u + '.js'; s.onload = soon; document.head.appendChild(s); }); } catch (e) { }
   }
   function render() {
-    finLoad();
+    finLoad(); KidsMistakes.c5Load(soon);   // 📝 五年級國語錯題也只存 id：照單元載題庫補字
     var d; try { d = H.load({ en: en(), grades: window.KidsGrades, island: ALL ? '*' : undefined }); }   /* grades：🎓 年級篩選的接口（WP5 在 mistakes-hub.js 用 trackOf／view） */ catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }
     $('mh-due').innerHTML = d.due ? '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('')
       : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉' + (function (ms) { return ms.length ? '（' + ms.join('、') + '的錯題隔 1、3、7 天複習）' : ''; })(d.tabs.filter(function (t) { return t.k === 'social' || t.k === 'science'; }).map(function (t) { return t.n; })) + '</span>';   // todo7 追加：只列這座島有的科（國二島沒有社會、自然＝不寫括號）
