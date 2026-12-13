@@ -101,8 +101,9 @@ select{min-height:48px;font:inherit;font-size:1rem;padding:6px 12px;border:2px s
 .opt.wrong{background:var(--no-bg);border-color:var(--no);color:#b4232a}
 .opt:disabled{cursor:default}
 .spell{display:flex;gap:10px}
-.spell input{flex:1;min-width:0;min-height:60px;font-size:1.6rem;padding:8px 16px;border:3px solid var(--line);border-radius:16px;font-family:"Avenir Next","Trebuchet MS",sans-serif}
-.spell input:focus{outline:none;border-color:var(--pri)}
+.spell textarea{resize:none;overflow:hidden;line-height:1.4}   /* ✍️ 完整句子書寫：長句自動長高，看得到句尾 */
+.spell input,.spell textarea{flex:1;min-width:0;min-height:60px;font-size:1.6rem;padding:8px 16px;border:3px solid var(--line);border-radius:16px;font-family:"Avenir Next","Trebuchet MS",sans-serif}
+.spell input:focus,.spell textarea:focus{outline:none;border-color:var(--pri)}
 .placed{min-height:76px;border:3px dashed #f1c27d;border-radius:18px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#fffdf7;margin-bottom:12px}
 .pool{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .chip{min-height:52px;min-width:52px;padding:6px 16px;border-radius:14px;border:2px solid #9fd0f5;background:#e8f4ff;font:inherit;font-size:1.25rem;font-weight:600;color:#1d5d99;cursor:pointer;box-shadow:0 3px 0 #9fd0f5;touch-action:manipulation;font-family:"Avenir Next","Trebuchet MS",sans-serif}
@@ -161,7 +162,7 @@ select{min-height:48px;font:inherit;font-size:1rem;padding:6px 12px;border:2px s
 @media (prefers-reduced-motion:reduce){.btn.learn.ready{animation:none}}
 .again{font-weight:800;color:#b45309;margin:2px 0 6px}
 .fb mark{background:#ffe08a;color:#b4232a;border-radius:6px;padding:0 4px}
-.spell.long input{font-size:1.35rem}
+.spell.long input,.spell.long textarea{font-size:1.35rem}
 .result .party{font-size:3.2rem;line-height:1.2}
 .gate-pass{border-color:#9fe0bd;background:#f3fff8}
 @media (max-width:560px){

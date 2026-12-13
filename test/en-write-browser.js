@@ -1,8 +1,10 @@
-// test/en-write-browser.js — ✍️ 完整句子書寫 headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連；1180×820 和 375×812）
+// test/en-write-browser.js — ✍️ 完整句子書寫 headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連；1180×820、820×1180、375×812）
 //   A 五上 U3 練習頁有書寫卡 → 做一輪 9 題：輸入框關掉自動大寫／更正／拼字檢查；第 1 次錯只說哪一種錯、不給答案；第 2 次還錯才給答案；改到對；彎引號＋句尾空白照收
 //   B 紀錄：ke_log 每題一筆（第一次寫的）、錯的進 ke_mistakes；kids_daily 沒動（不算今天英文題數）、練習次數、單元完成沒動
 //   C 錯題庫重做：同一套批改、照舊不算每日題數
 //   D 練滿 2 次鎖住的單元：鎖卡上有「✍️ 完整句子書寫」，點了照樣能寫；國一、國二、五下單元沒有書寫卡
+//   E 沒改就再按一次（連點、按住 Enter）不算第二次；全形標點算對＋灰字提醒；長句自動長高；鍵盤遮住下半頁時，回饋捲到看得到的地方
+//   F 學習幣：一個單元每輪解鎖只報 2 回（跟課本專屬題一樣），整冊重來再 2 回
 // 用法：node test/en-write-browser.js [網站資料夾]；EW_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑；EW_PD＝除錯 port
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -70,10 +72,40 @@ async function round(w) {
   const s2 = await ev(ST);
   assert(got === 3 && wrong.every(id => s2.mk[id].c === 1) && s2.e === other, `C1 ${w} 錯題庫重做：同一套批改、連對 1 次、不算每日題數（每日只多了回合保底補的一般題）${J([got, other, s2.e])}`);
 }
+// E 輸入框：連點、按住 Enter、全形、長句、鍵盤遮擋
+async function input(w, h) {
+  await go(''); await ev(SEED()); await go('#tb/hanlin-5-u3/practice'); await ev(`document.getElementById('tbwrgo').click(); return 1`); await sleep(400);
+  const q = await Q(), bad = q.answer.charAt(0).toLowerCase() + q.answer.slice(1);
+  await send(bad); const a = await send(bad), k = await ev(`const i = document.getElementById('ans'), n = JSON.parse(localStorage.getItem('ke_log')).length; document.getElementById('ok').click(); document.getElementById('ok').click(); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    const x = !!document.getElementById('next'); i.value = ${J(q.answer.slice(0, -1))}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })); const y = !!document.getElementById('next'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })); const c = !!document.getElementById('next'); return { x, y, c, n, tag: i.tagName }`);
+  assert(!a.ok && !a.next && !k.x && !k.y && !k.c && k.n === 1, `E1 ${w} 沒改再送、連點、按住 Enter、選字 Enter 都不算第二次 ${J([a.next, k])}`);
+  // 鍵盤打開（把 visualViewport 變矮、發 resize）：改一個字再送 → 輸入框下面的回饋在鍵盤上面看得到
+  const kb = w > h ? 400 : w < 600 ? 336 : 360;
+  const v = await ev(`const vv = visualViewport, H = innerHeight - ${kb}; Object.defineProperty(vv, 'height', { configurable: true, get: () => H }); window.scrollTo(0, 0); vv.dispatchEvent(new Event('resize')); const i = document.getElementById('ans'); i.value = ${J(bad.slice(0, -1))}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await new Promise(r => setTimeout(r, 200));
+    const top = document.querySelector('.top').getBoundingClientRect().bottom, R = s => { const r = document.querySelector(s).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }; return { H, top: Math.round(top), box: R('#ans'), head: R('#fb .fbh'), li: R('#fb li') }`); await shot(`write-kb-${w}`);
+  assert(v.head[0] >= v.top && v.head[1] <= v.H && v.li[1] <= v.H && v.box[0] >= v.top - 1, `E2 ${w} 鍵盤打開：輸入框、回饋標題、第一條提示都在鍵盤上面 ${J(v)}`);
+  const full = q.answer.replace(/,/g, '，').replace(/\./g, '。').replace(/\?/g, '？').replace(/'/g, '＇'), f = await send(full);
+  const g = await ev(`await new Promise(r => setTimeout(r, 100)); const r = document.getElementById('next').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect().bottom; return { fw: !!document.querySelector('.wr-fw'), next: [Math.round(r.top), Math.round(r.bottom)], H: visualViewport.height, t }`);
+  assert(f.ok && g.fw && g.next[1] <= g.H && g.next[0] >= g.t, `E3 ${w} 全形標點算對、有灰字提醒、「下一題」看得到 ${full} ${J(g)}`);
+  await ev(`delete visualViewport.height; document.getElementById('next').click(); return 1`); await sleep(200);
+  const L = await ev(`const i = document.getElementById('ans'), a = i.offsetHeight; i.value = "No, it isn't on Yellow Street. The bookstore is on Green Street."; i.dispatchEvent(new Event('input', { bubbles: true })); return { tag: i.tagName, a, b: i.offsetHeight, over: i.scrollHeight - i.clientHeight, wide: i.scrollWidth - i.clientWidth, hs: document.documentElement.scrollWidth > innerWidth + 1 }`); await shot(`write-long-${w}`);
+  assert(L.tag === 'TEXTAREA' && L.over <= 0 && L.wide <= 0 && !L.hs && (w > 600 || L.b > L.a), `E4 ${w} 長句整句看得到 ${J(L)}`);
+}
+// F 學習幣：先放 n 題以前寫過的紀錄，做一輪全對，看有沒有送 practice_round
+async function coins() {
+  const RD = 'fffaaazzz';
+  for (const [old, agg, done, pay, why] of [['', 0, '', 1, '第 1 回'], [RD, 0, '', 1, '第 2 回'], [RD + 'fazff' + 'fffa', 0, '', 1, '錯題庫重寫、沒寫完的回合不佔次數'], [RD + 'f' + RD, 0, '', 0, '第 3 回不給'], [RD, 9, '', 0, '壓縮過的舊紀錄也算'], [RD + RD, 0, '0030', 1, '整冊重來後再給'], [RD.repeat(4), 0, '0030', 0, '重來後也是 2 回']]) {
+    const log = [...old].map((c, i) => ({ t: 1.79e12 + i, id: `tb:hanlin-5-u3:wr:${c}${i % 6 + 1}`, m: 'textbook', k: 'textbook:hanlin-5-u3', y: 'tb-write', ok: 0, a: 'x', r: 'r' + i }));
+    await go(''); await ev(SEED(`localStorage.setItem('ke_log', ${J(J(log))}); ${agg ? `localStorage.setItem('ke_agg', ${J(J({ cut: 1, agg: { 'tb:hanlin-5-u3:wr:z1': { n: agg, k: 0 } } }))});` : ''} ${done ? `localStorage.setItem('kids_done', ${J(J({ n: { t5: done } }))});` : ''}`)); await go('#tb/hanlin-5-u3/practice');
+    await ev(`window.__R = []; const o = KidsCoins.report; KidsCoins.report = x => { __R.push(x); return Promise.resolve(null); }; document.getElementById('tbwrgo').click(); return 1`); await sleep(300);
+    for (let k = 0; k < 9; k++) { const q = await Q(); await send(q.answer); await ev(`document.getElementById('next').click(); return 1`); await sleep(120); }
+    const r = await ev(`return { h: location.hash, R: __R }`); assert(r.h === '#result' && r.R.length === pay && (!pay || (r.R[0].item === 'english:textbook' && r.R[0].correct === 9 && r.R[0].total === 9)), `F ${why}：送 ${r.R.length} 次`);
+  }
+}
 async function main() {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: AUTH });
-  for (const [w, h] of [[1180, 820], [375, 812]]) { await size(w, h); await round(w); }
-  await size(1180, 820);
+  for (const [w, h] of [[1180, 820], [820, 1180], [375, 812]]) { await size(w, h); await round(w); await input(w, h); }
+  await size(1180, 820); await coins();
   // D 鎖住、其他單元
   await ev(SEED(`localStorage.setItem('kids_done', JSON.stringify({ n: { t5: '0020' } }))`)); await go('#tb/hanlin-5-u3/practice');
   const L = await ev(`const b = [...document.querySelectorAll('[data-kl-alt]')].find(x => /完整句子書寫/.test(x.textContent)); const r = { locked: KidsLock.isLocked('tb:hanlin-5-u3'), b: !!b, go: !!document.getElementById('tbgo') }; return r`); await shot('write-locked-1180');

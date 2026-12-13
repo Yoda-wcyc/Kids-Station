@@ -183,14 +183,14 @@
   }
   // ---- ✍️ 完整句子書寫（2026-12-13）：嚴格批改大小寫、標點、漏字，錯誤分類講 ----
   // 先把答案和輸入都拆成「字」和「標點」，縮寫拆開（He's → He＋is，所以縮寫、展開都收），兩邊對齊後逐一說是哪一種錯。
-  // 回傳 {ok, errs:[{g, msg}]}：g＝'w' 寫法（大小寫、標點、撇號、the）、's' 拼字、'x' 漏字／多字／用錯字。彎引號、多的空白、句尾 ! 代替 . 、數字 1～10 寫阿拉伯數字都算對
-  const W_APOS = { its: 'it is', isnt: 'is not', arent: 'are not', dont: 'do not', doesnt: 'does not', im: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', youre: 'you are', wheres: 'where is', whats: 'what is', theres: 'there is', thats: 'that is' };
+  // 回傳 {ok, errs:[{g, msg}]}：g＝'w' 寫法（大小寫、標點、撇號、the）、's' 拼字、'x' 漏字／多字／用錯字。彎引號、多的空白、句尾 ! 代替 . 、數字 1～10 寫阿拉伯數字、中文鍵盤的全形字和標點都算對（有全形標點另外回 fw，畫面用灰字提醒）
+  const W_APOS = { its: 'it is', isnt: 'is not', arent: 'are not', dont: 'do not', doesnt: 'does not', im: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', youre: 'you are', wheres: 'where is', whats: 'what is', theres: 'there is', thats: 'that is', dosent: 'dose not' };   // dosent＝does not 拼錯又漏撇號；句首的 Were＝We're 漏撇號（writeTokens）
   const W_KNOWN = new Set('a an the i you he she it we they am is are do does did has have in on at to of for and what when where who how yes no not there this that'.split(' '));
   function writeTokens(s) {
     const out = [];
-    (String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(/[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
-      if (!/[A-Za-z0-9]/.test(src)) { const p = { '，': ',', '、': ',', '。': '.', '．': '.', '？': '?', '！': '!' }[src]; out.push({ p: p || src, src, fw: !!p }); return; }
-      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()], n = /^(is|are|do|does|did|was|were|have|has)(n't)$/i.exec(src), b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src);
+    (String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").normalize('NFKC').replace(/[。｡]/g, '.').replace(/、/g, ',').replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(/[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
+      if (!/[A-Za-z0-9]/.test(src)) { out.push({ p: src, src }); return; }
+      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length ? 'we are' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src);
       const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && NUM_WORDS[+t] || t.toLowerCase(), src }, o || {}));
       if (n) { add(n[1]); add(n[2] === "n't" ? 'not' : 'NOT', { con: 1 }); }
       else if (b) { const v = { m: 'am', re: 'are', s: 'is' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
@@ -206,23 +206,25 @@
   }
   // 對齊（編輯距離）：回傳 {cost, ops:[[答案第幾個｜-1, 輸入第幾個｜-1]]}
   function writeAlign(A, B, near) {
-    const gap = t => (t.p ? 0.35 : 1), same = (a, b) => (a.p ? (b.p ? (a.p === b.p || (a.p + b.p).replace(/[.!]/g, '') === '' ? 0 : 0.3) : 9) : b.p ? 9 : a.low === b.low ? (a.t === b.t ? 0 : 0.1) : near(a, b) ? 0.6 : 1.1);
+    // 多一個字比漏一個字貴、也比用錯字貴：寫錯的字才不會被說成「多了」
+    const gapA = t => (t.p ? 0.35 : 0.95), gapB = t => (t.p ? 0.35 : 1.15), same = (a, b) => (a.p ? (b.p ? (a.p === b.p || (a.p + b.p).replace(/[.!]/g, '') === '' ? 0 : 0.3) : 9) : b.p ? 9 : a.low === b.low ? (a.t === b.t ? 0 : 0.1) : near(a, b) ? 0.6 : 1.1);
     const n = A.length, m = B.length, C = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
     for (let i = n; i >= 0; i--) for (let j = m; j >= 0; j--) {
       if (i === n && j === m) continue;
-      C[i][j] = Math.min(i < n && j < m ? C[i + 1][j + 1] + same(A[i], B[j]) : 99, i < n ? C[i + 1][j] + gap(A[i]) : 99, j < m ? C[i][j + 1] + gap(B[j]) : 99);
+      C[i][j] = Math.min(i < n && j < m ? C[i + 1][j + 1] + same(A[i], B[j]) : 99, i < n ? C[i + 1][j] + gapA(A[i]) : 99, j < m ? C[i][j + 1] + gapB(B[j]) : 99);
     }
     const ops = []; let i = 0, j = 0; const eq = (x, y) => Math.abs(x - y) < 1e-9;
     while (i < n || j < m) {
       if (i < n && j < m && eq(C[i][j], C[i + 1][j + 1] + same(A[i], B[j]))) ops.push([i++, j++]);
-      else if (i < n && eq(C[i][j], C[i + 1][j] + gap(A[i]))) ops.push([i++, -1]);
+      else if (i < n && eq(C[i][j], C[i + 1][j] + gapA(A[i]))) ops.push([i++, -1]);
       else ops.push([-1, j++]);
     }
     return { cost: C[0][0], ops };
   }
   function writeGrade(answer, alts, input, known) {
     const isWord = w => W_KNOWN.has(w) || !!(known && known.has(w));
-    const near = (a, b) => !isWord(b.low) && editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2);
+    const abc = s => [...s].sort().join(''), plural = (a, b) => !W_KNOWN.has(a) && !W_KNOWN.has(b) && [a + 's', a + 'es'].includes(b);   // 單複數：b＝a 加 s
+    const near = (a, b) => plural(a.low, b.low) || plural(b.low, a.low) || (!isWord(b.low) && (editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2) || abc(a.low) === abc(b.low)));   // 字母順序顛倒（dose＝does）也是拼錯
     let best = null;
     [answer].concat(alts || []).forEach(en => {
       const A = writeTokens(en), B = writeTokens(input), words = A.filter(t => !t.p), errs = [];
@@ -242,11 +244,11 @@
     const wordsOf = k => A.map((t, i) => i).filter(i => sent[i] === k && !A[i].p), endTxt = p => (p === '?' ? '問號' : '句點');
     const hit = A.filter((t, i) => sameW(i)).length, total = A.filter(t => !t.p).length, skip = new Set();
     // 幾乎都不對：不逐字挑，只說看清楚題目（Yes／No 只寫一個字的另外說）
-    const yn = /^(yes|no)$/.test(A[0].low), other = yn && B[0] && /^(yes|no)$/.test(B[0].low) && B[0].low !== A[0].low, far = hit * 5 < total * 2 && !(yn && sameW(0)), z = B[B.length - 1], q = A[A.length - 1].p;
+    const yn = /^(yes|no)$/.test(A[0].low), want = (/^(Yes|No)\b/.exec(answer) || [])[0], other = want && B[0] && /^(yes|no)$/.test(B[0].low) && B[0].low !== want.toLowerCase(), far = hit * 5 < total * 2 && !(yn && sameW(0)), z = B[B.length - 1], q = A[A.length - 1].p;
     if (other || far) {
       if (B[0] && /^[a-z]/.test(B[0].t || '')) put(w, '句首要大寫');
       if (z && !z.p) put(w, `句尾少了${endTxt(q)}「${q === '?' ? '?' : '.'}」`);
-      put(x, other ? `看清楚提示：這題要用 ${A[0].t} 回答` : '跟題目要寫的句子差很多，看清楚題目再寫一次');
+      put(x, other ? `看清楚提示：這題要用 ${want} 回答` : '跟題目要寫的句子差很多，看清楚題目再寫一次');
       return { ok: false, errs: w.concat(x) };
     }
     {
@@ -276,8 +278,8 @@
       ops.forEach(([i, j]) => {
         if (i < 0 || j < 0 || A[i].p || A[i].low === B[j].low) return;
         const a = A[i].low, b = B[j].low;
-        if (!W_KNOWN.has(b) && (a === b + 's' || a === b + 'es')) put(x, `「${B[j].src}」後面要加 s`);
-        else if (b === a + 's' || b === a + 'es') put(x, `「${B[j].src}」這裡不用加 s`);
+        if (plural(b, a)) put(x, `「${B[j].src}」後面要加 s`);
+        else if (plural(a, b)) put(x, `「${B[j].src}」這裡不用加 s`);
         else if (near(A[i], B[j])) put(s, `「${B[j].src}」拼錯了`);
         else put(x, a === 'the' ? `地點前面要用 the，不是「${B[j].src}」` : `「${B[j].src}」用錯字了`);
       });
@@ -296,23 +298,23 @@
       else if (/^[A-Z]/.test(a.t) && lower) put(w, st ? `${A[st - 1].t} Street 兩個字都要大寫` : `「${b.src}」第一個字母要大寫`);
       if (/[A-Z]/.test(/^[A-Z]/.test(a.t) ? b.t.slice(1) : b.t)) put(w, /^[A-Z]/.test(a.t) ? `「${b.src}」只要第一個字母大寫` : `「${b.src}」不用大寫`);
     });
-    // 撇號、句尾縮寫、全形標點
+    // 撇號、句尾縮寫
     B.forEach((b, j) => {
       if (b.apos) put(w, `「${b.src}」的撇號（'）漏了或位置不對`);
       if (b.cut && (!B[j + 1] || B[j + 1].p)) put(w, `「${b.src}」在句尾不能縮寫，要分開寫成兩個字`);
-      if (b.fw) put(w, `標點「${b.src}」是中文的，要換成英文的「${b.p}」`);
     });
     // 標點
     A.forEach((a, i) => {
       if (!a.p || skip.has(i)) return;
       const b = got[i] >= 0 ? B[got[i]].p : '', end = !A.some((t, k) => k > i && !t.p && !skip.has(k));
       if (b === a.p || (a.p !== ',' && a.p !== '?' && /[.!]/.test(b))) return;
+      if (a.p === ',' && got[i - 1] < 0) return;   // 前面那個字就沒寫：只說少了字
       if (a.p === ',') put(w, b ? `「${A[i - 1].t}」後面要用逗號「,」` : `「${A[i - 1].t}」後面少了逗號`);
       else if (!b) put(w, end ? `句尾少了${endTxt(a.p)}「${a.p === '?' ? '?' : '.'}」` : '兩句中間少了句點「.」');
       else put(w, a.p === '?' ? '這是問句，句尾要用問號「?」' : end ? '這不是問句，句尾要用句點「.」' : '兩句中間要用句點「.」');
     });
     const all = w.concat(s, x);
-    return { ok: !all.length, errs: all };
+    return { ok: !all.length, errs: all, fw: /[\u3001\u3002\uff01-\uff0f\uff1a-\uff20\uff61]/.test(String(input)) };
   }
   // 練習一組時的排序：選擇類洗牌 → 說說看 → 填空拼字 → 其他打字題（打字類一律排最後，順序照題組）
   function drillOrder(qs) { return shuffle(qs.filter(q => typedRank(q) === 0)).concat([1, 2, 3].flatMap(r => qs.filter(q => typedRank(q) === r))); }

@@ -634,46 +634,67 @@
 
   // ================= ✍️ 五上 完整句子書寫（2026-12-13）=================
   // 每個單元 18 題：f 改錯重寫［key, 有錯的句子, 正確的句子, 中文, alts］、a 看問題寫答句［key, 問句, 提示, 答句, alts］、z 看中文寫整句［key, 中文, 句子, alts］
-  // 只用這一課（含前面幾課）的單字句型；縮寫／展開（He's＝He is、isn't＝is not＝'s not）由 engine.js writeGrade 自動收，alts 只列換句話說。key 不要改（錯題、紀錄用）
-  const no = d => [`No, it isn't. It's ${d} today.`, `No, it isn't. Today is ${d}.`], day = d => [`It's ${d} today.`, `Today is ${d}.`];
-  const cls = (who, c, d) => ['art', 'English'].includes(c) ? [`${who} have ${c} on ${d}?`, `${who} have an ${c} class on ${d}?`] : [`${who} have ${c} on ${d}?`, `${who} have a ${c} class on ${d}?`];
+  // 只用這一課（含前面幾課）的單字句型；縮寫／展開（He's＝He is、isn't＝is not＝'s not）由 engine.js writeGrade 自動收，alts 只列換句話說（答句的大部分由 ansAlts 照規則產生）；答案不只一種的中文題要給開頭字或指定字。key 不要改（錯題、紀錄用）
+  const day = d => [`It's ${d} today.`, `Today is ${d}.`];
+  const clsObj = (c, d) => [c + ' class', c, (/^[aeiou]/i.test(c) ? 'an ' : 'a ') + c + ' class'].flatMap(o => (d ? [`${o} on ${d}`, `${o} on ${d}s`] : [o]));   // 省略 class、加 a／an、on Mondays 都通
+  const cls = (who, c, d) => clsObj(c, d).map(o => `${who} have ${o}?`);
+  // 看問題寫答句：合理的說法照規則產生（簡答、整句、簡答＋整句、省略 Yes／No 只寫整句）；不對的（✖）一定要有否定的回答，有正確答案的再寫第二句
+  const lc = s => s.replace(/^(It|Today|The|He|She|We)\b/, x => x.toLowerCase());
+  function ansAlts(q, en) {   // 規則沒涵蓋的題（Where、How many）回 []，用各題自己的 alts
+    const yes = /^Yes/.test(en), right = en.split(/\. /)[1] || '', say = [];   // say＝[簡答, 整句（⭕ 肯定、✖ 否定）, ✖ 的正確答案]
+    let m;
+    const add = (short, full, fix) => say.push([short, full, fix || []]);
+    if (q === 'What day is today?') return day(/It's (\w+)/.exec(en)[1]);
+    if ((m = /^Is it (\w+) today\?$/.exec(q))) { const c = d => [`It's ${d}.`].concat(day(d)); yes ? add('It is.', c(m[1])) : add("It isn't.", [`It isn't ${m[1]}.`, `It isn't ${m[1]} today.`, `Today isn't ${m[1]}.`], c(/It's (\w+)/.exec(right)[1])); }
+    else if ((m = /^Is the (\w+) on (\w+) Street\?$/.exec(q))) { const c = (no, st) => [`It is${no} on ${st} Street.`, `The ${m[1]} is${no} on ${st} Street.`]; yes ? add('It is.', c('', m[2])) : add("It isn't.", c("n't", m[2]), c('', /on (\w+) Street/.exec(right)[1])); }
+    else if ((m = /^Does (he|she) like (\w+)\?$/.exec(q))) { const S = m[1] === 'he' ? 'He' : 'She'; yes ? add(S + ' does.', [`${S} likes ${m[2]}.`]) : add(S + " doesn't.", [`${S} doesn't like ${m[2]}.`], [right]); }
+    else if ((m = /^Do(?:es)? (you|he|she) have (.+) class on (\w+)\?$/.exec(q))) (m[1] === 'you' ? ['I', 'We'] : [m[1] === 'he' ? 'He' : 'She']).forEach(S => {
+      const v = m[1] === 'you' ? 'do' : 'does', obj = clsObj(m[2], m[3]).concat(clsObj(m[2]));
+      add(`${S} ${v}${yes ? '' : "n't"}.`, obj.map(o => (yes ? `${S} ${v === 'do' ? 'have' : 'has'} ${o}.` : `${S} ${v}n't have ${o}.`)));
+    });
+    return say.flatMap(([short, full, fix]) => {
+      const all = full.map(lc).concat(lc(short)).map(s => (yes ? 'Yes, ' : 'No, ') + s).concat(full);
+      if (fix.length) return all.concat(short).flatMap(a => fix.map(f => a + ' ' + f));
+      return all.concat(full.map(f => (yes ? 'Yes, ' : 'No, ') + lc(short) + ' ' + f));
+    });
+  }
   const WRITE = {
     'hanlin-5-u1': {
       f: [['f1', "it's monday", "It's Monday.", '今天星期一。'], ['f2', 'what day is today', 'What day is today?', '今天星期幾？'], ['f3', 'is it Friday today.', 'Is it Friday today?', '今天是星期五嗎？'],
         ['f4', 'Yes it is', 'Yes, it is.', '是的，沒錯。'], ['f5', "no, it isn't. it's sunday.", "No, it isn't. It's Sunday.", '不，不是。今天星期日。'], ['f6', 'Is It saturday today', 'Is it Saturday today?', '今天是星期六嗎？']],
-      a: [['a1', 'What day is today?', '📅 星期三', "It's Wednesday.", day('Wednesday')], ['a2', 'Is it Tuesday today?', '⭕ 對，是星期二', 'Yes, it is.', ["Yes, it is. It's Tuesday.", "Yes, it is. It's Tuesday today.", 'Yes, it is. Today is Tuesday.', "Yes, it's Tuesday."]],
-        ['a3', 'Is it Thursday today?', '✖，今天是星期五', "No, it isn't. It's Friday.", no('Friday')], ['a4', 'What day is today?', '📅 星期日', "It's Sunday.", day('Sunday')],
-        ['a5', 'Is it Monday today?', '✖，今天是星期二', "No, it isn't. It's Tuesday.", no('Tuesday')], ['a6', 'Is it Saturday today?', '✖，今天是星期日', "No, it isn't. It's Sunday.", no('Sunday')]],
-      z: [['z1', '今天星期四。', "It's Thursday.", day('Thursday')], ['z2', '今天星期幾？', 'What day is today?', ['What day is it today?', 'What day is it?']], ['z3', '今天是星期六嗎？', 'Is it Saturday today?', ['Is today Saturday?', 'Is it Saturday?']],
-        ['z4', '不，不是。今天星期三。（寫兩句）', "No, it isn't. It's Wednesday.", no('Wednesday')], ['z5', '玩得愉快！', 'Have a good time!'], ['z6', '好主意！', 'Good idea!', ["It's a good idea!", "That's a good idea!"]]]
+      a: [['a1', 'What day is today?', '📅 星期三', "It's Wednesday."], ['a2', 'Is it Tuesday today?', '⭕ 對，是星期二', 'Yes, it is.'],
+        ['a3', 'Is it Thursday today?', '✖，今天是星期五', "No, it isn't. It's Friday."], ['a4', 'What day is today?', '📅 星期日', "It's Sunday."],
+        ['a5', 'Is it Monday today?', '✖，今天是星期二', "No, it isn't. It's Tuesday."], ['a6', 'Is it Saturday today?', '✖，今天是星期日', "No, it isn't. It's Sunday."]],
+      z: [['z1', '今天星期四。', "It's Thursday.", day('Thursday')], ['z2', '今天星期幾？', 'What day is today?', ['What day is it today?', 'What day is it?', "What's today?"]], ['z3', '今天是星期六嗎？', 'Is it Saturday today?', ['Is today Saturday?', 'Is it Saturday?']],
+        ['z4', '不，不是。今天星期三。（寫兩句）', "No, it isn't. It's Wednesday.", day('Wednesday').map(s => "No, it isn't. " + s)], ['z5', '玩得愉快！（Have a good …）', 'Have a good time!', ['Have a great time!', 'Have a nice time!']], ['z6', '好主意！（Good …）', 'Good idea!', ["It's a good idea!", "That's a good idea!", 'What a good idea!', 'A good idea!']]]
     },
     'hanlin-5-u2': {
       f: [['f1', 'do you have PE class on monday', 'Do you have PE class on Monday?', '你星期一有體育課嗎？'], ['f2', 'Does he have chinese class on Tuesday.', 'Does he have Chinese class on Tuesday?', '他星期二有國語課嗎？'], ['f3', 'yes, i do', 'Yes, I do.', '是的，我有。'],
         ['f4', "No she doesn't", "No, she doesn't.", '不，她沒有。'], ['f5', 'does she have english class on wednesday', 'Does she have English class on Wednesday?', '她星期三有英文課嗎？'], ['f6', "i'm in a hurry", "I'm in a hurry.", '我在趕時間。']],
-      a: [['a1', 'Do you have math class on Monday?', '⭕ 我有', 'Yes, I do.', ['Yes, we do.']], ['a2', 'Do you have art class on Tuesday?', '✖ 我沒有', "No, I don't.", ["No, we don't."]], ['a3', 'Does he have science class on Wednesday?', '⭕ 他有', 'Yes, he does.'],
+      a: [['a1', 'Do you have math class on Monday?', '⭕ 我有', 'Yes, I do.'], ['a2', 'Do you have art class on Tuesday?', '✖ 我沒有', "No, I don't."], ['a3', 'Does he have science class on Wednesday?', '⭕ 他有', 'Yes, he does.'],
         ['a4', 'Does she have music class on Thursday?', '✖ 她沒有', "No, she doesn't."], ['a5', 'Does he have PE class on Monday?', '✖ 他沒有', "No, he doesn't."], ['a6', 'Does she have social studies class on Thursday?', '⭕ 她有', 'Yes, she does.']],
       z: [['z1', '你星期二有美術課嗎？', 'Do you have art class on Tuesday?', cls('Do you', 'art', 'Tuesday')], ['z2', '他星期四有數學課嗎？', 'Does he have math class on Thursday?', cls('Does he', 'math', 'Thursday')], ['z3', '她星期一有體育課嗎？', 'Does she have PE class on Monday?', cls('Does she', 'PE', 'Monday')],
-        ['z4', '我們可以去公園嗎？', 'Can we go to the park?', ['Could we go to the park?', 'May we go to the park?']], ['z5', '當然好，跟我來。', 'Sure, follow me.', ['Sure. Follow me.', 'Of course. Follow me.', 'Of course, follow me.']], ['z6', '我在趕時間。', "I'm in a hurry."]]
+        ['z4', '我們可以去公園嗎？（Can …）', 'Can we go to the park?', ['Could we go to the park?', 'May we go to the park?']], ['z5', '當然好，跟我來。（Sure, …）', 'Sure, follow me.', ['Sure. Follow me.', 'Of course. Follow me.', 'Of course, follow me.', 'Sure, come with me.', 'Sure. Come with me.']], ['z6', '我在趕時間。（用 hurry）', "I'm in a hurry.", ["I'm in a rush."]]]
     },
     'hanlin-5-u3': {
       f: [['f1', 'he is going to bookstore', 'He is going to the bookstore.', '他要去書店。'], ['f2', 'they are going to the library', 'They are going to the library.', '他們要去圖書館。'], ['f3', 'the bookstore is on green street', 'The bookstore is on Green Street.', '書店在綠街上。'],
         ['f4', 'where are you going.', 'Where are you going?', '你要去哪裡？'], ['f5', "it's on Blue street", "It's on Blue Street.", '它在藍街上。'], ['f6', "Where's bank", "Where's the bank?", '銀行在哪裡？']],
-      a: [['a1', 'Is the bookstore on Yellow Street?', '✖，在綠街', "No, it isn't. It's on Green Street.", ["No, it isn't. The bookstore is on Green Street."]], ['a2', 'Is the museum on Red Street?', '⭕ 對，在紅街', 'Yes, it is.', ["Yes, it is. It's on Red Street.", 'Yes, it is. The museum is on Red Street.', "Yes, it's on Red Street."]],
+      a: [['a1', 'Is the bookstore on Yellow Street?', '✖，在綠街', "No, it isn't. It's on Green Street."], ['a2', 'Is the museum on Red Street?', '⭕ 對，在紅街', 'Yes, it is.'],
         ['a3', 'Where is he going?', '🧭 他 → 醫院', "He's going to the hospital."], ['a4', "Where's the post office?", '🗺️ 在黃街', "It's on Yellow Street.", ['The post office is on Yellow Street.']],
-        ['a5', 'Where are you going?', '🧭 我 → 超級市場', "I'm going to the supermarket."], ['a6', 'Is the park on Blue Street?', '✖，在紅街', "No, it isn't. It's on Red Street.", ["No, it isn't. The park is on Red Street."]]],
-      z: [['z1', '她要去銀行。', "She's going to the bank."], ['z2', '他們要去博物館。', "They're going to the museum."], ['z3', '你要去哪裡？', 'Where are you going?'],
-        ['z4', '圖書館在哪裡？', "Where's the library?"], ['z5', '它在紅街上。', "It's on Red Street."], ['z6', '我們要去郵局。', "We're going to the post office."]]
+        ['a5', 'Where are you going?', '🧭 我 → 超級市場', "I'm going to the supermarket."], ['a6', 'Is the park on Blue Street?', '✖，在紅街', "No, it isn't. It's on Red Street."]],
+      z: [['z1', '她要去銀行。（用 going）', "She's going to the bank.", ["She's going to go to the bank."]], ['z2', '他們要去博物館。（用 going）', "They're going to the museum.", ["They're going to go to the museum."]], ['z3', '你要去哪裡？（用 going）', 'Where are you going?', ['Where are you going to go?']],
+        ['z4', '圖書館在哪裡？', "Where's the library?"], ['z5', '它在紅街上。', "It's on Red Street."], ['z6', '我們要去郵局。（用 going）', "We're going to the post office.", ["We're going to go to the post office."]]]
     },
     'hanlin-5-u4': {
       f: [['f1', 'there are seven koalas', 'There are seven koalas.', '有七隻無尾熊。'], ['f2', 'how many lions are there', 'How many lions are there?', '有幾隻獅子？'], ['f3', 'she likes zebras', 'She likes zebras.', '她喜歡斑馬。'],
         ['f4', 'Does he like Tigers', 'Does he like tigers?', '他喜歡老虎嗎？'], ['f5', "no, he doesn't. he likes monkeys", "No, he doesn't. He likes monkeys.", '不，他不喜歡。他喜歡猴子。'], ['f6', "there's one Turtle", "There's one turtle.", '有一隻烏龜。']],
       a: [['a1', 'How many elephants are there?', '🔢 五頭', 'There are five elephants.', ['There are five.']], ['a2', 'How many koalas are there?', '🔢 一隻', "There's one koala.", ['There is one.', 'There is a koala.', 'There is only one koala.']], ['a3', 'Does she like horses?', '✖，她喜歡斑馬', "No, she doesn't. She likes zebras."],
-        ['a4', 'Does he like monkeys?', '⭕ 喜歡', 'Yes, he does.', ['Yes, he does. He likes monkeys.', 'Yes, he likes monkeys.']], ['a5', 'Does he like lions?', '✖，他喜歡老虎', "No, he doesn't. He likes tigers."], ['a6', 'How many turtles are there?', '🔢 十隻', 'There are ten turtles.', ['There are ten.']]],
+        ['a4', 'Does he like monkeys?', '⭕ 喜歡', 'Yes, he does.'], ['a5', 'Does he like lions?', '✖，他喜歡老虎', "No, he doesn't. He likes tigers."], ['a6', 'How many turtles are there?', '🔢 十隻', 'There are ten turtles.', ['There are ten.']]],
       z: [['z1', '有幾匹馬？', 'How many horses are there?'], ['z2', '有三隻獅子。', 'There are three lions.'], ['z3', '她喜歡大象嗎？', 'Does she like elephants?'],
-        ['z4', '他喜歡無尾熊。', 'He likes koalas.'], ['z5', '有一頭大象。', "There's one elephant.", ['There is an elephant.']], ['z6', '保重！', 'Take care!']]
+        ['z4', '他喜歡無尾熊。', 'He likes koalas.'], ['z5', '有一頭大象。', "There's one elephant.", ['There is an elephant.']], ['z6', '保重！（Take …）', 'Take care!', ['Take care of yourself!', 'Take good care!']]]
     }
   };
-  U.forEach(u => { const w = WRITE[u.id]; if (w) u.write = w.f.map(([key, q, en, zh, alts]) => ({ key, t: 'fix', q, en, zh, alts })).concat(w.a.map(([key, q, cue, en, alts]) => ({ key, t: 'ans', q, cue, en, alts })), w.z.map(([key, zh, en, alts]) => ({ key, t: 'zh', zh, en, alts }))); });
+  U.forEach(u => { const w = WRITE[u.id]; if (w) u.write = w.f.map(([key, q, en, zh, alts]) => ({ key, t: 'fix', q, en, zh, alts })).concat(w.a.map(([key, q, cue, en, alts = []]) => ({ key, t: 'ans', q, cue, en, alts: ansAlts(q, en).concat(alts).filter(a => a && a !== en) })), w.z.map(([key, zh, en, alts]) => ({ key, t: 'zh', zh, en, alts }))); });
 
   window.DATA_TEXTBOOK = U;
 })();

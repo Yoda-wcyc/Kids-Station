@@ -553,7 +553,7 @@
     const revIds = due.slice(0, 10).map((k, i) => `w:${k}:${i % 2 ? 'type' : 'listen'}`).filter(id => E.byId[id]);
     const revCard = g7w.length ? `<section class="card" id="g7rev"><h2>🔁 ${wNm}單字複習</h2><p>${wNm}新字你已經會 <b>${g7w.filter(k => isL('word:' + k)).length}</b> / ${g7w.length} 個；今天到期要複習 <b>${due.length}</b> 個（學會後第 1、3、7、14、30 天）。</p>${revIds.length ? `<button class="btn primary" id="g7revgo">🔁 複習 ${revIds.length} 個字</button>` : '<p class="muted">今天沒有要複習的字 👍</p>'}</section>` : '';
     const draw = () => {
-      body.innerHTML = `<section class="card"><h2>🎯 課本專屬題</h2><p>選 Do／Does、填 on、看提示造問句、選或打簡答、重組${canSpeak ? '、🎤 說說看' : ''}，一輪 ${n} 題，每次都不一樣。</p><button class="btn primary big" id="tbgo">✏️ 開始專屬題</button></section>${u.write ? `<section class="card" id="tbwr"><h2>✍️ 完整句子書寫</h2><p>改錯重寫、看問題寫答句、看中文寫整句，一輪 ${E.tbWrite(u.id).length} 題。大小寫、標點、the 都要寫對；寫錯會告訴你錯在哪裡，可以馬上改。</p><p class="muted">這個練習另外算：不算今天的英文題數，也不算練習次數。</p><button class="btn primary big" id="tbwrgo">✍️ 開始寫句子</button></section>` : ''}${revCard}
+      body.innerHTML = `<section class="card"><h2>🎯 課本專屬題</h2><p>選 Do／Does、填 on、看提示造問句、選或打簡答、重組${canSpeak ? '、🎤 說說看' : ''}，一輪 ${n} 題，每次都不一樣。</p><button class="btn primary big" id="tbgo">✏️ 開始專屬題</button></section>${u.write ? `<section class="card" id="tbwr"><h2>✍️ 完整句子書寫</h2><p>改錯重寫、看問題寫答句、看中文寫整句，一輪 ${E.tbWrite(u.id).length} 題。大小寫、標點、the 都要寫對；寫錯會告訴你錯在哪裡，可以馬上改。</p><p class="muted">這個練習另外算：不算今天的英文題數，也不算練習次數。前 2 回過關有學習幣，之後照樣可以練。</p><button class="btn primary big" id="tbwrgo">✍️ 開始寫句子</button></section>` : ''}${revCard}
         <section class="card"${it.patterns.length || it.grammar.length ? '' : ' hidden'}><h2>💬 本課句型・文法（🎯 練習這組）</h2><div class="cards">${it.patterns.map(p => `<div class="card pat ${isL(KE.patternItemId(p)) ? 'is-learned' : ''}"><div class="ph en say">${esc(p.pattern)}</div><div class="zh">${esc(p.zh)}</div>${learnUI(KE.patternItemId(p))}</div>`).join('')}${it.grammar.map(g => `<div class="card gram ${isL(KE.grammarItemId(g)) ? 'is-learned' : ''}"><b>📐 ${esc(g.title)}</b>${learnUI(KE.grammarItemId(g))}</div>`).join('')}</div></section>
         ${u.groups.map(g => `<section class="card"><h2>${g.icon} 本課單字：${esc(g.title)}（🎯 練習這組）</h2><div class="cards">${(g.words || []).map(k => { const w = it.words.find(x => KE.wordKey(x) === k); return w ? wcard(KE.wordItemId(w), w.w, (u.tz || {})[k] || w.zh) : ''; }).join('')}${(g.phrases || []).map(k => { const p = it.phrases.find(x => x.id === k); return p ? wcard(KE.phraseItemId(p), p.p, (u.tz || {})[k] || p.zh, 'phrase') : ''; }).join('')}</div></section>`).join('')}`;
       $('#tbgo').onclick = () => startTb(u.id, 'textbook', back);
@@ -736,7 +736,8 @@
     if (!Q) { app.innerHTML = top('練習') + `<div class="card center"><p>還沒有開始練習喔！</p><button class="btn primary big" data-go="#practice">去選題目</button></div>`; return; }
     const q = Q.list[Q.i], n = Q.list.length;
     let body;
-    if (q.input === 'type') body = `<div class="spell ${/\s/.test(q.answer) ? 'long' : ''}"><input id="ans" type="text" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${/\s/.test(q.answer) ? '打出整句英文' : '在這裡打字'}" aria-label="英文答案"><button class="btn primary" id="ok">送出</button></div>`;
+    if (q.type === 'tb-write') body = `<div class="spell long"><textarea id="ans" rows="1" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="打出整句英文" aria-label="英文答案"></textarea><button class="btn primary" id="ok">送出</button></div>`;
+    else if (q.input === 'type') body = `<div class="spell ${/\s/.test(q.answer) ? 'long' : ''}"><input id="ans" type="text" inputmode="text" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="send" placeholder="${/\s/.test(q.answer) ? '打出整句英文' : '在這裡打字'}" aria-label="英文答案"><button class="btn primary" id="ok">送出</button></div>`;
     else if (q.input === 'chips') body = `<div class="placed" id="placed"></div><div class="pool">${q.options.map((c, i) => `<button class="chip" data-i="${i}">${esc(c)}</button>`).join('')}</div><div class="row"><button class="btn" id="clr">清除</button><button class="btn primary" id="ok">確定</button></div>`;
     else if (q.input === 'mic') body = micBody(q);
     // 填空拼字：每個空格一個字母框（打一個字自動跳下一格、空格按退格回上一格）
@@ -759,7 +760,8 @@
     if (q.input === 'type') {
       const inp = $('#ans'), send = () => { if (inp.value.trim()) answer(q, inp.value); else inp.focus(); };
       $('#ok').onclick = send;
-      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); send(); } };
+      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!e.repeat) send(); } };   // 按住 Enter、選字中的 Enter 都不送出
+      if (q.type === 'tb-write') inp.oninput = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 6 + 'px'; };   // 6＝上下框線
     }
     if (q.input === 'chips') {
       let placed = [];
@@ -800,18 +802,37 @@
   // 不呼叫 KidsDaily.rec＝不算每日英文題數（從錯題庫重做也一樣）；也不算練習次數、單元完成（finish 只認 mode textbook／test）
   const WR_G = [['w', '✍️ 寫法'], ['s', '🔤 拼字'], ['x', '🧩 用字']];
   function answerWrite(q, input) {
+    const t = String(input).replace(/\s+/g, ' ').trim(); if (t === Q.wlast) return seeWrite(); Q.wlast = t;   // 沒改就再按一次（連點、按住 Enter）不算第二次
     const r = E.check(q, input), n = Q.wtry = (Q.wtry || 0) + 1, last = Q.i === Q.list.length - 1, show = r.ok || n > 1;
     if (n === 1) { record(q, r.ok, input); Q.answers.push({ q, ok: r.ok, input }); if (window.KidsCoins) KidsCoins.answer(r.ok, 'english'); }
     else if (window.KidsCoins) KidsCoins.activity('english');
     if (r.ok) $$('#ok,#ans').forEach(x => { x.disabled = true; });
-    $('#fb').innerHTML = `<div class="fb ${r.ok ? 'ok' : 'no'}"><div class="fbh">${r.ok ? (n === 1 ? '✓ 整句都寫對了！太棒了' : '✓ 改對了！') : `✗ 有 ${r.errs.length} 個地方要改`}</div>
+    $('#fb').innerHTML = `<div class="fb wr ${r.ok ? 'ok' : 'no'}"><div class="fbh">${r.ok ? (n === 1 ? '✓ 整句都寫對了！太棒了' : '✓ 改對了！') : `✗ 有 ${r.errs.length} 個地方要改`}</div>
       ${WR_G.map(([g, t]) => { const a = r.errs.filter(e => e.g === g); return a.length ? `<div class="wr-g" data-g="${g}"><b>${t}</b><ul class="rules">${a.map(e => `<li>${esc(e.msg)}</li>`).join('')}</ul></div>` : ''; }).join('')}
       ${show ? `<div>${r.ok ? '' : '正確答案：'}<b class="say" data-say="${esc(q.answer)}">${esc(q.answer)}</b> 🔊</div>` : ''}
+      ${r.fw ? '<p class="muted wr-fw">小提醒：你打的是中文標點，這裡不算錯；考卷上要寫英文的標點，句點是一小點「.」</p>' : ''}
       ${r.ok ? '' : `<div class="again">${show ? '照著正確答案，在上面再改一次' : '在上面直接改，改好再按「送出」'}</div>`}
       ${show ? `<button class="btn primary big wide" id="next">${last ? '看結果 🎉' : '下一題 ➜'}</button>` : ''}</div>`;
     if (r.ok) speak(q.answer);
-    const nx = $('#next'); if (nx) nx.onclick = () => { Q.i++; Q.wtry = 0; if (Q.i >= Q.list.length) finish(); else { pQuiz(); window.scrollTo(0, 0); } };
-    try { (r.ok ? nx : $('#ans')).scrollIntoView({ block: r.ok ? 'nearest' : 'start', behavior: 'smooth' }); } catch (e) { }
+    const nx = $('#next'); if (nx) nx.onclick = () => { Q.i++; Q.wtry = 0; Q.wlast = null; if (Q.i >= Q.list.length) finish(); else { pQuiz(); window.scrollTo(0, 0); } };
+    seeWrite();
+  }
+  // iPad 鍵盤會蓋住下半頁：把輸入框＋回饋捲到「固定頁首」和「鍵盤上緣」中間；放不下就從輸入框開始露出來（寫對了從回饋開始）。鍵盤開合再對一次
+  function seeWrite() {
+    const f = $('#fb .wr'), vv = window.visualViewport; if (!f) return;
+    const low = vv ? vv.offsetTop + vv.height : innerHeight;
+    $('#fb').style.paddingBottom = (vv ? Math.max(0, innerHeight - vv.height * vv.scale) : 0) + 'px';   // 墊高頁尾，最後一段才捲得上來
+    const a = (f.classList.contains('ok') ? f : $('.spell')).getBoundingClientRect().top - $('.top').getBoundingClientRect().bottom - 8, b = f.getBoundingClientRect().bottom - low + 12;
+    if (a < 0 || b > 0) window.scrollBy(0, a < 0 ? a : Math.min(a, b));
+  }
+  if (window.visualViewport) visualViewport.addEventListener('resize', seeWrite);
+  // 學習幣：跟課本專屬題同一個上限——每個單元每一輪解鎖只給 2 回（kids-lock；整冊練滿重來才再 2 回）。寫過幾回從作答紀錄數，不另外存：
+  // 一回＝連著 fix 3、ans 3、zh 3（同 tbWrite）；錯題庫重寫、沒寫完的回合不算。壓縮過的舊紀錄沒有順序，9 題當一回
+  function writePaid(unitId) {
+    const pre = 'tb:' + unitId + ':wr:', agg = S.agg.agg || {}, seq = S.log.map(e => (e && String(e.id).startsWith(pre) ? e.id[pre.length] : '')).join('');
+    const n = (seq.match(/f{3}a{3}z{3}/g) || []).length + Math.floor(Object.keys(agg).reduce((k, id) => k + (id.startsWith(pre) ? agg[id].n || 1 : 0), 0) / 9);
+    const KL = window.KidsLock, round = KL ? Math.floor(KL.getV(load('kids_done', null), 'tb:' + unitId) / 3) : 0;
+    return n <= 2 * (round + 1);   // n 含剛寫完的這一回
   }
   function answer(q, input, skipped) {
     if (Q.answered) return;
@@ -872,7 +893,7 @@
     if (Q.cfg && Q.cfg.tb && Q.cfg.mode === 'textbook' && tot && window.KidsLock) KidsLock.bump('tb:' + Q.cfg.tb); // 做過幾次：課本專屬題練習一輪做完（不看分數）
     if (window.KESync) KESync.now(); // 一回合結束 → 馬上同步
     // 學習幣：一回練習結束就回報（給幾枚、門檻、少於 5 題不給，都由後端決定）
-    if (window.KidsCoins) KidsCoins.report({ type: 'practice_round', item: 'english:' + (Q.drill ? 'drill' : Q.cfg && Q.cfg.mode === 'write' ? 'textbook' : (Q.cfg && Q.cfg.mode) || 'practice'), correct: ok, total: tot });
+    if (window.KidsCoins && !(Q.cfg && Q.cfg.mode === 'write' && !writePaid(Q.cfg.tb))) KidsCoins.report({ type: 'practice_round', item: 'english:' + (Q.drill ? 'drill' : Q.cfg && Q.cfg.mode === 'write' ? 'textbook' : (Q.cfg && Q.cfg.mode) || 'practice'), correct: ok, total: tot });
     go('#result');
   }
   const drillLine = () => { const p = E.progress(Q.drill.itemId, E.old); return `⭐ 學會 ${p.done}/${p.total} 題${p.complete ? '（全部學會了！）' : `，還差 ${p.total - p.done} 題（同一題答對 2 次就學會）`}`; };
