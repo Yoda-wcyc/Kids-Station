@@ -14,9 +14,13 @@ const good = [[NO, NO], [NO, "No, it is not. It is on Green Street."], [NO, "No,
   [GO, GO], [GO, 'He is going to the bookstore.'], ['He is going to the bookstore.', "He's going to the bookstore."], ["I'm going to the park.", 'I am going to the park.'], ["They're going to the museum.", 'They are going to the museum.'], ["We're going to the post office.", 'We are going to the post office.'],
   ["Where's the library?", 'Where is the library?'], ['What day is today?', 'What day is today?'], ["There's one koala.", 'There is one koala.'], ['There are ten turtles.', 'There are 10 turtles.'], ["No, he doesn't. He likes tigers.", 'No, he does not. He likes tigers.'], ["No, I don't.", 'No, I do not.'],
   ['Do you have PE class on Monday?', 'Do you have P.E. class on Monday?'], ['Take care!', 'Take care.'], ['Today is Monday.', "Today's Monday."],
+  // 所有格照原樣算對
+  ["That is my sister's book.", 'That is my sister’s book.'],
   // 中文鍵盤的全形標點、全形字都不算錯
   ['Yes, it is.', 'Yes，it is。'], [NO, 'No，it isn＇t。　It＇s on Green Street．'], ['What day is today?', 'What day is today？'], ['Take care!', 'Take care！'], ['Yes, it is.', 'Ｙｅｓ, it is｡']];
 good.forEach(([a, i]) => { const r = G(a, i); ok(r.ok, '應該判對：' + J(i) + ' ← ' + J(r.errs)); });
+ok(!G("That is my sister's book.", 'That is my sister is book.').ok && !G('That is my sister.', "That is my sister's.").ok, '所有格不當成 is');
+['a1', 'a2', 'a4', 'a6'].forEach(k => { const q = E.get('tb:hanlin-5-u3:wr:' + k), m = /the ([a-z ]+?)(?: on (\w+) Street)?\?$/i.exec(q.prompt), st = /on (\w+) Street/.exec(q.answer), P = { a1: "No, it isn't. ", a2: 'Yes, it is. ', a4: '', a6: "No, it isn't. " }[k], s = `${P}The ${m[1]}'s on ${st ? st[1] : m[2]} Street.`; ok(E.check(q, s).ok, `${q.id} 名詞's＝is 要判對：${s}`); ok(!E.check(q, s.replace(/'s on/, 's on')).ok, `${q.id} 漏撇號仍判錯`); });
 ok(G('Yes, it is.', 'Yes，it is。').fw && !G('Yes, it is.', 'Yes, it is.').fw && !G('Yes, it is.', 'yes，it is').ok, '全形標點：判對、另外回 fw 給灰字提醒；其他錯照樣抓');
 ok(G("It's Wednesday.", 'Today is Wednesday.', ['Today is Wednesday.']).ok && G("It's Wednesday.", 'It is Wednesday today.', ["It's Wednesday today."]).ok, 'alts 換句話說也收（含展開）');
 
@@ -165,6 +169,7 @@ UN.forEach(id => wr(id).forEach(q => {
   set.forEach(x => { wn++; const r = E.check(q, x); ok(!r.ok && r.errs.length > 0, `${q.id}「${q.prompt}」要判錯：${x}`); });
 }));
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), fn = app.slice(app.indexOf('function answerWrite'), app.indexOf('function seeWrite'));
+ok((app.match(/e\.key === 'Enter'[^{]*keyCode !== 229\)/g) || []).length === 2, 'app.js：打字題、拼字填空格的 Enter 都略過選字（keyCode 229）');
 ok(fn.length > 500 && !/KidsDaily\.rec|KidsDone|KidsLock/.test(fn) && /if \(n === 1\) \{ record\(/.test(fn) && /m\.type === 'tb-write' \|\| E\.old/.test(app), 'app.js：只記第一次、不算每日題數／單元完成／練習次數，「還有幾題新題」不含書寫題');
 console.log(bad ? `en-write: ${bad} / ${n} FAILED` : `en-write: ${n} checks pass（批改 ${good.length + 2} 種可接受寫法＋${cases.length} 種錯誤；72 題產生 ${gn} 種合理說法、${wn} 種錯法）`);
 process.exit(bad ? 1 : 0);

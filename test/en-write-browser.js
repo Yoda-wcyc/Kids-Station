@@ -77,8 +77,8 @@ async function input(w, h) {
   await go(''); await ev(SEED()); await go('#tb/hanlin-5-u3/practice'); await ev(`document.getElementById('tbwrgo').click(); return 1`); await sleep(400);
   const q = await Q(), bad = q.answer.charAt(0).toLowerCase() + q.answer.slice(1);
   await send(bad); const a = await send(bad), k = await ev(`const i = document.getElementById('ans'), n = JSON.parse(localStorage.getItem('ke_log')).length; document.getElementById('ok').click(); document.getElementById('ok').click(); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
-    const x = !!document.getElementById('next'); i.value = ${J(q.answer.slice(0, -1))}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })); const y = !!document.getElementById('next'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })); const c = !!document.getElementById('next'); return { x, y, c, n, tag: i.tagName }`);
-  assert(!a.ok && !a.next && !k.x && !k.y && !k.c && k.n === 1, `E1 ${w} 沒改再送、連點、按住 Enter、選字 Enter 都不算第二次 ${J([a.next, k])}`);
+    const x = !!document.getElementById('next'); i.value = ${J(q.answer.slice(0, -1))}; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', repeat: true, bubbles: true, cancelable: true })); const y = !!document.getElementById('next'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true })); const c = !!document.getElementById('next'); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 229, bubbles: true, cancelable: true })); const s = !!document.getElementById('next'); return { x, y, c, s, n, tag: i.tagName }`);
+  assert(!a.ok && !a.next && !k.x && !k.y && !k.c && !k.s && k.n === 1, `E1 ${w} 沒改再送、連點、按住 Enter、選字 Enter（含 Safari 的 keyCode 229）都不算第二次 ${J([a.next, k])}`);
   // 鍵盤打開（把 visualViewport 變矮、發 resize）：改一個字再送 → 輸入框下面的回饋在鍵盤上面看得到
   const kb = w > h ? 400 : w < 600 ? 336 : 360;
   const v = await ev(`const vv = visualViewport, H = innerHeight - ${kb}; Object.defineProperty(vv, 'height', { configurable: true, get: () => H }); window.scrollTo(0, 0); vv.dispatchEvent(new Event('resize')); const i = document.getElementById('ans'); i.value = ${J(bad.slice(0, -1))}; i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await new Promise(r => setTimeout(r, 200));
@@ -87,7 +87,10 @@ async function input(w, h) {
   const full = q.answer.replace(/,/g, '，').replace(/\./g, '。').replace(/\?/g, '？').replace(/'/g, '＇'), f = await send(full);
   const g = await ev(`await new Promise(r => setTimeout(r, 100)); const r = document.getElementById('next').getBoundingClientRect(), t = document.querySelector('.top').getBoundingClientRect().bottom; return { fw: !!document.querySelector('.wr-fw'), next: [Math.round(r.top), Math.round(r.bottom)], H: visualViewport.height, t }`);
   assert(f.ok && g.fw && g.next[1] <= g.H && g.next[0] >= g.t, `E3 ${w} 全形標點算對、有灰字提醒、「下一題」看得到 ${full} ${J(g)}`);
-  await ev(`delete visualViewport.height; document.getElementById('next').click(); return 1`); await sleep(200);
+  // 寫對後按返回再前進：輸入框是空的，再打同一句也要有反應，而且不多記一筆
+  await ev(`delete visualViewport.height; history.back(); return 1`); await sleep(400); await ev(`history.forward(); return 1`); await sleep(400);
+  const b0 = await ev(`return document.getElementById('ans').value`), b1 = await send(full), bn = await ev(`return JSON.parse(localStorage.getItem('ke_log')).length`); assert(b0 === '' && b1.ok && b1.next && bn === 1, `E5 ${w} 返回再前進，再打同一句有反應、不多記 ${J([b0, b1.next, bn])}`);
+  await ev(`const nx = document.getElementById('next'); if (nx) nx.click(); return 1`); await sleep(200);
   const L = await ev(`const i = document.getElementById('ans'), a = i.offsetHeight; i.value = "No, it isn't on Yellow Street. The bookstore is on Green Street."; i.dispatchEvent(new Event('input', { bubbles: true })); return { tag: i.tagName, a, b: i.offsetHeight, over: i.scrollHeight - i.clientHeight, wide: i.scrollWidth - i.clientWidth, hs: document.documentElement.scrollWidth > innerWidth + 1 }`); await shot(`write-long-${w}`);
   assert(L.tag === 'TEXTAREA' && L.over <= 0 && L.wide <= 0 && !L.hs && (w > 600 || L.b > L.a), `E4 ${w} 長句整句看得到 ${J(L)}`);
 }
@@ -129,7 +132,7 @@ async function main() {
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
-      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }   // 外連一律擋
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => {}); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }).catch(() => {}); }   // 外連一律擋；換頁時已取消的請求會回錯，不用管
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
     });
     await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });

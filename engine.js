@@ -186,11 +186,11 @@
   // 回傳 {ok, errs:[{g, msg}]}：g＝'w' 寫法（大小寫、標點、撇號、the）、's' 拼字、'x' 漏字／多字／用錯字。彎引號、多的空白、句尾 ! 代替 . 、數字 1～10 寫阿拉伯數字、中文鍵盤的全形字和標點都算對（有全形標點另外回 fw，畫面用灰字提醒）
   const W_APOS = { its: 'it is', isnt: 'is not', arent: 'are not', dont: 'do not', doesnt: 'does not', im: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', youre: 'you are', wheres: 'where is', whats: 'what is', theres: 'there is', thats: 'that is', dosent: 'dose not' };   // dosent＝does not 拼錯又漏撇號；句首的 Were＝We're 漏撇號（writeTokens）
   const W_KNOWN = new Set('a an the i you he she it we they am is are do does did has have in on at to of for and what when where who how yes no not there this that'.split(' '));
-  function writeTokens(s) {
+  function writeTokens(s, A) {   // A＝答案拆好的字：答案有「名詞 is」時，名詞's 也拆成 is（The bookstore's on…）；所有格不拆
     const out = [];
     (String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").normalize('NFKC').replace(/[。｡]/g, '.').replace(/、/g, ',').replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(/[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
       if (!/[A-Za-z0-9]/.test(src)) { out.push({ p: src, src }); return; }
-      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length ? 'we are' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src);
+      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length ? 'we are' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src) || ((m => m && A && A.some((w, i) => w.low === m[1].toLowerCase() && A[i + 1] && A[i + 1].low === 'is') ? m : null)(/^([a-z]+)'(s)$/i.exec(src)));
       const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && NUM_WORDS[+t] || t.toLowerCase(), src }, o || {}));
       if (n) { add(n[1]); add(n[2] === "n't" ? 'not' : 'NOT', { con: 1 }); }
       else if (b) { const v = { m: 'am', re: 'are', s: 'is' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
@@ -227,7 +227,7 @@
     const near = (a, b) => plural(a.low, b.low) || plural(b.low, a.low) || (!isWord(b.low) && (editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2) || abc(a.low) === abc(b.low)));   // 字母順序顛倒（dose＝does）也是拼錯
     let best = null;
     [answer].concat(alts || []).forEach(en => {
-      const A = writeTokens(en), B = writeTokens(input), words = A.filter(t => !t.p), errs = [];
+      const A = writeTokens(en), B = writeTokens(input, A), words = A.filter(t => !t.p), errs = [];
       // 該分開的連在一起（postoffice）、該連在一起的分開（book store）：先記下來再對齊
       for (let j = 0; j < B.length; j++) {
         const b = B[j], k = b.p ? -1 : words.findIndex((w, i) => words[i + 1] && !w.con && !words[i + 1].con && w.low + words[i + 1].low === b.low);

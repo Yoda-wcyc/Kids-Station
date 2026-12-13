@@ -732,7 +732,7 @@
 
   // ---------- 作答 ----------
   function pQuiz() {
-    stopRec(); hearStop();
+    stopRec(); hearStop(); if (Q) Q.wlast = null;   // 重畫後輸入框是空的：再打同一句也要有反應
     if (!Q) { app.innerHTML = top('練習') + `<div class="card center"><p>還沒有開始練習喔！</p><button class="btn primary big" data-go="#practice">去選題目</button></div>`; return; }
     const q = Q.list[Q.i], n = Q.list.length;
     let body;
@@ -760,7 +760,7 @@
     if (q.input === 'type') {
       const inp = $('#ans'), send = () => { if (inp.value.trim()) answer(q, inp.value); else inp.focus(); };
       $('#ok').onclick = send;
-      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (!e.repeat) send(); } };   // 按住 Enter、選字中的 Enter 都不送出
+      inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); if (!e.repeat) send(); } };   // 按住 Enter、選字中的 Enter（Safari 是 keyCode 229）都不送出
       if (q.type === 'tb-write') inp.oninput = () => { inp.style.height = 'auto'; inp.style.height = inp.scrollHeight + 6 + 'px'; };   // 6＝上下框線
     }
     if (q.input === 'chips') {
@@ -785,7 +785,7 @@
         b.oninput = () => { b.value = b.value.replace(/[^A-Za-z]/g, '').slice(-1); if (b.value && boxes[k + 1]) boxes[k + 1].focus(); };
         b.onkeydown = e => {
           if (e.key === 'Backspace' && !b.value && boxes[k - 1]) { e.preventDefault(); boxes[k - 1].value = ''; boxes[k - 1].focus(); }
-          else if (e.key === 'Enter') { e.preventDefault(); send(); }
+          else if (e.key === 'Enter' && e.keyCode !== 229) { e.preventDefault(); send(); }
           else if (e.key === 'ArrowLeft' && boxes[k - 1]) { e.preventDefault(); boxes[k - 1].focus(); }
           else if (e.key === 'ArrowRight' && boxes[k + 1]) { e.preventDefault(); boxes[k + 1].focus(); }
         };
