@@ -18,6 +18,8 @@
   var P1 = function (v) { return +v.toFixed(1); };
   function ln(a, b, c, dash, w) { return '<line x1="' + P1(a[0]) + '" y1="' + P1(a[1]) + '" x2="' + P1(b[0]) + '" y2="' + P1(b[1]) + '" stroke="' + c + '" stroke-width="' + (w || 2) + '"' + (dash ? ' stroke-dasharray="6 4"' : '') + '/>'; }
   function poly(ps, fill) { return '<polygon points="' + ps.map(function (p) { return P1(p[0]) + ',' + P1(p[1]); }).join(' ') + '" fill="' + fill + '" stroke="' + H.INK + '" stroke-width="2" stroke-linejoin="round"/>'; }
+  // 點 p 到線段 ab 的距離
+  function far(p, a, b) { var x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1))); return Math.sqrt(Math.pow(p[0] - a[0] - t * x, 2) + Math.pow(p[1] - a[1] - t * y, 2)); }
   // 直角記號：A＝線段另一端、F＝垂足、T＝記號要畫在哪一側（都是像素）
   function mark(A, F0, T, c) {
     var dx = A[0] - F0[0], dy = A[1] - F0[1], L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
@@ -26,7 +28,7 @@
     return '<path d="M' + p(F0[0] + 9 * nx, F0[1] + 9 * ny) + ' L' + p(F0[0] + 9 * nx + 9 * dx, F0[1] + 9 * ny + 9 * dy) + ' L' + p(F0[0] + 9 * dx, F0[1] + 9 * dy) + '" fill="none" stroke="' + c + '" stroke-width="1.5"/>';
   }
   // 畫一張圖：o.pts 圖形頂點；o.more 其他多邊形 [[頂點, 填色]]；o.ds 灰虛線；o.th 橘色粗邊；o.hs 高（紅虛線＋直角）[[頂x,頂y,垂足x,垂足y,朝向x,朝向y]]；
-  // o.rt 邊本身是高、只畫直角記號（同 hs 格式）；o.sg 藍虛線段 [[x1,y1,x2,y2,直角朝向x|null,朝向y]]；o.ls 標字 [[x,y,字,dx,dy,對齊,色]]；o.cl 圈起來的編號 [[x,y,字]]
+  // o.rt 邊本身是高、只畫直角記號（同 hs 格式）；o.sg 藍虛線段 [[x1,y1,x2,y2,直角朝向x|null,朝向y]]；o.ls 標字 [[x,y,字,dx,dy,對齊,色]]；o.cl 圈起來的編號 [[第幾條 o.sg, 想放的位置 0～1, 字]]（自動沿著自己那條線移開，不壓到別條線和別的編號）
   function fig(o) {
     var all = o.pts.slice(), segs = [].concat(o.hs || [], o.ds || [], o.sg || [], o.rt || []);
     (o.more || []).forEach(function (m) { all = all.concat(m[0]); });
@@ -42,7 +44,17 @@
     (o.hs || []).forEach(function (s) { var A = X([s[0], s[1]]), F0 = X([s[2], s[3]]); b += ln(A, F0, RED, true) + mark(A, F0, X([s[4], s[5]]), RED); });
     (o.rt || []).forEach(function (s) { b += mark(X([s[0], s[1]]), X([s[2], s[3]]), X([s[4], s[5]]), H.INK); });
     (o.sg || []).forEach(function (s) { var A = X([s[0], s[1]]), F0 = X([s[2], s[3]]); b += ln(A, F0, BLUE, true) + (s[4] != null ? mark(A, F0, X([s[4], s[5]]), BLUE) : ''); });
-    (o.cl || []).forEach(function (l) { var p = X([l[0], l[1]]); b += '<circle cx="' + P1(p[0]) + '" cy="' + P1(p[1]) + '" r="10" fill="#fff" stroke="' + BLUE + '" stroke-width="1.5"/>' + H.txt(P1(p[0]), P1(p[1] + 5), l[2], { fs: 14, c: BLUE }); });
+    var put = [];
+    (o.cl || []).forEach(function (l) {
+      var g = o.sg[l[0]], best = -1, p;
+      for (var j = 0; j <= 80; j++) {   // 離想放的位置由近到遠試；離別條線 18px、別的編號 26px 就好，都不夠就取最寬的
+        var t = l[1] + (j % 2 ? 1 : -1) * Math.ceil(j / 2) / 50; if (t < 0.08 || t > 0.92) continue;
+        var z = X([g[0] + (g[2] - g[0]) * t, g[1] + (g[3] - g[1]) * t]);
+        var room = Math.min.apply(null, [18].concat(o.sg.map(function (s, n) { return n === l[0] ? 18 : far(z, X([s[0], s[1]]), X([s[2], s[3]])); }), put.map(function (w) { return far(z, w, w) - 8; })));
+        if (room > best) { best = room; p = z; }
+      }
+      put.push(p); b += '<circle cx="' + P1(p[0]) + '" cy="' + P1(p[1]) + '" r="10" fill="#fff" stroke="' + BLUE + '" stroke-width="1.5"/>' + H.txt(P1(p[0]), P1(p[1] + 5), l[2], { fs: 14, c: BLUE });
+    });
     (o.ls || []).forEach(function (l) { if (!l[2]) return; var p = X([l[0], l[1]]); b += H.txt(P1(p[0] + (l[3] || 0)), P1(p[1] + (l[4] || 0)), l[2], { fs: 15, a: l[5] || 'middle', c: l[6] }); });
     return H.svg(Math.ceil(PL * 2 + (x1 - x0) * k), Math.ceil(PT + 40 + (y1 - y0) * k), b, o.label);
   }
@@ -209,7 +221,7 @@
         o.sg = sg; o.label = nm + '和 4 條藍色虛線段 ①、②、③、④';
         var at = nm === '三角形' ? [0.72, 0.38, 0.5, 0.25] : [0.5, 0.2, 0.2, 0.35];   // 編號放在線段上不同位置，才不會擠在一起
         o.ls = [[b / 2, 0, '底 ' + b + ' 公分', 0, 24]];
-        o.cl = sg.map(function (g, j) { return [g[0] + (g[2] - g[0]) * at[j], g[1] + (g[3] - g[1]) * at[j], labs[j]]; });
+        o.cl = sg.map(function (g, j) { return [j, at[j], labs[j]]; });
         return H.Q('下圖' + (i % 4 === 2 ? '鈍角三角形' : nm) + '以橘色的邊（' + b + ' 公分）當底。圖中藍色虛線哪一條是這個底的高？', why,
           H.mc(labs[0], labs.slice(1)), { segs: sg.map(function (g, j) { return { lab: labs[j], x1: g[0], y1: g[1], x2: g[2], y2: g[3] }; }), h: h, apex: nm === '三角形' ? [o.pts[2][0], o.pts[2][1]] : null }, { svg: fig(o) });
       } },

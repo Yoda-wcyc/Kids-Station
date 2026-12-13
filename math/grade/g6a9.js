@@ -15,9 +15,9 @@
   // 原圖三角形和 2 倍放大圖
   function tri() {
     var t = function (x, y, k, f) { return '<polygon points="' + x + ',' + y + ' ' + (x + 60 * k) + ',' + y + ' ' + x + ',' + (y - 40 * k) + '" fill="' + f + '" stroke="' + INK + '" stroke-width="2"/>'; };
-    return H.svg(330, 130, t(20, 110, 1, '#d6ecff') + t(130, 110, 2, '#ffd8a8') +
-      H.txt(50, 126, '3 cm', { fs: 13 }) + H.txt(14, 92, '2 cm', { fs: 13, a: 'end' }) + H.txt(190, 126, '6 cm', { fs: 13 }) + H.txt(124, 72, '4 cm', { fs: 13, a: 'end' }) +
-      H.txt(60, 20, '原圖', { fs: 14 }) + H.txt(260, 20, '2 倍放大圖', { fs: 14 }), '原圖和 2 倍放大圖');
+    return H.svg(330, 130, t(40, 110, 1, '#d6ecff') + t(130, 110, 2, '#ffd8a8') +
+      H.txt(70, 126, '3 cm', { fs: 13 }) + H.txt(34, 92, '2 cm', { fs: 13, a: 'end' }) + H.txt(190, 126, '6 cm', { fs: 13 }) + H.txt(124, 72, '4 cm', { fs: 13, a: 'end' }) +
+      H.txt(70, 20, '原圖', { fs: 14 }) + H.txt(260, 20, '2 倍放大圖', { fs: 14 }), '原圖和 2 倍放大圖');
   }
   // 數線比例尺：每段 1 公分代表 u（unit）
   function ruler(u, unit) {

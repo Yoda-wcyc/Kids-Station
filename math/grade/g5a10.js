@@ -37,8 +37,8 @@
     } else if (f === 'k') {
       b = half(yb, Ry, 0) + half(yb, Ry, 1, true) + ln([cx - R, yb], [cx, yb - Ht - 20]) + ln([cx + R, yb], [cx, yb - Ht - 20]);
     } else {
-      // off：奇數邊頂點朝正前方、偶數邊頂點朝左右，側面才不會剛好側對著看成一條線
-      var P = [], T = [], vis = [], off = n % 2 ? Math.PI / 2 : 0, ap = [cx, yb - Ht - 20];
+      // off：奇數邊頂點朝正前方、偶數邊頂點朝左右再轉一點點，側面才不會側對著看成一條線、前後的直邊也不會疊在一起
+      var P = [], T = [], vis = [], off = n % 2 ? Math.PI / 2 : 0.8 / n, ap = [cx, yb - Ht - 20];
       for (k = 0; k < n; k++) {
         var t = off + 2 * Math.PI * k / n; P.push([cx + R * Math.cos(t), yb + Ry * Math.sin(t)]); T.push([P[k][0], P[k][1] - Ht]);
         vis.push(Math.sin(off + 2 * Math.PI * (k + 0.5) / n) > 0);   // 第 k 個側面朝前（看得到）
@@ -123,6 +123,18 @@
     var cells = unkey(s), rows = [];
     cells.forEach(function (c) { (rows[c[0]] = rows[c[0]] || []).push(c[1] + 1); });
     return cubeNet(cells, null, '圖：' + rows.map(function (cs, i) { return '第' + (i + 1) + '排第' + cs.sort().join('、') + '格'; }).join('；'));
+  }
+  // 摺不成的原因：田字、一排 5 格，或把格子滾成正方體、找出跑到同一面的兩格（F＝[底面, 往右, 往下] 的方向，相反面＝負號）
+  function whyNot(cells) {
+    var at = {}, seen = {}, hit = null, m = 0; cells.forEach(function (c) { at[c] = 1; });
+    if (cells.some(function (c) { return at[[c[0] + 1, c[1]]] && at[[c[0], c[1] + 1]] && at[[c[0] + 1, c[1] + 1]]; })) return '有 4 格排成「田」字';
+    cells.forEach(function (c) { m = Math.max(m, c[0], c[1]); }); if (m > 3) return '有一排 5 格，繞一圈只要 4 格，第 5 格會疊到第 1 格';
+    (function roll(c, F) {
+      if (!at[c]) return; at[c] = 0;
+      if (seen[F[0]]) hit = [seen[F[0]], c]; seen[F[0]] = c;
+      roll([c[0], c[1] + 1], [F[1], -F[0], F[2]]); roll([c[0], c[1] - 1], [-F[1], F[0], F[2]]); roll([c[0] + 1, c[1]], [F[2], F[1], -F[0]]); roll([c[0] - 1, c[1]], [-F[2], F[1], F[0]]);
+    })(cells[0], [1, 2, 3]);
+    return hit.sort().map(function (c) { return '第 ' + (c[0] + 1) + ' 排第 ' + (c[1] + 1) + ' 格'; }).join('和') + '摺起來會疊在同一面';
   }
   // 隨機挑一張正方體展開圖、隨機轉向、6 格隨機寫上甲～己；回 {cells, labs, opp(索引)}
   function labeledNet(r) {
@@ -224,12 +236,12 @@
       } },
       // d2 n 角柱／n 角錐有幾條邊（含吸管骨架應用）
       { k: 'edges', d: 2, n: 5, f: function (r, _, i) {
-        var f = H.pick(r, ['p', 'y']), n = H.ri(r, 3, 10), a = cnt(f, n).E, life = i % 2 === 1;
+        var f = H.pick(r, ['p', 'y']), n = H.ri(r, 3, 10), a = cnt(f, n).E, life = i % 2 === 1, u = life ? '根' : '條';
         var q = life ? '小安用吸管當「邊」、黏土球當「頂點」，做一個' + nm(f, n) + '的骨架。一共要用幾根吸管？' : nm(f, n) + '有幾條邊？';
-        var why = f === 'p' ? '上下兩個底面各有 ' + n + ' 條邊，再加連接上下的 ' + n + ' 條側邊：' + n + '×3＝' + a + '（條）。'
-          : '底面有 ' + n + ' 條邊，再加從尖頂往下連到底面每個頂點的 ' + n + ' 條邊：' + n + '×2＝' + a + '（條）。';
+        var why = f === 'p' ? '上下兩個底面各有 ' + n + ' 條邊，再加連接上下的 ' + n + ' 條側邊：' + n + '×3＝' + a + '（' + u + '）。'
+          : '底面有 ' + n + ' 條邊，再加從尖頂往下連到底面每個頂點的 ' + n + ' 條邊：' + n + '×2＝' + a + '（' + u + '）。';
         var err = f === 'p' ? [[2 * n, '只算了上下兩個底面的邊，還有連接上下的側邊。'], [n, '上下底面和側邊都要算。']] : [[3 * n, '角錐只有 1 個底面，邊是「底面的邊＋往上的邊」。'], [n, '還有從尖頂往下的邊。']];
-        return H.Q(q, why, H.num(a, { suf: life ? '根' : '條', err: E(a, err) }), { f: f, n: n });
+        return H.Q(q, why, H.num(a, { suf: u, err: E(a, err) }), { f: f, n: n });
       } },
       // d2 n 角柱／n 角錐有幾個頂點（含黏土球骨架應用）
       { k: 'verts', d: 2, n: 5, f: function (r, _, i) {
@@ -304,7 +316,7 @@
         var yes = H.shuffle(NETS, r).slice(0, 3).map(function (x) { return pk(x[0]); }), no = H.shuffle(NON, r).slice(0, 3).map(pk);
         var a = good ? yes[0] : no[0], wrong = good ? no : yes;
         return H.Q(good ? '下面哪一張圖可以摺成一個正方體？' : '下面哪一張圖<b>不能</b>摺成一個正方體？',
-          '正方體的展開圖一定是 6 個正方形，摺起來每一面都不能疊在一起。摺不成的圖常見三種：有 4 格排成「田」字、一排有 5 格以上、或摺起來有兩面跑到同一個位置。可以在紙上畫下來剪剪看、摺摺看。',
+          '正方體的展開圖一定是 6 個正方形，摺起來每一面都不能疊在一起。摺不成的圖常見三種：有 4 格排成「田」字、一排有 5 格以上、或摺起來有兩面跑到同一個位置。可以在紙上畫下來剪剪看、摺摺看。' + (good ? '' : '<br>這一題不能摺的那張圖：' + whyNot(unkey(a)) + '。'),
           H.mc(a, wrong, netShow), { cands: H.shuffle([a].concat(wrong), r), good: good });
       } },
       // d3 性質判斷：選出正確的句子（列舉）

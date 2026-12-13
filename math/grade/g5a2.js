@@ -138,7 +138,7 @@
         var s = sd([a, b]), sm = Math.min(a, b);
         return H.Q(a + ' 和 ' + b + ' 的最大公因數是多少？',
           a + ' 的因數：' + J(facs(a)) + '；' + b + ' 的因數：' + J(facs(b)) + '。兩邊都有的最大的是 ' + g + '。<br>也可以用' + s.why,
-          H.num(g, { err: E(g, [[a / g * b, '這是兩個數的公倍數（比兩個數都大），題目問的是公因數。'],
+          H.num(g, { err: E(g, [[a / g * b, '這是兩個數的公倍數，題目問的是公因數。'],
             [s.ps[0], '這是公因數沒錯，但還能再除，不是最大的。'], [1, '1 一定是公因數，但不一定是最大的。'],
             [sm, '小的那個數要能整除大的那個數才行；兩個數都要能被它整除。']]) }), { a: a, b: b });
       } },
@@ -182,7 +182,7 @@
       } },
       // d2 應用：平分不剩，最多幾份（每份各幾個）
       { k: 'share', d: 2, n: 5, f: function (r, _, i) {
-        var it = H.shuffle(ITEMS, r).slice(0, 2), c = CTX[i % 3], who = H.pick(r, WHO), g = H.ri(r, 3, 15), mn = coprime(r, 2, 9);
+        var it = H.shuffle(ITEMS, r).filter(function (x) { return i % 3 !== 2 || !/鉛筆|貼紙/.test(x[0]); }).slice(0, 2), c = CTX[i % 3], who = H.pick(r, WHO), g = H.ri(r, 3, 15), mn = coprime(r, 2, 9);
         if (!mn) return null;
         var A = g * mn[0], B = g * mn[1];
         if (A > 150 || B > 150) return null;

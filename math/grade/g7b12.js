@@ -78,7 +78,7 @@
         var kind = i % 3, a = H.pick(r, [15, 20, 25, 30, 35, 40, 50, 55, 60, 65, 70, 75]), t = kind === 1 ? 90 - a : a;   // t＝∠BOE
         var O = [150, 105], rad = t * Math.PI / 180, E = [O[0] + 95 * Math.cos(rad), O[1] - 95 * Math.sin(rad)];
         var b = ln([40, 105], [260, 105]) + ln([150, 10], [150, 200]) + ln(O, E, 'stroke="' + BLUE + '" stroke-width="2.5"') + rt(O, [1, 0], [0, -1], 11);
-        b += dot([40, 105], 'A', -12, 6) + dot([260, 105], 'B', 14, 6) + dot([150, 10], 'C', 14, 10) + dot([150, 200], 'D', 14, 4) + dot(O, 'O', -12, 20) + dot(E, 'E', 10, -6, BLUE);
+        b += dot([40, 105], 'A', -12, 6) + dot([260, 105], 'B', 14, 6) + dot([150, 10], 'C', 14, 10) + dot([150, 200], 'D', 14, 4) + dot(O, 'O', -12, 20) + dot(E, 'E', 14, 4, BLUE);
         var giv = kind === 1 ? '∠COE' : '∠BOE', ask = ['∠COE', '∠AOE', '∠DOE'][kind], ans = kind ? 90 + a : 90 - a;
         var why = kind === 0 ? '∠BOC 是直角 90°：∠COE＝90°−' + a + '°＝<b>' + ans + '°</b>。' : kind === 1 ? '∠AOE＝∠AOC＋∠COE＝90°＋' + a + '°＝<b>' + ans + '°</b>。' : '∠DOE＝∠DOB＋∠BOE＝90°＋' + a + '°＝<b>' + ans + '°</b>。';
         var err = kind === 0 ? [[180 - a, '∠BOC 是直角 90°，不是平角 180°。', 'read'], [a, '兩個角加起來是 90°，不一定一樣大。', 'calc']] : [[90 - a, '' + ask + ' 比直角還大，要用加的。', 'read'], [180 - a, '' + ask + '＝直角＋' + giv + '。', 'calc']];
@@ -137,7 +137,7 @@
       { k: 'tri', d: 3, n: 3, f: function (r, H, i) {
         var p = H.ri(r, 4, 12), q = H.ri(r, p + 2, p + 8), s = H.ri(r, Math.max(q - p + 2, 6), p + q - 2);
         var ax = (p * p - q * q + s * s) / (2 * s), ay = Math.sqrt(p * p - ax * ax); if (!(ay > 0.35 * s) || ax < 0) return null;
-        var k = Math.min(240 / s, 160 / ay), B = [30, 20 + ay * k], C = [30 + s * k, B[1]], A = [30 + ax * k, 20], Mx = 30 + s * k / 2, t = (Mx - A[0]) / (C[0] - A[0]), D = [Mx, A[1] + t * (C[1] - A[1])];
+        var k = Math.min(240 / s, 160 / ay), B = [30, 24 + ay * k], C = [30 + s * k, B[1]], A = [30 + ax * k, 24], Mx = 30 + s * k / 2, t = (Mx - A[0]) / (C[0] - A[0]), D = [Mx, A[1] + t * (C[1] - A[1])];
         var b = '<polygon points="' + [A, B, C].map(function (u) { return f1(u[0]) + ',' + f1(u[1]); }).join(' ') + '" fill="#f8f9fa" stroke="' + INK + '" stroke-width="2.5"/>';
         b += ln([Mx, B[1] + 14], [Mx, D[1] - 16], 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"') + ln(B, D, 'stroke="' + BLUE + '" stroke-width="2.5"') + rt([Mx, B[1]], [1, 0], [0, -1], 10);
         b += dot(A, 'A', 0, -8) + dot(B, 'B', -12, 6) + dot(C, 'C', 12, 6) + dot(D, 'D', 14, -4) + dot([Mx, B[1]], 'M', 0, 22) + H.txt(Mx - 7, D[1] - 14, 'L', { fs: 15, c: RED, a: 'end' });

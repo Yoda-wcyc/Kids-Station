@@ -20,7 +20,7 @@
       body += '<rect x="' + (x0 + i * S) + '" y="' + (y0 + j * S) + '" width="' + S + '" height="' + S + '" fill="' + fill + '" stroke="' + H.INK + '" stroke-width="1.5"/>';
     }
     body += H.txt(x0 + c * S / 2, y0 + w * S + 24, label, { fs: 15 });
-    return H.svg(x0 * 2 + c * S, y0 + w * S + 34, body, label);
+    return H.svg(Math.max(x0 * 2 + c * S, Math.ceil(H.tw(label, 15) + 12)), y0 + w * S + 34, body, label);
   }
   // 長方形（標長、寬）
   function rect(lt, wt) {

@@ -89,13 +89,13 @@
         var x = pf(r, 2, 8), n = x[0], d = x[1], m = i % 2 ? H.ri(r, 2, 3) : 1, bn = n * m, bd = d * m, no = i % 3 === 2;
         var show = function (p) { return fr(p[0], p[1]); }, ks = H.shuffle([1, 2, 3, 4, 5, 6].filter(function (k) { return k !== m; }), r);
         var plus = H.ri(r, 1, 4), fake = [[bn + plus, bd + plus], [bn * ks[0], bd], [bn, bd * ks[0]], [bd, bn], [bn * ks[0], bd * ks[0] + 1]];
-        var ans, wrong, why;
+        var ans, wrong, why, m4;
         if (!no) {
           ans = [n * ks[0], d * ks[0]]; wrong = fake;
           why = fr(bn, bd) + ' 的分子、分母同乘（或同除以）一個數，大小不變：' + fr(bn, bd) + '＝' + show(ans) + '。其他的分子分母不是同乘同除，大小都變了。';
         } else {
-          ans = fake[0]; wrong = ks.slice(0, 4).map(function (k) { return [n * k, d * k]; });
-          why = fr(bn, bd) + '＝' + wrong.map(show).join('＝') + '（分子分母同乘或同除以一個數）。' + show(ans) + ' 是分子分母都「加」' + plus + '，大小變了。';
+          ans = fake[0]; wrong = ks.slice(0, 4).map(function (k) { return [n * k, d * k]; }); m4 = H.mc(ans, wrong, show); if (!m4) return null;
+          why = fr(bn, bd) + '＝' + m4.ov.slice(1).map(show).join('＝') + '（分子分母同乘或同除以一個數）。' + show(ans) + ' 是分子分母都「加」' + plus + '，大小變了。';
         }
         return H.Q('下面哪一個分數跟 ' + fr(bn, bd) + (no ? ' <b>不一樣大</b>？' : ' 一樣大？'), why, H.mc(ans, wrong, show), { bn: bn, bd: bd, no: no });
       } },
@@ -194,7 +194,7 @@
         var x = pf(r, 2, 11), g = H.pick(r, [6, 8, 9, 10, 12, 14, 15, 16, 18, 21, 24]), N = x[0] * g, D = x[1] * g, ans = H.R(N, D);
         var p = [2, 3, 5, 7].filter(function (s) { return g % s === 0; })[0];   // g 最小的質因數：9、15、21 時分子分母不一定都是偶數
         if (D > 200 || N < 12) return null;
-        return H.Q('把 ' + fr(N, D) + ' 約成最簡分數。' + SIMP,
+        return H.Q('把 ' + fr(N, D) + ' 約成最簡分數。',
           '找 ' + N + ' 和 ' + D + ' 的最大公因數：是 ' + g + '。分子分母同除以 ' + g + '：' + N + '÷' + g + '＝' + x[0] + '，' + D + '÷' + g + '＝' + x[1] + '，得 ' + F(ans) + '。只用小的公因數（例如 ' + p + '）約一次，還不是最簡分數。',
           H.num(ans, { form: 'f', simp: true, err: E(ans, [[H.R(N / g, D), '分子除了，分母也要除以同一個數。'], [H.R(D, N), '分子分母寫反了。']].concat(x[0] > 1 ? [[H.R(N - g, D - g), '約分是同時「除以」，不是減。']] : [])) }), { N: N, D: D });
       } }

@@ -11,12 +11,12 @@
   }
   // 排水法側面圖：水位 a → b
   function tank(a, b) {
-    var I = H.INK, y0 = 170, k = 10, ya = y0 - a * k, yb = y0 - b * k;
+    var I = H.INK, y0 = 170, k = Math.min(10, 140 / b), ya = y0 - a * k, yb = y0 - b * k;
     var body = '<rect x="40" y="' + yb + '" width="200" height="' + (y0 - yb) + '" fill="#bfe3ff"/>' +
       '<line x1="40" y1="' + ya + '" x2="240" y2="' + ya + '" stroke="' + I + '" stroke-dasharray="6 4"/>' +
       '<circle cx="140" cy="150" r="18" fill="#8a7a6a"/>' +
       '<polyline points="40,20 40,170 240,170 240,20" fill="none" stroke="' + I + '" stroke-width="3"/>' +
-      H.txt(250, ya + 5, '放之前', { fs: 13, a: 'start' }) + H.txt(250, yb + 5, '放之後', { fs: 13, a: 'start' });
+      H.txt(250, Math.max(ya, yb + 15) + 5, '放之前', { fs: 13, a: 'start' }) + H.txt(250, yb + 5, '放之後', { fs: 13, a: 'start' });
     return H.svg(320, 186, body, '排水法');
   }
 
@@ -92,7 +92,7 @@
         var thing = H.pick(r, ['一顆石頭', '一個鐵球', '一塊玩具積木（會沉下去）', '一個陶瓷小狗']);
         return H.Q('長方體水缸內部長 ' + l + ' 公分、寬 ' + w + ' 公分，水深 ' + a + ' 公分。放進' + thing + '完全沉到水裡後，水深變成 ' + D(b) + ' 公分。它的體積是幾立方公分？',
           '水位上升 ' + D(b) + '－' + a + '＝' + D(rise) + ' 公分；上升的水＝' + l + '×' + w + '×' + D(rise) + '＝' + D(v) + '（立方公分），就是它的體積。',
-          H.num(v, { suf: '立方公分', err: [[H.mul(l * w, b), '要用「上升的高度」，不是後來的水深。'], [H.mul(l * w, a), '這是原來水的體積。']] }), { l: l, w: w, a: a, b: b }, { svg: tank(a, b) });
+          H.num(v, { suf: '立方公分', err: [[H.mul(l * w, b), '要用「上升的高度」，不是後來的水深。'], [H.mul(l * w, a), '這是原來水的體積。']] }), { l: l, w: w, a: a, b: b }, { svg: tank(a, b[0] / b[1]) });
       } },
       // d2 水有幾公升／毫升
       { k: 'fill', d: 2, n: 4, f: function (r, _, i) {

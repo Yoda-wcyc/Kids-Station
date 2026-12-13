@@ -33,10 +33,17 @@
       var a = q[i], e = q[(i + 1) % q.length], m = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], dx = e[0] - a[0], dy = e[1] - a[1], L = Math.sqrt(dx * dx + dy * dy) || 1, nx = -dy / L * 7, ny = dx / L * 7;
       b += '<line x1="' + P1(m[0] - nx) + '" y1="' + P1(m[1] - ny) + '" x2="' + P1(m[0] + nx) + '" y2="' + P1(m[1] + ny) + '" stroke="#d9480f" stroke-width="2.5"/>';
     });
-    (o.angs || []).forEach(function (s, i) { if (s) { var p = toward(c, q[i], o.ad || 30); b += H.txt(P1(p[0]), P1(p[1] + 5), s, { fs: 14, c: s === '?' ? '#d9480f' : INK }); } });
+    // 角的字：沿角平分線往裡移 ad；尖的角夾得緊，再往裡移到放得下為止
+    var inAng = function (i) {
+      var n = q.length, a = toward(q[(i + 1) % n], q[i], 1), e = toward(q[(i + n - 1) % n], q[i], 1), x = a[0] + e[0] - 2 * q[i][0], y = a[1] + e[1] - 2 * q[i][1], co = Math.sqrt(x * x + y * y) / 2;   // co＝cos(半個角)
+      return toward([q[i][0] + x, q[i][1] + y], q[i], Math.max(o.ad || 30, Math.min(70, 18 / Math.sqrt(1 - co * co))));
+    };
+    (o.angs || []).forEach(function (s, i) { if (s) { var p = inAng(i); b += H.txt(P1(p[0]), P1(p[1] + 5), s, { fs: 14, c: s === '?' ? '#d9480f' : INK }); } });
     (o.labs || []).forEach(function (s, i) { if (s) { var p = toward(c, q[i], -15); b += H.txt(P1(p[0]), P1(p[1] + 6), s, { fs: 15 }); } });
     (o.sides || []).forEach(function (s, i) {
-      if (!s) return; var a = q[i], e = q[(i + 1) % q.length], p = toward(c, [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], -18);
+      if (!s) return; var a = q[i], e = q[(i + 1) % q.length], m = [(a[0] + e[0]) / 2, (a[1] + e[1]) / 2], L = Math.sqrt(Math.pow(e[0] - a[0], 2) + Math.pow(e[1] - a[1], 2)) || 1, nx = (e[1] - a[1]) / L, ny = (a[0] - e[0]) / L;
+      if ((c[0] - m[0]) * nx + (c[1] - m[1]) * ny > 0) { nx = -nx; ny = -ny; }   // 往外推到整個字都離開這條邊
+      var d = Math.max(18, 6 + Math.abs(nx) * H.tw(s, 14) / 2 + Math.abs(ny) * 8), p = [m[0] + nx * d, m[1] + ny * d];
       b += H.txt(P1(p[0]), P1(p[1] + 5), s, { fs: 14, c: s === '?' ? '#d9480f' : '#1971c2' });
     });
     return H.svg(w, h, b, o.label);
@@ -70,7 +77,7 @@
         why: '從一個頂點走到另一個頂點，直直走（第三邊）一定比繞過第三個頂點（另外兩邊）近。最快的檢查：最短的兩根加起來，比最長的那根長就可以。' },
       { t: '三角形三個內角合起來是 180°；四邊形四個內角合起來是 360°。',
         ex: '三角形兩個角是 50°、70°：第三個角＝180°－50°－70°＝<b>60°</b>。<br>四邊形三個角是 80°、100°、95°：第四個角＝360°－80°－100°－95°＝<b>85°</b>。',
-        why: '把三角形的三個角撕下來拼在一起，剛好拼成一條直線（180°）。四邊形畫一條對角線可以切成 2 個三角形，所以是 180°×2＝360°；五邊形切成 3 個三角形，是 540°。', svg: fig(triPts(50, 70), { labs: ['A', 'B', 'C'], angs: ['50°', '70°', '?'], label: '三角形 ABC，兩個角 50 度和 70 度', w: 260, h: 170 }) },
+        why: '把三角形的三個角撕下來拼在一起，剛好拼成一條直線（180°）。四邊形畫一條對角線可以切成 2 個三角形，所以是 180°×2＝360°；五邊形切成 3 個三角形，是 540°。', svg: fig(triPts(50, 70), { labs: ['A', 'B', 'C'], angs: ['50°', '70°', '?'], label: '三角形 ABC，兩個角 50 度和 70 度', w: 280, h: 210, pad: 28 }) },
       { t: '平行四邊形：對邊一樣長、對角一樣大；相鄰的兩個角合起來是 180°。',
         ex: '平行四邊形 ABCD，AB＝9 公分、∠A＝65°：<br>CD 是 AB 的對邊 → CD＝<b>9 公分</b>；∠C 是 ∠A 的對角 → ∠C＝<b>65°</b>；∠B＝180°－65°＝<b>115°</b>。',
         why: '四個角合起來 360°，兩組對角一樣大，所以「一個角＋旁邊的角」是 360° 的一半＝180°。', svg: fig([[0, 0], [9, 0], [9 + 5 * Math.cos(rad(65)), -5 * Math.sin(rad(65))], [5 * Math.cos(rad(65)), -5 * Math.sin(rad(65))]], { labs: ['A', 'B', 'C', 'D'], angs: ['65°', '', '', ''], sides: ['9 公分', '', '', ''], label: '平行四邊形 ABCD', w: 300, h: 170 }) },
@@ -137,7 +144,7 @@
         return H.Q('三角形 ABC 中，∠' + L[kn[0]] + '＝' + x + '°、∠' + L[kn[1]] + '＝' + y + '°。∠' + L[u] + ' 是幾度？',
           '三角形三個內角合起來是 180°。∠' + L[u] + '＝180°－' + x + '°－' + y + '°＝' + ans + '°。',
           H.num(ans, { suf: '度', err: E(ans, [[360 - x - y, '三角形內角和是 180°，360° 是四邊形的。'], [x + y, '要用 180° 去減，不是把兩個角加起來。'], [180 - x, '兩個已知的角都要減掉。'], [180 - y, '兩個已知的角都要減掉。']]) }), { known: [x, y] },
-          { svg: fig(triPts(A, B), { labs: L, angs: ang.map(function (d, j) { return j === u ? '?' : d + '°'; }), label: '三角形 ABC', w: 280, h: 190 }) });
+          { svg: fig(triPts(A, B), { labs: L, angs: ang.map(function (d, j) { return j === u ? '?' : d + '°'; }), label: '三角形 ABC', w: 300, h: 230, pad: 28 }) });
       } },
       // d2 四邊形已知三角，求第四角
       { k: 'ang4', d: 2, n: 5, f: function (r, _, i) {
@@ -182,7 +189,7 @@
           err = E(ans, [[180 - base, '底角有 2 個，兩個都要減掉。'], [base, '頂角和底角不一定一樣大。'], [360 - 2 * base, '三角形內角和是 180°，不是 360°。']]);
         }
         return H.Q(q, why, H.num(ans, { suf: '度', err: err }), i % 2 === 0 ? { top: top } : { base: base },
-          { svg: fig(triPts(base, base), { angs: i % 2 === 0 ? ['?', '', top + '°'] : [base + '°', '', '?'], ticks: [1, 2], label: '等腰三角形', w: 260, h: 190 }) });
+          { svg: fig(triPts(base, base), { angs: i % 2 === 0 ? ['?', '', top + '°'] : [base + '°', '', '?'], ticks: [1, 2], label: '等腰三角形', w: 300, h: 210, pad: 24 }) });
       } },
       // d2 平行四邊形：對邊、對角（兩格）
       { k: 'para', d: 2, n: 4, f: function (r, _, i) {
@@ -236,9 +243,9 @@
       { k: 'f2deg', d: 2, n: 4, f: function (r, _, i) {
         var m = H.pick(r, [3, 4, 5, 6, 8, 9, 10, 12]), k = H.ri(r, 1, m - 1);
         if (H.gcd(k, m) !== 1) return null;
-        var g = 360 / m * k, q = i % 2 ? '把一個圓從圓心平分成 ' + m + ' 份，拿其中相連的 ' + k + ' 份合成一個扇形。這個扇形的圓心角是幾度？' : fr(k, m) + ' 圓的扇形，圓心角是幾度？';
+        var g = 360 / m * k, q = i % 2 ? '把一個圓從圓心平分成 ' + m + ' 份，拿其中' + (k > 1 ? '相連的 ' + k + ' 份合成一個扇形' : ' 1 份') + '。這個扇形的圓心角是幾度？' : fr(k, m) + ' 圓的扇形，圓心角是幾度？';
         var errs = [[H.R(180 * k, m), '一整圈是 360°，不是 180°。'], [H.R(360 * m, k), '算反了：先把 360° 平分成 ' + m + ' 份，再取 ' + k + ' 份。']]; if (k > 1) errs.push([360 / m, '這只是 1 份，要算 ' + k + ' 份。']);
-        return H.Q(q, '一整圈 360°，平分成 ' + m + ' 份，1 份是 360°÷' + m + '＝' + 360 / m + '°；' + k + ' 份是 ' + 360 / m + '°×' + k + '＝' + g + '°。',
+        return H.Q(q, '一整圈 360°，平分成 ' + m + ' 份，1 份是 360°÷' + m + '＝' + 360 / m + '°' + (k > 1 ? '；' + k + ' 份是 ' + 360 / m + '°×' + k + '＝' + g + '°' : '') + '。',
           H.num(g, { suf: '度', err: E(g, errs) }), { k: k, m: m }, { svg: sec(g, '?') });
       } },
       // d2 生活情境：切蛋糕、披薩，吃掉（剩下）的圓心角
@@ -262,7 +269,7 @@
         var show = function (c) { return c.g != null ? '圓心角 ' + c.g + '° 的扇形' : fr(c.k, c.m) + ' 圓'; }, ok = function (c) { return tg.dir > 0 ? size(c) > tg.T : size(c) < tg.T; };
         var ans = H.set(cands, ok, show);
         if (ans.a.length < 2 || ans.a.length >= cands.length) return null;
-        return H.Q('下面哪些扇形比' + tg.nm + (tg.dir > 0 ? '大' : '小') + '？<b>全部選出來。</b>',
+        return H.Q('下面的扇形都是從一樣大的圓剪下來的。哪些扇形比' + tg.nm + (tg.dir > 0 ? '大' : '小') + '？<b>全部選出來。</b>',
           '都換成圓心角來比：' + tg.nm + '是 ' + tg.T + '°。' + cands.map(function (c) { return c.g != null ? c.g + '°' : fr(c.k, c.m) + ' 圓＝' + size(c) + '°'; }).join('、') + '。比 ' + tg.T + '° ' + (tg.dir > 0 ? '大' : '小') + '的才選，剛好一樣大的不算。',
           ans, { T: tg.T, dir: tg.dir, cands: cands });
       } },
@@ -273,7 +280,7 @@
           t = 5 * H.ri(r, 1, 11); ans = 6 * t;
           return H.Q('分針從 12 開始走了 ' + t + ' 分鐘。分針掃過的扇形，圓心角是幾度？',
             '分針走一圈是 60 分鐘、360°，1 分鐘走 360°÷60＝6°。' + t + ' 分鐘：6°×' + t + '＝' + ans + '°。',
-            H.num(ans, { suf: '度', err: E(ans, [[30 * t, '分針走 1 分鐘只走 1 小格（一圈有 60 小格），你算成 1 分鐘走 1 大格了。'], [360 - ans, '這是還沒走到的部分，題目問走過的。'], [t, '分鐘數不是度數，先算 1 分鐘轉幾度。']]) }), { kind: 'min', t: t });
+            H.num(ans, { suf: '度', err: E(ans, [[30 * t, '分針走 1 分鐘只走 1 小格（一圈有 60 小格），' + (t === 10 ? '你可能算成 1 分鐘走 1 大格，或是算到還沒走到的部分了。' : '你算成 1 分鐘走 1 大格了。')], [360 - ans, '這是還沒走到的部分，題目問走過的。'], [t, '分鐘數不是度數，先算 1 分鐘轉幾度。']]) }), { kind: 'min', t: t });
         }
         if (v === 1) {
           a = H.ri(r, 1, 9); b = H.ri(r, a + 1, 12); ans = 30 * (b - a);
@@ -282,7 +289,7 @@
             H.num(ans, { suf: '度', err: E(ans, [[6 * (b - a), '時針走 1 小時是走 1 大格（一圈 12 大格），不是 1 小格。'], [360 - ans, '這是另一邊的部分，題目問掃過的。'], [30 * (b - a + 1), '算格數時多算了一格：用後面的數減前面的數。']]) }), { kind: 'hour', a: a, b: b });
         }
         t = H.pick(r, [5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55]); var f = H.R(t, 60);
-        return H.Q('分針走了 ' + t + ' 分鐘，掃過的部分是整個鐘面的幾分之幾圓？（用最簡分數表示）',
+        return H.Q('分針走了 ' + t + ' 分鐘，掃過的部分是整個鐘面的幾分之幾？（用最簡分數表示）',
           '分針走一圈是 60 分鐘，' + t + ' 分鐘占 ' + fr(t, 60) + ' 圈，約分後是 ' + fr(f[0], f[1]) + '。',
           H.num(f, { form: 'f', simp: true, err: E(f, [[H.R(60, t), '分子分母倒過來了：走的分鐘數放分子、60 放分母。'], [H.R(t, 12), '一圈是 60 分鐘，不是 12。'], [H.R(t, 100), '一圈是 60 分鐘，不是 100。']]) }), { kind: 'frac', t: t });
       } }

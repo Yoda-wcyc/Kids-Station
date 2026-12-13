@@ -32,9 +32,9 @@
     b += tx(C([N[0] + u[0] * 37, N[1] + u[1] * 37]), '甲', { c: RED });
     [[M, 'M'], [N, 'N']].forEach(function (x, k) { var q = C(x[0]); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.5" fill="' + RED + '"/>' + tx(C([x[0][0] + u[0] * (k ? -15 : 15) + pp[0] * 13, x[0][1] + u[1] * (k ? -15 : 15) + pp[1] * 13]), x[1], { fs: 14, c: RED }); });
     for (var i = 0; i < 8; i++) b += tx(C(out(P[i], 17)), L(i));
-    (o.e || []).forEach(function (x) { b += tx(C(out(mid(P[x[0]], P[x[1]]), 15)), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    (o.e || []).forEach(function (x) { var q = out(mid(P[x[0]], P[x[1]]), 15); if (!(q[0] * pp[0] + q[1] * pp[1])) q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; b += tx(C(q), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
     Object.keys(o.g || {}).forEach(function (i) { b += tx(C(out(P[+i], -27)), o.g[i], { fs: 13, c: o.g[i] === '?' ? RED : PUR }); });
-    return H.svg(300, 280, b, '以甲線為對稱軸的八邊形');
+    return H.svg(300, 280, b + (o.e || o.g ? tx([60, 270], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的八邊形');
   }
   // 箏形（對稱軸直放）：a＝上面的角、c＝下面的角（都在對稱軸上），照角度畫；Lt＝[上, 左, 下, 右] 的字母；g＝[上, 左, 下, 右] 要標的字
   function kite(a, c, Lt, g) {
@@ -66,8 +66,8 @@
     [T, M].forEach(function (p) { var q = C(p); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + RED + '"/>'; });
     b += tx(C([M[0] - u[0] * 15 + pp[0] * 13, M[1] - u[1] * 15 + pp[1] * 13]), 'M', { fs: 14, c: RED });
     for (var i = 0; i < 7; i++) { var q = out(P[i], 17); if (!i) q = [q[0] + pp[0] * 15, q[1] + pp[1] * 15]; b += tx(C(q), L(i)); }   // 軸上的點：字母往旁邊挪，不壓在虛線上
-    (o.e || []).forEach(function (x) { b += tx(C(out(mid(P[x[0]], P[x[1]]), 15)), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
-    return H.svg(300, 280, b, '以甲線為對稱軸的七邊形');
+    (o.e || []).forEach(function (x) { var q = out(mid(P[x[0]], P[x[1]]), 15); if (!(q[0] * pp[0] + q[1] * pp[1])) q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; b += tx(C(q), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    return H.svg(300, 284, b + (o.e || o.g ? tx([60, 274], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的七邊形');
   }
   // 一端在軸上的邊（j 0 或 6，軸上那點＝頂點 0）／被甲線切開的一半（m 3 或 4，軸上那點＝M），問對稱邊：o＝{s, h, j | m}
   function edgeQ(o) {
@@ -132,11 +132,13 @@
     var bis = function (i) { var a = nrm((i + n - 1) % n), b = nrm(i); return uv(a[0] + b[0], a[1] + b[1]); };
     var b = '<polygon points="' + P.map(function (p) { var q = C(p); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" fill="#e6fcf5" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>';
     var ys = S.p.map(function (p) { return p[1]; }), y0 = Math.min.apply(null, ys), y1 = Math.max.apply(null, ys), ax = function (y) { return C(o.h ? [y, 0] : [0, y]); };
-    b += line(ax(y0 - 22), ax(y1 + 22), 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"') + tx(ax(y1 + 34), '甲', { c: RED });
-    P.forEach(function (p, i) { var d = bis(i); b += tx(C([p[0] + d[0] * 16, p[1] + d[1] * 16]), L(i)); });
-    (o.e || []).forEach(function (x) { var m = mid(P[x[0]], P[x[1]]), d = nrm(x[0]); b += tx(C([m[0] + d[0] * 15, m[1] + d[1] * 15]), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    b += line(ax(y0 - 22), ax(y1 + 22), 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"') + tx(ax(y1 + 40), '甲', { c: RED });
+    // 軸上的頂點：字母往旁邊挪，不壓在虛線上
+    P.forEach(function (p, i) { var d = bis(i), on = !S.p[i][0]; b += tx(C([p[0] + d[0] * (on ? 10 : 16) + (on && !o.h ? 15 : 0), p[1] + d[1] * (on ? 10 : 16) + (on && o.h ? 15 : 0)]), L(i)); });
+    var dent = function (i) { var a = nrm((i + n - 1) % n), e = nrm(i); return (a[0] * e[1] - a[1] * e[0]) * ar < 0; };   // 凹進去的頂點：字母在外面，旁邊那條邊的數字要離遠一點
+    (o.e || []).forEach(function (x) { var d = nrm(x[0]), A = P[x[0]], B = P[x[1]], w = dent(x[0]) ? 0.7 : dent(x[1]) ? 0.3 : 0.5, m = [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w]; if (S.p[x[0]][0] * S.p[x[1]][0] < 0) m[o.h ? 1 : 0] += 18; /* 甲線穿過的邊：數字往旁邊挪，不壓虛線、不黏著「甲」 */ b += tx(C([m[0] + d[0] * 15, m[1] + d[1] * 15]), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
     Object.keys(o.g || {}).forEach(function (i) { var d = bis(+i), p = P[+i]; b += tx(C([p[0] - d[0] * 24, p[1] - d[1] * 24]), o.g[i], { fs: 13, c: PUR, halo: 1 }); });
-    return H.svg(300, 300, b, '以甲線為對稱軸的' + S.n);
+    return H.svg(300, 300, b + (o.e || o.g ? tx([60, 290], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的' + S.n);
   }
   // 圖 o 的頂點字母、邊名（字母照 ABC 順序）、甲線右邊（或橫放時下面）的邊、被甲線穿過的邊
   function shpInfo(o) {
@@ -152,7 +154,7 @@
     var mine = I.ed.map(I.en).join('、'), mirr = I.ed.map(I.me).join('、'), crs = I.cr.map(I.en).join('、'), tip = '先數有幾條邊，對稱的邊一樣長';
     return H.Q('下圖的' + I.S.n + '以甲線為對稱軸，' + giv.map(function (g) { return I.en(g[0]) + '＝' + g[1] + ' 公分'; }).join('、') + '。這個' + I.S.n + '的周長是幾公分？',
       '先數有幾條邊：這個' + I.S.n + '一共有 ' + I.n + ' 條邊。甲線這一邊的 ' + nR + ' 條（' + mine + '）和另一邊的 ' + nR + ' 條（' + mirr + '）是對稱邊，<b>一樣長</b>' +
-        (nC ? '；被甲線穿過的 ' + crs + (nC > 1 ? ' 各' : ' ') + '只有 1 條，對摺時跟自己疊在一起，不用乘 2' : '') + '。<br>周長＝(' + o.len.join('＋') + ')×2' + (nC ? '＋' + o.cl.join('＋') : '') + '＝' + sR * 2 + (nC ? '＋' + sC : '') + '＝' + P + '（公分）',
+        (nC ? '；被甲線穿過的 ' + crs + (nC > 1 ? ' 各' : ' ') + '只有 1 條，對摺時跟自己疊在一起，不用乘 2' : '') + '。<br>周長＝(' + o.len.join('＋') + ')×2' + (nC ? '＋' + o.cl.join('＋') : '') + (nC ? '＝' + sR * 2 + '＋' + sC : '') + '＝' + P + '（公分）',
       H.num(P, { suf: '公分', err: E(P, [[sR + sC, tip + '：另一邊的 ' + mirr + ' 沒標出來，也一樣長，要算進周長。'], [2 * (sR + sC), tip + '：' + crs + ' 被甲線穿過，' + (nC > 1 ? '各' : '') + '只有 1 條，不用乘 2。'], [2 * sR, tip + '：別忘了被甲線穿過的 ' + crs + '。']]) }),
       { sh: o.sh, h: !!o.h, s: o.s, giv: giv.map(function (g) { return [I.en(g[0]), g[1]]; }) },
       { svg: shp({ sh: o.sh, h: o.h, s: o.s, e: giv.map(function (g) { return [g[0], (g[0] + 1) % I.n, String(g[1])]; }) }) });
@@ -284,9 +286,9 @@
       { k: 'angmc', d: 2, n: 5, f: function (r) {
         var s = H.ri(r, 0, 7), h = r() < 0.5, L = Lof(s), i = H.ri(r, 0, 7), m = 7 - i, x = 5 * H.ri(r, 20, 32), g = {}; g[i] = deg(x);
         var say = function (v, y) { return '∠' + L(v) + '＝' + y + '°'; };
-        return H.Q('下圖以甲線為對稱軸，∠' + L(i) + '＝' + x + '°。下面哪一句是對的？',
-          '沿著甲線對摺，點 ' + L(i) + ' 疊到點 ' + L(m) + '，所以 <b>∠' + L(m) + ' 和 ∠' + L(i) + ' 一樣大</b>，也是 ' + x + '°。旁邊的角不一定一樣大。',
-          H.mc(say(m, x), H.shuffle([say(i + 1, x), say(i - 1, x), say(m, 180 - x), say(m + 1, x), say(m - 1, x)], r)), { h: h, s: s, i: i, x: x }, { svg: oct({ h: h, s: s, g: g }) }); } },
+        return H.Q('下圖以甲線為對稱軸，∠' + L(i) + '＝' + x + '°。下面哪一句一定是對的？',
+          '沿著甲線對摺，點 ' + L(i) + ' 疊到點 ' + L(m) + '，所以 <b>∠' + L(m) + ' 和 ∠' + L(i) + ' 一樣大</b>，也是 ' + x + '°。旁邊的角題目沒有說，不一定一樣大。',
+          H.mc(say(m, x), H.shuffle([say(i + 1, x), say(i - 1, x), say(m, 180 - x), say(m + 1, x), say(m - 1, x)], r).filter(function (o) { return o !== say(i, x); })), { h: h, s: s, i: i, x: x }, { svg: oct({ h: h, s: s, g: g }) }); } },
       // d2 ③ 已知一半的邊，求周長
       { k: 'half', d: 2, n: 6, f: function (r, _, i) {
         var s = H.ri(r, 0, 7), h = r() < 0.5, L = Lof(s), vs = i % 2 === 0 ? [0, 1, 2, 3] : [7, 6, 5, 4];

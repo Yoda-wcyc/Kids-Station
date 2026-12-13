@@ -172,7 +172,7 @@
         var nr = H.ri(r, 2, 3), pk = H.shuffle(H.shuffle(ok, r).slice(0, nr).concat(H.shuffle(no, r).slice(0, 6 - nr)), r), okS = ok.map(S);
         return H.Q('下面哪些算式的答案和 ' + S(T) + ' 一樣？<b>全部選出來。</b>',
           '連除可以交換順序，也可以把幾個除數先乘起來再一次除：' + S(T) + '＝' + a + '÷(' + b + '×' + c + '×' + d + ')＝' + a + '÷' + b * c * d + '＝' + a / (b * c * d) + '。逐一算算看：' +
-            pk.map(function (t) { return S(t) + '＝' + F(val(t)); }).join('；') + '。等於 ' + a / (b * c * d) + ' 的才選。',
+            pk.map(function (t) { return S(t) + (nice(t) == null ? ' 不一樣' : '＝' + nice(t)); }).join('；') + '。等於 ' + a / (b * c * d) + ' 的才選。',
           H.set(pk.map(S), function (s) { return okS.indexOf(s) >= 0; }), { a: a, b: b, c: c, d: d, cand: pk.map(S) });
       } },
       // d1 四則混合照計算順序算（含括號）
@@ -198,7 +198,7 @@
         if (tr === 60) return null;
         var R0 = H.pick(r, good), V = nice(R0), wr = cs.filter(function (u) { return u !== R0; });
         return H.Q('在算式「' + S(t) + '」裡加上一組括號，讓答案等於 ' + V + '。括號要怎麼加？',
-          '括號裡的要最先算：' + steps(R0) + '。其他加法算出來都不是 ' + V + '：' + wr.map(function (u) { return S(u) + '＝' + F(val(u)); }).join('；') + '。',
+          '括號裡的要最先算：' + steps(R0) + '。括號加在其他地方，算出來都不是 ' + V + '：' + wr.map(function (u) { return S(u) + '＝' + F(val(u)); }).join('；') + '。',
           H.mc(S(R0), wr.map(S)), { V: V, cand: cs.map(S) });
       } },
       // d2 選擇：應用題要用哪一個併式
@@ -279,7 +279,7 @@
         if (j === 1) {
           x = H.ri(r, 2, 5); p = H.ri(r, 25, 45); y = H.ri(r, 2, 5); q = H.ri(r, 15, 30); m = H.pick(r, [500, 1000]); k = H.ri(r, 2, 5);
           T = x * p + y * q; var ch = m - T; if (ch % k) return null; ans = ch / k;
-          return H.Q('早餐店買了 ' + x + ' 個三明治和 ' + y + ' 杯豆漿，三明治每個 ' + p + ' 元，豆漿每杯 ' + q + ' 元。付了 ' + m + ' 元，找回的錢由 ' + k + ' 個人平分，每人分到幾元？',
+          return H.Q(k + ' 個同學合買早餐，買了 ' + x + ' 個三明治和 ' + y + ' 杯豆漿，三明治每個 ' + p + ' 元，豆漿每杯 ' + q + ' 元。付了 ' + m + ' 元，找回的錢由這 ' + k + ' 個人平分，每人分到幾元？',
             '先算花掉：' + x + '×' + p + '＋' + y + '×' + q + '＝' + x * p + '＋' + y * q + '＝' + T + '（元）；找回 ' + m + '－' + T + '＝' + ch + '（元）；每人 ' + ch + '÷' + k + '＝' + ans + '（元）。',
             H.num(ans, { suf: '元', err: E(ans, [[ch, '這是找回的錢，還要平分給 ' + k + ' 個人。'], [H.R(T, k), '要平分的是找回的錢，不是花掉的錢。']]) }),
             { k: 'bfast', m: m, x: x, p: p, y: y, q: q, n: k });
@@ -450,7 +450,7 @@
           qq = '買 ' + x + ' ' + A[1] + A[0] + '比買 ' + y + ' ' + B[1] + B[0] + '多花幾元？';
           R0 = [x, '×', p, '－', y, '×', q]; W = [[x, '×', p, '＋', y, '×', q], [x, '×', q, '－', y, '×', p]];
           why = '兩樣分別算出要花的錢，再相減；先乘後減，不用加括號：' + steps(R0) + '（元）。';
-          err = [[x * p + y * q, '題目問「多花幾元」，要相減。'], [x * q - y * p, '兩樣東西的單價對調了，再對一次價目表：' + A[0] + '、' + B[0] + '各是每' + A[1] + '幾元？']];
+          err = [[x * p + y * q, '題目問「多花幾元」，要相減。'], [x * q - y * p, '兩樣東西的單價對調了，再對一次價目表：' + A[0] + '一' + A[1] + '、' + B[0] + '一' + B[1] + '各是幾元？']];
         } else {
           ans = H.ri(r, 2, 8); m = x * p + ans * q;
           if (m > 1000) return null; u = B[1];

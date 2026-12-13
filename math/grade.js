@@ -141,9 +141,11 @@
   var INK = '#263445';
   function svgWrap(w, h, body, label) { return '<svg class="mg-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + String(label || '').replace(/"/g, '') + '">' + body + '</svg>'; }
   function txt(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 16) + '" text-anchor="' + (o.a || 'middle') + '" font-weight="700" fill="' + (o.c || INK) + '">' + s + '</text>'; }
+  // 標字大約多寬（px，寧可算寬）：中文 1 字、英數 0.62 字；左右留白照它算，字才不會超出圖框被裁掉
+  function tw(s, fs) { return String(s || '').split('').reduce(function (w, c) { return w + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? 0.3 : 0.62); }, 0) * (fs || 16); }
   // 長方體（斜投影）：l 長、w 寬、h 高（畫面比例），labels＝[長字, 寬字, 高字]
   function box(l, w, h, labels, o) {
-    o = o || {}; var S = o.scale || 1, L = l * S, W = w * S * 0.5, H = h * S, x0 = 30, y0 = 20 + W + H, fill = o.fill || '#d6ecff';
+    o = o || {}; var S = o.scale || 1, L = l * S, W = w * S * 0.5, H = h * S, x0 = Math.max(30, Math.ceil(tw((labels || [])[2]) + 12)), y0 = 20 + W + H, fill = o.fill || '#d6ecff';
     var P = function (x, y) { return x.toFixed(1) + ',' + y.toFixed(1); };
     var A = [x0, y0], B = [x0 + L, y0], C = [x0 + L, y0 - H], D = [x0, y0 - H], E = [x0 + W, y0 - H - W], F = [x0 + L + W, y0 - H - W], G = [x0 + L + W, y0 - W];
     var body = '<polygon points="' + [A, B, C, D].map(function (p) { return P(p[0], p[1]); }).join(' ') + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="2"/>' +
@@ -153,7 +155,7 @@
     if (labels[0]) body += txt(x0 + L / 2, y0 + 22, labels[0]);
     if (labels[1]) body += txt(x0 + L + W / 2 + 18, y0 - W / 2 + 6, labels[1], { a: 'start' });
     if (labels[2]) body += txt(x0 - 6, y0 - H / 2 + 6, labels[2], { a: 'end' });
-    return svgWrap(Math.ceil(x0 + L + W + 90), Math.ceil(y0 + 34), body, o.label || '長方體');
+    return svgWrap(Math.ceil(Math.max(x0 + L + W + 90, x0 + L + W / 2 + 24 + tw(labels[1]))), Math.ceil(y0 + 34), body, o.label || '長方體');
   }
   // 數線（國一，靜態圖）：o＝{min, max, step 刻度間隔（數值）, lab 每幾格標一次數字（預設 1）, pts:[[值, 字, 'o'空心|'f'實心(預設)]], ray:[起點值, 'r'|'l', 'o'|'f'] 不等式解的範圍, label}
   function nline(o) {
@@ -167,13 +169,13 @@
   // 線段圖（同 math/fracadd-word.js 的 bar 格式）：rows＝[{name, segs:[[長, 字, 樣式 ''|'q'問號|'d'虛線|'g'灰]]}]
   function bars(rows) {
     var max = 1; rows.forEach(function (r) { var s = 0; r.segs.forEach(function (g) { s += +g[0]; }); max = Math.max(max, s); });
-    var k = 420 / max, b = '', y = 14;
+    var k = 264 / max, b = '', y = 14;
     rows.forEach(function (r) {
-      var x = 70; b += txt(62, y + 20, r.name || '', { a: 'end', fs: 15 });
+      var x = 56; b += txt(50, y + 20, r.name || '', { a: 'end', fs: 15 });
       r.segs.forEach(function (g) { var wd = Math.max(16, g[0] * k); b += '<rect x="' + x + '" y="' + y + '" width="' + wd + '" height="28" rx="4" fill="' + (g[2] === 'q' ? '#fff4d6' : g[2] === 'g' ? '#e9ecef' : '#d6ecff') + '" stroke="' + INK + '" stroke-width="2"' + (g[2] === 'd' ? ' stroke-dasharray="6 4"' : '') + '/>' + txt(x + wd / 2, y + 20, g[1] || '', { fs: 14 }); x += wd; });
       y += 40;
     });
-    return svgWrap(510, y + 4, b, '線段圖');
+    return svgWrap(330, y + 4, b, '線段圖');
   }
   // 坐標平面靜態圖（國一 g7b4、g7b5 共用）：o＝{rg 範圍, cs 一格像素, pts:[[x,y,字]], lines:[[a,b,c,色]]（ax＋by＝c）, poly:[[x,y]…], label}
   // svg 的 data-o（原點像素）、data-cs（一格幾像素）給驗算檔從圖反推點／直線（test/mg-verify/g7b4.js、g7b5.js）
@@ -488,7 +490,7 @@
   }
   function fromMistake(p) { return p && p.type === 'grade' ? byId(p.qid) : null; }
 
-  var H = { isR: isR, same: same, R: R, add: add, sub: sub, mul: mul, div: div, eq: eq, cmp: cmp, gcd: gcd, lcm: lcm, fromDec: fromDec, toDec: toDec, fmt: fmt, fr: fr, comma: comma, ri: ri, pick: pick, shuffle: shuffle, mc: mc, set: set, num: num, nums: nums, Q: Q, svg: svgWrap, txt: txt, box: box, INK: INK,
+  var H = { isR: isR, same: same, R: R, add: add, sub: sub, mul: mul, div: div, eq: eq, cmp: cmp, gcd: gcd, lcm: lcm, fromDec: fromDec, toDec: toDec, fmt: fmt, fr: fr, comma: comma, ri: ri, pick: pick, shuffle: shuffle, mc: mc, set: set, num: num, nums: nums, Q: Q, svg: svgWrap, txt: txt, tw: tw, box: box, INK: INK,
     mce: mce, tup: tup, grid: grid, nice: nice, NICE_D: NICE_D, nline: nline, bars: bars, linText: linText, plane: plane };
   var MG = { BOOKS: BOOKS, EXTRA: EXTRA, ROUND: ROUND, TEST_N: TEST_N, REVIEW_N: REVIEW_N, PASS: PASS, H: H, UNITS: UNITS, unit: unit, bank: bank, byId: byId, bookOf: bookOf, bookUnits: bookUnits, label: label, ready: ready,
     rng: rng, hash: hash, shuffle: shuffle, pickRound: pickRound, exam: exam, review: review, optOrder: optOrder, parseNum: parseNum, parseFrac: parseFrac, check: check, grade: grade, ansText: ansText, html: html, plain: plain, esc: esc, mkEntry: mkEntry, fromMistake: fromMistake,

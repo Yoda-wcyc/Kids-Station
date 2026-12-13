@@ -19,14 +19,14 @@
   var E = function (ans, list) { var seen = {}; return list.filter(function (e) { var k = JSON.stringify(H.R(e[0])); if (H.eq(e[0], ans) || seen[k]) return false; seen[k] = 1; return true; }); };
   // 定位板圖：c＝[個位, 十分位, 百分位, 千分位] 各有幾個
   function board(c) {
-    var b = '', x0 = 20, w = 100;
+    var b = '', x0 = 15, w = 75;
     for (var i = 0; i < 4; i++) {
       var x = x0 + i * w;
       b += '<rect x="' + x + '" y="10" width="' + w + '" height="34" fill="#d6ecff" stroke="' + H.INK + '" stroke-width="2"/>' + H.txt(x + w / 2, 33, PL[i], { fs: 15 });
       b += '<rect x="' + x + '" y="44" width="' + w + '" height="46" fill="#fff" stroke="' + H.INK + '" stroke-width="2"/>' + H.txt(x + w / 2, 74, c[i] + ' 個', { fs: 18 });
     }
-    b += '<circle cx="' + (x0 + w) + '" cy="100" r="5" fill="#d9480f"/>' + H.txt(x0 + w, 120, '小數點', { fs: 12, c: '#d9480f' });
-    return H.svg(440, 126, b, '定位板：' + c.map(function (x, i) { return PL[i] + ' ' + x + ' 個'; }).join('、'));
+    b += '<circle cx="' + (x0 + w) + '" cy="100" r="5" fill="#d9480f"/>' + H.txt(x0 + w, 120, '小數點', { fs: 13, c: '#d9480f' });
+    return H.svg(330, 126, b, '定位板：' + c.map(function (x, i) { return PL[i] + ' ' + x + ' 個'; }).join('、'));
   }
   // 數線圖：st 到 en 平分成 10 小格，箭頭指在第 j 格
   function nl(st, en, j) {
@@ -41,7 +41,7 @@
   MG.unit({
     id: 'g5a1', pending: '待課本核對',
     cards: [
-      { t: '小數點右邊第三位是千分位；1 個 0.001 讀作「零點零零一」，1000 個 0.001 是 1。',
+      { t: '小數點右邊第三位是千分位；0.001 讀作「零點零零一」，1000 個 0.001 是 1。',
         ex: '3.475＝3 個 1、4 個 0.1、7 個 0.01、5 個 0.001。<br>7 在百分位，代表 <b>0.07</b>；5 在千分位，代表 <b>0.005</b>。',
         why: '把 0.01 再平分成 10 份，每份就是 0.001。每往右一位，單位就變成左邊那一位的十分之一。',
         svg: board([3, 4, 7, 5]) },

@@ -99,6 +99,41 @@ live.forEach(b => {
   b.units.forEach(x => console.log('  ' + x[0] + ' ' + x[1] + '：' + JSON.stringify(stats[x[0]])));
 });
 
+// 12-13 查錯回歸：圖上的字不能超出圖框（box() 的「高 10 公分」、田地圖的「150 公尺」曾被裁掉左邊）。題庫、重點卡全驗，每個出題器再抽 12 題亂數
+{
+  const E = { '&lt;': '<', '&gt;': '>', '&amp;': '&' };
+  const out = svg => {   // 照 H.tw 估字寬；容差 2px
+    const vb = /viewBox="([-\d. ]+)"/.exec(svg)[1].split(' ').map(Number), bad = [];
+    svg.replace(/<text([^>]*)>([^<]*)<\/text>/g, (_, at, s) => {
+      const g = (k, d) => { const m = new RegExp('\\b' + k + '="([^"]*)"').exec(at); return m ? m[1] : d; };
+      s = s.replace(/&(lt|gt|amp);/g, c => E[c]);
+      const fs = +g('font-size', 16), w = H.tw(s, fs), an = g('text-anchor', 'start'), x = +g('x', 0) - (an === 'middle' ? w / 2 : an === 'end' ? w : 0), y = +g('y', 0);
+      const zh = /[⺀-鿿]/.test(s);   // y＝底線：字身往上約 .75em，中文往下再 .1em
+      if (x < vb[0] - 2 || x + w > vb[0] + vb[2] + 2 || y - fs * 0.75 < vb[1] - 2 || y + (zh ? fs * 0.1 : 0) > vb[1] + vb[3] + 2) bad.push(s + '@' + Math.round(x) + ',' + Math.round(y));
+    });
+    return bad;
+  };
+  have.forEach(u => {
+    const U = MG.UNITS[u], lost = [], see = (id, svg) => { const b = svg ? out(svg) : []; if (b.length) lost.push(id + ' ' + b); };
+    U.cards.forEach((c, i) => see(u + ' 重點卡' + (i + 1), c.svg));
+    MG.bank(u).concat(MG.lits(u).flatMap(L => L.qs), MG.checks(u)).forEach(q => see(q.id, q.svg));
+    U.gens.forEach(g => { for (let t = 0; t < 12; t++) { const q = g.f(MG.rng('svg|' + u + g.k + t), H, t % g.n); if (q) see(u + '-' + g.k + ' 亂數' + t, q.svg); } });
+    ok(!lost.length, u + ' 圖上的字超出圖框：' + lost.slice(0, 6).join('；'));
+  });
+}
+// 12-13 查錯回歸：angmc 只有一句「一定對」＝題目給的角的對稱角；錯的選項不能是題目自己給的那句，也不能是對稱角
+if (have.includes('g5a7')) {
+  const gen = MG.UNITS.g5a7.gens.find(g => g.k === 'angmc'), qs = MG.bank('g5a7').filter(q => q.k === 'angmc');
+  for (let t = 0; t < 300; t++) { const q = gen.f(MG.rng('angmc|' + t), H, t % gen.n); if (q) qs.push(q); }
+  const two = qs.filter(q => { const given = /∠[A-H]＝\d+°/.exec(MG.plain(q.q))[0]; return q.opts.some(o => MG.plain(o) === given) || new Set(q.opts).size !== 4 || !/一定是對的/.test(q.q); });
+  ok(qs.length > 200 && !two.length, 'angmc 要問「一定是對的」、4 個不同選項、題目給的角不能也在選項裡：' + two.length + ' 題 ' + two.slice(0, 2).map(q => MG.plain(q.q) + q.opts));
+}
+// 12-13 查錯回歸：375 寬的手機（圖最寬約 303px）上，定位板、線段圖的字至少 11px
+['g5a1-board', 'g5a6-more'].filter(x => have.includes(x.slice(0, 4))).forEach(x => MG.bank(x.slice(0, 4)).filter(q => q.svg && q.id.startsWith(x)).forEach(q => {
+  const w = +/viewBox="0 0 ([\d.]+)/.exec(q.svg)[1], fs = Math.min(...[...q.svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]));
+  ok(fs * Math.min(1, 303 / w) >= 11, q.id + ' 手機上圖裡的字太小：' + (fs * 303 / w).toFixed(1) + 'px');
+}));
+
 // 判分規則
 {
   const q = { t: 'num', a: H.R(1, 2), form: 'f', simp: true };
