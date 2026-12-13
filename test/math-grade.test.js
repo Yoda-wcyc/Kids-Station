@@ -156,6 +156,36 @@ if (have.includes('g5a7')) {
   ok(fs * Math.min(1, 303 / w) >= 11, q.id + ' 手機上圖裡的字太小：' + (fs * 303 / w).toFixed(1) + 'px');
 }));
 
+// 12-13 段考回報：g5b7-cubeS1 的提示值寫成 73.5（不是整數、也不是 [分子, 分母]），答錯時判分會丟錯。
+// 每一題（題庫、理解關卡、素養題組、每個出題器再抽 12 題亂數）都驗提示 err 的格式，再真的判分：正解、錯答、每個提示的錯答、空白、怪字元都不能丟錯
+{
+  const val = x => H.isR(x) && (Array.isArray(x) || Number.isInteger(x)), str = x => { x = H.R(x); return x[1] === 1 ? '' + x[0] : x[0] + '/' + x[1]; };
+  const ODD = ['', ' ', null, undefined, 'abc', '-', '--3', '.', '1..2', '1/0', '1/2/3', '3又', '3又1/0', '😀', '99999999999999999999999', '0.12345678901234567890'];
+  const bad = [], see = q => {
+    const id = q.u + '-' + q.k + '（' + q.id + '）', errs = q.err || [], frac = x => { x = H.R(x); const w = q.mixed ? Math.floor(x[0] / x[1]) : 0; return x[1] === 1 ? { w: '' + x[0], n: '', d: '' } : { w: w ? '' + w : '', n: '' + (x[0] - w * x[1]), d: '' + x[1] }; };
+    const tup = x => q.t === 'nums' && Array.isArray(x) && x.length === q.a.length && x.every(val), pts = x => Array.isArray(x) && x.every(p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite));
+    errs.forEach(e => { if (!(q.t === 'grid' ? pts(e[0]) : val(e[0]) || tup(e[0])) || typeof e[1] !== 'string' || !e[1] || (e[2] !== undefined && typeof e[2] !== 'string')) bad.push(id + ' 提示格式 ' + JSON.stringify(e)); });
+    if (bad.length > 20) return;
+    if (q.oe && q.oe.length !== q.opts.length) bad.push(id + ' oe 和選項數不同');
+    let right, wrong;   // 各題型的作答格式同 grade.html readIn()
+    const ok0 = errs.map(e => e[0]).filter(x => q.t === 'grid' || (val(x) || tup(x)) && !H.same(x, q.a));   // 提示值剛好等於正解的不當錯答（正解先判對，那條提示不會出現）
+    if (q.t === 'num') { const w = q.form === 'f' ? frac : str; right = w(q.a); wrong = [H.add(q.a, 1), H.add(q.a, H.R(1, 7))].concat(ok0).map(w).concat(q.form === 'f' ? ODD.flatMap(o => [{ w: o, n: o, d: o }, { w: '', n: o, d: '3' }]).concat({}, null) : ODD); }
+    else if (q.t === 'nums') { right = q.a.map(str); wrong = [q.a.map(x => str(H.add(x, 1))), q.a.map((x, i) => str(i ? H.add(x, H.R(1, 7)) : x)), [], null].concat(ok0.map(x => tup(x) ? x.map(str) : q.a.map(() => str(x))), ODD.map(o => q.a.map(() => o))); if (q.a.length < 2) wrong.splice(1, 1); }
+    else if (q.t === 'mc') { right = q.a; wrong = q.opts.map((_, i) => i).filter(i => i !== q.a).concat('', null, undefined, 'abc', 99); }
+    else if (q.t === 'set') { right = q.a; wrong = q.opts.map((_, i) => i).filter(i => !q.a.includes(i)).map(i => [i]).concat([[], null, [99], ['abc']]); }
+    else if (q.t === 'grid') { right = q.a; wrong = [[[q.a[0][0] + 1, q.a[0][1]]], [], null, [null], [['a', 'b']]].concat(ok0); }
+    else return bad.push(id + ' 沒見過的題型 ' + q.t);
+    const run = (v, want) => { let r; try { r = MG.grade(q, v); MG.check(q, v); } catch (e) { return bad.push(id + ' 判分丟錯 ' + JSON.stringify(v) + ' ' + e.message); } if (r.ok !== want || typeof (want ? '' : r.msg) !== 'string') bad.push(id + (want ? ' 正解被判錯 ' : ' 錯的被判對 ') + JSON.stringify(v)); };
+    run(right, true); wrong.forEach(v => run(v, false));
+  };
+  let cnt = 0; const go = q => { cnt++; see(q); };
+  have.forEach(u => {
+    MG.bank(u).concat(MG.UNITS[u].fixed || [], MG.lits(u).flatMap(L => L.qs), MG.checks(u)).forEach(go);
+    MG.UNITS[u].gens.forEach(g => { for (let t = 0; t < 12; t++) { const q = g.f(MG.rng('grade|' + u + g.k + t), H, t % g.n); if (q) go(Object.assign(q, { u, k: g.k, id: '亂數' + t })); } });
+  });
+  ok(cnt > 40 * have.length && !bad.length, '每一題都能判分（' + cnt + ' 題）：' + bad.length + ' 處 ' + bad.slice(0, 6).join('；'));
+}
+
 // 判分規則
 {
   const q = { t: 'num', a: H.R(1, 2), form: 'f', simp: true };
