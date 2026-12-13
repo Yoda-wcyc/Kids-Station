@@ -430,7 +430,9 @@
     if (!sel.length) { $('#ex-need').textContent = '先勾選要考的單元，再開始出題。'; return; }
     try { if (A && A.requireLogin && !A.requireLogin('做段考複習')) return; if (A && A.startActivity && !A.startActivity(sel[0].subj === 'geo' ? 'social' : sel[0].subj, start)) return; } catch (e) { }   // 額度：同 mistakes.html，先判斷、過了才出題；擋下＝後端說可以時自己再呼叫 start（地理同 geo.js 算 social）
     if (!ONE) { var all = picks(); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all); }
+    var me = who();
     poolsOf(sel).then(function (pools) {
+      if (who() !== me) { PAPER = null; return resume(); }   // 載入途中換了帳號：不出這份
       if (bad) return noLoad('← 回去選範圍');
       var qs = build(pools, CFG.n);
       if (!qs.length) { app.innerHTML = '<div class="card"><p>這個範圍的題目載不出來，請換個範圍再試。</p><button class="btn" id="ex-back">← 回去選範圍</button></div>'; return; }
@@ -468,6 +470,7 @@
     if (s.done && !/^(reload|back_forward)$/.test(nav.type)) return renderPick();
     var sel = units0().filter(function (u) { return s.keys.indexOf(u.key) >= 0; });
     poolsOf(sel).then(function (pools) {
+      if (who() !== me) return resume();   // 載入途中換了帳號、登出 → 照現在的帳號重來
       var P = null; try { P = unpack(s, ISL, pools); } catch (e) { }
       if ((!P || P.qs.length < s.qs.length) && (bad || Array.isArray(s.qs) && s.qs.some(function (x) { return x && !pools[x[0]]; }))) return noLoad('這份不寫了，重新選範圍');   // 檔案沒載到：存檔原封不動
       if (!P) { drop(); return renderPick(); }

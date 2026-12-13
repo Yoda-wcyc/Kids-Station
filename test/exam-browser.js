@@ -125,6 +125,8 @@ async function fixes1213() {
 // 📝 五年級國語「語文能力」
 // 12-13 第三路審查：換帳號、複製分頁、額度用完再考、載入失敗、提醒更新、剛換題的交卷、鍵盤焦點。每段各自接住例外，舊碼跑起來看得出是哪一項不過
 let BLOCK = null;   // 擋掉網址符合的請求（模擬網路斷了）
+let HOLD = null, held = [];   // 先扣住網址符合的請求（模擬還在載入）；release() 放行
+const release = () => { HOLD = null; held.splice(0).forEach(f => f()); };
 const TOK = sub => { const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'); return b({ alg: 'x' }) + '.' + b({ sub, exp: Math.floor(Date.now() / 1000) + 864e4 }) + '.x'; };
 async function rev3() {
   const step = async (n, f) => { const k = errors.length; try { await f(); } catch (e) { assert(false, n + '：例外 ' + String(e.message).slice(0, 160)); } const x = errors.splice(k).filter(m => !/ERR_FAILED|BlockedByClient|Failed to load|Failed to fetch/.test(m)); if (x.length) assert(false, n + '：JS 例外 ' + x[0].slice(0, 160)); };
@@ -150,6 +152,15 @@ async function rev3() {
     assert(!d.p && d.ss && !d.mk && /先幫你收著/.test(t), '換帳號：頁面開著時登出，交卷＝先收著、寫明要登入 ' + JSON.stringify([!!d.p, !!d.ss, d.mk.length, d.pick, t.slice(-60)]));
     await fresh(['geo:m1']); await handIn(); assert((await st()).score, '成績頁出來'); await login('kidB'); await again(); const e = await st();
     assert(!e.score && !e.p && e.ss === null, '換帳號：乙看不到甲的成績頁 ' + JSON.stringify([e.score, !!e.p]));
+  });
+  await step('載入途中換帳號', async () => {
+    const waiting = async () => { for (let i = 0; i < 80 && !(held.length && await ev(`return !!document.querySelector('.ex-wait')`)); i++) await sleep(100); return held.length; };
+    for (const [n, w] of [['換成乙', 'kidB'], ['登出', '']]) {
+      await fresh(['c5zy']); await tap('.ex-opt'); HOLD = /g5\/data\/c5zy/; await cdp('Page.reload'); const h = await waiting(); await login(w); release(); await sleep(800); const r = await st();
+      assert(h && !r.p && r.pick && !!r.ss === !w, '接著寫載入途中' + n + '：不顯示甲的卷子、存檔' + (w ? '丟掉' : '收著') + ' ' + JSON.stringify([h, !!r.p, r.pick, !!r.ss]));
+      await fresh(['geo:m1']); await ev(`KidsExam._ui.paper.done = true; sessionStorage.clear(); return 1`); await open(); await ev(PICK(['c5zy'])); HOLD = /g5\/data\/c5zy/; await tap('#ex-go'); const g = await waiting(); await login(w); release(); await sleep(800); const s = await st();
+      assert(g && !s.p && s.pick && !s.ss, '開始出題載入途中' + n + '：不出這份、回到選範圍 ' + JSON.stringify([g, !!s.p, s.pick, !!s.ss]));
+    }
   });
   await step('複製分頁', async () => {
     await fresh(['geo:m1']); const s = (await st()).ss; await handIn(); const w1 = await ev(W);
@@ -405,7 +416,7 @@ async function main() {
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
-      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN) && !(BLOCK && BLOCK.test(u))) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (HOLD && HOLD.test(u)) held.push(() => cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { })); else if (u.startsWith(ORIGIN) && !(BLOCK && BLOCK.test(u))) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true });   // 作答中重新整理：瀏覽器自己的離開提醒
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));
