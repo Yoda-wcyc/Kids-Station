@@ -822,8 +822,10 @@
     const f = $('#fb .wr'), vv = window.visualViewport; if (!f) return;
     const low = vv ? vv.offsetTop + vv.height : innerHeight;
     $('#fb').style.paddingBottom = (vv ? Math.max(0, innerHeight - vv.height * vv.scale) : 0) + 'px';   // 墊高頁尾，最後一段才捲得上來
-    const a = (f.classList.contains('ok') ? f : $('.spell')).getBoundingClientRect().top - $('.top').getBoundingClientRect().bottom - 8, b = f.getBoundingClientRect().bottom - low + 12;
-    if (a < 0 || b > 0) window.scrollBy(0, a < 0 ? a : Math.min(a, b));
+    for (let k = 0; k < 2; k++) {   // 捲了以後固定頁首會貼上去，位置跟著變：再量一次
+      const a = (f.classList.contains('ok') ? f : $('.spell')).getBoundingClientRect().top - $('.top').getBoundingClientRect().bottom - 8, b = f.getBoundingClientRect().bottom - low + 12;
+      if (a < 0 || b > 0) window.scrollBy(0, a < 0 ? a : Math.min(a, b));
+    }
   }
   if (window.visualViewport) visualViewport.addEventListener('resize', seeWrite);
   // 學習幣：跟課本專屬題同一個上限——每個單元每一輪解鎖只給 2 回（kids-lock；整冊練滿重來才再 2 回）。寫過幾回從作答紀錄數，不另外存：

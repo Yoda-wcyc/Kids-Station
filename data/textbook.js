@@ -442,11 +442,11 @@
     const sents = [], replies = [];
     rs.forEach((r, i) => {
       const r2 = next(rs, i), w0 = r.v.split(' ')[0], s0 = r.s.split(' ')[0];
-      sents.push({ key: 'wq:you:' + r.k, g: 'wq', en: `What time do you ${r.v}?`, zh: `你幾點${r.zh}？`, why,
+      sents.push({ key: 'wq:you:' + r.k, g: 'wq', en: `What time do you ${r.v.replace(' my ', ' your ')}?`, zh: `你幾點${r.zh}？`, why,
         blanks: [{ fam: 'time', w: 'time', opts: ['time', 'day', 'old', 'many'], why: '問幾點用 What time。' }, { fam: 'dd', w: 'do', opts: ['do', 'does', 'is', 'are'] }], ask: { prompt: `問對方：你幾點${r.zh}？`, hint: `What time do you ${w0} …?` } });
       sents.push({ key: 'i:' + r.k, g: 'i', en: `I ${r.v} at ${r.t}.`, zh: `我${r.tz}${r.zh}。`, why,
         blanks: [{ fam: 'at', w: 'at', opts: ['at', 'on', 'in', 'to'], why: '幾點用 at：at six thirty。' }], ask: { prompt: `說說看：我${r.tz}${r.zh}。`, hint: `I ${w0} … at …` } });
-      replies.push({ key: 'w:' + r.k, card: 'wq:you:' + r.k, q: `What time do you ${r.v}?`, cue: `⏰ ${r.tz}`, en: `I ${r.v} at ${r.t}.`, alts: [`At ${r.t}.`], kind: 'w', why,
+      replies.push({ key: 'w:' + r.k, card: 'wq:you:' + r.k, q: `What time do you ${r.v.replace(' my ', ' your ')}?`, cue: `⏰ ${r.tz}`, en: `I ${r.v} at ${r.t}.`, alts: [`At ${r.t}.`], kind: 'w', why,
         wrong: [`I ${r.s.replace('*', 'my')} at ${r.t}.`, `I ${r.v} on ${r.t}.`, `I ${r.v} at ${r2.t}.`] });
       ppl.forEach(p => {
         sents.push({ key: `wq:${p.k}:${r.k}`, g: 'wq', en: `What time does ${p.en} ${vP(r, p)}?`, zh: `${p.zh}幾點${r.zh}？`, why,
@@ -527,12 +527,12 @@
     as.forEach((a, i) => {
       const a2 = next(as, i);
       sents.push({ key: 'i:' + a.k, g: 'i', en: `I ${a.d} last night.`, zh: `我昨晚${a.zh}。`, why, blanks: [{ fam: 'ed', w: a.d0, opts: opts4(a), why: `過去式：${a.b0} → ${a.d0}` }], ask: { prompt: `說說看：我昨晚${a.zh}。`, hint: `I ${a.d0} …` } });
-      sents.push({ key: 'q:' + a.k, g: 'q', en: `Did you ${a.v} last night?`, zh: `你昨晚${a.zh}嗎？`, why: 'Did 問句後面的動詞用原形。',
+      sents.push({ key: 'q:' + a.k, g: 'q', en: `Did you ${a.v.replace(' my ', ' your ')} last night?`, zh: `你昨晚${a.zh}嗎？`, why: 'Did 問句後面的動詞用原形。',
         blanks: [{ fam: 'did', w: 'Did', opts: ['Did', 'Do', 'Were', 'Does'] }, { fam: 'base', w: a.b0, opts: opts4(a).slice(1).concat(a.d0).sort(), why: 'Did 後面用原形動詞。' }], ask: { prompt: `問對方：你昨晚${a.zh}嗎？`, hint: 'Did you … last night?' } });
       replies.push({ key: 'w:' + a.k, card: 'i:' + a.k, q: 'What did you do last night?', cue: `🌙 ${a.zh}`, en: `I ${a.d} last night.`, alts: [`I ${a.d}.`], kind: 'w', why,
         wrong: [`I ${a.v} last night.`, `I ${a2.d} last night.`, `I did ${a.d} last night.`] });
-      replies.push({ key: 'y:' + a.k, card: 'q:' + a.k, q: `Did you ${a.v} last night?`, cue: '⭕ 有', en: 'Yes, I did.', kind: 'y', why: 'Did you …? 有的話：Yes, I did.', wrong: ['Yes, I do.', 'Yes, I was.', "No, I didn't."] });
-      replies.push({ key: 'n:' + a.k, card: 'q:' + a.k, q: `Did you ${a.v} last night?`, cue: `❌ 沒有，${a2.zh}`, en: `No, I didn't. I ${a2.d} last night.`, alts: [`No, I did not. I ${a2.d} last night.`], kind: 'n', why: "沒有的話：No, I didn't. 再說你做了什麼（動詞加 ed）。",
+      replies.push({ key: 'y:' + a.k, card: 'q:' + a.k, q: `Did you ${a.v.replace(' my ', ' your ')} last night?`, cue: '⭕ 有', en: 'Yes, I did.', kind: 'y', why: 'Did you …? 有的話：Yes, I did.', wrong: ['Yes, I do.', 'Yes, I was.', "No, I didn't."] });
+      replies.push({ key: 'n:' + a.k, card: 'q:' + a.k, q: `Did you ${a.v.replace(' my ', ' your ')} last night?`, cue: `❌ 沒有，${a2.zh}`, en: `No, I didn't. I ${a2.d} last night.`, alts: [`No, I did not. I ${a2.d} last night.`], kind: 'n', why: "沒有的話：No, I didn't. 再說你做了什麼（動詞加 ed）。",
         wrong: [`No, I don't. I ${a2.d} last night.`, `No, I didn't. I ${a2.v} last night.`, `Yes, I did. I ${a2.d} last night.`] });
       ppl.forEach(p => {
         sents.push({ key: `${p.k}:${a.k}`, g: 'he', en: `${p.S} ${own(a.d, p)} last night.`, zh: `${p.zh}昨晚${a.zh}。`, why, blanks: [{ fam: 'ed', w: a.d0, opts: opts4(a) }], ask: { prompt: `說說看：${p.zh}昨晚${a.zh}。`, hint: `${p.S} ${a.d0} …` } });
@@ -648,11 +648,11 @@
     [/the USA$/, () => ['the US', 'the United States', 'America']], [/the UK$/, () => ['the United Kingdom']],
     [/\b(go|goes) to school (by|on foot)/, (m, o) => [m[0].replace(/go(es)? to/, x => (x === 'go to' ? 'get to' : 'gets to'))].concat(o ? [`${m[1]} ${m[2]}`, `${m[1]} there ${m[2]}`] : [])], [/^(How .+) go to school$/, m => [m[1] + ' get to school']], [/\bbike\b/, () => ['bicycle']],
     [/\b(go|goes) jogging/, m => (m[1] === 'go' ? ['jog', 'go for a jog'] : ['jogs', 'goes for a jog'])], [/^(I|He|She) (rides?) a /, m => [`${m[1]} ${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} `]], [/the Internet/, () => ['the internet']],
-    [/\b(have|has) lunch/, m => [m[1] === 'have' ? 'eat lunch' : 'eats lunch']], [/ at (\w+) thirty$/, m => [` at half past ${m[1]}`]], [/ at twelve$/, () => [' at noon']], [/ at (\w+)$/, m => (/^(four|five|eight|twelve)$/.test(m[1]) ? [` at ${m[1]} o'clock`] : [])],
+    [/\b(do|does) (my|his|her) homework/, m => [m[1] + ' homework']], [/\b(have|has) lunch/, m => [m[1] === 'have' ? 'eat lunch' : 'eats lunch']], [/ at (\w+) thirty$/, m => [` at half past ${m[1]}`]], [/ at twelve$/, () => [' at noon']], [/ at (\w+)$/, m => (/^(four|five|eight|twelve)$/.test(m[1]) ? [` at ${m[1]} o'clock`] : [])],
     [/ at the (mall|movie theater|restaurant|zoo)\b/, m => [` at a ${m[1]}`]], [/ movie theater/, () => [' theater']],
-    [/^(I|He|She)(.*) the dog/, m => [m[1] + m[2] + ` ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} dog`]], [/^(I|He|She)(.*) a friend/, m => [`${m[1]}${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} friend`, `${m[1]}${m[2]} friends`]], [/ videos/, () => [' a video', ' some videos']], [/ cleaned (my|his|her) room/, m => [` cleaned up ${m[1]} room`, ' cleaned the room']],
+    [/^(I|He|She)(.*) the dog/, m => [m[1] + m[2] + ` ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} dog`]], [/^(I|He|She)(.*) a friend/, m => [`${m[1]}${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} friend`, `${m[1]}${m[2]} friends`, `${m[1]}${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} friends`]], [/ videos/, () => [' a video', ' some videos']], [/ cleaned (my|his|her) room/, m => [` cleaned up ${m[1]} room`, ' cleaned the room']],
     [/ one hundred /, () => [' a hundred ']], [/^(It)'s (?=.*dollars$)/, () => ['It costs ']], [/^(They)'re (?=.*dollars$)/, () => ['They cost ']], [/^The (\w+) (is|are) (?=.*dollars$)/, m => [`The ${m[1]} ${m[2] === 'is' ? 'costs' : 'cost'} `, `${m[2] === 'is' ? 'This' : 'These'} ${m[1]} ${m[2]} `]],
-    [/^How much (is|are) the (.+)$/, m => [`How much ${m[1]} ${m[1] === 'is' ? 'this' : 'these'} ${m[2]}`, `How much ${m[1] === 'is' ? 'does' : 'do'} the ${m[2]} cost`]], [/^Whose (.+) (is|are) (this|that|these|those)$/, m => [`Whose ${m[2]} ${m[3]} ${m[1]}`]], [/\blunchbox\b/, () => ['lunch box']],
+    [/^How much (is|are) the (.+)$/, m => [`How much ${m[1]} ${m[1] === 'is' ? 'this' : 'these'} ${m[2]}`, `How much ${m[1] === 'is' ? 'does' : 'do'} the ${m[2]} cost`, `How much ${m[1] === 'is' ? 'does this' : 'do these'} ${m[2]} cost`]], [/^Whose (.+) (is|are) (this|that|these|those)$/, m => [`Whose ${m[2]} ${m[3]} ${m[1]}`]], [/\blunchbox\b/, () => ['lunch box']],
     [/^(My|His|Her) favorite season is (\w+)$/, (m, o) => [`${cap(m[2])} is ${m[1].toLowerCase()} favorite season`].concat(o ? [`It's ${m[2]}`, `${m[1]} favorite is ${m[2]}`] : [])], [/^What's (your|his|her) favorite season$/, m => [`Which is ${m[1]} favorite season`, `Which season is ${m[1]} favorite`]],
     [/^It('s| isn't) (\w+) and (\w+) in (\w+)$/, m => [`It${m[1]} ${m[3]} and ${m[2]} in ${m[4]}`, `${cap(m[4])} is ${m[2]} and ${m[3]}`, `${cap(m[4])} is ${m[3]} and ${m[2]}`]], [/^It('s| is| isn't) (\w+) in (\w+)$/, m => [`${cap(m[3])} ${m[1] === " isn't" ? "isn't" : 'is'} ${m[2]}`]],
     [/^(.+) (on weekends|in (?:his|her) free time|yesterday|last night|in (?:spring|summer|fall|winter))$/, (m, o) => { const c = /^I\b/.test(m[1]) ? m[1] : m[1].charAt(0).toLowerCase() + m[1].slice(1); return [`${cap(m[2])}, ${c}`, `${cap(m[2])} ${c}`].concat(o ? [m[1]] : []); }], [/^Is it (\w+) in (\w+)$/, m => [`Is ${m[2]} ${m[1]}`]],
@@ -668,7 +668,7 @@
   function ansMore(q, en, add) {
     const yes = /^Yes/.test(en), right = en.split(/\. /)[1] || ''; let m;
     if ((m = /^Would you like some (\w+) for (\w+)\?$/.exec(q))) {
-      if (yes) return ['Yes, I would.', 'Yes, thank you.', 'Yes, thanks.'].concat(like(m[1], m[2]).flatMap(s => ['Yes, please. ' + s, 'Yes, ' + s, s]));
+      if (yes) return ['Yes, please. Thank you.', 'Yes, please. Thanks.', 'Yes, I would.', 'Yes, thank you.', 'Yes, thanks.'].concat(like(m[1], m[2]).flatMap(s => ['Yes, please. ' + s, 'Yes, ' + s, s]));
       return ['No, thank you. ', 'No, thanks. ', "No, I wouldn't. "].flatMap(h => like(/some (\w+)/.exec(right)[1], m[2]).map(s => h + s));
     }
     if ((m = /^(Do|Does|Did|Is|Was|Were) (you|he|she|it) ((\w+) .+)\?$/.exec(q))) {
@@ -739,8 +739,8 @@
     'hanlin-6-u1': {
       f: [['f1', 'my foot hurts', 'My foot hurts.', '我的腳痛。（一隻腳）'], ['f2', "what's wrong", "What's wrong?", '怎麼了？'], ['f3', 'His eyes hurts', 'His eyes hurt.', '他的眼睛痛。（兩隻眼睛）'],
         ['f4', 'her arm hurt.', 'Her arm hurts.', '她的手臂痛。（一隻手臂）'], ['f5', 'He nose hurts', 'His nose hurts.', '他的鼻子痛。'], ['f6', 'be carefull', 'Be careful!', '小心！']],
-      a: [['a1', "What's wrong?", '🤕 我的眼睛，兩隻，用 hurt', 'My eyes hurt.'], ['a2', "What's wrong?", '🤕 他的手臂，一隻，用 hurt', 'His arm hurts.'], ['a3', "What's wrong?", '🤕 她的腳，兩隻，用 hurt', 'Her feet hurt.'],
-        ['a4', "What's wrong?", '🤕 我的鼻子，用 hurt', 'My nose hurts.'], ['a5', "What's wrong?", '🤕 他的耳朵，一隻，用 hurt', 'His ear hurts.'], ['a6', "What's wrong?", '🤕 她的手，兩隻，用 hurt', 'Her hands hurt.']],
+      a: [['a1', "What's wrong?", '🤕 我的眼睛，兩隻，用 hurt，不用寫 two、both', 'My eyes hurt.'], ['a2', "What's wrong?", '🤕 他的手臂，一隻，用 hurt', 'His arm hurts.'], ['a3', "What's wrong?", '🤕 她的腳，兩隻，用 hurt，不用寫 two、both', 'Her feet hurt.'],
+        ['a4', "What's wrong?", '🤕 我的鼻子，用 hurt', 'My nose hurts.'], ['a5', "What's wrong?", '🤕 他的耳朵，一隻，用 hurt', 'His ear hurts.'], ['a6', "What's wrong?", '🤕 她的手，兩隻，用 hurt，不用寫 two、both', 'Her hands hurt.']],
       z: [['z1', '我的嘴巴痛。（用 hurt）', 'My mouth hurts.'], ['z2', '他的腿痛，兩條腿都痛。（用 hurt，不用寫 both）', 'His legs hurt.', ['Both his legs hurt.', 'Both of his legs hurt.']], ['z3', '她的眼睛痛，一隻眼睛。（用 hurt）', 'Her eye hurts.'],
         ['z4', '怎麼了？（用 wrong）', "What's wrong?", ["What's wrong with you?"]], ['z5', '幫我一個忙。（Give …）', 'Give me a hand.', ['Give me a hand, please.']], ['z6', '小心！（Be …）', 'Be careful!']]
     },
@@ -756,7 +756,7 @@
       f: [['f1', 'what would you like for lunch', 'What would you like for lunch?', '你午餐想吃什麼？'], ['f2', "i'd like some noodle.", "I'd like some noodles.", '我想要一些麵。'], ['f3', 'Would you like some Bread for breakfast', 'Would you like some bread for breakfast?', '你早餐想要一些麵包嗎？'],
         ['f4', 'yes please', 'Yes, please.', '好的，麻煩你。'], ['f5', "no, thank you. i'd like some soup", "No, thank you. I'd like some soup.", '不用了，謝謝。我想要一些湯。'], ['f6', 'Id like some salad', "I'd like some salad.", '我想要一些沙拉。']],
       a: [['a1', 'What would you like for dinner?', '🍽️ 雞肉，用 like', "I'd like some chicken."], ['a2', 'Would you like some salad for lunch?', '⭕ 好的，要有禮貌', 'Yes, please.'], ['a3', 'Would you like some bread for breakfast?', '✖ 不用了，謝謝；想要湯，用 like', "No, thank you. I'd like some soup."],
-        ['a4', 'What would you like for breakfast?', '🍽️ 麵包，用 like', "I'd like some bread."], ['a5', 'Would you like some chicken for dinner?', '✖ 不用了，謝謝；想要麵，用 like', "No, thank you. I'd like some noodles."], ['a6', 'What would you like for lunch?', '🍽️ 沙拉，用 like', "I'd like some salad."]],
+        ['a4', 'What would you like for breakfast?', '🍽️ 麵包，用 like', "I'd like some bread."], ['a5', 'Would you like some chicken for dinner?', '✖ 不用了，謝謝；想要麵，用 like', "No, thank you. I'd like some noodles."], ['a6', 'What would you like for lunch?', '🍽️ 沙拉，用 like、some', "I'd like some salad."]],
       z: [['z1', '你午餐想吃什麼？（用 like）', 'What would you like for lunch?', ['What would you like to eat for lunch?', 'What would you like to have for lunch?']], ['z2', '你晚餐想要一些湯嗎？（用 like）', 'Would you like some soup for dinner?'], ['z3', '我想要一些麵。（用 like）', "I'd like some noodles.", ["I'd like some noodles, please."]],
         ['z4', '不用了，謝謝。我想要一些麵包。（寫兩句，用 like）', "No, thank you. I'd like some bread.", ["No, thanks. I'd like some bread.", "No, thanks. I'd like some bread, please.", "No, thank you. I'd like some bread, please."]], ['z5', '我懂了。（用 see）', 'I see.'], ['z6', '太可惜了！（Too …）', 'Too bad!']]
     },
@@ -766,7 +766,7 @@
       a: [['a1', 'Whose backpack is this?', '👤 我的', "It's my backpack."], ['a2', 'Whose umbrella is that?', '👤 Tony 的', "It's Tony's umbrella."], ['a3', 'Whose glasses are those?', '👤 Amy 的', "They're Amy's glasses."],
         ['a4', 'Whose shoes are these?', '👤 他的', "They're his shoes."], ['a5', 'Whose water bottle is that?', '👤 她的', "It's her water bottle."], ['a6', 'Whose workbook is this?', '👤 你的', "It's your workbook."]],
       z: [['z1', '這是誰的帽子？（用 cap）', 'Whose cap is this?'], ['z2', '那些是誰的眼鏡？', 'Whose glasses are those?'], ['z3', '它們是我的鞋子。（They …）', "They're my shoes."],
-        ['z4', '它是 Tony 的便當盒。（It …）', "It's Tony's lunchbox."], ['z5', '太神奇了！（用 amazing）', 'Amazing!', ["That's amazing!", "It's amazing!", 'This is amazing!', 'How amazing!']], ['z6', '怎麼了？（用 matter）', "What's the matter?", ["What's the matter with you?"]]]
+        ['z4', '它是 Tony 的便當盒。（It …）', "It's Tony's lunchbox."], ['z5', '太神奇了！（用 amazing）', 'Amazing!', ["That's amazing!", "It's amazing!", 'This is amazing!', 'How amazing!', 'So amazing!', "It's so amazing!", "That's so amazing!", 'This is so amazing!']], ['z6', '怎麼了？（用 matter）', "What's the matter?", ["What's the matter with you?"]]]
     },
     'hanlin-7-u1': {
       f: [['f1', 'where are you from', 'Where are you from?', '你來自哪裡？'], ['f2', "i'm from japan", "I'm from Japan.", '我來自日本。'], ['f3', 'is he from taiwan.', 'Is he from Taiwan?', '他來自台灣嗎？'],
@@ -797,8 +797,8 @@
         ['f4', 'he takes a shower on eight.', 'He takes a shower at eight.', '他八點洗澡。'], ['f5', 'What time do he have lunch', 'What time does he have lunch?', '他幾點吃午餐？'], ['f6', 'I do my Homework at five', 'I do my homework at five.', '我五點寫功課。']],
       a: [['a1', 'What time do you go to school?', '⏰ 七點半', 'I go to school at seven thirty.'], ['a2', 'What time does he get up?', '⏰ 六點半', 'He gets up at six thirty.'], ['a3', 'What time does she have lunch?', '⏰ 十二點', 'She has lunch at twelve.'],
         ['a4', 'What time do you take a shower?', '⏰ 八點', 'I take a shower at eight.'], ['a5', 'What time does he do his homework?', '⏰ 五點', 'He does his homework at five.'], ['a6', 'What time does she go home?', '⏰ 四點', 'She goes home at four.']],
-      z: [['z1', '你幾點上床睡覺？（What time …，用 go）', 'What time do you go to bed?'], ['z2', '她幾點起床？（What time …）', 'What time does she get up?'], ['z3', '我四點回家。（用 go）', 'I go home at four.'],
-        ['z4', '他九點半上床睡覺。（用 go 或 goes）', 'He goes to bed at nine thirty.'], ['z5', '她八點洗澡。（用 shower）', 'She takes a shower at eight.', ['She has a shower at eight.']], ['z6', '我五點寫功課。', 'I do my homework at five.']]
+      z: [['z1', '你幾點上床睡覺？（What time …，用 go、bed）', 'What time do you go to bed?'], ['z2', '她幾點起床？（What time …）', 'What time does she get up?'], ['z3', '我四點回家。（用 go）', 'I go home at four.'],
+        ['z4', '他九點半上床睡覺。（用 go 或 goes、bed）', 'He goes to bed at nine thirty.'], ['z5', '她八點洗澡。（用 shower）', 'She takes a shower at eight.', ['She has a shower at eight.']], ['z6', '我五點寫功課。', 'I do my homework at five.']]
     },
     'hanlin-8-u1': {
       f: [['f1', 'where were you yesterday', 'Where were you yesterday?', '你昨天在哪裡？'], ['f2', 'i were at home yesterday.', 'I was at home yesterday.', '我昨天在家。'], ['f3', 'She was at mall yesterday', 'She was at the mall yesterday.', '她昨天在購物中心。', ['She was at a mall yesterday.']],

@@ -197,7 +197,7 @@
       const ts = /^(t)\s?([-‐‑–—]?)\s?(shirts?)$/i.exec(src); if (ts) { const t = ts[1] + '-' + ts[3]; out.push({ t, low: t.toLowerCase(), src, hy: !ts[2] }); return; }
       if (A && /^who'?s$/i.test(src) && has('whose')) { out.push({ t: src, low: "who's", src }); return; }
       if (A && /^your$/i.test(src) && !out.length && A[0].low === 'you' && A[1].low === 'are') { out.push({ t: src.slice(0, 3), low: 'you', src, yr: 1 }, { t: 'are', low: 'are', src, con: 1, cut: 1 }); return; }
-      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length && A && !has('were') && !has('was') ? 'we are' : A && W_APOS6[bare.toLowerCase()] && has(W_APOS6[bare.toLowerCase()].split(' ')[0]) ? W_APOS6[bare.toLowerCase()] : A && has('would') && /^id$/i.test(bare) && !/^i'd$/i.test(src) ? 'i would' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src) || (has('would') ? /^(i|you|we|they|he|she)'(d)$/i.exec(src) : null) || ((m => m && A && A.some((w, i) => w.low === m[1].toLowerCase() && A[i + 1] && A[i + 1].low === 'is') ? m : null)(/^([a-z]+)'(s)$/i.exec(src)));
+      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length && A && A[0].low === 'we' ? 'we are' : A && W_APOS6[bare.toLowerCase()] && has(W_APOS6[bare.toLowerCase()].split(' ')[0]) ? W_APOS6[bare.toLowerCase()] : A && has('would') && /^id$/i.test(bare) && !/^i'd$/i.test(src) ? 'i would' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src) || (has('would') ? /^(i|you|we|they|he|she)'(d)$/i.exec(src) : null) || ((m => m && A && A.some((w, i) => w.low === m[1].toLowerCase() && A[i + 1] && A[i + 1].low === 'is') ? m : null)(/^([a-z]+)'(s)$/i.exec(src)));
       const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && (NUM_WORDS[+t] || { 30: 'thirty', 50: 'fifty' }[+t]) || t.toLowerCase(), src }, o || {}));
       if (n) { add(n[1]); add(n[2] === "n't" ? 'not' : 'NOT', { con: 1 }); }
       else if (b) { const v = { m: 'am', re: 'are', s: 'is', d: 'would' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
@@ -292,7 +292,7 @@
       ops.forEach(([i, j]) => {
         if (i < 0 || j < 0 || A[i].p || A[i].low === B[j].low) return;
         const a = A[i].low, b = B[j].low;
-        const now = /^(am|is|are|do|does)$/.test(b);
+        const now = /^(am|is|are|do|does)$/.test(b); let pre;
         if (plural(b, a)) put(x, `「${B[j].src}」後面要加 ${later && a === b + 'es' ? 'es' : 's'}`);
         else if (plural(a, b)) put(x, `「${B[j].src}」這裡不用加 ${later && /^(go|watch)$/.test(a) ? 'es' : 's'}`);
         else if (own(a, b)) { if (a.length === b.length + 2) put(x, `「${A[i].t.slice(0, -2)}」後面要加 's，才是「${A[i].t.slice(0, -2)} 的」`); else put(w, `「${B[j].src}」的撇號（'）漏了或位置不對`); }
@@ -303,6 +303,7 @@
         else if (ing(a, b)) put(x, `「${B[j].src}」要換成字尾有 ing 的樣子`);
         else if (form(a, b)) put(x, `「${B[j].src}」的字尾要變化：y 改成 i，再加 es`);
         else if (poss(i, j)) put(x, `「${B[j].src}」要換成表示「誰的」的字`);
+        else if (later && a === 'do' && (pre = B.slice(0, j).find(t => /^(did|does)$/.test(t.low)))) put(x, `前面有 ${pre.low}，後面要用原形 do`);
         else if (near(A[i], B[j])) put(s, `「${B[j].src}」拼錯了`);
         else put(x, a === 'the' ? `${W_PLACE.test(A[i + 1].low) ? '地點' : `「${A[i + 1].t}」`}前面要用 the，不是「${B[j].src}」` : `「${B[j].src}」用錯字了`);
       });
@@ -317,8 +318,10 @@
       if (a.low === 'i') { if (lower) put(w, (first(i) ? '句首要大寫，而且' : '') + '「I」（我）不管在哪裡都要大寫'); return; }
       if (W_CAPS.test(a.t)) { if (b.t !== a.t && (a.t === 'PE' || a.low === b.low)) put(w, `${a.t} ${a.t.length === 2 ? '兩' : '三'}個字母都要大寫`); return; }
       const st = a.t === 'Street' ? i : A[i + 1] && A[i + 1].t === 'Street' ? i + 1 : 0;
-      if (first(i) && lower) put(w, sent[i] ? '第二句的開頭也要大寫' : '句首要大寫');
-      else if (/^[A-Z]/.test(a.t) && lower) put(w, st ? `${A[st - 1].t} Street 兩個字都要大寫` : `「${b.src}」第一個字母要大寫`);
+      // 句子前面多寫了字（Both my eyes…）：看真正的第一個字有沒有大寫
+      let h = got[i]; while (later && first(i) && h && !B[h - 1].p && !got.includes(h - 1)) h--;
+      if (first(i) && /^[a-z]/.test(B[h].t)) put(w, sent[i] ? '第二句的開頭也要大寫' : '句首要大寫');
+      else if (/^[A-Z]/.test(a.t) && lower && h === got[i]) put(w, st ? `${A[st - 1].t} Street 兩個字都要大寫` : `「${b.src}」第一個字母要大寫`);
       if (/[A-Z]/.test(/^[A-Z]/.test(a.t) ? b.t.slice(1) : b.t)) put(w, /^[A-Z]/.test(a.t) ? `「${b.src}」只要第一個字母大寫` : `「${b.src}」不用大寫`);
     });
     // 撇號、句尾縮寫
@@ -790,8 +793,9 @@
     },
     // ✍️ 完整句子書寫一輪 9 題：改錯 3 → 看問題回答 3 → 看中文寫 3（還沒寫對 2 次的先出）；沒有資料的單元回傳 []
     tbWrite(unitId) {
-      const ids = this.newFirst(shuffle((this.tbq[unitId] || {}).wr || [])).map(id => this.get(id));
-      return ['fix', 'ans', 'zh'].flatMap(t => ids.filter(q => q.kind === t).slice(0, 3));
+      const ids = this.newFirst(shuffle((this.tbq[unitId] || {}).wr || [])).map(id => this.get(id)), used = new Set(), key = q => writeTokens(q.answer).map(t => t.low || '').join(' ');
+      // 同一輪不出答案一樣的題；不夠 3 題才放寬
+      return ['fix', 'ans', 'zh'].flatMap(t => { const all = ids.filter(q => q.kind === t), pick = []; all.forEach(q => { const k = key(q); if (pick.length < 3 && !used.has(k)) { used.add(k); pick.push(q); } }); return pick.concat(all.filter(q => !pick.includes(q))).slice(0, 3); });
     },
     // ✏️ 專屬題一輪（練習）：聽力 1、選空格 2、選回答 1、重組 2、情境 1（沒有就再一題重組）、🎤 1（裝置支援才出）、打空格 1、打回答 1、造問句 1（沒有就選回答）、中翻英 2
     // （2026-10-25：原本「選回答 2＋造句或中翻英 2」改成這樣，打字 ≥ 3、中翻英 ≥ 2，總題數不變）
