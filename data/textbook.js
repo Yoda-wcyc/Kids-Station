@@ -632,14 +632,56 @@
   // be 動詞、Do／Does 的空格：打字版沒有選項，過去式放進去也通 → 一律補提示（段考複習也看得到；2026-12-13）
   U.forEach(u => u.sents.forEach(x => (x.blanks || []).forEach(b => { if (!b.hint && b.fam !== 's3') b.hint = /^(am|is|are)$/i.test(b.w) ? '現在式' : /^do(es)?$/i.test(b.w) ? (/^D/.test(b.w) ? 'Do 或 Does' : 'do 或 does') : b.hint; })));
 
-  // ================= ✍️ 五上 完整句子書寫（2026-12-13）=================
+  // ================= ✍️ 完整句子書寫（2026-12-13，五上～六下）=================
   // 每個單元 18 題：f 改錯重寫［key, 有錯的句子, 正確的句子, 中文, alts］、a 看問題寫答句［key, 問句, 提示, 答句, alts］、z 看中文寫整句［key, 中文, 句子, alts］
-  // 只用這一課（含前面幾課）的單字句型；縮寫／展開（He's＝He is、isn't＝is not＝'s not）由 engine.js writeGrade 自動收，alts 只列換句話說（答句的大部分由 ansAlts 照規則產生）；答案不只一種的中文題要給開頭字或指定字。key 不要改（錯題、紀錄用）
+  // 只用這一課（含前面幾課）的單字句型；縮寫／展開（He's＝He is、isn't＝is not＝'s not、I'd＝I would）由 engine.js writeGrade 自動收，alts 只列換句話說（答句由 ansAlts、五下之後的句子由 vary 照規則產生）；答案不只一種的中文題要給開頭字或指定字。key 不要改（錯題、紀錄用）
   const day = d => [`It's ${d} today.`, `Today is ${d}.`];
   const clsObj = (c, d) => [c + ' class', c, (/^[aeiou]/i.test(c) ? 'an ' : 'a ') + c + ' class'].flatMap(o => (d ? [`${o} on ${d}`, `${o} on ${d}s`] : [o]));   // 省略 class、加 a／an、on Mondays 都通
   const cls = (who, c, d) => clsObj(c, d).map(o => `${who} have ${o}?`);
   // 看問題寫答句：合理的說法照規則產生（簡答、整句、簡答＋整句、省略 Yes／No 只寫整句）；不對的（✖）一定要有否定的回答，有正確答案的再寫第二句
-  const lc = s => s.replace(/^(It|Today|The|He|She|We)\b/, x => x.toLowerCase());
+  const lc = s => s.replace(/^(It|Today|The|He|She|We|Yesterday|Last|On|In|Spring|Summer|Fall|Autumn|Winter)\b/, x => x.toLowerCase());
+  // 五下～六下：一句話的其他合理說法（縮寫不用列）。o＝回答問題時，題目說過的可以省略（I was at home.）；看中文寫整句不能省
+  const OWN = { my: 'mine', your: 'yours', his: 'his', her: 'hers' };
+  const VARY = [
+    [/ hurts$/, () => [' is hurting']], [/ hurt$/, () => [' are hurting']],
+    [/^I(?:'m| am) from /, () => ['I come from ']], [/^(He|She)(?:'s| is) from /, m => [m[1] + ' comes from ']], [/^(He|She) isn't from /, m => [m[1] + " doesn't come from "]], [/^Is (he|she) from /, m => [`Does ${m[1]} come from `]], [/^Where is (he|she) from$/, m => [`Where does ${m[1]} come from`]], [/^Where are you from$/, () => ['Where do you come from']],
+    [/the USA$/, () => ['the US', 'the United States', 'America']], [/the UK$/, () => ['the United Kingdom']],
+    [/\b(go|goes) to school (by|on foot)/, (m, o) => [m[0].replace(/go(es)? to/, x => (x === 'go to' ? 'get to' : 'gets to'))].concat(o ? [`${m[1]} ${m[2]}`, `${m[1]} there ${m[2]}`] : [])], [/^(How .+) go to school$/, m => [m[1] + ' get to school']], [/\bbike\b/, () => ['bicycle']],
+    [/\b(go|goes) jogging/, m => (m[1] === 'go' ? ['jog', 'go for a jog'] : ['jogs', 'goes for a jog'])], [/^(I|He|She) (rides?) a /, m => [`${m[1]} ${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} `]], [/the Internet/, () => ['the internet']],
+    [/\b(have|has) lunch/, m => [m[1] === 'have' ? 'eat lunch' : 'eats lunch']], [/ at (\w+) thirty$/, m => [` at half past ${m[1]}`]], [/ at twelve$/, () => [' at noon']], [/ at (\w+)$/, m => (/^(four|five|eight|twelve)$/.test(m[1]) ? [` at ${m[1]} o'clock`] : [])],
+    [/ at the (mall|movie theater|restaurant|zoo)\b/, m => [` at a ${m[1]}`]], [/ movie theater/, () => [' theater']],
+    [/^(I|He|She)(.*) the dog/, m => [m[1] + m[2] + ` ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} dog`]], [/^(I|He|She)(.*) a friend/, m => [`${m[1]}${m[2]} ${{ I: 'my', He: 'his', She: 'her' }[m[1]]} friend`, `${m[1]}${m[2]} friends`]], [/ videos/, () => [' a video', ' some videos']], [/ cleaned (my|his|her) room/, m => [` cleaned up ${m[1]} room`, ' cleaned the room']],
+    [/ one hundred /, () => [' a hundred ']], [/^(It)'s (?=.*dollars$)/, () => ['It costs ']], [/^(They)'re (?=.*dollars$)/, () => ['They cost ']], [/^The (\w+) (is|are) (?=.*dollars$)/, m => [`The ${m[1]} ${m[2] === 'is' ? 'costs' : 'cost'} `, `${m[2] === 'is' ? 'This' : 'These'} ${m[1]} ${m[2]} `]],
+    [/^How much (is|are) the (.+)$/, m => [`How much ${m[1]} ${m[1] === 'is' ? 'this' : 'these'} ${m[2]}`, `How much ${m[1] === 'is' ? 'does' : 'do'} the ${m[2]} cost`]], [/^Whose (.+) (is|are) (this|that|these|those)$/, m => [`Whose ${m[2]} ${m[3]} ${m[1]}`]], [/\blunchbox\b/, () => ['lunch box']],
+    [/^(My|His|Her) favorite season is (\w+)$/, (m, o) => [`${cap(m[2])} is ${m[1].toLowerCase()} favorite season`].concat(o ? [`It's ${m[2]}`, `${m[1]} favorite is ${m[2]}`] : [])], [/^What's (your|his|her) favorite season$/, m => [`Which is ${m[1]} favorite season`, `Which season is ${m[1]} favorite`]],
+    [/^It('s| isn't) (\w+) and (\w+) in (\w+)$/, m => [`It${m[1]} ${m[3]} and ${m[2]} in ${m[4]}`, `${cap(m[4])} is ${m[2]} and ${m[3]}`, `${cap(m[4])} is ${m[3]} and ${m[2]}`]], [/^It('s| is| isn't) (\w+) in (\w+)$/, m => [`${cap(m[3])} ${m[1] === " isn't" ? "isn't" : 'is'} ${m[2]}`]],
+    [/^(.+) (on weekends|in (?:his|her) free time|yesterday|last night|in (?:spring|summer|fall|winter))$/, (m, o) => { const c = /^I\b/.test(m[1]) ? m[1] : m[1].charAt(0).toLowerCase() + m[1].slice(1); return [`${cap(m[2])}, ${c}`, `${cap(m[2])} ${c}`].concat(o ? [m[1]] : []); }], [/^Is it (\w+) in (\w+)$/, m => [`Is ${m[2]} ${m[1]}`]],
+    [/\b(o|O)n weekends\b/, m => [m[1] + 'n the weekend', m[1] + 'n the weekends']], [/\bfall\b/, () => ['autumn']], [/^Fall\b/, () => ['Autumn']], [/\b(In) fall\b/, () => ['In autumn']]
+  ];
+  function vary(en, o) {
+    let L = [en.slice(0, -1)];
+    VARY.forEach(([re, f]) => { L = L.concat(L.flatMap(s => { const m = re.exec(s); return m ? f(m, o).map(x => s.slice(0, m.index) + x + s.slice(m.index + m[0].length)) : []; })); });
+    return [...new Set(L)].map(s => s + en.slice(-1));
+  }
+  const like = (x, meal) => ["I'd like some " + x, "I'd like " + x].flatMap(s => [s + '.', `${s} for ${meal}.`, s + ', please.', `${s} for ${meal}, please.`]);
+  // 五下～六下看問題寫答句
+  function ansMore(q, en, add) {
+    const yes = /^Yes/.test(en), right = en.split(/\. /)[1] || ''; let m;
+    if ((m = /^Would you like some (\w+) for (\w+)\?$/.exec(q))) {
+      if (yes) return ['Yes, I would.', 'Yes, thank you.', 'Yes, thanks.'].concat(like(m[1], m[2]).flatMap(s => ['Yes, please. ' + s, 'Yes, ' + s, s]));
+      return ['No, thank you. ', 'No, thanks. ', "No, I wouldn't. "].flatMap(h => like(/some (\w+)/.exec(right)[1], m[2]).map(s => h + s));
+    }
+    if ((m = /^(Do|Does|Did|Is|Was|Were) (you|he|she|it) ((\w+) .+)\?$/.exec(q))) {
+      const S = m[2] === 'you' ? 'I' : cap(m[2]), v = m[1] === 'Were' ? 'was' : m[1].toLowerCase(), rest = m[3].slice(m[4].length);
+      if (yes) add(`${S} ${v}.`, vary(v === 'do' ? `I ${m[3]}.` : v === 'does' ? `${S} ${{ have: 'has', go: 'goes' }[m[4]]}${rest}.` : v === 'did' ? `I ${m[4]}ed${rest}.` : `${S} ${v} ${m[3]}.`, 1));
+      else add(`${S} ${v}n't.`, vary(`${S} ${v}n't ${m[3]}.`, 1), vary(right, 1));
+      return null;
+    }
+    if ((m = /for (\w+)\?$/.exec(q)) && /^I'd like/.test(en)) return like(/some (\w+)/.exec(en)[1], m[1]);
+    if ((m = /^How much (is|are) the (.+)\?$/.exec(q))) return vary(en, 1).concat(vary(`The ${m[2]} ${m[1]} ${en.replace(/^\S+ /, '')}`, 1));
+    if ((m = /^Whose .+ (is|are) (this|that|these|those)\?$/.exec(q))) { const w = en.replace(/^\S+ /, ''), own = w.split(' ')[0]; return [cap(m[2]), m[1] === 'is' ? 'It' : 'They'].flatMap(x => vary(`${x} ${m[1]} ${w}`, 1).concat(`${x} ${m[1]} ${OWN[own] || own}.`)); }
+    return vary(en, 1);
+  }
   function ansAlts(q, en) {   // 規則沒涵蓋的題（Where、How many）回 []，用各題自己的 alts
     const yes = /^Yes/.test(en), right = en.split(/\. /)[1] || '', say = [];   // say＝[簡答, 整句（⭕ 肯定、✖ 否定）, ✖ 的正確答案]
     let m;
@@ -652,6 +694,7 @@
       const v = m[1] === 'you' ? 'do' : 'does', obj = clsObj(m[2], m[3]).concat(clsObj(m[2]));
       add(`${S} ${v}${yes ? '' : "n't"}.`, obj.map(o => (yes ? `${S} ${v === 'do' ? 'have' : 'has'} ${o}.` : `${S} ${v}n't have ${o}.`)));
     });
+    if (!say.length && !/^(Where|How many)/.test(q) || /^Where (are you|is he|is she) from|^Where (were|was)/.test(q)) { const L = ansMore(q, en, add); if (L) return L; }
     return say.flatMap(([short, full, fix]) => {
       const all = full.map(lc).concat(lc(short)).map(s => (yes ? 'Yes, ' : 'No, ') + s).concat(full);
       if (fix.length) return all.concat(short).flatMap(a => fix.map(f => a + ' ' + f));
@@ -692,9 +735,105 @@
         ['a4', 'Does he like monkeys?', '⭕ 喜歡', 'Yes, he does.'], ['a5', 'Does he like lions?', '✖，他喜歡老虎', "No, he doesn't. He likes tigers."], ['a6', 'How many turtles are there?', '🔢 十隻', 'There are ten turtles.', ['There are ten.']]],
       z: [['z1', '有幾匹馬？', 'How many horses are there?'], ['z2', '有三隻獅子。', 'There are three lions.'], ['z3', '她喜歡大象嗎？', 'Does she like elephants?'],
         ['z4', '他喜歡無尾熊。', 'He likes koalas.'], ['z5', '有一頭大象。', "There's one elephant.", ['There is an elephant.']], ['z6', '保重！（Take …）', 'Take care!', ['Take care of yourself!', 'Take good care!']]]
+    },
+    'hanlin-6-u1': {
+      f: [['f1', 'my foot hurts', 'My foot hurts.', '我的腳痛。（一隻腳）'], ['f2', "what's wrong", "What's wrong?", '怎麼了？'], ['f3', 'His eyes hurts', 'His eyes hurt.', '他的眼睛痛。（兩隻眼睛）'],
+        ['f4', 'her arm hurt.', 'Her arm hurts.', '她的手臂痛。（一隻手臂）'], ['f5', 'He nose hurts', 'His nose hurts.', '他的鼻子痛。'], ['f6', 'be carefull', 'Be careful!', '小心！']],
+      a: [['a1', "What's wrong?", '🤕 我的眼睛，兩隻，用 hurt', 'My eyes hurt.'], ['a2', "What's wrong?", '🤕 他的手臂，一隻，用 hurt', 'His arm hurts.'], ['a3', "What's wrong?", '🤕 她的腳，兩隻，用 hurt', 'Her feet hurt.'],
+        ['a4', "What's wrong?", '🤕 我的鼻子，用 hurt', 'My nose hurts.'], ['a5', "What's wrong?", '🤕 他的耳朵，一隻，用 hurt', 'His ear hurts.'], ['a6', "What's wrong?", '🤕 她的手，兩隻，用 hurt', 'Her hands hurt.']],
+      z: [['z1', '我的嘴巴痛。（用 hurt）', 'My mouth hurts.'], ['z2', '他的腿痛，兩條腿都痛。（用 hurt，不用寫 both）', 'His legs hurt.', ['Both his legs hurt.', 'Both of his legs hurt.']], ['z3', '她的眼睛痛，一隻眼睛。（用 hurt）', 'Her eye hurts.'],
+        ['z4', '怎麼了？（用 wrong）', "What's wrong?", ["What's wrong with you?"]], ['z5', '幫我一個忙。（Give …）', 'Give me a hand.', ['Give me a hand, please.']], ['z6', '小心！（Be …）', 'Be careful!']]
+    },
+    'hanlin-6-u2': {
+      f: [['f1', 'do you have fever?', 'Do you have a fever?', '你發燒了嗎？'], ['f2', 'does he have a cold.', 'Does he have a cold?', '他感冒了嗎？'], ['f3', 'She have a toothache', 'She has a toothache.', '她牙痛。'],
+        ['f4', "no, i don't. i have a runny nose", "No, I don't. I have a runny nose.", '沒有。我流鼻水。'], ['f5', 'he has a stomachake', 'He has a stomachache.', '他肚子痛。'], ['f6', 'youre Welcome', "You're welcome.", '不客氣。']],
+      a: [['a1', 'Do you have a headache?', '⭕ 我頭痛', 'Yes, I do.'], ['a2', 'Do you have a fever?', '✖，我流鼻水，用 have', "No, I don't. I have a runny nose."], ['a3', 'Does she have a cold?', '✖，她肚子痛，用 have／has', "No, she doesn't. She has a stomachache."],
+        ['a4', 'Does he have a sore throat?', '⭕ 他喉嚨痛', 'Yes, he does.'], ['a5', 'Does he have a toothache?', '✖，他頭痛，用 have／has', "No, he doesn't. He has a headache."], ['a6', 'Do you have a cold?', '✖，我喉嚨痛，用 have', "No, I don't. I have a sore throat."]],
+      z: [['z1', '你感冒了嗎？（用 have）', 'Do you have a cold?'], ['z2', '她發燒了嗎？（用 have）', 'Does she have a fever?'], ['z3', '我牙痛。（用 have）', 'I have a toothache.'],
+        ['z4', '他頭痛。（用 have 或 has）', 'He has a headache.'], ['z5', '我可以幫你嗎？（May …）', 'May I help you?'], ['z6', '不客氣。（You …）', "You're welcome."]]
+    },
+    'hanlin-6-u3': {
+      f: [['f1', 'what would you like for lunch', 'What would you like for lunch?', '你午餐想吃什麼？'], ['f2', "i'd like some noodle.", "I'd like some noodles.", '我想要一些麵。'], ['f3', 'Would you like some Bread for breakfast', 'Would you like some bread for breakfast?', '你早餐想要一些麵包嗎？'],
+        ['f4', 'yes please', 'Yes, please.', '好的，麻煩你。'], ['f5', "no, thank you. i'd like some soup", "No, thank you. I'd like some soup.", '不用了，謝謝。我想要一些湯。'], ['f6', 'Id like some salad', "I'd like some salad.", '我想要一些沙拉。']],
+      a: [['a1', 'What would you like for dinner?', '🍽️ 雞肉，用 like', "I'd like some chicken."], ['a2', 'Would you like some salad for lunch?', '⭕ 好的，要有禮貌', 'Yes, please.'], ['a3', 'Would you like some bread for breakfast?', '✖ 不用了，謝謝；想要湯，用 like', "No, thank you. I'd like some soup."],
+        ['a4', 'What would you like for breakfast?', '🍽️ 麵包，用 like', "I'd like some bread."], ['a5', 'Would you like some chicken for dinner?', '✖ 不用了，謝謝；想要麵，用 like', "No, thank you. I'd like some noodles."], ['a6', 'What would you like for lunch?', '🍽️ 沙拉，用 like', "I'd like some salad."]],
+      z: [['z1', '你午餐想吃什麼？（用 like）', 'What would you like for lunch?', ['What would you like to eat for lunch?', 'What would you like to have for lunch?']], ['z2', '你晚餐想要一些湯嗎？（用 like）', 'Would you like some soup for dinner?'], ['z3', '我想要一些麵。（用 like）', "I'd like some noodles.", ["I'd like some noodles, please."]],
+        ['z4', '不用了，謝謝。我想要一些麵包。（寫兩句，用 like）', "No, thank you. I'd like some bread.", ["No, thanks. I'd like some bread.", "No, thanks. I'd like some bread, please.", "No, thank you. I'd like some bread, please."]], ['z5', '我懂了。（用 see）', 'I see.'], ['z6', '太可惜了！（Too …）', 'Too bad!']]
+    },
+    'hanlin-6-u4': {
+      f: [['f1', 'whose backpack is that', 'Whose backpack is that?', '那是誰的背包？'], ['f2', "Who's umbrella is this", 'Whose umbrella is this?', '這是誰的雨傘？'], ['f3', "it's tony's cap.", "It's Tony's cap.", '是 Tony 的帽子。'],
+        ['f4', 'they are Amy glasses', "They are Amy's glasses.", '是 Amy 的眼鏡。'], ['f5', 'Whose shoe are these.', 'Whose shoes are these?', '這些是誰的鞋子？'], ['f6', 'its my lunchbox', "It's my lunchbox.", '是我的便當盒。']],
+      a: [['a1', 'Whose backpack is this?', '👤 我的', "It's my backpack."], ['a2', 'Whose umbrella is that?', '👤 Tony 的', "It's Tony's umbrella."], ['a3', 'Whose glasses are those?', '👤 Amy 的', "They're Amy's glasses."],
+        ['a4', 'Whose shoes are these?', '👤 他的', "They're his shoes."], ['a5', 'Whose water bottle is that?', '👤 她的', "It's her water bottle."], ['a6', 'Whose workbook is this?', '👤 你的', "It's your workbook."]],
+      z: [['z1', '這是誰的帽子？（用 cap）', 'Whose cap is this?'], ['z2', '那些是誰的眼鏡？', 'Whose glasses are those?'], ['z3', '它們是我的鞋子。（They …）', "They're my shoes."],
+        ['z4', '它是 Tony 的便當盒。（It …）', "It's Tony's lunchbox."], ['z5', '太神奇了！（用 amazing）', 'Amazing!', ["That's amazing!", "It's amazing!", 'This is amazing!', 'How amazing!']], ['z6', '怎麼了？（用 matter）', "What's the matter?", ["What's the matter with you?"]]]
+    },
+    'hanlin-7-u1': {
+      f: [['f1', 'where are you from', 'Where are you from?', '你來自哪裡？'], ['f2', "i'm from japan", "I'm from Japan.", '我來自日本。'], ['f3', 'is he from taiwan.', 'Is he from Taiwan?', '他來自台灣嗎？'],
+        ['f4', 'She is from UK', 'She is from the UK.', '她來自英國。'], ['f5', 'Where he is from?', 'Where is he from?', '他來自哪裡？'], ['f6', "no, she isn't. she's from spain", "No, she isn't. She's from Spain.", '不是。她來自西班牙。']],
+      a: [['a1', 'Where are you from?', '🌏 我 → 台灣', "I'm from Taiwan."], ['a2', 'Is he from Japan?', '⭕ 對，日本', 'Yes, he is.'], ['a3', 'Is she from India?', '✖，她來自英國（UK）', "No, she isn't. She's from the UK."],
+        ['a4', 'Where is he from?', '🌏 他 → 澳洲', "He's from Australia."], ['a5', 'Is he from Spain?', '✖，他來自美國（USA）', "No, he isn't. He's from the USA."], ['a6', 'Where is she from?', '🌏 她 → 印度', "She's from India."]],
+      z: [['z1', '他來自哪裡？', 'Where is he from?'], ['z2', '我來自澳洲。', "I'm from Australia."], ['z3', '她來自台灣嗎？', 'Is she from Taiwan?'],
+        ['z4', '他來自日本。', "He's from Japan."], ['z5', '不是。她來自西班牙。（寫兩句，No, she …）', "No, she isn't. She's from Spain.", ["No, she isn't. She comes from Spain."]], ['z6', '我來自美國。（用 USA）', "I'm from the USA."]]
+    },
+    'hanlin-7-u2': {
+      f: [['f1', 'how do you go to school', 'How do you go to school?', '你怎麼去上學？'], ['f2', 'he go to school by bus', 'He goes to school by bus.', '他搭公車上學。'], ['f3', 'I go to school by mrt', 'I go to school by MRT.', '我搭捷運上學。'],
+        ['f4', 'Does she goes to school by car', 'Does she go to school by car?', '她坐車上學嗎？'], ['f5', 'she goes to school by foot.', 'She goes to school on foot.', '她走路上學。'], ['f6', "no, he doesn't. he goes to school by train", "No, he doesn't. He goes to school by train.", '不是。他搭火車上學。']],
+      a: [['a1', 'How do you go to school?', '🚲 我騎腳踏車，用 by', 'I go to school by bike.'], ['a2', 'Does he go to school by taxi?', '⭕ 對，搭計程車', 'Yes, he does.'], ['a3', 'Does she go to school by bus?', '✖，她搭捷運，用 by', "No, she doesn't. She goes to school by MRT."],
+        ['a4', 'How does he go to school?', '🚶 他走路，用 foot', 'He goes to school on foot.'], ['a5', 'Does he go to school by train?', '✖，他坐車，用 by', "No, he doesn't. He goes to school by car."], ['a6', 'How does she go to school?', '🛵 她騎機車，用 by', 'She goes to school by scooter.']],
+      z: [['z1', '她怎麼去上學？', 'How does she go to school?'], ['z2', '他搭火車上學嗎？（用 by）', 'Does he go to school by train?'], ['z3', '我搭公車上學。（用 by）', 'I go to school by bus.'],
+        ['z4', '她走路上學。（用 foot）', 'She goes to school on foot.'], ['z5', '他騎腳踏車上學嗎？（用 by）', 'Does he go to school by bike?'], ['z6', '他搭計程車上學。（用 by）', 'He goes to school by taxi.']]
+    },
+    'hanlin-7-u3': {
+      f: [['f1', 'i go jogging in weekends.', 'I go jogging on weekends.', '我週末去慢跑。'], ['f2', 'what do you do on weekends.', 'What do you do on weekends?', '你週末做什麼？'], ['f3', 'She watch TV in her free time', 'She watches TV in her free time.', '她空閒的時候看電視。'],
+        ['f4', 'he listens music in his free time.', 'He listens to music in his free time.', '他空閒的時候聽音樂。'], ['f5', 'What does he do in he free time', 'What does he do in his free time?', '他空閒的時候做什麼？'], ['f6', 'I watch tv on weekends', 'I watch TV on weekends.', '我週末看電視。']],
+      a: [['a1', 'What do you do on weekends?', '🎈 我打棒球', 'I play baseball on weekends.'], ['a2', 'What does she do in her free time?', '🎈 她聽音樂', 'She listens to music in her free time.'], ['a3', 'What does he do in his free time?', '🎈 他騎腳踏車', 'He rides a bike in his free time.'],
+        ['a4', 'What do you do on weekends?', '🎈 我看電視', 'I watch TV on weekends.'], ['a5', 'What does she do in her free time?', '🎈 她去慢跑', 'She goes jogging in her free time.'], ['a6', 'What does he do in his free time?', '🎈 他打籃球', 'He plays basketball in his free time.']],
+      z: [['z1', '你週末做什麼？', 'What do you do on weekends?'], ['z2', '她空閒的時候做什麼？（用 free time）', 'What does she do in her free time?'], ['z3', '我週末上網。（用 surf）', 'I surf the Internet on weekends.'],
+        ['z4', '他空閒的時候讀英文。（用 study、free time）', 'He studies English in his free time.'], ['z5', '她空閒的時候打籃球。（用 free time）', 'She plays basketball in her free time.'], ['z6', '我週末聽音樂。', 'I listen to music on weekends.']]
+    },
+    'hanlin-7-u4': {
+      f: [['f1', 'what time do you get up', 'What time do you get up?', '你幾點起床？'], ['f2', 'i get up at six thirty', 'I get up at six thirty.', '我六點半起床。'], ['f3', 'She go to bed at nine thirty.', 'She goes to bed at nine thirty.', '她九點半上床睡覺。'],
+        ['f4', 'he takes a shower on eight.', 'He takes a shower at eight.', '他八點洗澡。'], ['f5', 'What time do he have lunch', 'What time does he have lunch?', '他幾點吃午餐？'], ['f6', 'I do my Homework at five', 'I do my homework at five.', '我五點寫功課。']],
+      a: [['a1', 'What time do you go to school?', '⏰ 七點半', 'I go to school at seven thirty.'], ['a2', 'What time does he get up?', '⏰ 六點半', 'He gets up at six thirty.'], ['a3', 'What time does she have lunch?', '⏰ 十二點', 'She has lunch at twelve.'],
+        ['a4', 'What time do you take a shower?', '⏰ 八點', 'I take a shower at eight.'], ['a5', 'What time does he do his homework?', '⏰ 五點', 'He does his homework at five.'], ['a6', 'What time does she go home?', '⏰ 四點', 'She goes home at four.']],
+      z: [['z1', '你幾點上床睡覺？（What time …，用 go）', 'What time do you go to bed?'], ['z2', '她幾點起床？（What time …）', 'What time does she get up?'], ['z3', '我四點回家。（用 go）', 'I go home at four.'],
+        ['z4', '他九點半上床睡覺。（用 go 或 goes）', 'He goes to bed at nine thirty.'], ['z5', '她八點洗澡。（用 shower）', 'She takes a shower at eight.', ['She has a shower at eight.']], ['z6', '我五點寫功課。', 'I do my homework at five.']]
+    },
+    'hanlin-8-u1': {
+      f: [['f1', 'where were you yesterday', 'Where were you yesterday?', '你昨天在哪裡？'], ['f2', 'i were at home yesterday.', 'I was at home yesterday.', '我昨天在家。'], ['f3', 'She was at mall yesterday', 'She was at the mall yesterday.', '她昨天在購物中心。', ['She was at a mall yesterday.']],
+        ['f4', 'Was you at school yesterday', 'Were you at school yesterday?', '你昨天在學校嗎？'], ['f5', "no, i wasn't. i was at the zoo", "No, I wasn't. I was at the zoo.", '不是。我在動物園。'], ['f6', 'He is at the restaurant yesterday', 'He was at the restaurant yesterday.', '他昨天在餐廳。']],
+      a: [['a1', 'Where were you yesterday?', '📍 我在購物中心，用 at', 'I was at the mall yesterday.'], ['a2', 'Were you at home yesterday?', '⭕ 對，我在家', 'Yes, I was.'], ['a3', 'Were you at school yesterday?', '✖，我在動物園，用 at', "No, I wasn't. I was at the zoo yesterday."],
+        ['a4', 'Where was he yesterday?', '📍 他在電影院，用 at', 'He was at the movie theater yesterday.'], ['a5', 'Was she at the restaurant yesterday?', '✖，她在家，用 at', "No, she wasn't. She was at home yesterday."], ['a6', 'Was he at school yesterday?', '⭕ 對，他在學校', 'Yes, he was.']],
+      z: [['z1', '她昨天在哪裡？', 'Where was she yesterday?'], ['z2', '你昨天在動物園嗎？（用 at）', 'Were you at the zoo yesterday?'], ['z3', '我昨天在學校。（用 at）', 'I was at school yesterday.'],
+        ['z4', '他昨天在餐廳。（用 at）', 'He was at the restaurant yesterday.'], ['z5', '他昨天在家嗎？（用 at）', 'Was he at home yesterday?'], ['z6', '你昨天在哪裡？', 'Where were you yesterday?']]
+    },
+    'hanlin-8-u2': {
+      f: [['f1', 'what did you do last night', 'What did you do last night?', '你昨晚做了什麼？'], ['f2', 'I play basketball last night', 'I played basketball last night.', '我昨晚打籃球。'], ['f3', 'Did you watched videos last night', 'Did you watch videos last night?', '你昨晚看影片嗎？'],
+        ['f4', 'he walked dog last night.', 'He walked the dog last night.', '他昨晚遛狗。', ['He walked his dog last night.', 'He walked a dog last night.']], ['f5', "no, i didn't. i listened to music last night", "No, I didn't. I listened to music last night.", '沒有。我昨晚聽音樂。'], ['f6', 'she visit a friend last Night.', 'She visited a friend last night.', '她昨晚拜訪朋友。']],
+      a: [['a1', 'What did you do last night?', '🌙 我打掃房間，用 clean', 'I cleaned my room last night.'], ['a2', 'Did you play basketball last night?', '⭕ 有，我打籃球', 'Yes, I did.'], ['a3', 'Did you watch videos last night?', '✖，我去遛狗，用 walk', "No, I didn't. I walked the dog last night."],
+        ['a4', 'What did he do last night?', '🌙 他聽音樂', 'He listened to music last night.'], ['a5', 'Did you listen to music last night?', '✖，我拜訪朋友，用 visit', "No, I didn't. I visited a friend last night."], ['a6', 'What did she do last night?', '🌙 她看影片', 'She watched videos last night.']],
+      z: [['z1', '他昨晚做了什麼？', 'What did he do last night?'], ['z2', '你昨晚拜訪朋友嗎？（用 a friend）', 'Did you visit a friend last night?'], ['z3', '我昨晚打籃球。', 'I played basketball last night.'],
+        ['z4', '她昨晚打掃房間。（用 clean、her）', 'She cleaned her room last night.'], ['z5', '你昨晚看影片嗎？（用 videos）', 'Did you watch videos last night?'], ['z6', '我昨晚遛狗。（用 walk）', 'I walked the dog last night.', ['I took the dog for a walk last night.', 'I took my dog for a walk last night.']]]
+    },
+    'hanlin-8-u3': {
+      f: [['f1', 'how much is the T-shirt', 'How much is the T-shirt?', '這件 T 恤多少錢？'], ['f2', 'How much is the pants.', 'How much are the pants?', '這件長褲多少錢？'], ['f3', "it's ten dollar.", "It's ten dollars.", '它十元。'],
+        ['f4', "they're one hundred Dollars", "They're one hundred dollars.", '它們一百元。'], ['f5', 'the Coat is fifty dollars', 'The coat is fifty dollars.', '這件外套五十元。'], ['f6', 'How much are jeans', 'How much are the jeans?', '這件牛仔褲多少錢？', ['How much are these jeans?']]],
+      a: [['a1', 'How much is the jacket?', '💲 兩百元', "It's two hundred dollars."], ['a2', 'How much are the shorts?', '💲 一百元', "They're one hundred dollars."], ['a3', 'How much is the hat?', '💲 十元', "It's ten dollars."],
+        ['a4', 'How much are the jeans?', '💲 五百元', "They're five hundred dollars."], ['a5', 'How much is the dress?', '💲 三百元', "It's three hundred dollars."], ['a6', 'How much are the pants?', '💲 五十元', "They're fifty dollars."]],
+      z: [['z1', '這件外套多少錢？（用 coat）', 'How much is the coat?'], ['z2', '這件長褲多少錢？（用 pants）', 'How much are the pants?'], ['z3', '這件裙子三百元。（The …）', 'The skirt is three hundred dollars.'],
+        ['z4', '這件 T 恤多少錢？', 'How much is the T-shirt?'], ['z5', '它十元。（It …）', "It's ten dollars."], ['z6', '這件牛仔褲兩百元。（The …）', 'The jeans are two hundred dollars.']]
+    },
+    'hanlin-8-u4': {
+      f: [['f1', "what's your favorite season", "What's your favorite season?", '你最喜歡哪個季節？'], ['f2', 'my favorite season is Fall', 'My favorite season is fall.', '我最喜歡秋天。'], ['f3', "it's cool and dry on fall.", "It's cool and dry in fall.", '秋天涼爽又乾燥。'],
+        ['f4', 'Her favorite season are winter', 'Her favorite season is winter.', '她最喜歡冬天。'], ['f5', 'is it wet in spring.', 'Is it wet in spring?', '春天潮濕嗎？'], ['f6', "no, it isn't. it's cold and snowy in winter", "No, it isn't. It's cold and snowy in winter.", '不是。冬天寒冷又下雪。']],
+      a: [['a1', "What's your favorite season?", '🍂 我 → 秋天，用 favorite season', 'My favorite season is fall.'], ['a2', 'Is it snowy in winter?', '⭕ 對，會下雪', 'Yes, it is.'], ['a3', 'Is it dry in summer?', '✖，又熱又潮濕', "No, it isn't. It's hot and wet in summer."],
+        ['a4', "What's his favorite season?", '🍂 他 → 夏天，用 favorite season', 'His favorite season is summer.'], ['a5', 'Is it hot in fall?', '✖，涼爽又乾燥', "No, it isn't. It's cool and dry in fall."], ['a6', "What's her favorite season?", '🍂 她 → 春天，用 favorite season', 'Her favorite season is spring.']],
+      z: [['z1', '她最喜歡哪個季節？（用 favorite season）', "What's her favorite season?"], ['z2', '我最喜歡冬天。（用 favorite season）', 'My favorite season is winter.'], ['z3', '春天溫暖又潮濕。（It …）', "It's warm and wet in spring."],
+        ['z4', '冬天下雪嗎？（用 snowy）', 'Is it snowy in winter?'], ['z5', '他最喜歡春天。（用 favorite season）', 'His favorite season is spring.'], ['z6', '冬天寒冷又下雪。（It …，用 snowy）', "It's cold and snowy in winter."]]
     }
   };
-  U.forEach(u => { const w = WRITE[u.id]; if (w) u.write = w.f.map(([key, q, en, zh, alts]) => ({ key, t: 'fix', q, en, zh, alts })).concat(w.a.map(([key, q, cue, en, alts = []]) => ({ key, t: 'ans', q, cue, en, alts: ansAlts(q, en).concat(alts).filter(a => a && a !== en) })), w.z.map(([key, zh, en, alts]) => ({ key, t: 'zh', zh, en, alts }))); });
+  U.forEach(u => { const w = WRITE[u.id]; if (w) u.write = w.f.map(([key, q, en, zh, alts]) => ({ key, t: 'fix', q, en, zh, alts })).concat(w.a.map(([key, q, cue, en, alts = []]) => ({ key, t: 'ans', q, cue, en, alts: ansAlts(q, en).concat(alts).filter(a => a && a !== en) })), w.z.map(([key, zh, en, alts = []]) => ({ key, t: 'zh', zh, en, alts: (/^hanlin-5/.test(u.id) ? [] : vary(en)).concat(alts.flatMap(a => (/^hanlin-5/.test(u.id) ? [a] : vary(a)))).filter(a => a !== en) }))); });
 
   window.DATA_TEXTBOOK = U;
 })();

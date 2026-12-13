@@ -2,7 +2,7 @@
 //   A 五上 U3 練習頁有書寫卡 → 做一輪 9 題：輸入框關掉自動大寫／更正／拼字檢查；第 1 次錯只說哪一種錯、不給答案；第 2 次還錯才給答案；改到對；彎引號＋句尾空白照收
 //   B 紀錄：ke_log 每題一筆（第一次寫的）、錯的進 ke_mistakes；kids_daily 沒動（不算今天英文題數）、練習次數、單元完成沒動
 //   C 錯題庫重做：同一套批改、照舊不算每日題數
-//   D 練滿 2 次鎖住的單元：鎖卡上有「✍️ 完整句子書寫」，點了照樣能寫；國一、國二、五下單元沒有書寫卡
+//   D 練滿 2 次鎖住的單元：鎖卡上有「✍️ 完整句子書寫」，點了照樣能寫；國一、國二單元沒有書寫卡；五下、六上、六下各做一輪（A～C 同一套檢查）
 //   E 沒改就再按一次（連點、按住 Enter）不算第二次；全形標點算對＋灰字提醒；長句自動長高；鍵盤遮住下半頁時，回饋捲到看得到的地方
 //   F 學習幣：一個單元每輪解鎖只報 2 回（跟課本專屬題一樣），整冊重來再 2 回
 // 用法：node test/en-write-browser.js [網站資料夾]；EW_SHOTS＝截圖資料夾；CHROME＝chrome.exe 路徑；EW_PD＝除錯 port
@@ -35,12 +35,13 @@ const send = async t => ev(`const i = document.getElementById('ans'); i.focus();
 const cur = `const id = document.querySelector('.qcard').dataset.qid, q = KEApp.engine ? KEApp.engine.get(id) : null; return { id, q }`;
 const Q = async () => ev(`const id = document.querySelector('.qcard').dataset.qid, i = document.getElementById('ans'), r = i.getBoundingClientRect(); window.__E = window.__E || new KE.Engine({ words: DATA_WORDS, phrases: DATA_PHRASES, roots: DATA_ROOTS, grammar: DATA_GRAMMAR, patterns: DATA_PATTERNS, textbook: DATA_TEXTBOOK }); const q = __E.get(id);
   return { id, type: q.type, kind: q.kind, answer: q.answer, attr: ['autocapitalize', 'autocorrect', 'autocomplete', 'spellcheck'].map(a => i.getAttribute(a)).join(), hs: document.documentElement.scrollWidth > innerWidth + 1, in: r.left >= 0 && r.right <= innerWidth + 1, head: document.querySelector('.top h1').textContent }`);
-const ST = `const L = k => JSON.parse(localStorage.getItem(k) || 'null'); const t = KidsDaily.today(), e = t.rows.find(r => r.key === 'e'); return { log: (L('ke_log') || []).map(x => [x.id, x.ok, x.y]), mk: L('ke_mistakes') || {}, dd: L('kids_daily'), done: L('kids_done'), e: e && e.n, lk: KidsLock.state('tb:hanlin-5-u3').n }`;
+const ST = `const L = k => JSON.parse(localStorage.getItem(k) || 'null'); const t = KidsDaily.today(), e = t.rows.find(r => r.key === 'e'); return { log: (L('ke_log') || []).map(x => [x.id, x.ok, x.y]), mk: L('ke_mistakes') || {}, dd: L('kids_daily'), done: L('kids_done'), e: e && e.n, lk: KidsLock.state('tb:' + (window.__U || 'hanlin-5-u3')).n }`;
 
-async function round(w) {
-  await go(''); await ev(SEED()); await go('#tb/hanlin-5-u3/practice');
+async function round(w0, id = 'hanlin-5-u3') {
+  const w = w0 + (id === 'hanlin-5-u3' ? '' : ' ' + id.slice(7)), g = +id[7] > 6 ? 'G6' : 'G5';
+  await go(''); await ev(SEED(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: '${g}', gview: '${g}' }))`)); await go('#tb/' + id + '/practice');
   const c = await ev(`const s = document.getElementById('tbwr'); s.scrollIntoView(); return { t: s.innerText, hs: document.documentElement.scrollWidth > innerWidth + 1 }`); await shot(`write-card-${w}`);
-  assert(/完整句子書寫/.test(c.t) && /9 題/.test(c.t) && /不算今天的英文題數/.test(c.t) && !c.hs, `A1 ${w} 五上 U3 練習頁有書寫卡`);
+  assert(/完整句子書寫/.test(c.t) && /9 題/.test(c.t) && /不算今天的英文題數/.test(c.t) && !c.hs, `A1 ${w} 練習頁有書寫卡`);
   await ev(`document.getElementById('tbwrgo').click(); return 1`); await sleep(500);
   const ids = [], wrong = [];
   for (let k = 0; k < 9; k++) {
@@ -62,7 +63,7 @@ async function round(w) {
   }
   const R = await ev(`return { h: location.hash, score: document.querySelector('.score').textContent, hs: document.documentElement.scrollWidth > innerWidth + 1 }`); await shot(`write-result-${w}`);
   assert(R.h === '#result' && R.score === '6 / 9' && !R.hs, `A8 ${w} 結果 ${J(R)}`);
-  const s = await ev(ST);
+  const s = await ev(`window.__U = '${id}'; ` + ST);
   assert(s.log.length === 9 && s.log.map(x => x[0]).join() === ids.join() && s.log.filter(x => !x[1]).map(x => x[0]).join() === wrong.join() && s.log.every(x => x[2] === 'tb-write'), `B1 ${w} ke_log 每題一筆、記第一次寫的`);
   assert(Object.keys(s.mk).sort().join() === wrong.slice().sort().join() && Object.values(s.mk).every(m => m.c === 0 && m.w === 1), `B2 ${w} 寫錯的 3 題進錯題庫（格式照舊）`);
   assert(s.dd === null && s.e === 0 && !(s.done && (s.done.tb || s.done.n)) && !s.lk, `B3 ${w} 不算今天英文題數（${s.e}）、練習次數、單元完成 ${J([s.dd, s.done, s.lk])}`);
@@ -96,10 +97,11 @@ async function input(w, h) {
 }
 // F 學習幣：先放 n 題以前寫過的紀錄，做一輪全對，看有沒有送 practice_round
 async function coins() {
+  const U = 'hanlin-8-u1';   // 六下單元：同樣每輪 2 回
   const RD = 'fffaaazzz';
-  for (const [old, agg, done, pay, why] of [['', 0, '', 1, '第 1 回'], [RD, 0, '', 1, '第 2 回'], [RD + 'fazff' + 'fffa', 0, '', 1, '錯題庫重寫、沒寫完的回合不佔次數'], [RD + 'f' + RD, 0, '', 0, '第 3 回不給'], [RD, 9, '', 0, '壓縮過的舊紀錄也算'], [RD + RD, 0, '0030', 1, '整冊重來後再給'], [RD.repeat(4), 0, '0030', 0, '重來後也是 2 回']]) {
-    const log = [...old].map((c, i) => ({ t: 1.79e12 + i, id: `tb:hanlin-5-u3:wr:${c}${i % 6 + 1}`, m: 'textbook', k: 'textbook:hanlin-5-u3', y: 'tb-write', ok: 0, a: 'x', r: 'r' + i }));
-    await go(''); await ev(SEED(`localStorage.setItem('ke_log', ${J(J(log))}); ${agg ? `localStorage.setItem('ke_agg', ${J(J({ cut: 1, agg: { 'tb:hanlin-5-u3:wr:z1': { n: agg, k: 0 } } }))});` : ''} ${done ? `localStorage.setItem('kids_done', ${J(J({ n: { t5: done } }))});` : ''}`)); await go('#tb/hanlin-5-u3/practice');
+  for (const [old, agg, done, pay, why, id = 'hanlin-5-u3'] of [['', 0, '', 1, '第 1 回'], [RD, 0, '', 1, '第 2 回'], [RD + 'fazff' + 'fffa', 0, '', 1, '錯題庫重寫、沒寫完的回合不佔次數'], [RD + 'f' + RD, 0, '', 0, '第 3 回不給'], [RD, 9, '', 0, '壓縮過的舊紀錄也算'], [RD + RD, 0, '0030', 1, '整冊重來後再給'], [RD.repeat(4), 0, '0030', 0, '重來後也是 2 回'], [RD, 0, '', 1, '六下第 2 回', U], [RD + RD, 0, '', 0, '六下第 3 回不給', U]]) {
+    const log = [...old].map((c, i) => ({ t: 1.79e12 + i, id: `tb:${id}:wr:${c}${i % 6 + 1}`, m: 'textbook', k: 'textbook:' + id, y: 'tb-write', ok: 0, a: 'x', r: 'r' + i }));
+    await go(''); await ev(SEED(`localStorage.setItem('ke_log', ${J(J(log))}); ${agg ? `localStorage.setItem('ke_agg', ${J(J({ cut: 1, agg: { 'tb:hanlin-5-u3:wr:z1': { n: agg, k: 0 } } }))});` : ''} ${done ? `localStorage.setItem('kids_done', ${J(J({ n: { t5: done } }))});` : ''}`)); await go('#tb/' + id + '/practice');
     await ev(`window.__R = []; const o = KidsCoins.report; KidsCoins.report = x => { __R.push(x); return Promise.resolve(null); }; document.getElementById('tbwrgo').click(); return 1`); await sleep(300);
     for (let k = 0; k < 9; k++) { const q = await Q(); await send(q.answer); await ev(`document.getElementById('next').click(); return 1`); await sleep(120); }
     const r = await ev(`return { h: location.hash, R: __R }`); assert(r.h === '#result' && r.R.length === pay && (!pay || (r.R[0].item === 'english:textbook' && r.R[0].correct === 9 && r.R[0].total === 9)), `F ${why}：送 ${r.R.length} 次`);
@@ -107,7 +109,7 @@ async function coins() {
 }
 async function main() {
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: AUTH });
-  for (const [w, h] of [[1180, 820], [820, 1180], [375, 812]]) { await size(w, h); await round(w); await input(w, h); }
+  for (const [w, h] of [[1180, 820], [820, 1180], [375, 812]]) { await size(w, h); for (const id of ['hanlin-5-u3', ...{ 1180: ['hanlin-6-u4', 'hanlin-8-u3'], 820: ['hanlin-7-u2'], 375: ['hanlin-8-u2', 'hanlin-6-u3'] }[w]]) await round(w, id); await input(w, h); }
   await size(1180, 820); await coins();
   // D 鎖住、其他單元
   await ev(SEED(`localStorage.setItem('kids_done', JSON.stringify({ n: { t5: '0020' } }))`)); await go('#tb/hanlin-5-u3/practice');
@@ -115,9 +117,9 @@ async function main() {
   assert(L.locked && L.b && !L.go, 'D1 練滿 2 次鎖住：鎖卡上有書寫練習 ' + J(L));
   await ev(`[...document.querySelectorAll('[data-kl-alt]')].find(x => /完整句子書寫/.test(x.textContent)).click(); return 1`); await sleep(400);
   assert((await Q()).type === 'tb-write', 'D2 鎖住的單元照樣能寫句子');
-  for (const [id, g] of [['hanlin-5-u1', 'G5'], ['hanlin-5-u2', 'G5'], ['hanlin-5-u4', 'G5'], ['hanlin-6-u1', 'G5'], ['en-g7a-u1', 'J1'], ['en-g8a-u1', 'J2']]) {
+  for (const [id, g] of [['hanlin-5-u1', 'G5'], ['hanlin-5-u2', 'G5'], ['hanlin-5-u4', 'G5'], ['hanlin-6-u1', 'G5'], ['hanlin-7-u4', 'G6'], ['hanlin-8-u4', 'G6'], ['en-g7a-u1', 'J1'], ['en-g8a-u1', 'J2']]) {
     await ev(SEED(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: '${g}', gview: '${g}' }))`)); await go('#tb/' + id + '/practice');
-    const r = await ev(`return { go: !!document.getElementById('tbgo'), wr: !!document.getElementById('tbwr') }`); assert(r.go && r.wr === /^hanlin-5/.test(id), `D3 ${id} ${r.wr ? '有' : '沒有'}書寫卡 ${J(r)}`);
+    const r = await ev(`return { go: !!document.getElementById('tbgo'), wr: !!document.getElementById('tbwr') }`); assert(r.go && r.wr === /^hanlin/.test(id), `D3 ${id} ${r.wr ? '有' : '沒有'}書寫卡 ${J(r)}`);
   }
 }
 (async () => {

@@ -185,15 +185,22 @@
   // 先把答案和輸入都拆成「字」和「標點」，縮寫拆開（He's → He＋is，所以縮寫、展開都收），兩邊對齊後逐一說是哪一種錯。
   // 回傳 {ok, errs:[{g, msg}]}：g＝'w' 寫法（大小寫、標點、撇號、the）、's' 拼字、'x' 漏字／多字／用錯字。彎引號、多的空白、句尾 ! 代替 . 、數字 1～10 寫阿拉伯數字、中文鍵盤的全形字和標點都算對（有全形標點另外回 fw，畫面用灰字提醒）
   const W_APOS = { its: 'it is', isnt: 'is not', arent: 'are not', dont: 'do not', doesnt: 'does not', im: 'i am', hes: 'he is', shes: 'she is', theyre: 'they are', youre: 'you are', wheres: 'where is', whats: 'what is', theres: 'there is', thats: 'that is', dosent: 'dose not' };   // dosent＝does not 拼錯又漏撇號；句首的 Were＝We're 漏撇號（writeTokens）
-  const W_KNOWN = new Set('a an the i you he she it we they am is are do does did has have in on at to of for and what when where who how yes no not there this that'.split(' '));
+  const W_KNOWN = new Set('a an the i you he she it we they am is are do does did has have in on at to of for and what when where who how yes no not there this that was were did would my your his her'.split(' '));
+  const W_APOS6 = { wasnt: 'was not', werent: 'were not', didnt: 'did not', wouldnt: 'would not' }, W_CAPS = /^(PE|TV|MRT|UK|USA|US)$/, W_PLACE = /^(bookstore|library|bank|hospital|museum|post|supermarket|park|mall|movie|theater|restaurant|zoo)$/;
   function writeTokens(s, A) {   // A＝答案拆好的字：答案有「名詞 is」時，名詞's 也拆成 is（The bookstore's on…）；所有格不拆
-    const out = [];
-    (String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").normalize('NFKC').replace(/[。｡]/g, '.').replace(/、/g, ',').replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(/[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
+    // 過去式、誰的、時間、價錢的規則都只在答案有那些字時才動，五上的題目不受影響
+    const out = [], has = w => !A || A.some(t => t.low === w), dot = (m, _, i, all) => m.replace(/[^a-z]/gi, '') + (/\.$/.test(m) && !all.slice(i + m.length).trim() ? '.' : ''),
+      num = x => (has('at') || has('dollars') ? x.replace(/(\d):00\b/g, '$1').replace(/(\d):30\b/g, '$1 30').replace(/([a-z])-(thirty)\b/gi, '$1 $2').replace(/(?:\bNT\s?)?\$\s?(\d+)(\s*dollars?\b)?/gi, '$1 dollars').replace(/\b([1-9])00\b/g, '$1 hundred') : x);   // 6:30、six-thirty、$100、100 都照唸法算
+    (num(String(s == null ? '' : s).replace(/[’‘`´＇]/g, "'").normalize('NFKC').replace(/[。｡]/g, '.').replace(/、/g, ','))
+      .replace(/\b(U\.\s?K|U\.\s?S\.\s?A|U\.\s?S|T\.\s?V|M\.\s?R\.\s?T)\b\.?/gi, dot).replace(/\bin the (spring|summer|fall|autumn|winter)\b/gi, 'in $1').replace(/\b(favo)u(rite)\b/gi, '$1$2').replace(/\bP\.\s?E\.?(?=\W|$)/gi, m => m.replace(/[^a-z]/gi, '')).match(has('t-shirt') ? /t\s?[-‐‑–—]?\s?shirts?(?![a-z'])|[a-z0-9']*[a-z0-9][a-z0-9']*|\S/gi : /[A-Za-z0-9']*[A-Za-z0-9][A-Za-z0-9']*|\S/g) || []).forEach(src => {
       if (!/[A-Za-z0-9]/.test(src)) { out.push({ p: src, src }); return; }
-      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length ? 'we are' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src) || ((m => m && A && A.some((w, i) => w.low === m[1].toLowerCase() && A[i + 1] && A[i + 1].low === 'is') ? m : null)(/^([a-z]+)'(s)$/i.exec(src)));
-      const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && NUM_WORDS[+t] || t.toLowerCase(), src }, o || {}));
+      const ts = /^(t)\s?([-‐‑–—]?)\s?(shirts?)$/i.exec(src); if (ts) { const t = ts[1] + '-' + ts[3]; out.push({ t, low: t.toLowerCase(), src, hy: !ts[2] }); return; }
+      if (A && /^who'?s$/i.test(src) && has('whose')) { out.push({ t: src, low: "who's", src }); return; }
+      if (A && /^your$/i.test(src) && !out.length && A[0].low === 'you' && A[1].low === 'are') { out.push({ t: src.slice(0, 3), low: 'you', src, yr: 1 }, { t: 'are', low: 'are', src, con: 1, cut: 1 }); return; }
+      const bare = src.replace(/'/g, ''), up = W_APOS[bare.toLowerCase()] || (/^were$/i.test(src) && !out.length && A && !has('were') && !has('was') ? 'we are' : A && W_APOS6[bare.toLowerCase()] && has(W_APOS6[bare.toLowerCase()].split(' ')[0]) ? W_APOS6[bare.toLowerCase()] : A && has('would') && /^id$/i.test(bare) && !/^i'd$/i.test(src) ? 'i would' : ''), n = !up || /n't$/i.test(src) ? /^([a-z]{2,})(n't)$/i.exec(src) : null, b = /^(i|you|we|they|he|she|it|that|there|what|where|who|how|today)'(m|re|s)$/i.exec(src) || (has('would') ? /^(i|you|we|they|he|she)'(d)$/i.exec(src) : null) || ((m => m && A && A.some((w, i) => w.low === m[1].toLowerCase() && A[i + 1] && A[i + 1].low === 'is') ? m : null)(/^([a-z]+)'(s)$/i.exec(src)));
+      const add = (t, o) => out.push(Object.assign({ t, low: /^\d+$/.test(t) && (NUM_WORDS[+t] || { 30: 'thirty', 50: 'fifty' }[+t]) || t.toLowerCase(), src }, o || {}));
       if (n) { add(n[1]); add(n[2] === "n't" ? 'not' : 'NOT', { con: 1 }); }
-      else if (b) { const v = { m: 'am', re: 'are', s: 'is' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
+      else if (b) { const v = { m: 'am', re: 'are', s: 'is', d: 'would' }[b[2].toLowerCase()]; add(b[1]); add(b[2] === b[2].toLowerCase() ? v : v.toUpperCase(), { con: 1, cut: 1 }); }
       else if (up) { const [x, y] = up.split(' '); add(bare.slice(0, x.length), { apos: 1 }); add(y, { con: 1, cut: y !== 'not' }); }
       else add(src);
     });
@@ -221,12 +228,17 @@
     }
     return { cost: C[0][0], ops };
   }
-  function writeGrade(answer, alts, input, known) {
-    const isWord = w => W_KNOWN.has(w) || !!(known && known.has(w));
+  function writeGrade(answer, alts, input, known, later) {   // later：五下以後的課，五上的訊息維持原樣
+    const isWord = w => W_KNOWN.has(w) || /^(mine|yours|hers|your's|her's)$/.test(w) || !!(known && known.has(w));
     const abc = s => [...s].sort().join(''), plural = (a, b) => !W_KNOWN.has(a) && !W_KNOWN.has(b) && [a + 's', a + 'es'].includes(b);   // 單複數：b＝a 加 s
-    const near = (a, b) => plural(a.low, b.low) || plural(b.low, a.low) || (!isWord(b.low) && (editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2) || abc(a.low) === abc(b.low)));   // 字母順序顛倒（dose＝does）也是拼錯
-    let best = null;
+    // 字的變化（過去式、誰的、study → studies）：算同一個字寫錯形式，各講各的；五上的句子都沒有這些字
+    const past = (a, b) => /^(play|clean|walk|listen|watch|visit)ed$/.test(a) && [b, b.replace(/s$/, ''), b.replace(/es$/, '')].some(x => a === x + 'ed' || a === x + 'd'), own = (a, b) => /'s$/.test(a) && [a.slice(0, -2), a.replace(/'/g, '')].includes(b.replace(/'/g, ''));
+    const ing = (a, b) => a !== 'going' && (a === b + 'ing' || a === b + b.slice(-1) + 'ing');   // hurting、jogging
+    const form = (a, b) => ing(a, b) || past(a, b) || own(a, b) || (/ies$/.test(a) && a.slice(0, -3) + 'y' === b) || (a === 'whose' && b === "who's");
+    const near = (a, b) => plural(a.low, b.low) || plural(b.low, a.low) || form(a.low, b.low) || (!isWord(b.low) && (editDist(a.low, b.low) <= (a.low.length <= 4 ? 1 : 2) || abc(a.low) === abc(b.low)));   // 字母順序顛倒（dose＝does）也是拼錯
+    let best = null; const ynIn = later && /^\s*(yes|no)\b/i.test(String(input == null ? '' : input)) && /^(Yes|No)\b/.test(answer);
     [answer].concat(alts || []).forEach(en => {
+      if (best && !best.cost || ynIn && !/^(Yes|No)\b/.test(en)) return;   // 已經有一模一樣的說法；開頭寫了 Yes／No 就只跟有 Yes／No 的說法比
       const A = writeTokens(en), B = writeTokens(input, A), words = A.filter(t => !t.p), errs = [];
       // 該分開的連在一起（postoffice）、該連在一起的分開（book store）：先記下來再對齊
       for (let j = 0; j < B.length; j++) {
@@ -244,7 +256,7 @@
     const wordsOf = k => A.map((t, i) => i).filter(i => sent[i] === k && !A[i].p), endTxt = p => (p === '?' ? '問號' : '句點');
     const hit = A.filter((t, i) => sameW(i)).length, total = A.filter(t => !t.p).length, skip = new Set();
     // 幾乎都不對：不逐字挑，只說看清楚題目（Yes／No 只寫一個字的另外說）
-    const yn = /^(yes|no)$/.test(A[0].low), want = (/^(Yes|No)\b/.exec(answer) || [])[0], other = want && B[0] && /^(yes|no)$/.test(B[0].low) && B[0].low !== want.toLowerCase(), far = hit * 5 < total * 2 && !(yn && sameW(0)), z = B[B.length - 1], q = A[A.length - 1].p;
+    const yn = /^(yes|no)$/.test(A[0].low), want = (/^(Yes|No)\b/.exec(answer) || [])[0], other = want && B[0] && /^(yes|no)$/.test(B[0].low) && B[0].low !== want.toLowerCase(), polite = /^(Yes|No), (please|thank)/.test(answer), far = hit * 5 < total * 2 && !(yn && sameW(0)), z = B[B.length - 1], q = A[A.length - 1].p;
     if (other || far) {
       if (B[0] && /^[a-z]/.test(B[0].t || '')) put(w, '句首要大寫');
       if (z && !z.p) put(w, `句尾少了${endTxt(q)}「${q === '?' ? '?' : '.'}」`);
@@ -257,7 +269,7 @@
         const short = wordsOf(0).filter(i => i > 0), no = A[0].low === 'no', miss = short.filter(i => got[i] < 0);
         if (short.length && (miss.length === short.length || (no && short.some(i => A[i].low === 'not' && got[i] < 0)))) {
           const it = wordsOf(1).some(i => got[i] >= 0);
-          put(x, !no ? '只寫 Yes 不夠：Yes 後面要寫完整（主詞＋動詞）' : miss.length === 1 ? 'No 後面的回答要有 not（n\'t）' : it ? 'No 後面要先寫完整的回答（主詞＋有 n\'t 的字），再寫下一句' : '只寫 No 不夠：No 後面要寫完整（主詞＋有 n\'t 的字）');
+          put(x, polite ? (!no ? '只寫 Yes 不夠：後面還要加一個有禮貌的字' : it ? 'No 後面要先寫有禮貌的回答，再寫下一句' : '只寫 No 不夠：後面要寫有禮貌的回答') : !no ? '只寫 Yes 不夠：Yes 後面要寫完整（主詞＋動詞）' : miss.length === 1 ? 'No 後面的回答要有 not（n\'t）' : it ? 'No 後面要先寫完整的回答（主詞＋有 n\'t 的字），再寫下一句' : '只寫 No 不夠：No 後面要寫完整（主詞＋有 n\'t 的字）');
           A.forEach((t, i) => { if (got[i] < 0 && (sent[i] === 0 || (sent[i] === 1 && it))) skip.add(i); });
         }
       }
@@ -268,31 +280,42 @@
         if (A[i].p || got[i] >= 0 || skip.has(i)) continue;
         const e = extra.find(j => !moved.has(j) && B[j].low === A[i].low);
         if (e != null) { moved.add(e); put(x, `「${B[e].src}」的位置不對，字的順序再想想`); continue; }
-        if (A[i].low === 'the') { put(w, '地點前面少了 the'); continue; }
+        if (A[i].low === 'the') { put(w, W_PLACE.test(A[i + 1].low) ? '地點前面少了 the' : `「${A[i + 1].t}」前面少了 the`); continue; }
         if (/^(am|is|are)$/.test(A[i].low)) { put(x, '少了 be 動詞（am／is／are）'); continue; }
-        let k = i, n = 0; while (k < A.length && !A[k].p && got[k] < 0 && !/^(the|am|is|are)$/.test(A[k].low)) { k++; n++; }
+        if (/^(was|were)$/.test(A[i].low)) { put(x, '少了 be 動詞（was／were）'); continue; }
+        let k = i, n = 0; while (k < A.length && !A[k].p && got[k] < 0 && !/^(the|am|is|are|was|were)$/.test(A[k].low)) { k++; n++; }
         let pv = i - 1; while (pv >= 0 && (A[pv].p || got[pv] < 0) && !A[pv].p) pv--;
         put(x, pv >= 0 && !A[pv].p ? `「${B[got[pv]].src}」後面少了 ${n} 個字` : `句子前面少了 ${n} 個字`); i = k - 1;
       }
-      extra.filter(j => !moved.has(j)).forEach(j => { if (!B[j].p) put(x, `多了「${B[j].src}」`); else if (!/[.,!?]/.test(B[j].p)) put(w, `多了「${B[j].src}」這個符號`); else put(w, B[j].p === ',' ? '多了逗號「,」' : '多了標點「' + B[j].src + '」'); });
+      const poss = (i, j) => /^(my|your|his|her)$/.test(A[i].low) && /^(i|me|you|he|him|she)$/.test(B[j].low);   // 要寫「誰的」卻寫了「我、他」；寫成 he's 只講一次
+      extra.filter(j => !moved.has(j) && !(B[j].cut && ops.some(([i, k]) => i >= 0 && k === j - 1 && poss(i, k)))).forEach(j => { if (!B[j].p) put(x, `多了「${B[j].src}」`); else if (!/[.,!?]/.test(B[j].p)) put(w, `多了「${B[j].src}」這個符號`); else put(w, B[j].p === ',' ? '多了逗號「,」' : '多了標點「' + B[j].src + '」'); });
       ops.forEach(([i, j]) => {
         if (i < 0 || j < 0 || A[i].p || A[i].low === B[j].low) return;
         const a = A[i].low, b = B[j].low;
-        if (plural(b, a)) put(x, `「${B[j].src}」後面要加 s`);
-        else if (plural(a, b)) put(x, `「${B[j].src}」這裡不用加 s`);
+        const now = /^(am|is|are|do|does)$/.test(b);
+        if (plural(b, a)) put(x, `「${B[j].src}」後面要加 ${later && a === b + 'es' ? 'es' : 's'}`);
+        else if (plural(a, b)) put(x, `「${B[j].src}」這裡不用加 ${later && /^(go|watch)$/.test(a) ? 'es' : 's'}`);
+        else if (own(a, b)) { if (a.length === b.length + 2) put(x, `「${A[i].t.slice(0, -2)}」後面要加 's，才是「${A[i].t.slice(0, -2)} 的」`); else put(w, `「${B[j].src}」的撇號（'）漏了或位置不對`); }
+        else if (a === 'whose' && b === "who's") put(x, `「${B[j].src}」是 who is；問「誰的」是另一個字`);
+        else if (past(a, b)) put(x, a === b + 'ed' ? `講過去的事，「${B[j].src}」後面要加 ed` : `講過去的事，「${B[j].src}」要換成過去式`);
+        else if (/^(was|were|did)$/.test(a) && now) put(x, `講過去的事，「${B[j].src}」要換成過去式`);
+        else if (b === a + 'ed' && A.some(t => t.low === 'did')) put(x, `前面有 did，「${B[j].src}」要用原形，不用加 ed`);
+        else if (ing(a, b)) put(x, `「${B[j].src}」要換成字尾有 ing 的樣子`);
+        else if (form(a, b)) put(x, `「${B[j].src}」的字尾要變化：y 改成 i，再加 es`);
+        else if (poss(i, j)) put(x, `「${B[j].src}」要換成表示「誰的」的字`);
         else if (near(A[i], B[j])) put(s, `「${B[j].src}」拼錯了`);
-        else put(x, a === 'the' ? `地點前面要用 the，不是「${B[j].src}」` : `「${B[j].src}」用錯字了`);
+        else put(x, a === 'the' ? `${W_PLACE.test(A[i + 1].low) ? '地點' : `「${A[i + 1].t}」`}前面要用 the，不是「${B[j].src}」` : `「${B[j].src}」用錯字了`);
       });
     }
     // 大小寫
-    const shout = B.filter(b => !b.p && /[A-Z]{2}/.test(b.src) && !/^(PE)$/.test(b.src)).length > 2;
+    const shout = B.filter(b => !b.p && /[A-Z]{2}/.test(b.src) && !W_CAPS.test(b.src)).length > 2;
     if (shout) put(w, '不要整句都大寫，只有句首、I 和名字（星期、街名…）的第一個字母要大寫');
     else A.forEach((a, i) => {
       if (a.p || !sameW(i)) return;
       const b = B[got[i]]; if (/^\d/.test(b.t)) return;
       const lower = /^[a-z]/.test(b.t);
       if (a.low === 'i') { if (lower) put(w, (first(i) ? '句首要大寫，而且' : '') + '「I」（我）不管在哪裡都要大寫'); return; }
-      if (a.t === 'PE') { if (b.t !== 'PE') put(w, 'PE 兩個字母都要大寫'); return; }
+      if (W_CAPS.test(a.t)) { if (b.t !== a.t && (a.t === 'PE' || a.low === b.low)) put(w, `${a.t} ${a.t.length === 2 ? '兩' : '三'}個字母都要大寫`); return; }
       const st = a.t === 'Street' ? i : A[i + 1] && A[i + 1].t === 'Street' ? i + 1 : 0;
       if (first(i) && lower) put(w, sent[i] ? '第二句的開頭也要大寫' : '句首要大寫');
       else if (/^[A-Z]/.test(a.t) && lower) put(w, st ? `${A[st - 1].t} Street 兩個字都要大寫` : `「${b.src}」第一個字母要大寫`);
@@ -300,6 +323,8 @@
     });
     // 撇號、句尾縮寫
     B.forEach((b, j) => {
+      if (b.hy) put(w, `「${b.src}」的 T 和 shirt 中間要有短線「-」`);
+      if (b.yr) put(x, `「${b.src}」是「你的」；這裡要寫「你是」（you are）`);
       if (b.apos) put(w, `「${b.src}」的撇號（'）漏了或位置不對`);
       if (b.cut && (!B[j + 1] || B[j + 1].p)) put(w, `「${b.src}」在句尾不能縮寫，要分開寫成兩個字`);
     });
@@ -626,7 +651,7 @@
         const how = !/^hanlin-/.test(u.id) ? '打出回答' : /^No,.*\. \S/.test(r.en) ? '寫兩句：先回答，再寫出正確的答案' : /^(Yes|No)\b/.test(r.en) ? '打出回答' : '用完整的句子回答';
         reg('anst', `${base}:anst:${r.key}`, 'tb-answer-type', `${r.q} → ${r.en}`, r.card || r.key, () => ({ prompt: r.q, en: true, play: true, sub: `（${r.cue}）${how}${cs ? CASE_SUB : ''}`, input: 'type', options: null, cs, answer: r.en, alts: alts.slice(), speakText: r.q, why }), { kind: r.kind });
       });
-      // ✍️ 完整句子書寫（2026-12-13，五上；資料 u.write）：fix 改錯重寫、ans 看問題寫完整答句、zh 看中文寫整句；只在課本單元頁的書寫卡（tbWrite）和錯題庫出
+      // ✍️ 完整句子書寫（2026-12-13，五上～六下；資料 u.write）：fix 改錯重寫、ans 看問題寫完整答句、zh 看中文寫整句；只在課本單元頁的書寫卡（tbWrite）和錯題庫出
       (u.write || []).forEach(x => reg('wr', `${base}:wr:${x.key}`, 'tb-write', x.en, null, () => {
         const n = x.t === 'fix' ? this.check({ type: 'tb-write', answer: x.en, alts: x.alts }, x.q).errs.length : 0;
         return { prompt: x.t === 'zh' ? x.zh : x.q, en: x.t !== 'zh', play: x.t === 'ans', input: 'type', options: null, answer: x.en, alts: (x.alts || []).slice(), speakText: x.t === 'ans' ? x.q : x.en, kind: x.t, why: '',
@@ -1000,7 +1025,7 @@
       // 🎤 說說看：input 可以是辨識結果的 alternatives 陣列或一個字串；單字題含有目標字就算，片語／句子要整句一樣
       if (q.type === 'speak') return speakGrade(q.answer, q.alts, input, q.speakMode || (/\s/.test(q.answer) ? 'sentence' : 'word'), q.keys);
       if (q.type === 'word-gap') return gapGrade(q.answer, q.gaps, input);
-      if (q.type === 'tb-write') return writeGrade(q.answer, q.alts, input, this.wordSet || (this.wordSet = new Set(this.D.words.flatMap(w => w.w.toLowerCase().split(' ')).concat(this.D.textbook.flatMap(u => (u.sents || []).flatMap(x => x.en.toLowerCase().match(/[a-z]+/g) || []))))));
+      if (q.type === 'tb-write') return writeGrade(q.answer, q.alts, input, this.wordSet || (this.wordSet = new Set(this.D.words.flatMap(w => w.w.toLowerCase().split(' ')).concat(this.D.textbook.flatMap(u => (u.sents || []).flatMap(x => x.en.toLowerCase().match(/[a-z]+/g) || []))))), !/^tb:hanlin-5/.test(q.id));
       if (isTyped(q)) return typeGrade(q.answer, q.alts, input, q.cs);
       if (q.type === 'reorder') return { ok: norm(input) === norm(q.answer) };
       return { ok: input === q.answer };
