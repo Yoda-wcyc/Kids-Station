@@ -19,6 +19,12 @@
   var out = function (p, k) { var n = Math.sqrt(p[0] * p[0] + p[1] * p[1]) || 1; return [p[0] * (1 + k / n), p[1] * (1 + k / n)]; };
   var mid = function (a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
 
+  // 整條邊 a–b 的括線（d＝往外的方向）：數字要避開甲線、只能放在半邊旁，沒有括線會被看成半條的長
+  function span(a, b, d, c) {
+    var k = 3 / Math.sqrt(Math.pow(b[0] - a[0], 2) + Math.pow(b[1] - a[1], 2)), pt = function (p, q, h) { return (p[0] + (q[0] - p[0]) * k + d[0] * h).toFixed(1) + ' ' + (p[1] + (q[1] - p[1]) * k + d[1] * h).toFixed(1); };
+    return '<path class="span" d="M' + pt(a, b, 4) + ' L' + pt(a, b, 10) + ' L' + pt(b, a, 10) + ' L' + pt(b, a, 4) + '" fill="none" stroke="' + c + '" stroke-width="2"/>';
+  }
+
   // 八邊形：o＝{s:字母轉幾格, h:橫放, hl:要畫粗的邊, e:[[點, 點, 字]]（點 8＝M、9＝N）, g:{頂點: 字}}
   function oct(o) {
     o = o || {};
@@ -32,9 +38,9 @@
     b += tx(C([N[0] + u[0] * 37, N[1] + u[1] * 37]), '甲', { c: RED });
     [[M, 'M'], [N, 'N']].forEach(function (x, k) { var q = C(x[0]); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="3.5" fill="' + RED + '"/>' + tx(C([x[0][0] + u[0] * (k ? -15 : 15) + pp[0] * 13, x[0][1] + u[1] * (k ? -15 : 15) + pp[1] * 13]), x[1], { fs: 14, c: RED }); });
     for (var i = 0; i < 8; i++) b += tx(C(out(P[i], 17)), L(i));
-    (o.e || []).forEach(function (x) { var q = out(mid(P[x[0]], P[x[1]]), 15); if (!(q[0] * pp[0] + q[1] * pp[1])) q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; b += tx(C(q), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    (o.e || []).forEach(function (x) { var m = mid(P[x[0]], P[x[1]]), q = out(m, 15), c = x[2] === '?' ? RED : BLUE; if (!(q[0] * pp[0] + q[1] * pp[1])) { q = out(m, 22); b += span(C(P[x[0]]), C(P[x[1]]), [(q[0] - m[0]) / 22, (q[1] - m[1]) / 22], c); q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; } b += tx(C(q), x[2], { c: c, halo: 1 }); });
     Object.keys(o.g || {}).forEach(function (i) { b += tx(C(out(P[+i], -27)), o.g[i], { fs: 13, c: o.g[i] === '?' ? RED : PUR }); });
-    return H.svg(300, 280, b + (o.e || o.g ? tx([60, 270], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的八邊形');
+    return H.svg(300, 286, b + (o.e || o.g ? tx([60, 277], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的八邊形');
   }
   // 箏形（對稱軸直放）：a＝上面的角、c＝下面的角（都在對稱軸上），照角度畫；Lt＝[上, 左, 下, 右] 的字母；g＝[上, 左, 下, 右] 要標的字
   function kite(a, c, Lt, g) {
@@ -66,7 +72,7 @@
     [T, M].forEach(function (p) { var q = C(p); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + RED + '"/>'; });
     b += tx(C([M[0] - u[0] * 15 + pp[0] * 13, M[1] - u[1] * 15 + pp[1] * 13]), 'M', { fs: 14, c: RED });
     for (var i = 0; i < 7; i++) { var q = out(P[i], 17); if (!i) q = [q[0] + pp[0] * 15, q[1] + pp[1] * 15]; b += tx(C(q), L(i)); }   // 軸上的點：字母往旁邊挪，不壓在虛線上
-    (o.e || []).forEach(function (x) { var q = out(mid(P[x[0]], P[x[1]]), 15); if (!(q[0] * pp[0] + q[1] * pp[1])) q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; b += tx(C(q), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    (o.e || []).forEach(function (x) { var m = mid(P[x[0]], P[x[1]]), q = out(m, 15), c = x[2] === '?' ? RED : BLUE; if (!(q[0] * pp[0] + q[1] * pp[1])) { q = out(m, 22); b += span(C(P[x[0]]), C(P[x[1]]), [(q[0] - m[0]) / 22, (q[1] - m[1]) / 22], c); q = [q[0] - pp[0] * 18, q[1] - pp[1] * 18]; } b += tx(C(q), x[2], { c: c, halo: 1 }); });
     return H.svg(300, 284, b + (o.e || o.g ? tx([60, 274], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的七邊形');
   }
   // 一端在軸上的邊（j 0 或 6，軸上那點＝頂點 0）／被甲線切開的一半（m 3 或 4，軸上那點＝M），問對稱邊：o＝{s, h, j | m}
@@ -136,7 +142,7 @@
     // 軸上的頂點：字母往旁邊挪，不壓在虛線上
     P.forEach(function (p, i) { var d = bis(i), on = !S.p[i][0]; b += tx(C([p[0] + d[0] * (on ? 10 : 16) + (on && !o.h ? 15 : 0), p[1] + d[1] * (on ? 10 : 16) + (on && o.h ? 15 : 0)]), L(i)); });
     var dent = function (i) { var a = nrm((i + n - 1) % n), e = nrm(i); return (a[0] * e[1] - a[1] * e[0]) * ar < 0; };   // 凹進去的頂點：字母在外面，旁邊那條邊的數字要離遠一點
-    (o.e || []).forEach(function (x) { var d = nrm(x[0]), A = P[x[0]], B = P[x[1]], w = dent(x[0]) ? 0.7 : dent(x[1]) ? 0.3 : 0.5, m = [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w]; if (S.p[x[0]][0] * S.p[x[1]][0] < 0) m[o.h ? 1 : 0] += 18; /* 甲線穿過的邊：數字往旁邊挪，不壓虛線、不黏著「甲」 */ b += tx(C([m[0] + d[0] * 15, m[1] + d[1] * 15]), x[2], { c: x[2] === '?' ? RED : BLUE, halo: 1 }); });
+    (o.e || []).forEach(function (x) { var d = nrm(x[0]), A = P[x[0]], B = P[x[1]], w = dent(x[0]) ? 0.7 : dent(x[1]) ? 0.3 : 0.5, m = [A[0] + (B[0] - A[0]) * w, A[1] + (B[1] - A[1]) * w]; var c = x[2] === '?' ? RED : BLUE, k = 15; if (S.p[x[0]][0] * S.p[x[1]][0] < 0) { b += span(C(A), C(B), d, c); m[o.h ? 1 : 0] += 18; k = 22; } /* 甲線穿過的邊：數字往旁邊挪，不壓虛線、不黏著「甲」 */ b += tx(C([m[0] + d[0] * k, m[1] + d[1] * k]), x[2], { c: c, halo: 1 }); });
     Object.keys(o.g || {}).forEach(function (i) { var d = bis(+i), p = P[+i]; b += tx(C([p[0] - d[0] * 24, p[1] - d[1] * 24]), o.g[i], { fs: 13, c: PUR, halo: 1 }); });
     return H.svg(300, 300, b + (o.e || o.g ? tx([60, 290], '示意圖，沒有照比例', { fs: 12, c: '#868e96' }) : ''), '以甲線為對稱軸的' + S.n);
   }

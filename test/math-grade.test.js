@@ -128,6 +128,28 @@ if (have.includes('g5a7')) {
   const two = qs.filter(q => { const given = /∠[A-H]＝\d+°/.exec(MG.plain(q.q))[0]; return q.opts.some(o => MG.plain(o) === given) || new Set(q.opts).size !== 4 || !/一定是對的/.test(q.q); });
   ok(qs.length > 200 && !two.length, 'angmc 要問「一定是對的」、4 個不同選項、題目給的角不能也在選項裡：' + two.length + ' 題 ' + two.slice(0, 2).map(q => MG.plain(q.q) + q.opts));
 }
+// 12-13 審查：線對稱圖上，甲線穿過的「整條邊」長度要有括線（數字放在半邊旁，沒括線會被當成半條）；標半條的（題目寫 AM＝3、DN＝7）不能有
+if (have.includes('g5a7')) {
+  const bad = [], cnt = { whole: 0, half: 0 }, near = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y))); return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
+  const see = (id, svg, text) => {
+    const pg = /<polygon points="([^"]+)"/.exec(svg), ax = /<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"[^>]*stroke-dasharray/.exec(svg); if (!pg || !ax) return;
+    const P = pg[1].split(' ').map(p => p.split(',').map(Number)), v = ax[1] === ax[3] ? 0 : 1, side = p => p[v] - +ax[v + 1];   // v：甲線直的比 x、橫的比 y
+    const spans = [...svg.matchAll(/class="span" d="M([-\d.]+) ([-\d.]+) L[^"]* L([-\d.]+) ([-\d.]+)"/g)].map(m => [[+m[1], +m[2]], [+m[3], +m[4]]]);
+    let need = 0;
+    for (const m of svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)" font-size="16"[^>]*>(\d+|\?)<\/text>/g)) {
+      const e = P.map((a, i) => [a, P[(i + 1) % P.length]]).sort((a, b) => near([+m[1], +m[2]], ...a) - near([+m[1], +m[2]], ...b))[0];
+      if (side(e[0]) * side(e[1]) >= 0) continue;
+      if (new RegExp('([A-H][MN]|[MN][A-H])＝' + m[3] + ' 公分').test(text)) { cnt.half++; continue; }
+      need++; cnt.whole++;
+      if (!spans.some(s => s.every((p, i) => Math.hypot(p[0] - e[i][0], p[1] - e[i][1]) < 8))) bad.push(id + ' ' + m[3] + ' 沒有括線');
+    }
+    if (spans.length !== need) bad.push(id + ' 括線 ' + spans.length + ' 條，該有 ' + need);
+  };
+  const U = MG.UNITS.g5a7; U.cards.forEach((c, i) => see('重點卡' + (i + 1), c.svg || '', ''));
+  MG.bank('g5a7').concat(U.fixed || []).filter(q => q.k !== 'saxq' && q.svg).forEach(q => see(q.id, q.svg, MG.plain(q.q)));
+  U.gens.filter(g => g.k !== 'saxq').forEach(g => { for (let t = 0; t < 60; t++) { const q = g.f(MG.rng('span|' + g.k + t), H, t % g.n); if (q && q.svg) see(g.k + ' 亂數' + t, q.svg, MG.plain(q.q)); } });
+  ok(!bad.length && cnt.whole > 100 && cnt.half > 20, '線對稱圖整條邊的括線：' + JSON.stringify(cnt) + ' ' + bad.length + ' 處 ' + bad.slice(0, 5).join('；'));
+}
 // 12-13 查錯回歸：375 寬的手機（圖最寬約 303px）上，定位板、線段圖的字至少 11px
 ['g5a1-board', 'g5a6-more'].filter(x => have.includes(x.slice(0, 4))).forEach(x => MG.bank(x.slice(0, 4)).filter(q => q.svg && q.id.startsWith(x)).forEach(q => {
   const w = +/viewBox="0 0 ([\d.]+)/.exec(q.svg)[1], fs = Math.min(...[...q.svg.matchAll(/font-size="([\d.]+)"/g)].map(m => +m[1]));
