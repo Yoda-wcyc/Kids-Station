@@ -583,3 +583,13 @@ window.DATA_PATTERNS = [
  extra:[{"en":"I hope you have a good time.","zh":"希望你玩得開心。","alts":["I hope you have fun.","I hope you have a great time."]},{"en":"She hopes to win the game.","zh":"她希望能贏得比賽。","alts":["She hopes she can win the game.","She hopes to win the match."]},{"en":"I hope my dog is OK.","zh":"我希望我的狗沒事。","alts":["I hope my dog is okay.","I hope my dog is all right."]}],
  typed:[{"zh":"我希望你喜歡。","en":"I hope you like it.","alts":["I hope that you like it."]},{"zh":"我希望明天是晴天。","en":"I hope it will be sunny tomorrow.","alts":["I hope it'll be sunny tomorrow.","I hope it is sunny tomorrow.","I hope it's sunny tomorrow.","I hope tomorrow will be sunny.","I hope tomorrow is sunny.","I hope that it will be sunny tomorrow."]}]}
 ];
+// 同一個意思的其他說法（2026-12-13，跟 data/textbook.js 五上 Unit 1、4 收的一樣）
+window.DATA_PATTERNS.forEach(p => [p.ex, p.extra, p.typed].forEach(a => (a || []).forEach(e => {
+  const add = (...x) => { e.alts = [...new Set((e.alts || []).concat(x))]; }, an = w => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w;
+  let m;
+  if ((m = /^Is it (\w+day) today\?$/.exec(e.en))) add(`Is today ${m[1]}?`);
+  else if ((m = /^No, it isn't\. It's (\w+day)\.$/.exec(e.en))) add(`No, it isn't. It's ${m[1]} today.`, `No, it isn't. Today is ${m[1]}.`);
+  else if ((m = /^There's one (\w+)\.$/.exec(e.en))) add(`There's ${an(m[1])}.`, `There's 1 ${m[1]}.`);
+  else if (p.id === 'where-are-you-going') e.hint = / to the /.test(e.en) ? e.en.replace(/ to the .+/, ' to …') : 'Where … going?';   // 「要去」也可以是想去
+  else if (p.id === 'is-it-today' && e.en === 'Yes, it is.') { e.zh = '（今天是星期一嗎？）是的，沒錯。'; add("Yes, that's right."); }
+})));

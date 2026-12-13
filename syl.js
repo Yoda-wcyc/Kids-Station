@@ -5,8 +5,17 @@
 (function (root) {
   'use strict';
   const own = (S, k) => Object.prototype.hasOwnProperty.call(S, k);
-  // 查法：原字 → 小寫；查不到回 null（"constructor" 這種 Object 內建名字不能當成查到）
-  const look = (S, w) => (!S || !w ? null : own(S, w) ? S[w] : own(S, w.toLowerCase()) ? S[w.toLowerCase()] : null);
+  // 查法：原字 → 小寫 → 加 s 的字照原字切；查不到回 null（"constructor" 這種 Object 內建名字不能當成查到）
+  const find = (S, w) => (own(S, w) ? S[w] : own(S, w.toLowerCase()) ? S[w.toLowerCase()] : null);
+  // 加 s／es／ies（2026-12-13）：s、z、sh、ch、x、ce、ge 後面的 es 多念一節（hor-ses、glas-ses、watch-es），其他不多一節（ko-a-las、stu-dies、po-ta-toes）
+  function plural(S, w) {
+    let v;
+    if (/[^aeiou]ies$/i.test(w) && (v = find(S, w.slice(0, -3) + 'y'))) return v.slice(0, -1) + 'ies';
+    if (/[^s]s$/i.test(w) && (v = find(S, w.slice(0, -1)))) return /[scgz]e$/i.test(v) ? v.replace(/(.)e$/, '-$1es') : v + 's';
+    if (/es$/i.test(w) && (v = find(S, w.slice(0, -2)))) return /ss$/i.test(v) ? v.slice(0, -1) + '-ses' : /(sh|ch|x|z|s)$/i.test(v) ? v + '-es' : v + 'es';
+    return null;
+  }
+  const look = (S, w) => (!S || !w ? null : find(S, w) || plural(S, w));
   // 一個字照音節的字數切：parts 字數加起來要等於字的長度，否則整個字當一節
   function cut(tok, parts) {
     if (!parts || parts.reduce((n, p) => n + p.length, 0) !== tok.length) return [tok];

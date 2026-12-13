@@ -40,10 +40,10 @@ ok(W.filter(w => w.src === 'extra').map(w => w.w).sort().join() === 'giraffe', '
 W.forEach(w => ok(!W.some(x => x !== w && x.pos === w.pos && x.zh === w.zh), 'zh unique within pos (all levels): ' + w.w + ' ' + w.zh));
 // 同義字 alts：指到存在、同詞性的字；看中文打字兩個都收（見下方引擎檢查）
 // 同拼字可能有好幾個詞條（fall v／n、kind adj／n），找同詞性那個（2026-10-26）
-W.filter(w => w.alts).forEach(w => w.alts.forEach(a => ok(W.some(y => y.w === a && y !== w && y.pos === w.pos), 'word alt is a same-pos word: ' + w.w + ' → ' + a)));
+W.filter(w => w.alts).forEach(w => w.alts.forEach(a => ok(a === 'PE class' || W.some(y => y.w === a && y !== w && y.pos === w.pos), 'word alt is a same-pos word: ' + w.w + ' → ' + a)));
 // 10-25 第 4 批校對：新抽象字與既有字近義的 15 對互收（stress／pressure、occur／happen、rapid／quick、rapid／fast…），
 // 4 個單向（brief→short、simply→just、fries→French fries、R.O.C.→Republic of China）
-ok(W.filter(w => w.alts).length === 206, 'words with alts: 14 對互收＋soccer→football＋第 4 批 33 字＋第 5 批全庫近義字 123 字＋10-25 舊字校對 10 字＋10-26 autumn／fall、kind／sort 互收 4 字＋11-23 words-8 7 字 = 206: ' + W.filter(w => w.alts).length);
+ok(W.filter(w => w.alts).length === 207, 'words with alts: 14 對互收＋soccer→football＋第 4 批 33 字＋第 5 批全庫近義字 123 字＋10-25 舊字校對 10 字＋10-26 autumn／fall、kind／sort 互收 4 字＋11-23 words-8 7 字＋12-13 PE（PE class）= 207: ' + W.filter(w => w.alts).length);
 // 10-25 第 5 批校對 B：全庫近義字互收（anybody／anyone、bike／bicycle、mom／mother、TV／television…67 對互收＋11 個單向）；中文不再寫「（＝anyone）」
 const altBoth = (a, b) => [[a, b], [b, a]].every(([x, y]) => (W.find(w => w.w === x).alts || []).includes(y));
 ok([['anybody', 'anyone'], ['bike', 'bicycle'], ['mom', 'mother'], ['dad', 'father'], ['TV', 'television'], ['plane', 'airplane'], ['phone', 'telephone'], ['fast', 'quick']].every(([a, b]) => altBoth(a, b)), '10-25 第 5 批：近義字互收');
@@ -374,7 +374,7 @@ const allItems = W.map(KE.wordItemId).concat(PH.map(KE.phraseItemId), R.map(KE.r
 const PH_ADV = ['時間', '地點', '介系詞片語'], PH_VERB = ['動詞片語', '日常用語'], PH_BY_OPT = {}; // 10-25 第 5 批：動詞片語／日常用語（多是祈使句）也互不當填空干擾
 PH.forEach(x => [...new Set([x.p, x.form].filter(Boolean))].forEach(s => (PH_BY_OPT[s] = PH_BY_OPT[s] || []).push(x)));
 // 10-25 舊片語校對：a little／too much 也算副詞性（放句尾當程度副詞也通）、one more time 也算動詞性（能單獨當一句話）；兩邊的家有交集就不當填空干擾
-const PH_FAM2 = { 'a-little': 'ADV', 'too-much': 'ADV', 'one-more-time': 'VERB' };
+const PH_FAM2 = { 'a-little': 'ADV', 'too-much': 'ADV', 'one-more-time': 'VERB', 'good-idea': 'ADV', 'excuse-me': 'ADV', 'a-few': 'ADV' };
 const PH_FAMS = x => [PH_ADV.includes(x.tag) ? 'ADV' : PH_VERB.includes(x.tag) ? 'VERB' : x.tag].concat(PH_FAM2[x.id] || []);
 { const opts = id => { const o = new Set(); for (let k = 0; k < 300; k++) E.get(`ph:${id}:fill`).options.forEach(v => o.add(v)); return o; };
   const ed = opts('every-day'), ob = opts('on-the-bus'), gm = opts('good-morning'), al = opts('a-little'), om = opts('one-more-time');
@@ -1770,7 +1770,7 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 // 國一數學學頁元件 headless Chrome 實測（g7-ui.js，2026-12-03 E 包接上；Chrome port 19300–19399）；沒有 Chrome 的機器略過
 { const CH = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', f = path.join(root, 'test', 'g7-ui-browser.js');
   if (fs.existsSync(f) && fs.existsSync(CH)) { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root, timeout: 600000 }); ok(r.status === 0, 'test/g7-ui-browser.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); } }
-['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-03 國中國文／社會／自然接平台（平台 B）：內容測試、首頁載入順序（登記檔在 grades.js 之後、subjects.js 之前）、完成判定讀 KidsDone.ctx
 ['j1-social.test.js', 'j1-science.test.js', 'jh-chinese.test.js', 'jh-copyright.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 { const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');

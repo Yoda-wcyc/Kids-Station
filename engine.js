@@ -8,7 +8,7 @@
   const PHRASE_LV = { 1: '必會', 2: '基本', 3: '進階' };
   const TYPES = { 'listen-choose': '聽音選字', zh2en: '看中文選英文', en2zh: '看英文選中文', spell: '聽寫拼字', 'root-meaning': '字首字尾的意思', 'root-word': '用字根組單字', 'grammar-fill': '文法填空', 'grammar-fix': '挑出正確的句子', reorder: '句子重組', 'pattern-choose': '看中文選句子', 'phrase-fill': '片語填空', 'zh2en-type': '中翻英打字', 'root-type': '字根拼字（打字）', speak: '🎤 說說看', 'grammar-fill-type': '文法填空（打字）', 'grammar-fix-type': '改正錯句（打字）', 'word-gap': '填空拼字', 'phrase-fill-type': '例句填空（打字）', 'phrase-dictation': '聽寫片語',
     // 課本單元專屬題（2026-10-18，只在 📘 課本進度的練習／考試出）
-    'tb-fill': '選出正確的字', 'tb-fill-type': '填空（打字）', 'tb-ask-type': '看提示造問句（打字）', 'tb-answer': '選出正確的回答', 'tb-answer-type': '打出簡答', 'tb-listen': '聽力：選出意思' };
+    'tb-fill': '選出正確的字', 'tb-fill-type': '填空（打字）', 'tb-ask-type': '看提示造問句（打字）', 'tb-answer': '選出正確的回答', 'tb-answer-type': '打出回答', 'tb-listen': '聽力：選出意思' };
   // 國一（G7_ENGLISH_SPEC §9-2）：會考聽力 辨識句意 pic、言談理解 talk；單元短文 rd；-ed 念法 ed
   // shortcut: 設成不可列舉，因為國一單元資料（EN2～EN7、EN-L）還沒進來前 smoke「每個 TYPES 都要有題」會擋；資料進來後改成上面一般欄位
   Object.entries({ 'tb-pic': '聽力：選出對的圖', 'tb-talk': '聽力：聽對話回答', 'tb-read': '閱讀：短文題組', 'tb-ed': '-ed 怎麼念' }).forEach(([k, v]) => Object.defineProperty(TYPES, k, { value: v, enumerable: false }));
@@ -125,7 +125,16 @@
   // 學會紀錄 {itemId:{at}}：回傳新物件，不改原本的
   function setLearned(L, itemId, iso, score) { const o = Object.assign({}, L); o[itemId] = score ? { at: iso, score } : { at: iso }; return o; }
   // 中翻英打字的判分：不分大小寫、去頭尾空白、空白合併、句尾 .!? 不計、彎引號統一；可接受 alts
-  function typeNorm(s) { return String(s == null ? '' : s).replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').toLowerCase().replace(/\s+/g, ' ').trim().replace(/\s*[.!?]+$/, '').trim(); }
+  // 2026-12-13：全形字（中文鍵盤的 ？，＇、全形空格、全形字母）換半形、「。」換 .、逗號後面補空格、P.E.＝PE。typeRaw＝還沒轉小寫的樣子（大小寫題用）
+  function typeRaw(s) {
+    return String(s == null ? '' : s).replace(/[\uFF01-\uFF5E]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/\u3000/g, ' ').replace(/。/g, '.').replace(/[’‘`´]/g, "'").replace(/[“”]/g, '"').replace(/,(?=[^\s\d])/g, ', ')
+      .replace(/\bP\.\s?E\b\.?/gi, m => m.replace(/[^a-z]/gi, '')).replace(/\s+/g, ' ').trim().replace(/\s*[.!?]+$/, '').trim();
+  }
+  const typeNorm = s => typeRaw(s).toLowerCase();
+  // 句子中間的 , . ! ? 也不計（Sure follow me.；標點另外由「完整句子書寫」考）；3,952＝3952
+  const noPunct = s => s.replace(/(\d),(?=\d{3})/g, '$1').replace(/[,.!?]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // 句尾不能縮寫（Yes, it's.）：前面有字、後面就結束的 it's／I'm／they're… 不當成 it is 收
+  const CUT = /\S\s(i|you|we|they|he|she|it|that|there)'(m|re|s|ve|ll|d)(?=$|[,.!?])/;
   // 縮寫／展開互收（2026-10-18 舊資料同類修正）：I'm＝I am、don't＝do not、It's＝It is、can't＝cannot、I'll＝I will…
   // 判分前把答案和輸入都展開成同一種寫法再比，混著寫（I'm … do not）也收。's 只展開代名詞／疑問詞／there／here／that（Tom's、Let's 不動）；
   // 'd 只認 'd like／'d love（＝would）和 'd better（＝had better，2026-10-25）。先小寫、撇號統一成 '
@@ -135,22 +144,26 @@
     [/\bi'm\b/g, 'i am'], [/\b(you|we|they|what|who|where|there|here|how)'re\b/g, '$1 are'],
     [/\b(i|you|we|they|he|she|it|that|there)'ll\b/g, '$1 will'], [/\b(i|you|we|they)'ve\b/g, '$1 have'],
     [/\b(i|you|we|they|he|she)'d (like|love)\b/g, '$1 would $2'], [/\b(i|you|we|they|he|she)'d better\b/g, '$1 had better'],
-    [/\b(he|she|it|that|what|where|who|how|there|here)'s\b/g, '$1 is']
+    [/\b(he|she|it|that|what|where|who|how|there|here)'s\b/g, '$1 is'], [/\btoday's (?=(sun|mon|tues|wednes|thurs|fri|satur)day\b)/g, 'today is ']
   ];
   function expandContr(s) { return CONTR.reduce((t, [r, v]) => t.replace(r, v), String(s == null ? '' : s).toLowerCase().replace(/[’‘`´]/g, "'")); }
-  function typeGrade(answer, alts, input) {
-    const t = typeNorm(input), tc = expandContr(t), ok = !!t && [answer].concat(alts || []).some(a => { const n = typeNorm(a); return n === t || expandContr(n) === tc; });
+  // cs＝這題考的就是大小寫（錯的寫法跟正解只差大小寫）：大小寫也要一樣才算對
+  function typeGrade(answer, alts, input, cs) {
+    const as = [answer].concat(alts || []), t = typeNorm(input), key = s => noPunct(expandContr(s)), tc = key(t), hit = !!t && as.some(a => { const n = typeNorm(a); return n === t || (!CUT.test(t) && key(n) === tc); });
+    const ok = hit && (!cs || as.some(a => noPunct(typeRaw(a)) === noPunct(typeRaw(input)))), f = hit ? typeRaw : typeNorm;
     let diffAt = -1;
-    if (!ok) { const a = typeNorm(answer).split(' '), b = t ? t.split(' ') : []; diffAt = a.findIndex((w, i) => w !== b[i]); if (diffAt < 0) diffAt = a.length - 1; }
+    if (!ok) { const bare = s => f(s).split(' ').map(w => w.replace(/[,.!?]/g, '')), a = bare(answer), b = t ? bare(input) : []; diffAt = a.findIndex((w, i) => w !== b[i]); if (diffAt < 0) diffAt = a.length - 1; }
     return { ok, diffAt };
   }
+  // 錯的寫法照平常的判分會過＝只差大小寫
+  const caseOnly = (answer, alts, wrong) => typeGrade(answer, alts, wrong).ok, CASE_SUB = '，大小寫也要寫對';
   // 🎤 說說看的判分（瀏覽器語音辨識的 alternatives）：小寫、去標點（含撇號、連字號）、空白合併；
   // 0–20 與整十的阿拉伯數字轉成英文字（辨識常把 two 寫成 2）。
   // mode 'word'：任一個 alternative 等於目標，或含有目標（整個字／整組字）就對；'sentence'（片語、句子）：要整句一樣。
   const NUM_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   const TENS = { 30: 'thirty', 40: 'forty', 50: 'fifty', 60: 'sixty', 70: 'seventy', 80: 'eighty', 90: 'ninety', 100: 'one hundred' };
   function speakNorm(s) {
-    return String(s == null ? '' : s).toLowerCase().replace(/[’‘`´']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
+    return String(s == null ? '' : s).toLowerCase().replace(/[’‘`´']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().replace(/\bp e\b/g, 'pe')   // P.E.＝PE
       .split(' ').map(t => (/^\d+$/.test(t) ? (NUM_WORDS[+t] || TENS[+t] || t) : t)).join(' ');
   }
   // 縮寫／展開互收：原樣比一次、兩邊都展開（expandContr）再比一次，任一個對就算（辨識結果寫 I'm、小朋友說 I am 也對）
@@ -252,8 +265,6 @@
     if (!ans || ans === ph.ex.trim() || wordCount(ans) > 10) ans = ph.ex.slice(at).trim();
     return { answer: ans, prompt: ph.ex.replace(ans, '___') };
   }
-  // 句中有逗號：不打逗號也算對
-  const noComma = s => (/,/.test(s) ? [s.replace(/\s*,\s*/g, ' ')] : []);
 
   function Engine(data) {
     const D = this.D = { words: data.words || [], phrases: data.phrases || [], roots: data.roots || [], grammar: data.grammar || [], patterns: data.patterns || [], textbook: data.textbook || [] };
@@ -296,13 +307,14 @@
     const phFam = t => (['時間', '地點', '介系詞片語'].includes(t) ? '副詞性' : ['動詞片語', '日常用語'].includes(t) ? '動詞性' : t);
     // 兩家都算（2026-10-25 舊片語校對）：a little／too much 也能當程度副詞放句尾（I drink milk ___.、Don't eat ___.）；
     // one more time 標時間，但也能單獨當一句話（___, Ms. Lin!、___! One, two, three!）。互不當干擾＝兩邊的家有交集就算同家
-    const PH_FAM2 = { 'a-little': '副詞性', 'too-much': '副詞性', 'one-more-time': '動詞性' };
+    // 2026-12-13：good idea／excuse me 放句首，換成時間、地點也通（Right now! Let's go.、At school, where is …?）；a few 也能放句尾（He left a few.）
+    const PH_FAM2 = { 'a-little': '副詞性', 'too-much': '副詞性', 'one-more-time': '動詞性', 'good-idea': '副詞性', 'excuse-me': '副詞性', 'a-few': '副詞性' };
     const phFams = x => [phFam(x.tag)].concat(PH_FAM2[x.id] || []);
     D.phrases.forEach(ph => {
       const topic = ph.lv + '|' + ph.tag, ans = ph.form || ph.p, key = ph.id, why = `${ph.p} ＝ ${ph.zh}`;
       // ph.alts（2026-10-25）：片語本身的其他寫法（如 hide and seek 不打連字號），所有打字題都收；例句打字把句中的片語換成 alts 也收
       // ph.syn（2026-10-26）：真同義的別的片語（a lot of／lots of），跟單字 alts 一樣只在看中文打字收（聽寫不收）
-      const pAlts = ph.alts || [], tAlts = pAlts.concat(ph.syn || []), exAlts = s => tAlts.map(a => s.split(ph.p).join(a)).filter(x => x !== s);
+      const pAlts = ph.alts || [], tAlts = pAlts.concat(ph.syn || [], ph.zhAlts || []), exAlts = s => tAlts.map(a => s.split(ph.p).join(a)).filter(x => x !== s);
       // 互收（fillAlts，任一方向）的片語意思相近，所有選擇題都不拿來當干擾
       const isAlt = x => [x.p, x.form].some(s => s && (ph.fillAlts || []).some(a => norm(a) === norm(s))) || (x.fillAlts || []).some(a => norm(a) === norm(ph.p) || norm(a) === norm(ans));
       // 選擇題：同等級同類別優先（比較難）；填空題：用「不同類別」的片語當干擾，避免干擾選項也剛好通順
@@ -333,7 +345,7 @@
       const hx = phraseHalf(ph);
       add(Object.assign({ id: `ph:${key}:extype`, type: 'zh2en-type', setOnly: true }, base), () => ({
         prompt: ph.exZh, sub: hx ? `例句比較長，只要打出含「${ph.p}」的那半句：${hx.prompt}` : `用鍵盤打出整句英文（要用到「${ph.p}」）`, input: 'type', options: null,
-        answer: hx ? hx.answer : ph.ex, alts: noComma(hx ? hx.answer : ph.ex).concat(exAlts(hx ? hx.answer : ph.ex)), speakText: ph.ex, why: `${ph.p}（${ph.zh}）：${ph.ex}　${ph.exZh}`
+        answer: hx ? hx.answer : ph.ex, alts: exAlts(hx ? hx.answer : ph.ex).concat(ph.exAlts || []), speakText: ph.ex, why: `${ph.p}（${ph.zh}）：${ph.ex}　${ph.exZh}`
       }));
     });
 
@@ -411,7 +423,7 @@
         } else {
           add({ id, module: 'grammar', topic: g.id, type: 'grammar-fix', title: q.right }, () => ({ prompt: '哪一句是對的？', options: shuffle([q.wrong, q.right]), answer: q.right, speakText: q.right, why: q.why }));
           // 打字版：顯示錯句，打出正確的句子（填空題不夠時才進題組）
-          add({ id: id + ':type', module: 'grammar', topic: g.id, type: 'grammar-fix-type', title: q.right, setOnly: true }, () => ({ prompt: q.wrong, sub: '這句有錯，打出正確的句子', input: 'type', options: null, answer: q.right, alts: (q.alts || []).slice(), speakText: q.right, why: q.why }));
+          add({ id: id + ':type', module: 'grammar', topic: g.id, type: 'grammar-fix-type', title: q.right, setOnly: true }, () => { const cs = caseOnly(q.right, q.alts, q.wrong); return { prompt: q.wrong, sub: `這句有錯，打出正確的句子${q.hint ? `（提示：${q.hint}）` : ''}${cs ? CASE_SUB : ''}`, input: 'type', options: null, cs, answer: q.right, alts: (q.alts || []).slice(), speakText: q.right, why: q.why }; });
           grammarSpeak(id, q.right, q.why, q.alts || []);
         }
       });
@@ -456,14 +468,14 @@
           const cue = bl.cue ? `（${bl.cue}）` : '', bw = bl.why || why;
           if (!BF.includes(bl.fam)) BF.push(bl.fam);
           reg(bl.fam, `${base}:${bl.fam}:${k}`, 'tb-fill', x.en, k, () => ({ prompt, sub: cue + '選出空格裡的字', options: shuffle(bl.opts), answer: bl.w, speakText: x.en, why: bw }));
-          reg(bl.fam + 'T', `${base}:${bl.fam}:${k}:type`, 'tb-fill-type', x.en, k, () => ({ prompt, sub: cue + (bl.hint ? `打出空格裡的字（提示：${bl.hint}）` : '打出空格裡的字'), input: 'type', options: null, answer: bl.w, alts: (bl.alts || []).slice(), speakText: x.en, why: bw }));
+          reg(bl.fam + 'T', `${base}:${bl.fam}:${k}:type`, 'tb-fill-type', x.en, k, () => { const cs = bl.opts.some(o => o !== bl.w && caseOnly(bl.w, bl.alts, o)); return { prompt, sub: cue + (bl.hint ? `打出空格裡的字（提示：${bl.hint}）` : '打出空格裡的字') + (cs ? CASE_SUB : ''), input: 'type', options: null, cs, answer: bl.w, alts: (bl.alts || []).slice(), speakText: x.en, why: bw }; });
         });
         // x.v（國一，規格 §9-2 選配）：有寫就只出列在裡面的 'sp'／'ask'（例：電話號碼句 v:[] 關掉 🎤）；G7.count 也要照這條算（EN1）
         const vOn = f => !x.v || x.v.includes(f);
         if (x.ask && vOn('ask')) reg('ask', `${base}:ask:${k}`, 'tb-ask-type', x.en, k, () => ({ prompt: x.ask.prompt, sub: `${x.ask.hint ? `提示：${x.ask.hint}　` : ''}用鍵盤打出${/\?$/.test(x.en) ? '問句' : '句子'}`, input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
         reg('ro', `${base}:ro:${k}`, 'reorder', x.en, k, () => ({ prompt: x.zh, sub: '把字卡排成正確的英文句子', input: 'chips', options: chips(x.en), answer: x.en, speakText: x.en, why }));
         if (vOn('sp')) reg('sp', `${base}:sp:${k}`, 'speak', x.en, k, () => ({ prompt: x.en, en: true, sub: x.zh, input: 'mic', play: true, options: null, answer: x.en, alts: alts.slice(), speakMode: 'sentence', speakText: x.en, why }));
-        reg('zh', `${base}:zh:${k}`, 'zh2en-type', x.en, k, () => ({ prompt: x.zh, sub: '用鍵盤打出整句英文', input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
+        reg('zh', `${base}:zh:${k}`, 'zh2en-type', x.en, k, () => ({ prompt: x.zh, sub: `${x.zhHint ? `提示：${x.zhHint}　` : ''}用鍵盤打出整句英文`, input: 'type', options: null, answer: x.en, alts: alts.slice(), speakText: x.en, why }));
         // 聽力：聽英文，選意思對的中文（干擾＝同一組的其他句子，中文不一樣的才算）
         reg('li', `${base}:li:${k}`, 'tb-listen', x.en, k, () => {
           const pool = byG[x.g || ''].length > 3 ? byG[x.g || ''] : sents, zs = [];
@@ -473,9 +485,11 @@
       });
       // 回答問句（看 cue：⭕ 有／❌ 沒有、圖示）：選擇＋打字
       (u.replies || []).forEach(r => {
-        const why = r.why || u.why || '', alts = (r.alts || []).concat(/,/.test(r.en) ? [r.en.replace(/,/g, '')] : []);
+        const why = r.why || u.why || '', alts = r.alts || [], cs = (r.wrong || []).some(w => caseOnly(r.en, alts, w));
         reg('ans', `${base}:ans:${r.key}`, 'tb-answer', `${r.q} → ${r.en}`, r.card || r.key, () => ({ prompt: r.q, en: true, play: true, sub: `（${r.cue}）選出正確的回答`, options: shuffle([r.en].concat(r.wrong)), answer: r.en, speakText: r.q, why }), { kind: r.kind });
-        reg('anst', `${base}:anst:${r.key}`, 'tb-answer-type', `${r.q} → ${r.en}`, r.card || r.key, () => ({ prompt: r.q, en: true, play: true, sub: `（${r.cue}）打出回答`, input: 'type', options: null, answer: r.en, alts: alts.slice(), speakText: r.q, why }), { kind: r.kind });
+        // 五六年級：不是 Yes／No 的要寫整句、No 後面還要再寫一句，說明先講清楚（2026-12-13）
+        const how = !/^hanlin-/.test(u.id) ? '打出回答' : /^No,.*\. \S/.test(r.en) ? '寫兩句：先回答，再寫出正確的答案' : /^(Yes|No)\b/.test(r.en) ? '打出回答' : '用完整的句子回答';
+        reg('anst', `${base}:anst:${r.key}`, 'tb-answer-type', `${r.q} → ${r.en}`, r.card || r.key, () => ({ prompt: r.q, en: true, play: true, sub: `（${r.cue}）${how}${cs ? CASE_SUB : ''}`, input: 'type', options: null, cs, answer: r.en, alts: alts.slice(), speakText: r.q, why }), { kind: r.kind });
       });
       // 情境對話：每句重組／🎤／中翻英打字；情境選擇題
       ((u.dialog && u.dialog.lines) || []).forEach((l, i) => {
@@ -560,7 +574,7 @@
     this.old = new Set();          // 2026-11-21：已經答對過 2 次的題（app.js 從 ke_log＋agg 算）；抽題時排在新題後面，新題不夠才出
 
     function typedQ(module, topic, id, t, why, setOnly) {
-      add({ id, module, topic, type: TYPED, title: t.en, setOnly: !!setOnly }, () => ({ prompt: t.zh, sub: '用鍵盤打出整句英文', input: 'type', options: null, answer: t.en, alts: t.alts || [], speakText: t.en, why }));
+      add({ id, module, topic, type: TYPED, title: t.en, setOnly: !!setOnly }, () => ({ prompt: t.zh, sub: `${t.hint ? `提示：${t.hint}　` : ''}用鍵盤打出整句英文`, input: 'type', options: null, answer: t.en, alts: t.alts || [], speakText: t.en, why }));
     }
   }
 
@@ -840,7 +854,7 @@
       // 🎤 說說看：input 可以是辨識結果的 alternatives 陣列或一個字串；單字題含有目標字就算，片語／句子要整句一樣
       if (q.type === 'speak') return speakGrade(q.answer, q.alts, input, q.speakMode || (/\s/.test(q.answer) ? 'sentence' : 'word'), q.keys);
       if (q.type === 'word-gap') return gapGrade(q.answer, q.gaps, input);
-      if (isTyped(q)) return typeGrade(q.answer, q.alts, input);
+      if (isTyped(q)) return typeGrade(q.answer, q.alts, input, q.cs);
       if (q.type === 'reorder') return { ok: norm(input) === norm(q.answer) };
       return { ok: input === q.answer };
     }

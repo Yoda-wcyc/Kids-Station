@@ -555,7 +555,7 @@
     'a-lot-of': ['lots of'], 'lots-of': ['a lot of'], 'a-piece-of': ['a slice of'], 'a-slice-of': ['a piece of'],
     'right-now': ['right away'], 'right-away': ['right now', 'in a minute'], 'in-a-minute': ['right away'],
     'what-s-the-matter': ["what's wrong"], 'what-s-wrong': ["what's the matter"], 'too-bad': ['what a pity'], 'what-a-pity': ['too bad'],
-    'a-long-time-ago': ['once upon a time'], 'once-upon-a-time': ['a long time ago'], 'have-fun': ['have a good time'], 'have-a-good-time': ['had fun'],
+    'a-long-time-ago': ['once upon a time'], 'once-upon-a-time': ['a long time ago'], 'have-fun': ['have a good time'], 'have-a-good-time': ['had fun', 'had a great time'],
     'look-out': ['be careful'], 'be-careful': ['look out'], 'hurry-up': ['come on'], 'go-to-bed': ['go to sleep'], 'go-to-sleep': ['go to bed'],
     'never-mind': ["it doesn't matter"], 'you-re-welcome': ['my pleasure']
   };
@@ -574,7 +574,9 @@
     'a-sheet-of': ['a piece of'], 'get-better': ['feel better'], 'in-the-past': ['a long time ago'],
     'this-weekend': ['on the weekend'], 'get-out-of-bed': ['get up'], 'take-a-test': ['have a test'], 'in-class': ['in the classroom'], 'in-the-classroom': ['in class']
   });
-  window.DATA_PHRASES.forEach(p => { if (FILL_HINT[p.id]) p.fillHint = FILL_HINT[p.id]; if (FILL_ALTS[p.id]) p.fillAlts = FILL_ALTS[p.id].slice(); });
+  // 例句中翻英：整句的其他說法（中文對不到唯一的英文字；2026-12-13）
+  const EX_ALTS = { 'excuse-me': ['restroom', 'toilet', 'washroom'].map(x => `Excuse me, where is the ${x}?`), 'take-care': ['Bye-bye', 'Bye bye', 'Goodbye'].map(x => `${x}! Take care.`) };
+  window.DATA_PHRASES.forEach(p => { if (EX_ALTS[p.id]) p.exAlts = EX_ALTS[p.id]; if (p.id === 'have-a-good-time') p.zhAlts = ['have a great time']; if (FILL_HINT[p.id]) p.fillHint = FILL_HINT[p.id]; if (FILL_ALTS[p.id]) p.fillAlts = FILL_ALTS[p.id].slice(); });
   // ---- 2026-10-25 第 4 批：全民英檢字表的複合名詞（地點／職業／東西），tag 名詞片語 ----
   [
     [1, P('bus stop', '公車站', '名詞片語', 'The bus stop is near my home.', '公車站在我家附近。')],

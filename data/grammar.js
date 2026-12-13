@@ -27,7 +27,7 @@ window.DATA_GRAMMAR = [
  {type:"fill",s:"She ___ to school every day.",a:"goes",opts:["go","goes","going","gos"],why:"She 是第三人稱單數，go 結尾是 o，要加 es 變成 goes。"},
  {type:"fill",s:"Tom ___ milk every morning.",a:"drinks",opts:["drink","drinks","drinkes","drinking"],why:"Tom 是一個人（他），drink 要加 s。"},
  {type:"fill",s:"My cat ___ a long tail.",a:"has",opts:["have","has","haves","having"],why:"主詞是 My cat（牠），have 要變成 has。"},
- {type:"fill",s:"Amy ___ English every day.",a:"studies",opts:["study","studys","studies","studied"],why:"study 是子音 d＋y 結尾，去 y 加 ies。"},
+ {type:"fill",s:"Amy ___ English every day.",a:"studies",opts:["study","studys","studies","studying"],why:"study 是子音 d＋y 結尾，去 y 加 ies。"},
  {type:"fill",s:"They ___ soccer on Sundays.",a:"play",opts:["play","plays","playes","playing"],why:"They 是很多人，動詞不用加 s。"},
  {type:"fix",wrong:"He watch TV after dinner.",right:"He watches TV after dinner.",why:"He 後面的動詞要加 s 或 es；watch 結尾是 ch，加 es。"},
  {type:"fix",wrong:"My mom cook dinner every day.",right:"My mom cooks dinner every day.",why:"My mom 是一個人（她），cook 要加 s。"},
@@ -364,7 +364,7 @@ window.DATA_GRAMMAR = [
 /* 第 6 批（2026-11-01）：每個主題補到 30 題。只在 q 尾端追加「改錯題 fix」，題號接在原本最後一題後面（舊題 id、文字都不動）。
    為什麼只加 fix：engine.js 的題組固定把「最後 3 題填空」換成打字題；尾端追加填空會把 19 個題組的打字題換掉（做到一半的進度會變）。
    只加 fix → 題組完全不變，新題進一般練習（挑出正確的句子）、題組外的打字保底（改正錯句）和錯題庫。
-   出題規則：錯句只有一個錯；打字版（看錯句打出正確句）照最自然的改法，另一種一個字就改得對的說法放 alts；不用逗號（打字判分不忽略逗號）。
+   出題規則：錯句只有一個錯；打字版（看錯句打出正確句）照最自然的改法，另一種一個字就改得對的說法放 alts；不用逗號（打字判分不看句中標點，考不出來）。
    11-01 校對：沒有時間詞的句子改成過去式（was／were／did）也對 → 收進 alts；每個主題依難度排（短、錯誤明顯在前；句子長、要背的不規則變化、問句、兩句話靠前後文的在後）。
    註：engine 練習與打字保底都是隨機抽題，題組只用前 13／15 題舊題，排序不影響出題機率。 */
 (function () {
@@ -719,4 +719,12 @@ window.DATA_GRAMMAR = [
     ]
   };
   window.DATA_GRAMMAR.forEach(g => (ADD[g.id] || []).forEach(q => g.q.push(q)));
+  // 打字版沒有選項，補提示讓答案唯一（2026-12-13）：<主題>:<第幾題>；題號＝id 的一部分，不會變
+  const HINT = {
+    '現在式': 'be:0 be:1 be:2 be:3 be:6 be:7 be:12 do-does-on:6 do-does-on:10 present:5 present:6 present:9 present:12 present:15 present:16 present:17 present:20 present:21 present:22 present:23 present:24 present:25 present:26 present:27 present:28 present:29 there-be:0 there-be:1 there-be:2 there-be:4 there-be:5 there-be:7 there-be:10 there-be:11 there-be:12 there-be:14 wh:26 wh:28 place:4',
+    'Do 或 Does': 'do-does-on:0 do-does-on:1', "don't 或 doesn't": 'do-does-on:11', 'do 或 does': 'frequency:8',
+    '星期幾前面的介系詞': 'do-does-on:2 prep:1', '哪一個': 'wh:8', '任何（問有沒有）': 'there-be:6',
+    'go': 'present:0', 'drink': 'present:1', 'study': 'present:3', 'play': 'present:4'
+  };
+  Object.entries(HINT).forEach(([h, ids]) => ids.split(' ').forEach(k => { const [t, i] = k.split(':'); window.DATA_GRAMMAR.find(g => g.id === t).q[+i].hint = h; }));
 })();

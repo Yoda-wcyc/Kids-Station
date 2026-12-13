@@ -16,18 +16,18 @@
   (() => {
     const days = [['Sunday', '星期日'], ['Monday', '星期一'], ['Tuesday', '星期二'], ['Wednesday', '星期三'], ['Thursday', '星期四'], ['Friday', '星期五'], ['Saturday', '星期六']].map(([en, zh]) => ({ en, zh }));
     const sents = [{ key: 'what-day', g: 'w', en: 'What day is today?', zh: '今天星期幾？', alts: ['What day is it today?', 'What day is it?'], why: '問星期幾：What day is today?',
-      blanks: [{ fam: 'wh', w: 'What', opts: ['What', 'Who', 'Where', 'How'], why: '問「星期幾」用 What day。' }, { fam: 'be', w: 'is', opts: ['is', 'are', 'am', 'do'], why: 'today 是單數，用 is。' }], ask: { prompt: '問別人：今天星期幾？', hint: 'What day …' } }];
+      blanks: [{ fam: 'wh', w: 'What', opts: ['What', 'Who', 'Where', 'How'], hint: '什麼', why: '問「星期幾」用 What day。' }, { fam: 'be', w: 'is', opts: ['is', 'are', 'am', 'do'], why: 'today 是單數，用 is。' }], ask: { prompt: '問別人：今天星期幾？', hint: 'What day …' } }];
     const replies = [];
     days.forEach((d, i) => {
       const dOpts = [d.en].concat(others(days, i).map(x => x.en));
       sents.push({ key: 'it:' + slug(d.en), g: 's', en: `It's ${d.en}.`, zh: `今天${d.zh}。`, alts: [`It is ${d.en}.`, `It's ${d.en} today.`, `It is ${d.en} today.`, `Today is ${d.en}.`], why: `回答星期幾：It's ${d.en}.（星期首字大寫）`,
         blanks: [{ fam: 'day', w: d.en, opts: dOpts, cue: d.zh, why: `${d.zh}＝${d.en}（第一個字母大寫）` }], ask: { prompt: `說說看：今天${d.zh}。`, hint: "It's …" } });
-      sents.push({ key: 'q:' + slug(d.en), g: 'q', en: `Is it ${d.en} today?`, zh: `今天是${d.zh}嗎？`, why: 'Is it … today? 用 Yes, it is. / No, it isn\'t. 回答',
+      sents.push({ key: 'q:' + slug(d.en), g: 'q', en: `Is it ${d.en} today?`, zh: `今天是${d.zh}嗎？`, alts: [`Is today ${d.en}?`], why: 'Is it … today? 用 Yes, it is. / No, it isn\'t. 回答',
         blanks: [{ fam: 'isit', w: 'Is', opts: AUX, why: '「今天是…嗎？」用 Is it … today?' }, { fam: 'day', w: d.en, opts: dOpts, cue: d.zh, why: `${d.zh}＝${d.en}` }], ask: { prompt: `問別人：今天是${d.zh}嗎？`, hint: 'Is it … today?' } });
-      replies.push({ key: 'w:' + slug(d.en), card: 'it:' + slug(d.en), q: 'What day is today?', cue: `📅 ${d.zh}`, en: `It's ${d.en}.`, alts: [`It is ${d.en}.`, `Today is ${d.en}.`, `It's ${d.en} today.`, `It is ${d.en} today.`], wrong: [`It's ${next(days, i).en}.`, 'Yes, it is.', `It ${d.en}.`], kind: 'w', why: 'What 問句要回答內容：It\'s + 星期.' });
+      replies.push({ key: 'w:' + slug(d.en), card: 'it:' + slug(d.en), q: 'What day is today?', cue: `📅 ${d.zh}`, en: `It's ${d.en}.`, alts: [`It is ${d.en}.`, `Today is ${d.en}.`, `It's ${d.en} today.`, `It is ${d.en} today.`], wrong: [`It's ${next(days, i).en}.`, 'Yes, it is.', `It ${d.en}.`], kind: 'w', why: 'What 問句要回答內容：It\'s＋星期。' });
       replies.push({ key: 'y:' + slug(d.en), card: 'q:' + slug(d.en), q: `Is it ${d.en} today?`, cue: `📅 今天是${d.zh}`, en: 'Yes, it is.', wrong: ["Yes, it's.", 'Yes, it does.', `No, it isn't. It's ${next(days, i).en}.`], kind: 'y', why: 'Is it …? 對的話回答 Yes, it is.（句尾不能縮寫成 it\'s）' });
       [1, 6].forEach(k => { const d2 = next(days, i, k);
-        replies.push({ key: `n:${slug(d.en)}:${slug(d2.en)}`, card: 'q:' + slug(d.en), q: `Is it ${d.en} today?`, cue: `📅 今天是${d2.zh}`, en: `No, it isn't. It's ${d2.en}.`, alts: [`No, it is not. It is ${d2.en}.`], wrong: [`No, it isn't. It's ${d.en}.`, 'Yes, it is.', `No, it doesn't. It's ${d2.en}.`], kind: 'n', why: 'Is it …? 不對的話：No, it isn\'t. 再說是星期幾。' }); });
+        replies.push({ key: `n:${slug(d.en)}:${slug(d2.en)}`, card: 'q:' + slug(d.en), q: `Is it ${d.en} today?`, cue: `📅 今天是${d2.zh}`, en: `No, it isn't. It's ${d2.en}.`, alts: [`No, it is not. It is ${d2.en}.`, `No, it isn't. It's ${d2.en} today.`, `No, it isn't. Today is ${d2.en}.`], wrong: [`No, it isn't. It's ${d.en}.`, 'Yes, it is.', `No, it doesn't. It's ${d2.en}.`], kind: 'n', why: 'Is it …? 不對的話：No, it isn\'t. 再說是星期幾。' }); });
     });
     U.push({ id: 'hanlin-5-u1', book: '五上', no: 1, title: '五上 Unit 1 What Day Is Today?', theme: 'What day is today?', themeZh: '今天星期幾？', draft: true,
       groups: [{ key: 'day', title: '星期', icon: '📅', words: days.map(d => slug(d.en)) }, { key: 'phrase', title: '日常用語', icon: '💬', words: [], phrases: ['good-idea', 'have-a-good-time'] }],
@@ -53,7 +53,7 @@
       const key = `${p.k}:${slug(s.en)}:${slug(d.en)}`, sen = cls => `${p.aux} ${p.en} have ${s.en}${cls ? ' class' : ''} on ${d.en}?`, Q = sen(true);
       const alts = [sen(false)]; if (s.alt) alts.push(Q.replace(s.en, s.alt), sen(false).replace(s.en, s.alt));
       sents.push({ key, g: 'q', en: Q, zh: `${p.zh}${d.zh}有${s.zh}課嗎？`, alts, why: whyP(p), ask: { prompt: `問${p.k === 'you' ? '對方（你）' : p.zh}：${d.zh}有沒有${s.zh}課？`, hint: `${p.en}／${s.en}／${d.en}` },
-        blanks: [{ fam: 'dd', w: p.aux, opts: AUX }, { fam: 'on', w: 'on', opts: ['on', 'in', 'at', 'to'], why: `星期幾前面一律用 on：on ${d.en}。` }] });
+        blanks: [{ fam: 'dd', w: p.aux, opts: AUX }, { fam: 'on', w: 'on', opts: ['on', 'in', 'at', 'to'], hint: '星期幾前面的介系詞', why: `星期幾前面一律用 on：on ${d.en}。` }] });
       const o = people.find(x => x.k === p.other) || p;
       [true, false].forEach(yes => replies.push({ key: `${key}:${yes ? 'y' : 'n'}`, card: key, q: Q, cue: yes ? '⭕ 有' : '❌ 沒有', en: short(p.ans, p.aux, yes), kind: yes ? 'y' : 'n', why: whyP(p),
         wrong: [short(p.ans, p.aux === 'Do' ? 'Does' : 'Do', yes), short(p.ans, p.aux, !yes), short(o.k === 'you' ? 'you' : o.ans, o.k === 'you' ? 'Do' : o.aux, yes)] }));
@@ -79,8 +79,8 @@
       dialog: {
         title: '放學後去公園',
         lines: [
-          { who: 'Amy', side: 'l', en: 'Can we go to the park?', zh: '我們可以去公園嗎？' },
-          { who: 'Ben', side: 'r', en: 'Sure, follow me.', zh: '當然好，跟我來。', alts: ['Sure. Follow me.'] },
+          { who: 'Amy', side: 'l', en: 'Can we go to the park?', zh: '我們可以去公園嗎？', alts: ['Could we go to the park?', 'May we go to the park?'] },
+          { who: 'Ben', side: 'r', en: 'Sure, follow me.', zh: '當然好，跟我來。', alts: ['Sure. Follow me.', 'Of course. Follow me.'] },
           { who: 'Ben', side: 'r', en: "I'm in a hurry.", zh: '我在趕時間。' }],
         choose: [
           { id: 'reply', prompt: 'Can we go to the park?', sub: '選出最適合的回答', options: ['Sure, follow me.', 'Yes, I do.', "No, he doesn't.", 'On Monday.'], answer: 'Sure, follow me.', why: 'Can we …?（我們可以…嗎？）→ Sure.（當然好）' },
@@ -98,25 +98,25 @@
     const streets = [['Blue', '藍'], ['Green', '綠'], ['Red', '紅'], ['Yellow', '黃']].map(([en, zh]) => ({ en, zh }));
     const BE = ['are', 'is', 'am', 'do'], why = 'I 配 am（I\'m）；you、we、they 配 are；he、she 配 is。';
     const sents = [
-      { key: 'wq:you', g: 'wq', en: 'Where are you going?', zh: '你要去哪裡？', why, blanks: [{ fam: 'be', w: 'are', opts: BE }], ask: { prompt: '問對方：你要去哪裡？', hint: 'Where … going?' } },
-      { key: 'wq:he', g: 'wq', en: 'Where is he going?', zh: '他要去哪裡？', why, blanks: [{ fam: 'be', w: 'is', opts: BE }], ask: { prompt: '問：他要去哪裡？', hint: 'Where … he going?' } },
-      { key: 'wq:she', g: 'wq', en: 'Where is she going?', zh: '她要去哪裡？', why, blanks: [{ fam: 'be', w: 'is', opts: BE }], ask: { prompt: '問：她要去哪裡？', hint: 'Where … she going?' } }];
+      { key: 'wq:you', g: 'wq', en: 'Where are you going?', zh: '你要去哪裡？', why, zhHint: 'Where … going?', blanks: [{ fam: 'be', w: 'are', opts: BE }], ask: { prompt: '問對方：你要去哪裡？', hint: 'Where … going?' } },
+      { key: 'wq:he', g: 'wq', en: 'Where is he going?', zh: '他要去哪裡？', why, zhHint: 'Where … he going?', blanks: [{ fam: 'be', w: 'is', opts: BE }], ask: { prompt: '問：他要去哪裡？', hint: 'Where … he going?' } },
+      { key: 'wq:she', g: 'wq', en: 'Where is she going?', zh: '她要去哪裡？', why, zhHint: 'Where … she going?', blanks: [{ fam: 'be', w: 'is', opts: BE }], ask: { prompt: '問：她要去哪裡？', hint: 'Where … she going?' } }];
     const replies = [];
     places.forEach((pl, i) => {
       const pOpts = [pl.en].concat(others(places, i).map(x => x.en));
       subs.forEach(s => {
         const en = `${s.c} going to the ${pl.en}.`;
-        sents.push({ key: `go:${s.k}:${slug(pl.en)}`, g: 'go', en, zh: `${s.zh}要去${pl.zh}。`, alts: [`${s.full} going to the ${pl.en}.`], why,
+        sents.push({ key: `go:${s.k}:${slug(pl.en)}`, g: 'go', en, zh: `${s.zh}要去${pl.zh}。`, zhHint: `${s.c} going to …`, alts: [`${s.full} going to the ${pl.en}.`], why,
           blanks: [{ fam: 'pl', w: pl.en, opts: pOpts, cue: pl.zh }, { fam: 'to', w: 'to', opts: ['to', 'on', 'in', 'at'], why: '去某個地方：going to the ＋地點。' }], ask: { prompt: `說說看：${s.zh}要去${pl.zh}。`, hint: `${s.c} going to …` } });
         replies.push({ key: `go:${s.k}:${slug(pl.en)}`, q: s.q, cue: `🧭 ${s.zh} → ${pl.zh}`, en, alts: [`${s.full} going to the ${pl.en}.`], kind: s.k === 'i' || s.k === 'we' ? 'you' : 'he', why,
-          wrong: [`${s.c} going to ${pl.en}.`, `${s.c} go to the ${pl.en}.`, `${s.bad} going to the ${pl.en}.`] });
+          wrong: [`${s.c} going ${pl.en === 'hospital' ? 'the' : 'to'} ${pl.en}.`, `${s.c} go to the ${pl.en}.`, `${s.bad} going to the ${pl.en}.`] });
       });
       sents.push({ key: `wh:${slug(pl.en)}`, g: 'wh', en: `Where's the ${pl.en}?`, zh: `${pl.zh}在哪裡？`, alts: [`Where is the ${pl.en}?`], why: "Where's＝Where is", blanks: [{ fam: 'pl', w: pl.en, opts: pOpts, cue: pl.zh }], ask: { prompt: `問：${pl.zh}在哪裡？`, hint: "Where's the …?" } });
       streets.forEach((st, j) => replies.push({ key: `st:${slug(pl.en)}:${slug(st.en)}`, card: `wh:${slug(pl.en)}`, q: `Where's the ${pl.en}?`, cue: `🗺️ ${st.zh}街（${st.en} Street）`, en: `It's on ${st.en} Street.`, alts: [`It is on ${st.en} Street.`], kind: 'st',
-        why: '在某條街上用 on：It\'s on Blue Street.', wrong: [`It's in ${st.en} Street.`, `It's at ${st.en} Street.`, `It on ${st.en} Street.`] }));
+        why: '在某條街上用 on：It\'s on Blue Street.', wrong: [`It's to ${st.en} Street.`, `It's at ${st.en} Street.`, `It on ${st.en} Street.`] }));
     });
     streets.forEach(st => sents.push({ key: `st:${slug(st.en)}`, g: 'st', en: `It's on ${st.en} Street.`, zh: `它在${st.zh}街上。`, alts: [`It is on ${st.en} Street.`], why: '在某條街上用 on。',
-      blanks: [{ fam: 'on', w: 'on', opts: ['on', 'in', 'at', 'to'], why: '在某條街上用 on：on Blue Street。' }] }));
+      blanks: [{ fam: 'on', w: 'on', opts: ['on', 'of', 'at', 'to'], hint: '在某條街上的介系詞', why: '在某條街上用 on：on Blue Street。' }] }));
     U.push({ id: 'hanlin-5-u3', book: '五上', no: 3, title: '五上 Unit 3 Where Are You Going?', theme: 'Where are you going?', themeZh: '你要去哪裡？', draft: true,
       groups: [{ key: 'place', title: '社區場所', icon: '🏙️', words: places.map(p => slug(p.en)) }, { key: 'phrase', title: '日常用語', icon: '💬', words: [], phrases: ['say-cheese', 'excuse-me'] }],
       tz: Object.assign(Object.fromEntries(places.map(p => [slug(p.en), p.zh])), { 'say-cheese': '笑一個（拍照）', 'excuse-me': '不好意思；借過' }),
@@ -139,7 +139,7 @@
       const a2 = next(animals, i), plOpts = [a.pl, a.en, a.en + 'es', a.en + "'s"];
       sents.push({ key: `hm:${a.en}`, g: 'hm', en: `How many ${a.pl} are there?`, zh: `有幾${a.cl}${a.zh}？`, why: 'How many 後面接複數名詞，問「有幾個」用 How many … are there?',
         blanks: [{ fam: 'many', w: 'many', opts: ['many', 'much', 'old', 'long'] }, { fam: 'are', w: 'are', opts: ['are', 'is', 'am', 'do'], why: '複數用 are。' }], ask: { prompt: `問：有幾${a.cl}${a.zh}？`, hint: 'How many … are there?' } });
-      sents.push({ key: `one:${a.en}`, g: 'th', en: `There's one ${a.en}.`, zh: `有一${a.cl}${a.zh}。`, alts: [`There is one ${a.en}.`, `There's 1 ${a.en}.`, `There is 1 ${a.en}.`], why: "一個用 There's（There is）＋單數名詞。", ask: { prompt: `說說看：有一${a.cl}${a.zh}。`, hint: "There's one …" } });
+      sents.push({ key: `one:${a.en}`, g: 'th', en: `There's one ${a.en}.`, zh: `有一${a.cl}${a.zh}。`, alts: [`There is one ${a.en}.`, `There's 1 ${a.en}.`, `There is 1 ${a.en}.`, `There's ${/^[aeiou]/.test(a.en) ? 'an' : 'a'} ${a.en}.`], why: "一個用 There's（There is）＋單數名詞。", ask: { prompt: `說說看：有一${a.cl}${a.zh}。`, hint: "There's one …" } });
       for (let n = 2; n <= 10; n++) sents.push({ key: `th:${n}:${a.en}`, g: 'th', en: `There are ${nums[n - 1]} ${a.pl}.`, zh: `有${nz[n - 1]}${a.cl}${a.zh}。`, alts: [`There are ${n} ${a.pl}.`], why: '兩個以上用 There are ＋複數名詞。',
         blanks: [{ fam: 'are', w: 'are', opts: ['are', 'is', 'am', 'be'], why: '兩個以上用 There are。' }, { fam: 'pl', w: a.pl, opts: plOpts, cue: `${nz[n - 1]}${a.cl}${a.zh}`, why: `${a.en} 的複數是 ${a.pl}。` }], ask: { prompt: `說說看：有${nz[n - 1]}${a.cl}${a.zh}。`, hint: 'There are …' } });
       for (let n = 1; n <= 10; n++) replies.push({ key: `hm:${n}:${a.en}`, card: `hm:${a.en}`, q: `How many ${a.pl} are there?`, cue: `🔢 ${nz[n - 1]}${a.cl}`, kind: n === 1 ? 'one' : 'many',
@@ -628,6 +628,9 @@
         { q: "What's her favorite season?", qz: '她最喜歡哪個季節？', a: 'Her favorite season is spring.', az: '她最喜歡春天。' }],
       sents, replies });
   })();
+
+  // be 動詞、Do／Does 的空格：打字版沒有選項，過去式放進去也通 → 一律補提示（段考複習也看得到；2026-12-13）
+  U.forEach(u => u.sents.forEach(x => (x.blanks || []).forEach(b => { if (!b.hint && b.fam !== 's3') b.hint = /^(am|is|are)$/i.test(b.w) ? '現在式' : /^do(es)?$/i.test(b.w) ? (/^D/.test(b.w) ? 'Do 或 Does' : 'do 或 does') : b.hint; })));
 
   window.DATA_TEXTBOOK = U;
 })();
