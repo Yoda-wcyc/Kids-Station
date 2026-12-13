@@ -185,6 +185,26 @@ Object.keys(WANT).forEach(isl => {
   });
 }
 
+// ---------- 12-13 社會、自然改過字的題目（S.qid）：id 跟 mindmap.js qHash 一樣，錯題重練才接得上 ----------
+{
+  const I = island('g5'), W = I.ctx, EX = W.KidsExam, us = EX.allUnits(EX.ranges(W.KidsCompletion.catalog({ textbook: W.DATA_TEXTBOOK }), W.KidsGrades.only, 'g5')).filter(u => /^(social|science)$/.test(u.kind)); loadKinds(I, us);
+  ok(/function qHash\(s\)\{ var K = KMx\(\); return \(D\.qid \|\| \{\}\)\[s\] \|\| \(K \? K\.hash\(s\)/.test(read('mindmap/mindmap.js')), 'mindmap.js qHash 的算法沒變（變了這裡和 exam.js mmPool 要一起改）');
+  let n = 0;
+  us.forEach(u => {
+    const qid = (u.kind === 'social' ? W.DATA_SOCIAL : W.DATA_SCIENCE).qid, p = EX.pool(W, u);
+    p.filter(q => q.it.src === 'q').forEach(q => ok(q.id === u.uid + '|q|' + (qid[q.raw.q] || W.KidsMistakes.hash(q.raw.q)), u.key + '：id 跟錯題重練算的一樣 ' + q.raw.q));
+    p.filter(q => qid[q.raw.q]).forEach(q => {
+      n++; EX.mistake(W, q, false, {}); const e = W.KidsMistakes.list(u.subj).filter(x => x.id === q.id);
+      ok(e.length === 1 && e[0].id.endsWith('|q|' + qid[q.raw.q]), '答錯存成原本的 id ' + q.raw.q);
+      const all = W.KidsMistakes.loadAll(); all[u.subj][q.id].due = 0; W.localStorage.setItem('kids_mistakes', JSON.stringify(all));
+      ok(EX.mistake(W, q, true, {}) === 'counted', '到期在段考答對＝同一筆往畢業走 ' + q.raw.q);
+      const k = EX.unpack(JSON.parse(JSON.stringify(EX.pack('g5', { n: 20, i: 0, end: 0, names: { [u.key]: u }, qs: [q], ans: [0] }))), 'g5', { [u.key]: EX.pool(W, u) });
+      ok(k && k.qs[0].id === q.id, '接著寫還原回同一個 id');
+    });
+  });
+  ok(n === 9, '改過字的 10 題裡，段考出得了的 9 題（另 1 題是排順序）都驗過 ' + n);
+}
+
 // ---------- 五年級國語「語文能力」（2026-12-13）：資料格式、同一篇排在一起、錯題只存 id 由題庫補字、只在五六年級島 ----------
 {
   const I = island('g5'), W = I.ctx, EX = W.KidsExam, C = W.KidsMistakes._core, H = require(path.join(SITE, 'mistakes-hub.js')), KG = W.KidsGrades;

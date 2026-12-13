@@ -123,6 +123,31 @@ async function fixes1213() {
 }
 
 // 📝 五年級國語「語文能力」
+// 社會、自然改過字的題目（S.qid）：段考答錯 → 錯題重練（mindmap ?mistakes=1）→ 到期答對 3 次 → 從錯題本消失
+async function qid() {
+  for (const [sub, n] of [['social', 3], ['science', 6]]) {
+    await go('/exam.html?qid'); await ev(`sessionStorage.clear(); ` + SEED('G5')); await go('/exam.html');
+    const keys = await ev(`return KidsExam._ui.ranges.subjects.find(s => s.k === '${sub}').books[0].units.map(u => u.key)`);
+    await ev(PICK(keys)); await ev(`document.querySelector('#ex-go').click(); return 1`); for (let i = 0; i < 100 && !(await ev('return !!KidsExam._ui.paper')); i++) await sleep(200);
+    // 卷子換成這幾題（走存檔接著寫那條路），真的點錯的選項、交卷
+    const want = await ev(`const D = window['DATA_' + '${sub}'.toUpperCase()], us = KidsExam.allUnits(KidsExam._ui.ranges).filter(u => u.key.startsWith('mm:${sub}:')), qs = [];
+      us.forEach(u => KidsExam.pool(window, u).filter(q => D.qid[q.raw.q]).forEach(q => qs.push([q.key, q.id, q.ord, q.raw.q])));
+      const s = JSON.parse(sessionStorage.getItem('kids_exam_paper')); s.qs = qs.map(q => q.slice(0, 3)); s.ans = qs.map(() => null); s.i = 0; s.keys = [...new Set(qs.map(q => q[0]))]; KidsExam._ui.paper.done = true; sessionStorage.setItem('kids_exam_paper', JSON.stringify(s)); return qs.map(q => q[3])`);
+    await go('/exam.html'); for (let i = 0; i < 100 && !(await ev('return !!KidsExam._ui.paper')); i++) await sleep(200);
+    const A = await ev(ANSWER(0));
+    const count = () => ev(`return KidsMistakes.list('${sub}').length`), due = () => ev(`const a = JSON.parse(localStorage.getItem('kids_mistakes')); Object.values(a.${sub}).forEach(e => { if (!e.d) e.due = 0; }); localStorage.setItem('kids_mistakes', JSON.stringify(a)); return 1`);
+    const left = [await count()]; let seen = 0;
+    for (let r = 0; r < 3; r++) {
+      await due(); await go('/mindmap/' + sub + '.html?mistakes=1'); await sleep(300);
+      seen += await ev(`const D = window['DATA_' + '${sub}'.toUpperCase()], all = {}; D.units.forEach(u => (u.quiz || []).forEach(q => { all[q.q] = q; })); let n = 0;
+        for (let i = 0; i < 20; i++) { const t = document.querySelector('#panel').innerText, q = Object.values(all).find(q => D.qid[q.q] && t.includes(q.q)); if (!q) break; n++;
+          document.querySelector('[data-act="' + (q.type === 'tf' ? 'qtf' : 'qmc') + '"][data-v="' + q.a + '"]').click(); document.querySelector('[data-act="qNext"]').click(); } return n`);
+      left.push(await count());
+    }
+    assert(A.done && A.right === 0 && want.length === n && left.join() === [n, n, n, 0].join() && seen === n * 3, sub + '：改過字的 ' + n + ' 題，段考答錯→錯題重練出得來→答對 3 次→消失 ' + JSON.stringify({ want: want.length, left, seen }));
+  }
+}
+
 async function c5() {
   const wait = async () => { for (let i = 0; i < 100 && !(await ev('return !!(KidsExam._ui.paper)')); i++) await sleep(200); };
   await size(1180, 820); await go('/exam.html?c5'); await ev('sessionStorage.clear(); ' + SEED('G5')); await go('/exam.html');
@@ -290,6 +315,7 @@ async function main() {
     await ev(`if (KidsExam._ui.paper) KidsExam._ui.paper.done = true; return 1`);   // 作答中換頁會跳 beforeunload，headless 會卡住
   }
   await fixes1213();
+  await qid();
   // 學習島頁首入口
   await go('/index.html#island/g7'); await sleep(1500);
   assert(await ev(`const a = document.querySelector('#isl-exam'); return !!a && a.getAttribute('href') === 'exam.html' && /段考複習/.test(a.textContent)`), '學習島頁首有「📝 段考複習」');
@@ -310,7 +336,7 @@ async function main() {
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
-      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true });   // 作答中重新整理：瀏覽器自己的離開提醒
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));

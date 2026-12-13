@@ -207,7 +207,7 @@
   function mmPool(W, u, D) {
     var X = W.MMExam; if (!X || !D) return [];
     if (W.SGen && D.gens && !D.__exGen) { D.__exGen = 1; (D.units || []).forEach(function (x) { var g = D.gens[x.id]; if (g) try { x.quiz = (x.quiz || []).concat(W.SGen.build(x.id, g)); } catch (e) { } }); }   // 同 mindmap.js：國一自然程式題接在練習題後面
-    var seen = {}, out = [], rand = seeded('ex|' + u.uid), hash = mmHash(W);
+    var seen = {}, out = [], rand = seeded('ex|' + u.uid), h0 = mmHash(W), hash = function (s) { return (D.qid || {})[s] || h0(s); };   // 同 mindmap.js qHash：題目改過字照舊用原本的 id，錯題本才接得上
     for (var i = 0; i < 8; i++) {
       var P = X.unitPaper({ units: D.units, exam: D.exam }, u.uid, { hash: hash, rand: rand }); if (!P) break;
       P.items.forEach(function (it) {
