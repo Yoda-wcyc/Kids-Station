@@ -14,7 +14,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
     lessons: [
       { id: 'g7b14-l1', s: 0, title: '生物圈', keys: ['生物圈'], children: [
         { id: 'g7b14-l1-c1', s: 1, title: '生物圈的範圍', keys: ['生物圈'], points: [
-          { t: '地球上有生物生存的地方合稱生物圈，包括大氣圈下層、水圈和岩石圈表層。', cands: [{ w: '生物圈', core: true, s: 20 }, { w: '水圈', s: 21 }, { w: '岩石圈', s: 22 }] }] }] },
+          { t: '地球上有生物生存的地方合稱生物圈，包括大氣圈下層、水圈和岩石圈表層。', cands: [{ w: '生物圈', core: true, s: 20 }, { w: '水圈', s: 21 }, { w: '岩石圈', s: 22 }], par: false }] }] },
       { id: 'g7b14-l2', s: 2, title: '族群、群集與生態系', keys: ['族群', '群集', '生態系'], children: [
         { id: 'g7b14-l2-c1', s: 3, title: '族群', keys: ['族群'], points: [
           { t: '同一時間、同一地區內，同一種生物的所有個體合稱一個族群。', cands: [{ w: '同一種生物', core: true, s: 24 }, { w: '族群', core: true, s: 25 }] }] },

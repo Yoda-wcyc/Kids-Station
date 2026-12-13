@@ -19,7 +19,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
         { id: 'g7b9-l1-c1', s: 1, title: '分類的依據', keys: ['依據'], points: [
           { t: '生物學家主要依照構造特徵和親緣關係來分類生物。', cands: [{ w: '構造特徵', core: true, s: 20 }, { w: '親緣關係', core: true, s: 21 }] }] },
         { id: 'g7b9-l1-c2', s: 2, title: '分類階層', keys: ['階層'], points: [
-          { t: '分類階層由大到小依序是界、門、綱、目、科、屬、種。', cands: [{ w: '界', core: true, s: 22 }, { w: '種', core: true, s: 23 }] },
+          { t: '分類階層由大到小依序是界、門、綱、目、科、屬、種。', cands: [{ w: '界', core: true, s: 22 }, { w: '種', core: true, s: 23 }], par: false },
           { t: '種是最基本的分類單位：同一種生物能交配，並生下有生殖能力的後代。', cands: [{ w: '生殖能力', core: true, s: 24 }, { w: '基本', s: 25 }] },
           { t: '分類階層越低，同一群裡的生物越相似，親緣關係也越近。', cands: [{ w: '越相似', core: true, s: 26 }] }] },
         { id: 'g7b9-l1-c3', s: 3, title: '五界', keys: ['五界'], points: [

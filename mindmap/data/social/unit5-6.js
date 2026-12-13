@@ -68,7 +68,7 @@ window.DATA_SOCIAL = window.DATA_SOCIAL || { units: [], alts: {} };
           ] },
           { id: "u5-l2-t2", title: "生活出現新習慣", keys: ["新習慣"], verify: true, points: [
             { t: "日治時期推行標準時間和一星期七天的作息，火車、學校都照時間走，大家越來越有守時觀念。", cands: [{ w: "守時", core: true }, { w: "標準時間" }, { w: "星期" }] },
-            { t: "總督府也推動斷髮、放足：男生剪掉辮子，女生不再纏小腳。", cands: [{ w: "斷髮", core: true }, { w: "放足", core: true }, { w: "辮子" }] }
+            { t: "總督府也推動斷髮、放足：男生剪掉辮子，女生不再纏小腳。", cands: [{ w: "斷髮", core: true }, { w: "放足", core: true }, { w: "辮子" }], par: false }
           ] },
           // 2026-11-02 補：查證出處＝國美館新聞稿〈黃土水與他的時代〉（ntmofa.gov.tw News_Content n=1384 s=223668）、國美典藏陳澄波條目、文化部 GPI〈專訪國美館林明賢研究員02〉（gpi.culture.tw/news/12639）
           { id: "u5-l2-t3", title: "新舊藝術的融合與共存", keys: ["藝術","融合"], verify: true, points: [
@@ -162,7 +162,7 @@ window.DATA_SOCIAL = window.DATA_SOCIAL || { units: [], alts: {} };
           ] },
           { id: "u6-l1-t4", title: "實施戒嚴", keys: ["戒嚴"], verify: true, points: [
             { t: "從西元1949年5月20日起，臺灣實施戒嚴，政府說是為了維持安全和秩序。", cands: [{ w: "戒嚴", core: true }, { w: "5月20日" }, { w: "秩序" }] },
-            { t: "戒嚴時期，人民集會、遊行和言論受到限制，不能成立新政黨、不能隨意開辦報紙，叫做黨禁、報禁。", cands: [{ w: "黨禁", core: true }, { w: "報禁", core: true }, { w: "集會" }] },
+            { t: "戒嚴時期，人民集會、遊行和言論受到限制，不能成立新政黨、不能隨意開辦報紙，叫做黨禁、報禁。", cands: [{ w: "黨禁", core: true }, { w: "報禁", core: true }, { w: "集會" }], par: false },
             { t: "這段時期很多人因為政治原因被逮捕、判刑，後來稱為白色恐怖。", cands: [{ w: "白色恐怖", core: true }, { w: "逮捕" }] }
           ] }
         ] },

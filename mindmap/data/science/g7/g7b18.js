@@ -49,7 +49,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { t: '被人帶到原本沒有分布地區的生物叫外來種；大量繁殖並危害當地生態的，稱為入侵種。', cands: [{ w: '外來種', core: true, s: 35 }, { w: '入侵種', core: true, s: 36 }] },
           { t: '外來入侵種常因缺少天敵而大量繁殖，和原生種競爭食物與空間。', cands: [{ w: '天敵', core: true, s: 37 }, { w: '原生種', core: true, s: 38 }] }] },
         { id: U + '-l3-c3', s: 11, title: '環境汙染', keys: ['汙染'], points: [
-          { t: '農藥、廢水和塑膠垃圾會汙染環境，使生物生病或死亡。', cands: [{ w: '農藥', core: true, s: 39 }, { w: '塑膠', s: 40 }] },
+          { t: '農藥、廢水和塑膠垃圾會汙染環境，使生物生病或死亡。', cands: [{ w: '農藥', core: true, s: 39 }, { w: '塑膠', s: 40 }], par: false },
           { t: '有些不易分解的汙染物會沿著食物鏈，累積在高階消費者體內。', cands: [{ w: '食物鏈', core: true, s: 41 }, { w: '累積', s: 42 }] }] },
         { id: U + '-l3-c4', s: 12, title: '過度利用', keys: ['過度利用'], points: [
           { t: '捕撈或採集的速度超過生物繁殖的速度，族群數量就會越來越少。', cands: [{ w: '繁殖', core: true, s: 43 }, { w: '族群', s: 44 }] }] },

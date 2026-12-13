@@ -98,7 +98,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
             { t: "用噴霧器噴水霧時，要背對太陽、朝陰暗的地方噴，再移動自己的位置和角度找彩虹。", cands: [{ w: "陰暗", core: true }, { w: "噴霧器" }] }
           ], children: [
           { id: "n1-b2a", rel: "觀察", title: "噴泉前方、瀑布旁邊看得到彩虹", keys: ["噴泉", "瀑布"],
-            cands: [{ w: "噴泉" }, { w: "瀑布" }], children: [
+            cands: [{ w: "噴泉" }, { w: "瀑布" }], par: ["噴泉", "瀑布"], children: [
             { id: "n1-b2a1", rel: "操作實驗", title: "陽光用合適的角度照到空氣中的小水滴，經過折射和反射，就形成彩虹", keys: ["小水滴", "折射", "反射"],
               cands: [{ w: "折射", core: true }, { w: "反射", core: true }, { w: "小水滴" }, { w: "角度" }] }
           ] },
@@ -114,10 +114,10 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { id: "n1-b3a", rel: "觀察", title: "透過放大鏡看東西，東西看起來變大了", keys: ["放大鏡", "大"],
             cands: [{ w: "放大鏡" }, { w: "變大" }], children: [
             { id: "n1-b3a1", rel: "操作實驗", title: "放大鏡可以成像，也可以聚光", keys: ["成像", "聚光"],
-              cands: [{ w: "成像", core: true }, { w: "聚光", core: true }] }
+              cands: [{ w: "成像", core: true }, { w: "聚光", core: true }], par: ["成像", "聚光"] }
           ] },
           { id: "n1-b3b", title: "放大鏡是中間厚、兩邊薄的透鏡", keys: ["中間厚"], cands: [{ w: "中間厚", core: true }, { w: "兩邊薄" }] },
-          { id: "n1-b3c", title: "看得到放大正立或放大倒立的像", keys: ["正立", "倒立"], cands: [{ w: "正立", core: true }, { w: "倒立", core: true }] },
+          { id: "n1-b3c", title: "看得到放大正立或放大倒立的像", keys: ["正立", "倒立"], cands: [{ w: "正立", core: true }, { w: "倒立", core: true }], par: ["正立", "倒立"] },
           { id: "n1-b3d", title: "投影機、手電筒加上凸透鏡", keys: ["凸透鏡"], cands: [{ w: "凸透鏡", core: true }, { w: "投影機" }] }
         ] }
       ] }
@@ -323,7 +323,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
         ] },
         { id: "n2-a4", title: "植物體內水的運輸", keys: ["運輸"], points: [
             { t: "把植物插在染紅的水裡，可以看到水從根進入，送到整株植物。", cands: [{ w: "根", core: true }] },
-            { t: "切開莖，橫切面的紅點、縱切面的紅絲，都是紅色的水走過的地方。", cands: [{ w: "紅點", core: true }, { w: "縱切面" }] },
+            { t: "切開莖，橫切面的紅點、縱切面的紅絲，都是紅色的水走過的地方。", cands: [{ w: "紅點", core: true }, { w: "縱切面" }], par: false },
             { t: "想看清楚葉子的構造，可以用眼睛、放大鏡或顯微鏡。", cands: [{ w: "顯微鏡", core: true }] }
           ], children: [
           { id: "n2-a4a", title: "莖負責輸送水分和養分", keys: ["莖", "輸送"], cands: [{ w: "輸送", core: true }] },
@@ -352,7 +352,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { id: "n2-b1b", title: "雄蕊：花絲和花藥，花藥裡有花粉", keys: ["雄蕊"], cands: [{ w: "花藥", core: true }, { w: "花粉", core: true }, { w: "花絲" }] },
           { id: "n2-b1c", title: "雌蕊：柱頭、花柱和子房", keys: ["雌蕊"], cands: [{ w: "柱頭", core: true }, { w: "子房", core: true }, { w: "花柱" }] },
           { id: "n2-b1d", title: "花萼保護花，花瓣吸引鳥和昆蟲", keys: ["花萼", "花瓣"], cands: [{ w: "花萼", core: true }, { w: "花瓣", core: true }] },
-          { id: "n2-b1e", title: "授粉後，子房變果實、胚珠變種子", keys: ["子房", "胚珠"], cands: [{ w: "果實", core: true }, { w: "胚珠", core: true }, { w: "種子" }] }
+          { id: "n2-b1e", title: "授粉後，子房變果實、胚珠變種子", keys: ["子房", "胚珠"], cands: [{ w: "果實", core: true }, { w: "胚珠", core: true }, { w: "種子" }], par: false }
         ] },
         { id: "n2-b2", rel: "包含", title: "繁殖", keys: ["繁殖"], children: [
           { id: "n2-b2a", title: "種子繁殖", keys: ["種子"], children: [
@@ -369,7 +369,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
             { t: "果實能保護種子，也幫種子用各種方法到別的地方，在合適的環境長大。", cands: [{ w: "保護", core: true }] }
           ], children: [
           { id: "n2-b3a", rel: "例如", title: "靠風力、自身彈力、動物力、水力等方式傳播", keys: ["風力", "彈力", "動物", "水力"],
-            cands: [{ w: "風力", core: true }, { w: "動物力", core: true }, { w: "彈力" }, { w: "水力" }], points: [
+            cands: [{ w: "風力", core: true }, { w: "動物力", core: true }, { w: "彈力" }, { w: "水力" }], par: ["風力", "動物力", "水力"], points: [
               { t: "靠風飄走：青楓、蒲公英。", cands: [{ w: "蒲公英", core: true }, { w: "青楓" }] },
               { t: "果實裂開把種子彈出去：黃花酢漿草、非洲鳳仙。", cands: [{ w: "黃花酢漿草", core: true }, { w: "非洲鳳仙" }] },
               { t: "請動物幫忙帶走：雀榕、大花咸豐草。", cands: [{ w: "雀榕", core: true }, { w: "大花咸豐草" }] },

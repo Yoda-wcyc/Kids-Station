@@ -30,7 +30,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { t: 'DNA 是遺傳物質，上面帶有控制性狀的基因。', cands: [{ w: '遺傳物質', core: true, s: 25 }, { w: '基因', core: true, s: 26 }] }] },
         { id: 'g7b1-l1-c2', s: 2, title: '同源染色體', keys: ['同源染色體'], points: [
           { t: '體細胞裡的染色體兩兩成對，成對的兩條叫同源染色體。', cands: [{ w: '兩兩成對', core: true, s: 27 }, { w: '同源染色體', core: true, s: 28 }] },
-          { t: '每一對同源染色體，一條來自父親、一條來自母親。', cands: [{ w: '父親', core: true, s: 29 }, { w: '母親', s: 30 }] }] },
+          { t: '每一對同源染色體，一條來自父親、一條來自母親。', cands: [{ w: '父親', core: true, s: 29 }, { w: '母親', s: 30 }], par: ['父親', '母親'] }] },
         { id: 'g7b1-l1-c3', s: 3, title: '染色體數目', keys: ['數目'], points: [
           { t: '同一種生物的體細胞，染色體數目都相同。', cands: [{ w: '體細胞', core: true, s: 31 }, { w: '相同', s: 32 }] },
           { t: '人類體細胞有 46 條染色體，也就是 23 對。', cands: [{ w: '46 條', core: true, s: 33 }, { w: '23 對', s: 34 }] }] }] },

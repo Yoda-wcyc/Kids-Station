@@ -277,7 +277,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
             { t: "靠近地面的空氣變冷，水蒸氣凝結成小水滴飄在地面附近，就是霧。", cands: [{ w: "地面附近", core: true }] },
             { t: "雲和霧形成的原因一樣，只是位置不同：從山下看到山腰的雲，走到山腰就是在霧裡。", cands: [{ w: "山腰", core: true }] },
             { t: "冬天對著冷玻璃哈氣、吃熱湯麵時眼鏡起霧，也是水蒸氣遇冷凝結。", cands: [{ w: "眼鏡", core: true }, { w: "哈氣" }] },
-            { t: "濃霧會讓人看不清楚，開車要打開霧燈、放慢速度。", cands: [{ w: "放慢速度", core: true }, { w: "霧燈" }] }
+            { t: "濃霧會讓人看不清楚，開車要打開霧燈、放慢速度。", cands: [{ w: "放慢速度", core: true }, { w: "霧燈" }], par: false }
           ], children: [
           { id: "n10-a2a", rel: "推論", title: "水蒸氣遇冷凝結成雲和霧", keys: ["凝結"] }
         ] },

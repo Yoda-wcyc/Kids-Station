@@ -1,6 +1,7 @@
 /* 社會科／自然科心智圖：挖空抽題引擎（純函式，可在瀏覽器與 node 測試共用）
  * - rng(seed)：可重現的亂數（mulberry32）
  * - normPoint(p)：重點 → {text, cands:[{w, core, i, alts}]}（i＝在 text 中的位置，-1＝找不到）
+ * - peers(np, ci)／swapCands(np, a, b)：同句並列詞可以對調作答（par:false 的重點不行）
  * - drawCloze(points, store, rand, opts)：每條重點抽 1～2 個候選詞挖空，整份約 35～50%
  * - archNodes(unit)：背架構要考的節點（第 1 層以下的節點；連線上的關係詞 rel 不在裡面，只當提示顯示）
  * - drawArch(items, store, rand, ratio)：背架構第 2／3 關，隨機挖約 60% 的節點（rel 一律不挖）
@@ -107,7 +108,28 @@
       cands.push(o);
     });
     cands.sort(function (a, b) { return a.i - b.i; });
-    return { text: text, cands: cands };
+    return { text: text, cands: cands, par: p.par };
+  }
+
+  /* 並列詞對調（2026-12-13）：「基督教和天主教」兩格都挖空時，先寫天主教也對。
+   * peers(np, ci)＝跟第 ci 個候選詞並列、可以對調的其他候選詞：兩詞之間只隔「、和與及或跟」（可以再夾不超過 12 個字的並列項）。
+   * 資料可以自己指定：par:false＝不能對調（有先後、各帶自己的話、跟前後文一一對應）；par:["正立","倒立"]＝就是這幾個詞可以對調。寫在那條重點上，句子節點寫在節點上。 */
+  var PAR = /^[」〉]?\s*[、和與及或跟](?:[^，。；：]{0,12}[、和與及或跟])?\s*[「〈]?$/;
+  function peers(np, ci) {
+    var C = np.cands, out = [];
+    function par(a, b) { return C[a] && C[b] && C[a].i >= 0 && PAR.test(np.text.slice(C[a].i + C[a].w.length, C[b].i)); }
+    if (np.par === false) return out;
+    if (np.par) { C.forEach(function (c, i) { if (i !== ci && np.par.indexOf(c.w) >= 0 && np.par.indexOf(C[ci].w) >= 0) out.push(i); }); return out; }
+    for (var l = ci; par(l - 1, l); l--) out.push(l - 1);
+    for (var r = ci; par(r, r + 1); r++) out.push(r + 1);
+    return out;
+  }
+  /* 兩個候選詞互換位置：句子和每個候選詞的位置一起更新 */
+  function swapCands(np, a, b) {
+    var segs = segments(np), A = np.cands[a], B = np.cands[b], text = '';
+    ['w', 'core', 'alts', 'real'].forEach(function (k) { var t = A[k]; A[k] = B[k]; B[k] = t; });
+    segs.forEach(function (s) { if (s.c) s.c.i = text.length; text += s.c ? s.c.w : s.t; });
+    np.text = text;
   }
 
   /* 把一條重點切成段落；hidden＝要挖空的候選索引集合 */
@@ -273,6 +295,6 @@
     return out;
   }
 
-  return { RELS: RELS, GENERIC: GENERIC, isRel: isRel, isNoQuiz: isNoQuiz, candOk: candOk, normW: normW, archNodes: archNodes, rng: rng, shuffle: shuffle, pickQuiz: pickQuiz, normPoint: normPoint, segments: segments, weight: weight, wsample: wsample,
+  return { RELS: RELS, GENERIC: GENERIC, isRel: isRel, isNoQuiz: isNoQuiz, candOk: candOk, normW: normW, archNodes: archNodes, rng: rng, shuffle: shuffle, pickQuiz: pickQuiz, normPoint: normPoint, segments: segments, peers: peers, swapCands: swapCands, weight: weight, wsample: wsample,
     drawCloze: drawCloze, drawArch: drawArch, commitSession: commitSession, recordAnswer: recordAnswer, archBoard: archBoard, pairBlocks: pairBlocks };
 });

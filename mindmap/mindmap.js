@@ -253,7 +253,7 @@ function quizAns(q){
   return '';
 }
 /* 程式題（q.gid）錯題 id '<單元>|G|<gid>'（重做時同種子重建）；國一另記 p.e 錯誤類型 */
-function mkQuiz(q, ok, e){ if(!KMx() || MKMODE) return; var u = unit(), p = {u:u.id, k:q.gid ? 'G' : 'q', s:q.q, a:quizAns(q)}; if(e) p.e = e; mkRec(u.id + (q.gid ? '|G|' + q.gid : '|q|' + KMx().hash(q.q)), ok, p); }
+function mkQuiz(q, ok, e){ if(!KMx() || MKMODE) return; var u = unit(), p = {u:u.id, k:q.gid ? 'G' : 'q', s:q.q, a:quizAns(q)}; if(e) p.e = e; mkRec(u.id + (q.gid ? '|G|' + q.gid : '|q|' + qHash(q.q)), ok, p); }
 var RVMODE = /[?&]review=1/.test(location.search);   // 🔁 今天要複習：只出到期的（錯題＋閃卡）；其他跟只練錯題一樣
 var MKMODE = RVMODE || /[?&]mistakes=1/.test(location.search);
 
@@ -335,7 +335,7 @@ function allDataNodes(u){ var out = []; (function w(d, depth){ if(depth) out.pus
  * 句子節點在 npOf 裡排第 0 條、pid＝節點id-s；points 照原本 節點id-p<i>。 */
 function bstore(uid){ var all = lsGet(BKEY, {}); return all[pk(uid)] || {sess:0, w:{}, a:{}}; }
 function bsave(uid, st){ var all = lsGet(BKEY, {}); all[pk(uid)] = st; lsSet(BKEY, all); syncTouch(false); }
-function titleNp(d){ if(!d.cands) return null; if(!d._tnp) d._tnp = SB.normPoint({t:d.title, cands:d.cands}); return d._tnp; }
+function titleNp(d){ if(!d.cands) return null; if(!d._tnp) d._tnp = SB.normPoint({t:d.title, cands:d.cands, par:d.par}); return d._tnp; }
 function npOf(d){ if(!d._np) d._np = (d.points || []).map(SB.normPoint); return d._np; }
 function pointsOf(d){ var out = [], t = titleNp(d); if(t) out.push({pid:d.id + '-s', np:t, node:d, pi:-1}); npOf(d).forEach(function(np, pi){ out.push({pid:d.id + '-p' + pi, np:np, node:d, pi:pi}); }); return out; }
 function unitPoints(u){ var out = []; (function w(d){ out.push.apply(out, pointsOf(d)); kidsData(d).forEach(w); })(u); return out; }
@@ -607,11 +607,18 @@ function openBlank(key){
   var inp = $('#popIn'); if(inp){ inp.focus(); inp.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); blankSubmit(); } }); }
 }
 function closePop(){ $('#pop').hidden = true; if($('#modal').hidden) $('#back').hidden = true; popKey = null; }
+/* 寫的是同句另一個並列、還沒作答的空格的答案（基督教／天主教）→ 兩個詞換位置，這格算對（2026-12-13）；已作答的那格不再比，同一個詞不會得兩次分 */
+function swapBlank(b, v){
+  var np = npByPid(b.node, b.pi), hid = hiddenSet(b.pid), s = cz();
+  var o = SB.peers(np, b.ci).filter(function(ci){ return hid.has(ci) && !s[b.pid + ':' + ci] && matchAns(v, np.cands[ci].w, np.cands[ci].alts); })[0];
+  if(o == null) return false;
+  SB.swapCands(np, b.ci, o); return true;
+}
 function blankSubmit(){
   var b = BL[popKey], inp = $('#popIn'); if(!b || !inp) return;
   var s = cz();
   if(!inp.value.trim()){ $('#popMsg').textContent = '先寫寫看喔！'; return; }
-  if(matchAns(inp.value, b.cand.w, b.cand.alts)){ s[popKey] = {st:'ok', first:!b.tries && !b.logged && !czMiss()[popKey]}; coinAnswer(true); if(!b.logged){ b.logged = true; logBlank(b, !b.tries); } var nid = b.node.id; closePop(); toast('答對了！🎉'); render(nid); checkClozeDone(); }
+  if(matchAns(inp.value, b.cand.w, b.cand.alts) || swapBlank(b, inp.value)){ s[popKey] = {st:'ok', first:!b.tries && !b.logged && !czMiss()[popKey]}; coinAnswer(true); if(!b.logged){ b.logged = true; logBlank(b, !b.tries); } var nid = b.node.id; closePop(); toast('答對了！🎉'); render(nid); checkClozeDone(); }
   else { b.tries = (b.tries || 0) + 1; czMiss(popKey); coinAnswer(false);
     var m = $('#popMsg'); m.className = 'msg no'; m.textContent = b.tries >= 2 ? '還不對喔～可以按「看答案」' : '不對喔，再想想看！'; var pp = $('#pop'); pp.classList.remove('shake'); void pp.offsetWidth; pp.classList.add('shake'); inp.select(); }
 }
@@ -850,7 +857,8 @@ function l4grade(){
 var QTYPE = {mc:'選擇題', tf:'是非題', order:'排順序', match:'配對題'};
 /* 一輪抽 QN 題（SB.pickQuiz）：還沒學會的（同層裡錯題庫的先）→ ⭐ 學會了（答對 2 次）的；各層內難度 d 由小到大，出題順序也照 d。每題答對過幾次見 qN／qBump */
 var QN = 15;
-function qHash(s){ var K = KMx(); return K ? K.hash(s) : String(s); }
+/* 題目改過字：D.qid[新題目文字]＝原本的雜湊，錯題本和「答對幾次」才接得上 */
+function qHash(s){ var K = KMx(); return (D.qid || {})[s] || (K ? K.hash(s) : String(s)); }
 function startQuiz(){ var u = unit(), K = KMx(), mk = {};
   if(K) try{ K.list(SUBJ, u.id).forEach(function(e){ var h = e.id.split('|q|')[1]; if(h) mk[h] = 1; }); }catch(e){}
   var q0 = bstore(u.id).q || {}, learned = {}; Object.keys(q0).forEach(function(h){ if(+q0[h] >= 2) learned[h] = 1; });   // ⭐ 學會了的題排最後（答對 1 次的還算沒學會）
@@ -1088,7 +1096,7 @@ function iaRec(q, ok){ var u = unit(), all = lsGet(IKEY, {}), k = SUBJ + ':' + q
 function findPid(u, pid){ var hit = null; (function w(d){ if(hit) return; if(pid === d.id + '-s' || (pid.indexOf(d.id + '-p') === 0 && /^\d+$/.test(pid.slice(d.id.length + 2)))) hit = d; kidsData(d).forEach(w); })(u); return hit; }
 function mkQ(e){
   var p = e.p || {}, K = KMx(), u = ALL_UNITS.filter(function(x){ return x.id === p.u; })[0]; if(!u || !K) return null;
-  if(p.k === 'q'){ var h = e.id.split('|q|')[1]; return (u.quiz || []).filter(function(q){ return K.hash(q.q) === h; })[0] || null; }
+  if(p.k === 'q'){ var h = e.id.split('|q|')[1]; return (u.quiz || []).filter(function(q){ return qHash(q.q) === h; })[0] || null; }
   if(p.k === 'G'){ var gid = e.id.split('|G|')[1]; return (u.quiz || []).filter(function(q){ return q.gid === gid; })[0] || null; }   // 程式題：載入時同種子展開過，用 gid 找回原題
   if(p.k === 'L'){ var lm = /\|L\|(.+):(q\d+)$/.exec(e.id), ls = lm && litSets(u).filter(function(x){ return x.id === lm[1]; })[0], lq = ls && ls.qs.filter(function(x){ return x.id === lm[2]; })[0];   // 素養題組：原題重做，連同資料
     return lq && lq.type !== 'open' ? Object.assign({}, lq, {tl:'🧩 素養題組', ctx:ls}) : null; }

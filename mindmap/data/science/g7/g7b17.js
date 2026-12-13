@@ -26,7 +26,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { t: '沙漠動物多在夜間活動，避開白天的高溫。', cands: [{ w: '夜間', core: true, s: 29 }] }] }] },
       { id: 'g7b17-l2', s: 4, title: '水域生態系', keys: ['水域'], children: [
         { id: 'g7b17-l2-c1', s: 5, title: '淡水', keys: ['淡水'], points: [
-          { t: '河流、湖泊、池塘屬於淡水生態系；溪流上游水流急，魚常有吸盤或流線形的身體。', cands: [{ w: '淡水生態系', core: true, s: 30 }, { w: '吸盤', s: 31 }, { w: '流線形', s: 32 }] }] },
+          { t: '河流、湖泊、池塘屬於淡水生態系；溪流上游水流急，魚常有吸盤或流線形的身體。', cands: [{ w: '淡水生態系', core: true, s: 30 }, { w: '吸盤', s: 31 }, { w: '流線形', s: 32 }], par: false }] },
         { id: 'g7b17-l2-c2', s: 6, title: '河口', keys: ['河口'], points: [
           { t: '河口是河水與海水交會處，鹽度和水位每天隨潮汐改變。', cands: [{ w: '鹽度', core: true, s: 33 }, { w: '潮汐', core: true, s: 34 }] },
           { t: '臺灣河口常見水筆仔、海茄苳等紅樹林植物，以及彈塗魚、招潮蟹。', cands: [{ w: '水筆仔', s: 35 }, { w: '紅樹林', core: true, s: 36 }, { w: '彈塗魚', s: 37 }] },

@@ -288,7 +288,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
         { id: "n12-a1", title: "磁力影響指北針", keys: ["指北針"], points: [
             { t: "指北針的指針可以自由轉動，靜止時會指向南北方向；指向北方的那一端是N極，通常塗了顏色。", cands: [{ w: "南北", core: true }, { w: "N極", core: true }] },
             { t: "指針是一片磁化的小鐵片，本身就是一個小磁鐵。", cands: [{ w: "小磁鐵", core: true }] },
-            { t: "拿磁鐵的N極去接近指北針，指針的N極被推開、S極被吸過來：同極相斥、異極相吸。", cands: [{ w: "同極相斥", core: true }, { w: "異極相吸", core: true }] },
+            { t: "拿磁鐵的N極去接近指北針，指針的N極被推開、S極被吸過來：同極相斥、異極相吸。", cands: [{ w: "同極相斥", core: true }, { w: "異極相吸", core: true }], par: false },
             { t: "使用指北針要放平，遠離磁鐵和鐵製品，不然會指錯方向。", cands: [{ w: "遠離磁鐵", core: true }, { w: "放平" }] },
             { t: "磁鐵上蓋一張紙，撒上鐵粉輕輕敲，鐵粉排成一條條曲線，可以看出磁力線，兩極附近最密。", cands: [{ w: "磁力線", core: true }, { w: "鐵粉" }] },
             { t: "鐵粉可以裝在夾鏈袋裡觀察，避免吸進去或沾到眼睛。", cands: [{ w: "夾鏈袋", core: true }] }

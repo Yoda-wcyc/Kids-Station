@@ -553,7 +553,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
           { id: "n15-a1a", rel: "包含", title: "陸域生態系、水域生態系", keys: ["陸域", "水域"] }
         ] },
         { id: "n15-a2", title: "臺灣的生態系", keys: ["臺灣"], points: [
-            { t: "臺灣四面環海、高山很多，從海邊到高山溫度差很大，所以有許多不同的生態系和生物。", cands: [{ w: "高山", core: true }, { w: "四面環海" }] },
+            { t: "臺灣四面環海、高山很多，從海邊到高山溫度差很大，所以有許多不同的生態系和生物。", cands: [{ w: "高山", core: true }, { w: "四面環海" }], par: false },
             { t: "河口濕地有紅樹林，還住著招潮蟹、彈塗魚等生物。", cands: [{ w: "紅樹林", core: true }, { w: "招潮蟹", core: true }, { w: "彈塗魚" }] },
             { t: "墾丁和綠島的海邊有珊瑚礁，是許多海洋生物的家。", cands: [{ w: "珊瑚礁", core: true }, { w: "墾丁" }] },
             { t: "臺灣櫻花鉤吻鮭主要生活在大甲溪上游冰冷乾淨的溪流裡。", cands: [{ w: "櫻花鉤吻鮭", core: true }, { w: "大甲溪" }] },
@@ -579,7 +579,7 @@ window.DATA_SCIENCE = window.DATA_SCIENCE || { units: [], alts: {} };
       { id: "n15-b", title: "人類活動對生態的影響", keys: ["人類活動", "生態"], children: [
         { id: "n15-b1", title: "棲地破壞與汙染", keys: ["棲地", "汙染"], points: [
             { t: "開路、蓋房子、砍伐森林、填海造陸，會讓生物失去棲地。", cands: [{ w: "棲地", core: true }, { w: "砍伐森林" }] },
-            { t: "工廠廢水、家庭汙水、農藥和垃圾，會汙染土壤和水。", cands: [{ w: "農藥", core: true }, { w: "廢水" }] },
+            { t: "工廠廢水、家庭汙水、農藥和垃圾，會汙染土壤和水。", cands: [{ w: "農藥", core: true }, { w: "廢水" }], par: false },
             { t: "海洋中的塑膠垃圾可能被海龜誤食，也會纏住海洋動物。", cands: [{ w: "海龜", core: true }, { w: "塑膠垃圾", core: true }] },
             { t: "動物穿越道路被車輛撞死叫做路殺；在道路下方設置生物通道，可以減少路殺。", cands: [{ w: "路殺", core: true }, { w: "生物通道", core: true }] }
           ] },
