@@ -45,7 +45,7 @@ const ANSWER = nOk => `const sleep = ms => new Promise(r => setTimeout(r, ms)), 
     await sleep(20);
     const nx = document.querySelector('#ex-next'); if (nx) nx.click(); await sleep(20);
   }
-  document.querySelector('#ex-sub').click(); await sleep(250);
+  await sleep(650); document.querySelector('#ex-sub').click(); await sleep(250);   // 剛換題 0.6 秒內不收交卷
   return { done: P.done, right: P.S && P.S.right, total: P.S && P.S.total, wrong: P.res.filter(r => !r.ok).map(r => r.q.id), keys: P.qs.map(q => q.key) }`;
 const RESULT = `const t = document.querySelector('#ex-app').innerText; return { t, weak: [...document.querySelectorAll('.ex-wr a')].map(a => a.getAttribute('href')), rows: document.querySelectorAll('.ex-t tbody tr').length }`;
 const BOOK = `const a = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), e = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'); return { km: Object.keys(a).flatMap(s => Object.keys(a[s]).map(k => s + '|' + k)), ke: Object.keys(e), daily: localStorage.getItem('kids_daily'), done: localStorage.getItem('kids_done') }`;
@@ -65,7 +65,7 @@ async function fixes1213() {
   await shot('fx-375-pick.png');
   await tap('#ex-first');
   const F = await ev(`return { on: [...document.querySelectorAll('[data-k]:checked')].map(x => x.closest('.ex-book').querySelector('legend').textContent), lk: document.querySelector('[data-k="mg:g5a2"]').checked }`);
-  assert(F.on.length > 15 && F.on.every(x => x === '五上') && !F.lk, '只選五上：只勾五上、跳過鎖住的 ' + F.on.length);
+  assert(F.on.filter(x => x === '五上').length > 15 && F.on.filter(x => /^語文能力/.test(x)).length === 7 && F.on.every(x => x === '五上' || /^語文能力/.test(x)) && !F.lk && /國語不分版本/.test(await ev(`return document.querySelector('.ex-fnote').innerText`)), '只選五上：只勾五上＋國語語文能力 7 單元、跳過鎖住的、寫明國語不分版本 ' + F.on.length);
   await tap('#ex-clear'); assert(await ev(`return document.querySelectorAll('[data-k]:checked').length`) === 0, '全部清除');
   await ev(`document.querySelector('[data-k="mg:g5a2"]').closest('.ex-book').querySelector('[data-allbook]').click(); return 1`);
   const K = await ev(`const b = document.querySelector('[data-k="mg:g5a2"]').closest('.ex-book'); return { n: b.querySelectorAll('[data-k]:checked').length, all: b.querySelectorAll('[data-k]').length, lk: b.querySelector('[data-k="mg:g5a2"]').checked, full: b.querySelector('[data-allbook]').checked }`);
@@ -77,10 +77,10 @@ async function fixes1213() {
   assert(S.n < 40 && S.a === `這個範圍只有 ${S.n} 題，這次出 ${S.n} 題。` && !S.next, '題數不足寫在第一題上方 ' + JSON.stringify(S));
   // 交卷確認
   await start(['mg:g5a1', 'tb:hanlin-5-u1'], 20);
-  await ev(`const b = document.querySelector('#ex-sub'); b.click(); document.querySelector('#ex-sub').click(); const s = document.querySelector('#ex-sure'); if (s) s.click(); return 1`);
+  await sleep(650); await ev(`const b = document.querySelector('#ex-sub'); b.click(); document.querySelector('#ex-sub').click(); const s = document.querySelector('#ex-sure'); if (s) s.click(); return 1`);
   const Q = await ev(`return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`);
   assert(!Q.done && /還有 20 題沒寫：第 1、2、3/.test(Q.t), '快按兩下不會交卷、寫出沒寫的題號 ' + Q.t.slice(0, 40));
-  await tap('#ex-stay'); await tap('#ex-next'); await tap('#ex-next'); await tap('#ex-sub'); await sleep(50);
+  await tap('#ex-stay'); await tap('#ex-next'); await tap('#ex-next'); await sleep(650); await tap('#ex-sub'); await sleep(50);
   assert(await ev(`return !KidsExam._ui.paper.done && !!document.querySelector('#ex-sure')`), '問過一次以後，每次交卷都重新問');
   // 題號列
   const NB = await ev(`const bs = [...document.querySelectorAll('.ex-no')], r = bs[0].getBoundingClientRect(); bs[4].click(); await new Promise(r => setTimeout(r, 50)); const P = KidsExam._ui.paper; return { n: bs.length, w: r.width, h: r.height, i: P.i, cur: document.querySelector('.ex-no[aria-current]').textContent }`);
@@ -101,7 +101,7 @@ async function fixes1213() {
     document.querySelector('[data-n="' + j + '"]').click(); await sleep(30); const x = document.querySelector('.ex-q input'); x.focus(); x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(30); return P.i === j + 1 && document.activeElement === document.querySelector('.ex-q input')`);
   assert(E === true || E === 'none', 'Enter 換到填答題，游標直接在格子裡 ' + E);
   // 交卷：分開寫答錯、沒寫；你的答案；去練→返回看得到成績；從島上再進來＝重新選範圍
-  const wr = await ev(`const P = KidsExam._ui.paper; document.querySelector('[data-n="0"]').click(); P.ans = P.ans.map((a, i) => i < 2 ? null : P.qs[i].type === 'mc' ? (P.qs[i].ord.indexOf(P.qs[i].raw.a != null && P.qs[i].kind === 'math' ? P.qs[i].raw.a : P.qs[i].kind === 'english' ? P.qs[i].raw.options.indexOf(P.qs[i].raw.answer) : P.qs[i].a) + 1) % P.qs[i].opts.length : P.qs[i].type === 'frac' ? { n: '1', d: '997' } : 'zzz999'); const v0 = document.querySelector('#ex-v'); if (v0) v0.value = ''; document.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); document.querySelector('#ex-sub').click(); await new Promise(r => setTimeout(r, 700)); document.querySelector('#ex-sure').click(); await new Promise(r => setTimeout(r, 100));
+  const wr = await ev(`const P = KidsExam._ui.paper; document.querySelector('[data-n="0"]').click(); P.ans = P.ans.map((a, i) => i < 2 ? null : P.qs[i].type === 'mc' ? (P.qs[i].ord.indexOf(P.qs[i].raw.a != null && P.qs[i].kind === 'math' ? P.qs[i].raw.a : P.qs[i].kind === 'english' ? P.qs[i].raw.options.indexOf(P.qs[i].raw.answer) : P.qs[i].a) + 1) % P.qs[i].opts.length : P.qs[i].type === 'frac' ? { n: '1', d: '997' } : 'zzz999'); const v0 = document.querySelector('#ex-v'); if (v0) v0.value = ''; document.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); await new Promise(r => setTimeout(r, 650)); document.querySelector('#ex-sub').click(); await new Promise(r => setTimeout(r, 700)); document.querySelector('#ex-sure').click(); await new Promise(r => setTimeout(r, 100));
     document.querySelector('.ex-wl').open = true; const t = document.querySelector('#ex-app').innerText, mk = localStorage.getItem('kids_mistakes') + localStorage.getItem('ke_mistakes'); return { done: P.done, t, mine: document.querySelectorAll('.ex-w').length, all: P.qs.every(q => mk.includes(q.id)), mk }`);
   assert(wr.done && /答錯 18 題、沒寫 2 題，已經放進錯題本/.test(wr.t) && (wr.t.match(/你的答案：/g) || []).length === 20 && (wr.t.match(/你的答案：沒作答/g) || []).length === 2 && /zzz999/.test(wr.t) && wr.all, '成績頁：分開寫答錯 18、沒寫 2；每題列你的答案；沒寫的照舊進錯題本');
   assert(await ev(FIT), '375：成績頁（答錯清單打開）不破版'); await shot('fx-375-result.png');
@@ -123,6 +123,73 @@ async function fixes1213() {
 }
 
 // 📝 五年級國語「語文能力」
+// 12-13 第三路審查：換帳號、複製分頁、額度用完再考、載入失敗、提醒更新、剛換題的交卷、鍵盤焦點。每段各自接住例外，舊碼跑起來看得出是哪一項不過
+let BLOCK = null;   // 擋掉網址符合的請求（模擬網路斷了）
+const TOK = sub => { const b = o => Buffer.from(JSON.stringify(o)).toString('base64url'); return b({ alg: 'x' }) + '.' + b({ sub, exp: Math.floor(Date.now() / 1000) + 864e4 }) + '.x'; };
+async function rev3() {
+  const step = async (n, f) => { const k = errors.length; try { await f(); } catch (e) { assert(false, n + '：例外 ' + String(e.message).slice(0, 160)); } const x = errors.splice(k).filter(m => !/ERR_FAILED|BlockedByClient|Failed to load|Failed to fetch/.test(m)); if (x.length) assert(false, n + '：JS 例外 ' + x[0].slice(0, 160)); };
+  const login = sub => ev(sub ? `localStorage.setItem('kids_jwt', '${TOK(sub)}'); return 1` : `KidsAuth.logout(); KidsAuth.isLoggedIn = () => !!localStorage.getItem("kids_jwt"); return 1`);
+  const open = async () => { await go('/exam.html'); await sleep(300); for (let i = 0; i < 50 && await ev(`return !!document.querySelector('.ex-wait')`); i++) await sleep(100); };
+  const again = async () => { await cdp('Page.reload'); await sleep(900); for (let i = 0; i < 80 && await ev(`return document.readyState !== 'complete' || !!document.querySelector('.ex-wait')`); i++) await sleep(100); await ev(HOOK); };
+  const tap = s => ev(`const b = document.querySelector(${JSON.stringify(s)}); if (!b) return 0; b.click(); return 1`);
+  const fresh = async (keys, who) => { BLOCK = null; await go('/index.html?r3'); await ev(`sessionStorage.clear(); ` + SEED('G5')); await login(who || 'kidA'); await open(); await ev(PICK(keys)); await tap('#ex-go'); for (let i = 0; i < 100 && !(await ev('return !!KidsExam._ui.paper')); i++) await sleep(100); await sleep(650); };
+  const handIn = async () => { await sleep(650); await tap('#ex-sub'); await sleep(650); await tap('#ex-sure'); await sleep(200); };
+  const st = () => ev(`const P = KidsExam._ui.paper; return { p: P && P.qs.map(q => q.id).join() + JSON.stringify(P.ans), pick: !!document.querySelector('#ex-go'), score: !!document.querySelector('.ex-score'), ss: sessionStorage.getItem('kids_exam_paper'), mk: (localStorage.getItem('kids_mistakes') || '') + (localStorage.getItem('ke_mistakes') || '') }`);
+  const W = `return Object.values(JSON.parse(localStorage.getItem('kids_mistakes')).geo).map(e => e.w).join()`;
+
+  await step('換帳號', async () => {
+    await fresh(['geo:m1']); await tap('.ex-opt'); const a = await st();
+    await login(''); await again(); const out = await st();
+    assert(!out.p && out.pick && out.ss === a.ss, '換帳號：登出＝不顯示卷子，存檔還在 ' + JSON.stringify([!!out.p, out.pick, out.ss === a.ss]));
+    await login('kidA'); await again(); const back = await st(); assert(back.p === a.p, '換帳號：同一個帳號再登入＝接著寫');
+    await login(''); await login('kidB'); await again(); const b = await st();
+    assert(!b.p && b.pick && b.ss === null && !b.mk, '換帳號：乙看不到甲的卷子、存檔丟掉、錯題本沒有東西 ' + JSON.stringify([!!b.p, b.pick, b.ss === null, b.mk]));
+    await fresh(['geo:m1']); await login('kidB'); await handIn(); const c = await st();
+    assert(!c.p && !c.score && !c.mk, '換帳號：頁面開著時換成乙，交卷不會寫進乙的錯題本 ' + JSON.stringify([!!c.p, c.score, c.mk.length]));
+    await fresh(['geo:m1']); await login(''); await handIn(); const d = await st(); const t = await ev(`return document.querySelector('#ex-app').innerText`);
+    assert(!d.p && d.ss && !d.mk && /先幫你收著/.test(t), '換帳號：頁面開著時登出，交卷＝先收著、寫明要登入 ' + JSON.stringify([!!d.p, !!d.ss, d.mk.length, d.pick, t.slice(-60)]));
+    await fresh(['geo:m1']); await handIn(); assert((await st()).score, '成績頁出來'); await login('kidB'); await again(); const e = await st();
+    assert(!e.score && !e.p && e.ss === null, '換帳號：乙看不到甲的成績頁 ' + JSON.stringify([e.score, !!e.p]));
+  });
+  await step('複製分頁', async () => {
+    await fresh(['geo:m1']); const s = (await st()).ss; await handIn(); const w1 = await ev(W);
+    await ev(`sessionStorage.setItem('kids_exam_paper', ${JSON.stringify(s)}); return 1`); await open(); await handIn(); const w2 = await ev(W), r = await st();
+    assert(r.score && w1 === w2 && /^1(,1)*$/.test(w2), '複製分頁兩邊都交：錯題只記一次 ' + w1 + '｜' + w2);
+    await ev(`localStorage.setItem('kids_exam_sent', JSON.stringify(Array.from({ length: 60 }, (_, i) => 'x' + i))); return 1`); await fresh2(); const n = await ev(`return JSON.parse(localStorage.getItem('kids_exam_sent')).length`); assert(n === 50, '交過的卷子最多記 50 份 ' + n);
+    async function fresh2() { await tap('#ex-again'); for (let i = 0; i < 60 && await ev(`return !document.querySelector('.ex-q')`); i++) await sleep(100); await handIn(); }
+  });
+  await step('額度用完再考', async () => {
+    await fresh(['geo:m1']); await handIn(); await ev(`window.__r = KidsAuth.startActivity; KidsAuth.startActivity = () => false; return 1`); await tap('#ex-again'); await tap('#ex-again'); const a = await st();
+    assert(a.score && a.p, '額度用完按兩次「再考一次」：成績還在、不丟例外 ' + JSON.stringify([a.score, !!a.p]));
+    await ev(`window.__pid = KidsExam._ui.paper.pid; KidsAuth.startActivity = () => true; return 1`); await tap('#ex-again'); await sleep(800);
+    assert(await ev(`const P = KidsExam._ui.paper; return !!P && !P.done && !!P.pid && P.pid !== window.__pid`), '額度過了＝換成新的一份卷子');
+  });
+  for (const [n, re] of [['題庫檔', /chinese\/g5\/data\/c5zy/], ['單元頁', /math\/grade\.html/], ['課本資料', /data\/textbook\.js/]]) await step('載入失敗：' + n, async () => {
+    await fresh(['c5zy', 'mg:g5a1', 'tb:hanlin-5-u1']); await tap('#ex-next'); const a = await st(); BLOCK = re; await again(); BLOCK = null; const b = await ev(`return { re: !!document.querySelector('#ex-retry'), t: document.querySelector('#ex-app').innerText, ss: sessionStorage.getItem('kids_exam_paper') }`);
+    assert(b.re && /再試一次/.test(b.t) && b.ss === a.ss, '載入失敗（' + n + '）：寫明再試一次、存檔沒動 ' + JSON.stringify([b.re, b.ss === a.ss]));
+    await tap('#ex-retry'); await sleep(1500); for (let i = 0; i < 50 && await ev(`return !(window.KidsExam && KidsExam._ui && KidsExam._ui.paper)`); i++) await sleep(100); assert((await st()).p === a.p, '載入失敗（' + n + '）：再試一次＝整份都在');
+  });
+  await step('開始時載入失敗', async () => {
+    await fresh(['geo:m1']); await ev(`sessionStorage.clear(); KidsExam._ui.paper.done = true; return 1`); await open(); BLOCK = /math\/grade\.html/; await ev(PICK(['mg:g5a1'])); await tap('#ex-go'); await sleep(1200);
+    assert(await ev(`return !!document.querySelector('#ex-retry') && !KidsExam._ui.paper`), '開始出題時題庫載不到：寫明再試一次（不會卡在「準備題目中」）'); BLOCK = null;
+  });
+  await step('提醒更新', async () => {
+    await fresh(['geo:m1']); await tap('#ex-sub'); const a = await ev(`return document.querySelector('#ex-msg').innerText`); await tap('.ex-opt');
+    assert(/還有/.test(a) && (await ev(`return document.querySelector('#ex-msg').innerText`)) === '', '「還有 N 題沒寫」：作答以後舊提醒收掉');
+  });
+  await step('剛換題', async () => {
+    await fresh(['geo:m1']); const n = await ev(`const P = KidsExam._ui.paper; P.ans = P.qs.map(() => 0); document.querySelector('[data-n="' + (P.qs.length - 2) + '"]').click(); document.querySelector('#ex-next').click(); document.querySelector('#ex-sub').click(); return P.done`);
+    assert(n === false, '倒數第二題快按兩下「下一題」：不會交卷'); await sleep(650); await tap('#ex-sub'); await sleep(100); assert((await st()).score, '過了 0.6 秒，「交卷」照常收');
+  });
+  await step('鍵盤焦點', async () => {
+    await fresh(['geo:m1']); await ev(`KidsExam._ui.paper.done = true; sessionStorage.clear(); return 1`); await open();
+    for (const s of ['[data-k="mg:g5a1"]', '[data-allbook="1:0"]', 'input[name="exn"][value="30"]', '#ex-first']) {
+      const ok = await ev(`document.querySelector(${JSON.stringify(s)}).focus(); document.activeElement.click(); return document.activeElement === document.querySelector(${JSON.stringify(s)})`); assert(ok, '鍵盤勾選後焦點留在同一格 ' + s);
+    }
+  });
+  BLOCK = null;
+}
+
 // 社會、自然改過字的題目（S.qid）：段考答錯 → 錯題重練（mindmap ?mistakes=1）→ 到期答對 3 次 → 從錯題本消失
 async function qid() {
   for (const [sub, n] of [['social', 3], ['science', 6]]) {
@@ -209,6 +276,7 @@ async function c5() {
 }
 
 async function main() {
+  if (process.env.EX_ONLY === 'rev3') return rev3();
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   const G5 = ['mg:g5a1', 'tb:hanlin-5-u1', 'mm:social:u1', 'mm:science:n1', 'geo:m1'];
   for (const [w, h] of [[1180, 820], [375, 812]]) {
@@ -316,6 +384,7 @@ async function main() {
   }
   await fixes1213();
   await qid();
+  await rev3();
   // 學習島頁首入口
   await go('/index.html#island/g7'); await sleep(1500);
   assert(await ev(`const a = document.querySelector('#isl-exam'); return !!a && a.getAttribute('href') === 'exam.html' && /段考複習/.test(a.textContent)`), '學習島頁首有「📝 段考複習」');
@@ -336,7 +405,7 @@ async function main() {
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
-      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN) && !(BLOCK && BLOCK.test(u))) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true });   // 作答中重新整理：瀏覽器自己的離開提醒
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));

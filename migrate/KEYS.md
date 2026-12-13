@@ -173,7 +173,7 @@
 
 ## sessionStorage
 
-`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。
+`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬；記著是哪個帳號的，換帳號就丟掉。`kids_exam_sent`（localStorage，exam.js，12-13）：交過的卷子 id，最多 50 份，複製的分頁再交一次不重複記錯題；不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。
 
 ## IndexedDB（不是 localStorage，migrate 白名單管不到）
 

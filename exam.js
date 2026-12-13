@@ -8,10 +8,11 @@
    紀錄：不算每日清單、不給學習幣、不記單元完成／做過幾次、成績不存；只記錯題（各科現有格式：KidsMistakes.record／英文 ke_mistakes，同 app.js），島＝題目 id 本來就帶（KidsGrades.trackOf），沒有新同步欄位。
    本機：上次選的範圍 kids_exam_pick（只在這台、不同步；不在同步範圍裡）；第一次打開＝都不勾（12-13）。
    作答中、交卷後的成績存 sessionStorage kids_exam_paper（這個分頁、不同步，12-13）：只存題目 id、選項順序、作答、結束時間；重新整理、返回時從題庫重組（pack／unpack），找不到的題丟掉。
+   卷子記著是哪個帳號的（who）：換帳號＝丟掉，登出＝先收著、同一個帳號登入才接得上。交過的卷子 id 記在 localStorage kids_exam_sent（最多 50 份、不同步），複製的分頁再交一次不重複記錯題。
    純函式在上半部（Node：node test/exam.test.js）；下半部是瀏覽器畫面（exam.html）。 */
 (function (root) {
   'use strict';
-  var NS = [20, 30, 40], SEC = 60, PICK_KEY = 'kids_exam_pick', SS_KEY = 'kids_exam_paper', WEAK_N = 3, MIN_POOL = 1;
+  var NS = [20, 30, 40], SEC = 60, PICK_KEY = 'kids_exam_pick', SS_KEY = 'kids_exam_paper', SENT_KEY = 'kids_exam_sent', WEAK_N = 3, MIN_POOL = 1;
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var TF = ['⭕ 對', '❌ 錯'];
 
@@ -227,9 +228,10 @@
 
   // ---------- 判分 ----------
   // v：mc＝畫面上第幾個選項；num／text＝字串；frac＝{w,n,d}；沒作答＝null → {ok, ans(HTML 正解), why(HTML), e?, msg?(數學的提醒，例：還可以再約分)}
-  // 數字題：孩子把「=」、句尾「。」、單位一起打進去 → 去掉再判；單位要跟這題的一樣才去，不一樣照舊判錯
+  // 數字題：孩子把「=」、句尾「。」「.」、單位一起打進去（全形也收）→ 去掉再判；單位要跟這題的一樣才去，不一樣照舊判錯
   function numIn(v, suf) {
-    var s = String(v).trim().replace(/^[=＝]\s*/, '').replace(/\s*。$/, ''), u = String(suf || '').trim();
+    var half = function (x) { return String(x).replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).trim(); };
+    var s = half(v).replace(/^=\s*/, '').replace(/\s*[。.]$/, ''), u = half(suf || '');
     return u && s.slice(-u.length) === u ? s.slice(0, -u.length).trim() : s;
   }
   function judge(W, q, v) {
@@ -305,12 +307,12 @@
 
   // ---------- 作答存在這個分頁（sessionStorage）：只存 id 和作答，題目從題庫重組 ----------
   function pack(isl, P) {
-    return { isl: isl, n: P.n, i: P.i, end: P.end, done: !!P.done, timeout: !!P.timeout, keys: Object.keys(P.names), qs: P.qs.map(function (q) { return [q.key, q.id, q.ord || 0]; }), ans: P.ans };
+    return { who: P.who, pid: P.pid, isl: isl, n: P.n, i: P.i, end: P.end, done: !!P.done, timeout: !!P.timeout, keys: Object.keys(P.names), qs: P.qs.map(function (q) { return [q.key, q.id, q.ord || 0]; }), ans: P.ans };
   }
   // s＝存檔（壞掉、別座島＝null）；pools＝{單元key: [題]} → {qs, ans, i, n, end, done, timeout}；題庫裡找不到的題丟掉，一題都不剩＝null
   function unpack(s, isl, pools) {
     if (!s || typeof s !== 'object' || s.isl !== isl || !Array.isArray(s.qs) || !Array.isArray(s.ans)) return null;
-    var o = { qs: [], ans: [], i: 0, n: +s.n || 0, end: +s.end || 0, done: !!s.done, timeout: !!s.timeout };
+    var o = { who: s.who, pid: s.pid, qs: [], ans: [], i: 0, n: +s.n || 0, end: +s.end || 0, done: !!s.done, timeout: !!s.timeout };
     s.qs.forEach(function (x, j) {
       var q = Array.isArray(x) && (pools[x[0]] || []).filter(function (y) { return y.id === x[1]; })[0], v = s.ans[j]; if (!q) return;
       if (q.type === 'mc') {   // 選項照原本的順序排回去；題庫改過（順序對不上）＝用新順序、這題當沒寫
@@ -342,19 +344,19 @@
   var R = null, PICK = null, CFG = { n: 20, timer: false }, PAPER = null;
 
   // 載 script（同一支只載一次；照順序）
-  var loaded = {};
+  var loaded = {}, bad = false;   // bad＝有檔案載不到（網路斷了）；重新整理才會再載一次
   function loadJs(src) {
     var k = src.split('?')[0];
     if (loaded[k]) return loaded[k];
     if ([].some.call(document.scripts, function (s) { return s.src && s.src.split('?')[0].slice(-k.length - 1) === '/' + k; })) return (loaded[k] = Promise.resolve());
-    return (loaded[k] = new Promise(function (ok) { var s = document.createElement('script'); s.src = src; s.onload = s.onerror = function () { ok(); }; document.body.appendChild(s); }));
+    return (loaded[k] = new Promise(function (ok) { var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { bad = true; ok(); }; document.body.appendChild(s); }));
   }
   function seq(list) { return list.reduce(function (p, s) { return p.then(function () { return s ? loadJs(s) : null; }); }, Promise.resolve()); }
   var hostHtml = {};
   function hostList(name, uids) {
     var S = SRC[name]; if (!S) return Promise.resolve();
     if (!S.host) return seq(uids.map(function (u) { return S.unitFile(u, W); }));
-    var h = hostHtml[S.host] || (hostHtml[S.host] = fetch(S.host, { cache: 'no-cache' }).then(function (r) { return r.text(); }));
+    var h = hostHtml[S.host] || (hostHtml[S.host] = fetch(S.host, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).catch(function () { bad = true; return ''; }));
     return h.then(function (html) {
       var list = hostScripts(html, S.host, S.re).filter(function (p) { return !S.keep || S.keep(p.split('?')[0], uids); });
       return seq(list).then(function () { return S.unitFile ? seq(uids.map(function (u) { return S.unitFile(u, W); })) : null; });
@@ -382,11 +384,11 @@
   function cnt(units) { return units.filter(function (u) { return PICK[u.key]; }).length; }
   var open = function (units) { return units.filter(function (u) { return !u.locked; }); };   // 全選只選沒鎖的；家長鎖住的要自己點
   function boxAll(units, attr, val, label) { var us = open(units), full = us.length > 0 && cnt(us) === us.length; return '<label class="ex-all"><input type="checkbox" ' + attr + '="' + esc(val) + '"' + (full ? ' checked' : '') + (!full && cnt(units) ? ' data-mixed="1"' : '') + (us.length ? '' : ' disabled') + '> ' + label + '</label>'; }
-  var FIRST = { g5: '五上', g7: '七上', g8: '八上' }[ISL];   // 「只選五上」：冊名開頭是這個的
+  var FIRST = { g5: '五上', g7: '七上', g8: '八上' }[ISL];   // 「只選五上」：冊名開頭是這個的＋五年級國語（語文能力不分上下冊，k 只有五六年級島是 'chinese'）
   function renderPick() {
     var n = cnt(allUnits(R));
     app.innerHTML = '<header class="ex-head"><h1>📝 段考複習</h1><p class="muted">' + esc(ISLX.icon + ' ' + ISLX.name) + '：勾選要考的範圍，再按「開始出題」。</p>'
-      + '<div class="ex-row">' + (FIRST ? '<button type="button" class="btn" id="ex-first">只選' + FIRST + '</button>' : '') + '<button type="button" class="btn" id="ex-clear">全部清除</button></div></header>'
+      + '<div class="ex-row">' + (FIRST ? '<button type="button" class="btn" id="ex-first">只選' + FIRST + '</button>' + (ISL === 'g5' ? '<small class="ex-fnote">國語不分版本，也會一起選</small>' : '') : '') + '<button type="button" class="btn" id="ex-clear">全部清除</button></div></header>'
       + R.subjects.map(function (s, si) {
         var su = [].concat.apply([], s.books.map(function (b) { return b.units; }));
         return '<details class="card ex-subj" open data-s="' + si + '"><summary><span class="ex-sn">' + esc(s.icon + ' ' + s.name) + '</span><span class="ex-sc">' + cnt(su) + ' / ' + su.length + '</span></summary>'
@@ -414,8 +416,12 @@
     else return;
     repick();
   }
-  function repick() { var y = W.scrollY; renderPick(); W.scrollTo(0, y); }
-  function onlyFirst() { PICK = {}; R.subjects.forEach(function (s) { s.books.forEach(function (b) { if (b.name.indexOf(FIRST) === 0) open(b.units).forEach(function (u) { PICK[u.key] = 1; }); }); }); repick(); }
+  // 重畫後焦點回到同一格（鍵盤勾選）；每次畫出來的格子順序都一樣，照第幾個找
+  function repick() {
+    var y = W.scrollY, els = function () { return [].slice.call(app.querySelectorAll('input,button,summary')); }, i = els().indexOf(document.activeElement);
+    renderPick(); if (i >= 0) els()[i].focus({ preventScroll: true }); W.scrollTo(0, y);
+  }
+  function onlyFirst() { PICK = {}; R.subjects.forEach(function (s) { s.books.forEach(function (b) { if (b.name.indexOf(FIRST) === 0 || s.k === 'chinese') open(b.units).forEach(function (u) { PICK[u.key] = 1; }); }); }); repick(); }
 
   // ---------- 2. 出題 ----------
   function start() {
@@ -425,9 +431,10 @@
     try { if (A && A.requireLogin && !A.requireLogin('做段考複習')) return; if (A && A.startActivity && !A.startActivity(sel[0].subj === 'geo' ? 'social' : sel[0].subj, start)) return; } catch (e) { }   // 額度：同 mistakes.html，先判斷、過了才出題；擋下＝後端說可以時自己再呼叫 start（地理同 geo.js 算 social）
     if (!ONE) { var all = picks(); all[ISL] = { keys: sel.map(function (u) { return u.key; }), n: CFG.n, timer: CFG.timer }; sv(PICK_KEY, all); }
     poolsOf(sel).then(function (pools) {
+      if (bad) return noLoad('← 回去選範圍');
       var qs = build(pools, CFG.n);
       if (!qs.length) { app.innerHTML = '<div class="card"><p>這個範圍的題目載不出來，請換個範圍再試。</p><button class="btn" id="ex-back">← 回去選範圍</button></div>'; return; }
-      PAPER = { qs: qs, ans: qs.map(function () { return null; }), i: 0, n: CFG.n, names: namesOf(sel), end: CFG.timer ? Date.now() + qs.length * SEC * 1000 : 0, done: false };
+      PAPER = { who: who(), pid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), qs: qs, ans: qs.map(function () { return null; }), i: 0, n: CFG.n, names: namesOf(sel), end: CFG.timer ? Date.now() + qs.length * SEC * 1000 : 0, done: false };
       keep(); renderQ(); tick();
     });
   }
@@ -436,6 +443,19 @@
     app.innerHTML = '<div class="card ex-wait"><p>📚 準備題目中…</p></div>';
     return loadFor(sel).then(function () { var o = {}; sel.forEach(function (u) { var p = pool(W, u); if (p.length) o[u.key] = p; }); return o; });
   }
+  function noLoad(back) { app.innerHTML = '<div class="card"><p role="alert">題目載不出來，可能是網路斷了。等一下再試一次。</p><div class="ex-row"><button type="button" class="btn primary" id="ex-retry">再試一次</button><button type="button" class="btn" id="ex-back">' + back + '</button></div></div>'; }
+  // 現在是哪個帳號（票的 sub，同 sync.js acctId）；沒登入＝''
+  function who() {
+    var A = W.KidsAuth; if (!A || !A.configured()) return 'local'; if (!A.isLoggedIn()) return '';
+    try { return String(JSON.parse(atob(A.token().split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || 'me'); } catch (e) { return 'me'; }
+  }
+  // 頁面開著時換了帳號、登出（別的分頁、返回鍵叫回來的舊畫面、票過期）→ 收起這份卷子，照 resume 的規則重來
+  function recheck() {
+    if (!PAPER || PAPER.who === who()) return false;
+    clearInterval(timer); PAPER = null; resume();
+    if (!who()) $('#ex-need').textContent = '考卷先幫你收著。登入原本的帳號，再打開這一頁就能接著寫。';
+    return true;
+  }
   // 存／清／接回這個分頁的卷子
   function keep() { try { sessionStorage.setItem(SS_KEY, JSON.stringify(pack(ISL, PAPER))); } catch (e) { } }
   function drop() { PAPER = null; try { sessionStorage.removeItem(SS_KEY); } catch (e) { } }
@@ -443,10 +463,13 @@
   function resume() {
     var s = null, nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
     try { s = JSON.parse(sessionStorage.getItem(SS_KEY)); } catch (e) { }
-    if (!s || s.isl !== ISL || !Array.isArray(s.keys) || (s.done && !/^(reload|back_forward)$/.test(nav.type))) return renderPick();
+    if (!s || s.isl !== ISL || !Array.isArray(s.keys)) return renderPick();
+    var me = who(); if (s.who !== me) { if (me) drop(); return renderPick(); }   // 別的帳號的＝丟掉；登出了＝收著，不顯示
+    if (s.done && !/^(reload|back_forward)$/.test(nav.type)) return renderPick();
     var sel = units0().filter(function (u) { return s.keys.indexOf(u.key) >= 0; });
     poolsOf(sel).then(function (pools) {
       var P = null; try { P = unpack(s, ISL, pools); } catch (e) { }
+      if ((!P || P.qs.length < s.qs.length) && (bad || Array.isArray(s.qs) && s.qs.some(function (x) { return x && !pools[x[0]]; }))) return noLoad('這份不寫了，重新選範圍');   // 檔案沒載到：存檔原封不動
       if (!P) { drop(); return renderPick(); }
       P.names = namesOf(sel); PAPER = P;
       if (P.done) { score(); renderResult(); } else { renderQ(); tick(); }
@@ -468,12 +491,12 @@
       + '<div class="ex-nav"><button type="button" class="btn" id="ex-prev"' + (P.i ? '' : ' disabled') + '>← 上一題</button>'
       + (P.i < n - 1 ? '<button type="button" class="btn primary" id="ex-next">下一題 →</button>' : '') + '<button type="button" class="btn' + (P.i === n - 1 ? ' primary' : '') + '" id="ex-sub">交卷</button></div>'
       + '<div id="ex-msg" role="status"></div><div class="ex-nums" id="ex-nums" role="group" aria-label="題號"></div>';
-    nums(); showClock();
+    nums(); showClock(); turnT = Date.now();
   }
-  // 題號列：寫過＝實框＋✓，沒寫＝虛框，現在這題＝粗框
-  function nums() { var P = PAPER; $('#ex-nums').innerHTML = P.ans.map(function (a, i) { var d = a != null; return '<button type="button" data-n="' + i + '" class="ex-no' + (d ? ' ok' : '') + '"' + (i === P.i ? ' aria-current="true"' : '') + ' aria-label="第 ' + (i + 1) + ' 題，' + (d ? '寫過了' : '還沒寫') + '">' + (i + 1) + (d ? '<small>✓</small>' : '') + '</button>'; }).join(''); }
-  // 有空白題：每次按「交卷」都列出沒寫的題號、換成兩顆鈕；askT＝連按兩下的第二下不算數
-  var askT = 0;
+  // 題號列：寫過＝實框＋✓，沒寫＝虛框，現在這題＝粗框。重畫＝作答有變，「還有 N 題沒寫」的舊提醒一起收掉
+  function nums() { var P = PAPER; $('#ex-msg').innerHTML = ''; $('#ex-nums').innerHTML = P.ans.map(function (a, i) { var d = a != null; return '<button type="button" data-n="' + i + '" class="ex-no' + (d ? ' ok' : '') + '"' + (i === P.i ? ' aria-current="true"' : '') + ' aria-label="第 ' + (i + 1) + ' 題，' + (d ? '寫過了' : '還沒寫') + '">' + (i + 1) + (d ? '<small>✓</small>' : '') + '</button>'; }).join(''); }
+  // 有空白題：每次按「交卷」都列出沒寫的題號、換成兩顆鈕；askT、turnT＝連按兩下的第二下不算數（最後一題「交卷」會跑到「下一題」的位置）
+  var askT = 0, turnT = 0;
   function ask(blank) {
     askT = Date.now();
     $('#ex-msg').innerHTML = '<div class="card ex-ask"><p>還有 <b>' + blank.length + '</b> 題沒寫：第 ' + blank.map(function (i) { return i + 1; }).join('、') + ' 題。</p><div class="ex-row"><button type="button" class="btn primary" id="ex-stay">繼續寫</button><button type="button" class="btn" id="ex-sure">確定交卷</button></div></div>';
@@ -492,7 +515,7 @@
     if (b.hasAttribute('data-n')) return go(+b.getAttribute('data-n'));
     if (b.id === 'ex-prev') go(PAPER.i - 1);
     else if (b.id === 'ex-next') go(PAPER.i + 1);
-    else if (b.id === 'ex-sub') { readIn(); var blank = PAPER.ans.map(function (a, i) { return a == null ? i : -1; }).filter(function (i) { return i >= 0; }); if (blank.length) ask(blank); else submit(); }
+    else if (b.id === 'ex-sub' && Date.now() - turnT > 600) { readIn(); var blank = PAPER.ans.map(function (a, i) { return a == null ? i : -1; }).filter(function (i) { return i >= 0; }); if (blank.length) ask(blank); else submit(); }
     else if (b.id === 'ex-stay') $('#ex-msg').innerHTML = '';
     else if (b.id === 'ex-sure' && Date.now() - askT > 600) { readIn(); submit(); }
   }
@@ -503,10 +526,13 @@
 
   // ---------- 3. 交卷 ----------
   function submit(timeout) {
+    if (recheck()) return;
     var P = PAPER; if (P.done) return; P.done = true; P.timeout = !!timeout; clearInterval(timer); keep();
-    score(); P.res.forEach(function (r) { mistake(W, r.q, r.ok, r); });
+    score(); if (!sent(P.pid)) P.res.forEach(function (r) { mistake(W, r.q, r.ok, r); });
     renderResult(); W.scrollTo(0, 0);
   }
+  // 這份交過了嗎（複製的分頁也算同一份）；沒有＝記下來
+  function sent(id) { var L = ld(SENT_KEY, []); if (!Array.isArray(L)) L = []; if (L.indexOf(id) >= 0) return true; sv(SENT_KEY, L.concat(id).slice(-50)); return false; }
   function score() {
     var P = PAPER; P.res = P.qs.map(function (q, i) { var r = judge(W, q, P.ans[i]); r.q = q; r.v = P.ans[i]; return r; });
     P.S = summary(P.res);
@@ -535,11 +561,14 @@
     if (b.id === 'ex-go') return start();
     if (b.id === 'ex-first') return onlyFirst();
     if (b.id === 'ex-clear') { PICK = {}; return repick(); }
-    if (b.id === 'ex-again') { PICK = {}; Object.keys(PAPER.names).forEach(function (k) { PICK[k] = 1; }); drop(); return start(); }
+    if (b.id === 'ex-again') { PICK = {}; Object.keys(PAPER.names).forEach(function (k) { PICK[k] = 1; }); return start(); }   // 額度沒過＝成績留在原地；出得了題，start 才換掉舊卷
+    if (b.id === 'ex-retry') return location.reload();
     if (b.id === 'ex-back') { drop(); clearInterval(timer); renderPick(); W.scrollTo(0, 0); return; }
     if (PAPER) onQ(e);
   });
   app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && PAPER && !PAPER.done && e.target.tagName === 'INPUT') { e.preventDefault(); var n = $('#ex-next'); if (n) { n.click(); var x = document.querySelector('.ex-q input'); if (x) x.focus(); } } });
+  W.addEventListener('storage', function (e) { if (e.key === 'kids_jwt' || e.key === null) recheck(); });
+  W.addEventListener('pageshow', function (e) { if (e.persisted) recheck(); });
   var leaving = false;
   W.addEventListener('beforeunload', function (e) { if (PAPER && !PAPER.done && !leaving) { e.preventDefault(); e.returnValue = ''; } });
   // 作答中按頂列「← 回學習站」：先問（iPad Safari 不跳 beforeunload）

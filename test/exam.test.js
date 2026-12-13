@@ -170,10 +170,12 @@ Object.keys(WANT).forEach(isl => {
   math.filter(q => q.type === 'num').forEach(q => {
     const v = H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1], s = q.raw.suf || '';
     ok([v + s, v + ' ' + s, '=' + v, '＝ ' + v + s + '。', v + '。'].every(x => EX.judge(W, q, x).ok), q.id + '：單位、=、句尾。一起打也算對 ' + v + s);
+    const wide = x => x.replace(/[!-~]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xfee0)); ok([v + wide(s), wide(v + s), v + '.', v + s + '.'].every(x => EX.judge(W, q, x).ok), q.id + '：全形單位、句尾半形句點也算對 ' + wide(v + s));
     if (s) { n++; ok(!EX.judge(W, q, v + (s === '公尺' ? '公分' : '公尺')).ok && !EX.judge(W, q, '997' + s).ok && !EX.judge(W, q, s).ok, q.id + '：單位不同、數字不對、只有單位照舊判錯'); }
     ok(!W.MG.grade(q.raw, v + '公里x').ok, q.id + '：MG.grade 沒改');
   });
   ok(n > 100, '五上有單位的填答題 ' + n + ' 題都驗過');
+  ok(EX.numIn('４３％', '%') === '43' && EX.numIn('43％', '%') === '43' && EX.numIn('5.', '') === '5' && EX.numIn('5.2', '') === '5.2' && EX.numIn('5.2公分.', '公分') === '5.2' && EX.numIn('43％', '公分') === '43%', 'numIn：全形、句點；小數不受影響；單位不同不去掉');
   const fr = math.find(q => q.type === 'frac' && q.raw.simp && !q.raw.mixed), r = H.R(fr.raw.a);
   const half = EX.judge(W, fr, { n: String(r[0] * 2), d: String(r[1] * 2) }); ok(!half.ok && /約分/.test(half.msg || ''), '沒約分：帶出「還可以再約分」 ' + half.msg);
   ok(!EX.judge(W, fr, { n: '1', d: '997' }).msg, '一般答錯不加空話');
@@ -258,6 +260,7 @@ const EX = EX0, rnd = EX.seeded('pure');
 const js = read('exam.js'), html = read('exam.html');
 ok(!/KidsDaily|KidsCoins|KidsDone\.record|KidsLock\.bump|kids_mg/.test(js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'exam.js 不記每日清單、學習幣、單元完成、做過幾次、kids_mg');
 ok([...js.matchAll(/setItem\('([^']+)'/g)].map(m => m[1]).sort().join() === 'ke_mistakes' && /sv\(PICK_KEY/.test(js) && /PICK_KEY = 'kids_exam_pick'/.test(js), 'localStorage 只寫 ke_mistakes（英文錯題）＋kids_exam_pick（上次的範圍，只在這台）');
+ok(/sv\(SENT_KEY, L\.concat\(id\)\.slice\(-50\)\)/.test(js) && !/kids_exam_sent/.test(read('syncmerge.js') + read('sync.js')), '交過的卷子 id：最多 50 份、不同步');
 ok(!/kids_exam_pick/.test(read('syncmerge.js') + read('sync.js')), 'kids_exam_pick 不在同步範圍');
 ok(/<head>[\s\S]*<script src="nocopy\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(html), 'exam.html <head> 載 nocopy.js');
 [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].forEach(m => ok(fs.existsSync(path.join(SITE, m[1])), 'exam.html 的 script 都在：' + m[1]));

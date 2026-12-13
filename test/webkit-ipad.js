@@ -26,7 +26,7 @@ const srv = LOCAL && http.createServer((req, rs) => {
   fs.readFile(f, (e, b) => { if (e) { rs.writeHead(404); return rs.end('404'); } rs.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-store' }); rs.end(b); });
 });
 // 假登入（同 prodcheck 的 authok）：kids-auth.js 一設定 window.KidsAuth 就換成已登入
-const AUTH = `(() => { let ka; Object.defineProperty(window, 'KidsAuth', { configurable: true, get() { return ka; }, set(v) { ka = v; try { v.requireLogin = () => true; v.startActivity = () => true; v.configured = () => true; v.isLoggedIn = () => true; } catch (e) { } } }); })();`;
+const AUTH = `(() => { let ka; Object.defineProperty(window, 'KidsAuth', { configurable: true, get() { return ka; }, set(v) { ka = v; try { v.requireLogin = () => true; v.startActivity = () => true; v.configured = () => true; if (!window.__REAL_LOGIN) v.isLoggedIn = () => true; } catch (e) { } } }); })();`;
 // Playwright 的 WebKit（Windows）hasTouch 但 maxTouchPoints 還是 0；真 iPad＝5（iPadOS 桌面 UA 也靠它判斷）
 const TOUCH = `(() => { try { if (!navigator.maxTouchPoints) Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { configurable: true, get: () => 5 }); } catch (e) { } })();`;
 // 念：只記下要念的字（不出聲）。Windows 版 WebKit 沒有 speechSynthesis（真 iPad 有）→ 補一個假的，念的流程照樣跑得到
@@ -197,15 +197,31 @@ async function exRun(w, h) {
         const s0 = await ev(p, 'const P = KidsExam._ui.paper; return JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])'); const acc = d => d.accept().catch(() => { }); p.on('dialog', acc); await p.reload(); await sleep(1500); p.off('dialog', acc);
         const s1 = await ev(p, 'for (let k = 0; k < 50 && !KidsExam._ui.paper; k++) await new Promise(r => setTimeout(r, 100)); const P = KidsExam._ui.paper; return P && JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])');
         check('EX ' + tag + ' 重新整理接著寫', s0 === s1, String(s1).slice(0, 80));
-        await p.tap('#ex-sub'); await p.tap('#ex-sub'); await shot(p, `wk-${tag}-exam-ask`); const a1 = await ev(p, `return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`); check('EX ' + tag + ' 交卷確認', !a1.done && /還有 \d+ 題沒寫：第 3、4/.test(a1.t), a1.t.slice(0, 40)); await p.tap('#ex-stay');
+        await sleep(650); await p.tap('#ex-sub'); await p.tap('#ex-sub'); await shot(p, `wk-${tag}-exam-ask`); const a1 = await ev(p, `return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`); check('EX ' + tag + ' 交卷確認', !a1.done && /還有 \d+ 題沒寫：第 3、4/.test(a1.t), a1.t.slice(0, 40)); await p.tap('#ex-stay');
       }
       if (i < n - 1) await p.tap('#ex-next'); await sleep(40);
     }
-    await p.tap('#ex-sub'); await sleep(300);
+    await sleep(650); await p.tap('#ex-sub'); await sleep(300);
     const R = await ev(p, `const P = KidsExam._ui.paper, t = document.querySelector('#ex-app').innerText, km = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), ke = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'), ids = Object.keys(km).flatMap(s => Object.keys(km[s])).concat(Object.keys(ke));
       return { done: P.done, right: P.S.right, total: P.S.total, daily: /沒有算進今天的每日清單/.test(t), weak: document.querySelectorAll('.ex-wr a').length, miss: P.res.filter(r => !r.ok && !ids.includes(r.q.id)).length, dd: localStorage.getItem('kids_daily'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
     await shot(p, `wk-${tag}-exam-result`);
     check('EX ' + tag + ' 段考複習交卷', R.done && R.total === n && n === 20 && R.right === 10 && R.daily && R.weak >= 1 && !R.miss && R.dd === null && !R.hs, JSON.stringify(R));
+  });
+  await c.close();
+}
+
+// AC：段考複習換帳號（12-13）：甲寫到一半 → 登出＝看不到、收著 → 甲再登入＝接得上 → 換乙（重新整理、返回鍵）＝看不到、乙的錯題本沒東西
+async function acRun(w, h) {
+  const { c, p } = await ctx(w, h, 'window.__REAL_LOGIN = 1;'), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'); p.on('dialog', d => d.accept().catch(() => { }));
+  const login = s => ev(p, `localStorage.setItem('kids_jwt', '${b64({ alg: 'x' })}.${b64({ sub: s, exp: Math.floor(Date.now() / 1000) + 864e4 })}.x'); return 1`), out = () => ev(p, 'KidsAuth.logout(); return 1');
+  const st = async () => { await sleep(900); return ev(p, `for (let i = 0; i < 50 && document.querySelector('.ex-wait'); i++) await new Promise(r => setTimeout(r, 100)); const P = KidsExam._ui.paper; return { p: P ? JSON.stringify([P.qs.map(q => q.id), P.ans]) : '', pick: !!document.querySelector('#ex-go'), ss: !!sessionStorage.getItem('kids_exam_paper'), mk: localStorage.getItem('kids_mistakes') || '' }`); };
+  const paper = async () => { await go(p, '/index.html?ac=1'); await ev(p, SEED('G5')); await login('kidA'); await go(p, '/exam.html', 1200); await p.tap('[data-k="geo:m1"]'); await p.tap('#ex-go'); await p.waitForSelector('.ex-q'); await p.tap('.ex-opt'); return st(); };
+  await section('AC ' + w + 'x' + h, async () => {
+    const a = await paper(); await go(p, '/account.html'); await out(); await go(p, '/exam.html'); const o = await st();
+    check('AC 登出', a.p && !o.p && o.pick && o.ss, '看不到卷子、存檔收著 ' + JSON.stringify([!!o.p, o.pick, o.ss]));
+    await login('kidA'); await p.reload(); const b = await st(); check('AC 同帳號再登入', b.p === a.p, '接得上');
+    await go(p, '/account.html'); await out(); await login('kidB'); await go(p, '/exam.html'); const d = await st(); check('AC 換乙', !d.p && d.pick && !d.ss && !d.mk, JSON.stringify([!!d.p, d.pick, d.ss, d.mk]));
+    await paper(); await go(p, '/account.html'); await out(); await login('kidB'); await p.goBack(); const e = await st(); check('AC 乙按返回鍵', !e.p && e.pick && !e.mk, JSON.stringify([!!e.p, e.pick, e.mk]));
   });
   await c.close();
 }
@@ -216,6 +232,7 @@ async function exRun(w, h) {
   console.log('WebKit ' + browser.version() + ' → ' + ORIGIN);
   const only = (process.env.WK_ONLY || '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
   for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); if (want('ex')) await exRun(w, h); }
+  if (want('ac')) await acRun(820, 1180);
   await browser.close(); if (srv) srv.close();
   check('Z console', !errors.length, errors.length ? errors.slice(0, 8).join(' ｜ ') : '頁面錯誤 0');
   console.log('擋掉的請求：' + ([...blocked].join('、') || '無'));

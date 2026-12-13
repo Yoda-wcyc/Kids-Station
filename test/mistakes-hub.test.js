@@ -103,7 +103,7 @@ const dm = grp(H.build({ kids: { chinese: many } }, { now: NOW }), 'chinese', 'c
 ok(dm.n === 40 && dm.items.length === 5 && dm.round === 30 && dm.items[0].text === 'Q39', 'recent 5 shown, round capped at 30');
 // 頁面有載 nocopy.js、sync.js、mistakes-hub.js
 const html = fs.readFileSync(path.join(root, 'mistakes.html'), 'utf8');
-ok(['nocopy.js', 'syncmerge.js', 'syncauto.js', 'sync.js', 'kids-auth.js', 'kids-mistakes.js', 'engine.js', 'mistakes-hub.js'].every(s => html.includes('src="' + s + '"')), 'mistakes.html loads nocopy, sync stack, hub');
+ok(['nocopy.js', 'syncmerge.js', 'syncauto.js', 'sync.js', 'kids-auth.js', 'kids-mistakes.js', 'engine.js', 'mistakes-hub.js'].every(s => new RegExp('src="' + s.replace('.', '\\.') + '(\\?v=[0-9a-f]+)?"').test(html)), 'mistakes.html loads nocopy, sync stack, hub');
 // 接的流程都存在：subjects.js 的錯題科目、paper-mk、review；gept／閱讀的 ?mistakes=1
 const subj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
 ok(/MK_SUBJ = \['chinese', 'social', 'science', 'math', 'ai', 'geo'\]/.test(subj) && subj.includes("id: 'paper-mk'") && subj.includes("id: 'review'"), 'subjects.js still routes mistakes-go / paper-mk / review');
