@@ -18,6 +18,13 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 wrong('g:do-does-on:9:type', 'I have PE class on monday.', 'i have pe class on monday', 'I have P.E. class on monday.');
 good('g:do-does-on:9:type', 'I have PE class on Monday.', 'I have PE class on Monday', 'I have P.E. class on Monday.');
 ok(E.check(E.get('g:do-does-on:9:type'), 'I have PE class on monday.').diffAt === 5 && /大小寫/.test(E.get('g:do-does-on:9:type').sub), '大小寫改錯題：標出 Monday、說明寫大小寫');
+// 大小寫題（國一星期、月份、整句回答也算）：縮寫、完整寫法都收，全部小寫照樣錯
+const full = s => s.replace(/\b(It|He|She|That|What|Where|Who|How|There|Here)'s\b/gi, '$1 is').replace(/\b(\w+)'re\b/g, '$1 are').replace(/\bI'm\b/g, 'I am').replace(/\bcan't\b/gi, 'cannot').replace(/(\w)n't\b/g, '$1 not');
+const short = s => s.replace(/\b(It|He|She|That|What|Where|Who|How|There|Here) is (?=\S)/gi, "$1's ").replace(/\b(You|We|They) are (?=\S)/gi, "$1're ").replace(/\bI am (?=\S)/g, "I'm ").replace(/\b(is|are|do|does|did) not\b/gi, "$1n't");
+const CS = E.meta.filter(m => KE.isTyped(m) && m.type !== 'word-gap' && m.type !== 'tb-write').map(m => m.make()).filter(q => q.cs); ok(CS.length >= 14, '大小寫題 ' + CS.length);
+CS.forEach(q => { [q.answer].concat(q.alts || []).forEach(a => good(q.id, a, full(a), short(a))); wrong(q.id, lo(q.answer), lo(full(q.answer))); });
+good('tb:en-g7a-u6:anst:r6', "It's Wednesday.", 'It is Wednesday.', 'It is Wednesday'); wrong('tb:en-g7a-u6:anst:r6', "It's wednesday.", 'It is wednesday.', 'It is Saturday.');
+good('tb:en-g7a-u6:anst:r7', "It's Saturday.", 'It is Saturday.'); wrong('tb:en-g7a-u6:anst:r7', "It's saturday.", 'It is saturday.', 'It is Saturdays.');
 // 2、3. PE
 good('w:pe:spell', 'PE', 'P.E.', 'P.E', 'p.e.'); good('w:pe:type', 'PE', 'P.E.', 'PE class', 'P.E. class'); good('w:pe:extype', 'P.E.', 'PE class', 'P.E. class'); wrong('w:pe:type', 'P', 'EP', 'class');
 good('g:do-does-on:29:type', 'Do Amy and Ben have P.E. class on Thursday?', 'Did Amy and Ben have P.E. class on Thursday?');
