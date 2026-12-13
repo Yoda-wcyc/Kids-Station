@@ -21,7 +21,7 @@
 | A＋B（部分） | 10 | 作文、國語閱讀、成語、素養題組、單元測驗、英檢、英文閱讀、機器人實驗室進度、數學年級單元、英文 agg |
 | B 只在本機 | 43 個 key（白名單 39 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋37 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
 | C 不能搬 | 25 | 登入、同步（含國中分區狀態）、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode`、國一自然本機附屬、家長貼上的國文課文（不進黑名單 json，見 C 表） |
-| sessionStorage | 0 | 全站沒用到 |
+| sessionStorage | 2 | `kids_exam_paper`（段考複習）、`ks_parent_all`（家長看全部錯題的 1 分鐘票），見文末 |
 | IndexedDB | 3 個資料庫 | `hw_world`、`hw_creative`（方塊世界）、`kids_town`（小朋友鎮）——不是 localStorage，見文末 |
 
 ### B 類最壞情況總大小
@@ -173,7 +173,7 @@
 
 ## sessionStorage
 
-全站沒用到（grep `sessionStorage` 0 筆）。
+`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。
 
 ## IndexedDB（不是 localStorage，migrate 白名單管不到）
 

@@ -33,7 +33,7 @@ const PICK = keys => `const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 20; i++) { const b = [...document.querySelectorAll('[data-allsubj]')].find(x => x.checked || x.indeterminate); if (!b) break; b.click(); await sleep(30); }
   for (const k of ${JSON.stringify(keys)}) { const b = document.querySelector('[data-k="' + k + '"]'); if (!b) return 'no ' + k; b.click(); await sleep(30); }
   return [...document.querySelectorAll('[data-k]')].filter(x => x.checked).map(x => x.dataset.k).join()`;
-// 作答：前 nOk 題照正解、其他答錯（選擇題點按鈕、填答題打字），最後交卷（沒寫完要按兩次）
+// 作答：前 nOk 題照正解、其他答錯（選擇題點按鈕、填答題打字），最後交卷
 const ANSWER = nOk => `const sleep = ms => new Promise(r => setTimeout(r, ms)), EX = KidsExam, P = EX._ui.paper, n = P.qs.length;
   for (let i = 0; i < n; i++) {
     const q = P.qs[i], good = i < ${nOk};
@@ -43,10 +43,82 @@ const ANSWER = nOk => `const sleep = ms => new Promise(r => setTimeout(r, ms)), 
     await sleep(20);
     const nx = document.querySelector('#ex-next'); if (nx) nx.click(); await sleep(20);
   }
-  document.querySelector('#ex-sub').click(); await sleep(50); if (!P.done) document.querySelector('#ex-sub').click(); await sleep(200);
+  document.querySelector('#ex-sub').click(); await sleep(250);
   return { done: P.done, right: P.S && P.S.right, total: P.S && P.S.total, wrong: P.res.filter(r => !r.ok).map(r => r.q.id), keys: P.qs.map(q => q.key) }`;
 const RESULT = `const t = document.querySelector('#ex-app').innerText; return { t, weak: [...document.querySelectorAll('.ex-wr a')].map(a => a.getAttribute('href')), rows: document.querySelectorAll('.ex-t tbody tr').length }`;
 const BOOK = `const a = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), e = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'); return { km: Object.keys(a).flatMap(s => Object.keys(a[s]).map(k => s + '|' + k)), ke: Object.keys(e), daily: localStorage.getItem('kids_daily'), done: localStorage.getItem('kids_done') }`;
+
+// 12-13 修正：交卷確認、題號列、接著寫、成績頁返回、你的答案、固定按鈕、只選五上、全選跳過鎖住的、題數不足、Enter 換題
+async function fixes1213() {
+  const wait = async () => { for (let i = 0; i < 100 && !(await ev('return !!(window.KidsExam && KidsExam._ui && KidsExam._ui.paper)')); i++) await sleep(200); };
+  const tap = s => ev(`const b = document.querySelector(${JSON.stringify(s)}); if (!b) return 0; b.click(); return 1`);
+  const load = async () => { await sleep(1200); for (let i = 0; i < 100 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await ev(HOOK); };
+  const start = async (keys, n) => { await go('/exam.html'); await ev(`sessionStorage.clear(); return 1`); await go('/exam.html'); await ev(PICK(keys)); await tap(`input[name="exn"][value="${n}"]`); await tap('#ex-go'); await wait(); };
+  await size(375, 812); await go('/exam.html?fx'); await ev(`sessionStorage.clear(); ` + SEED('G5'));
+  await ev(`localStorage.setItem('kids_done', JSON.stringify(KidsLock.setV({}, 'mg:g5a2', 2))); return 1`); await go('/exam.html');
+  // 選範圍
+  const bar = await ev(`const r = document.querySelector('#ex-go').getBoundingClientRect(); window.scrollTo(0, 1e6); await new Promise(r => setTimeout(r, 100)); const c = document.querySelector('.ex-cfg').getBoundingClientRect(), g = document.querySelector('.ex-gobar').getBoundingClientRect(); window.scrollTo(0, 0); return { in: r.top >= 0 && r.bottom <= innerHeight, clear: c.bottom <= g.top + 1 }`);
+  assert(bar.in && bar.clear, '375：開始出題固定在畫面下方、捲到底不擋內容 ' + JSON.stringify(bar));
+  await tap('#ex-go'); assert(await ev(`return !KidsExam._ui.paper && /先勾選/.test(document.querySelector('#ex-need').textContent)`), '沒勾單元按開始＝提示');
+  await shot('fx-375-pick.png');
+  await tap('#ex-first');
+  const F = await ev(`return { on: [...document.querySelectorAll('[data-k]:checked')].map(x => x.closest('.ex-book').querySelector('legend').textContent), lk: document.querySelector('[data-k="mg:g5a2"]').checked }`);
+  assert(F.on.length > 15 && F.on.every(x => x === '五上') && !F.lk, '只選五上：只勾五上、跳過鎖住的 ' + F.on.length);
+  await tap('#ex-clear'); assert(await ev(`return document.querySelectorAll('[data-k]:checked').length`) === 0, '全部清除');
+  await ev(`document.querySelector('[data-k="mg:g5a2"]').closest('.ex-book').querySelector('[data-allbook]').click(); return 1`);
+  const K = await ev(`const b = document.querySelector('[data-k="mg:g5a2"]').closest('.ex-book'); return { n: b.querySelectorAll('[data-k]:checked').length, all: b.querySelectorAll('[data-k]').length, lk: b.querySelector('[data-k="mg:g5a2"]').checked, full: b.querySelector('[data-allbook]').checked }`);
+  assert(K.n === K.all - 1 && !K.lk && K.full, '全選本冊跳過家長鎖住的 ' + JSON.stringify(K));
+  await tap('[data-k="mg:g5a2"]'); assert(await ev(`return document.querySelector('[data-k="mg:g5a2"]').checked`), '鎖住的自己點還是能選');
+  // 題數不足
+  await start(['geo:m1'], 40);
+  const S = await ev(`const n = KidsExam._ui.paper.qs.length, t = document.querySelector('.ex-short'); const a = t && t.textContent; document.querySelector('#ex-next').click(); return { n, a, next: !!document.querySelector('.ex-short') }`);
+  assert(S.n < 40 && S.a === `這個範圍只有 ${S.n} 題，這次出 ${S.n} 題。` && !S.next, '題數不足寫在第一題上方 ' + JSON.stringify(S));
+  // 交卷確認
+  await start(['mg:g5a1', 'tb:hanlin-5-u1'], 20);
+  await ev(`const b = document.querySelector('#ex-sub'); b.click(); document.querySelector('#ex-sub').click(); const s = document.querySelector('#ex-sure'); if (s) s.click(); return 1`);
+  const Q = await ev(`return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`);
+  assert(!Q.done && /還有 20 題沒寫：第 1、2、3/.test(Q.t), '快按兩下不會交卷、寫出沒寫的題號 ' + Q.t.slice(0, 40));
+  await tap('#ex-stay'); await tap('#ex-next'); await tap('#ex-next'); await tap('#ex-sub'); await sleep(50);
+  assert(await ev(`return !KidsExam._ui.paper.done && !!document.querySelector('#ex-sure')`), '問過一次以後，每次交卷都重新問');
+  // 題號列
+  const NB = await ev(`const bs = [...document.querySelectorAll('.ex-no')], r = bs[0].getBoundingClientRect(); bs[4].click(); await new Promise(r => setTimeout(r, 50)); const P = KidsExam._ui.paper; return { n: bs.length, w: r.width, h: r.height, i: P.i, cur: document.querySelector('.ex-no[aria-current]').textContent }`);
+  assert(NB.n === 20 && NB.w >= 44 && NB.h >= 44 && NB.i === 4 && NB.cur === '5' && await ev(FIT), '題號列：20 格、44px、點了跳到第 5 題、375 不破版 ' + JSON.stringify(NB));
+  // 作答一題選擇、一題打字 → 重新整理接著寫
+  const A = await ev(`const sleep = ms => new Promise(r => setTimeout(r, ms)), P = KidsExam._ui.paper, m = P.qs.findIndex(q => q.type === 'mc'), t = P.qs.findIndex(q => q.type === 'num' || q.type === 'text');
+    document.querySelector('[data-n="' + m + '"]').click(); await sleep(30); document.querySelectorAll('.ex-opt')[1].click(); document.querySelector('[data-n="' + t + '"]').click(); await sleep(30);
+    const x = document.querySelector('#ex-v'); x.value = '12'; x.dispatchEvent(new Event('input', { bubbles: true }));
+    const no = document.querySelector('[data-n="' + m + '"]'); P.end = Date.now() + 600000; document.querySelector('[data-n="' + m + '"]').click(); await sleep(30); document.querySelector('[data-n="' + t + '"]').click(); await sleep(30);
+    return { m, t, ok: /✓/.test(document.querySelector('[data-n="' + m + '"]').textContent) && /寫過了/.test(document.querySelector('[data-n="' + m + '"]').getAttribute('aria-label')), ids: P.qs.map(q => q.id).join(), opts: JSON.stringify(P.qs.map(q => q.opts)), ans: JSON.stringify(P.ans), end: P.end }`);
+  assert(A.m >= 0 && A.t >= 0 && A.ok, '題號列：寫過的有 ✓ 和文字標示');
+  await shot('fx-375-question.png');
+  await cdp('Page.reload'); await load(); await wait();
+  const B = await ev(`const P = KidsExam._ui.paper; return P && { i: P.i, ids: P.qs.map(q => q.id).join(), opts: JSON.stringify(P.qs.map(q => q.opts)), ans: JSON.stringify(P.ans), end: P.end, v: (document.querySelector('#ex-v') || {}).value, clock: !!document.querySelector('#ex-clock') }`);
+  assert(B && B.i === A.t && B.ids === A.ids && B.opts === A.opts && B.ans === A.ans && B.end === A.end && B.v === '12' && B.clock, '重新整理後接著寫：同一題、題目選項作答一樣、限時照原結束時間');
+  // Enter 換題 focus
+  const E = await ev(`const sleep = ms => new Promise(r => setTimeout(r, ms)), P = KidsExam._ui.paper; let j = -1; for (let i = 0; i + 1 < P.qs.length; i++) if (P.qs[i].type !== 'mc' && P.qs[i + 1].type !== 'mc') { j = i; break; } if (j < 0) return 'none';
+    document.querySelector('[data-n="' + j + '"]').click(); await sleep(30); const x = document.querySelector('.ex-q input'); x.focus(); x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(30); return P.i === j + 1 && document.activeElement === document.querySelector('.ex-q input')`);
+  assert(E === true || E === 'none', 'Enter 換到填答題，游標直接在格子裡 ' + E);
+  // 交卷：分開寫答錯、沒寫；你的答案；去練→返回看得到成績；從島上再進來＝重新選範圍
+  const wr = await ev(`const P = KidsExam._ui.paper; document.querySelector('[data-n="0"]').click(); P.ans = P.ans.map((a, i) => i < 2 ? null : P.qs[i].type === 'mc' ? (P.qs[i].ord.indexOf(P.qs[i].raw.a != null && P.qs[i].kind === 'math' ? P.qs[i].raw.a : P.qs[i].kind === 'english' ? P.qs[i].raw.options.indexOf(P.qs[i].raw.answer) : P.qs[i].a) + 1) % P.qs[i].opts.length : P.qs[i].type === 'frac' ? { n: '1', d: '997' } : 'zzz999'); const v0 = document.querySelector('#ex-v'); if (v0) v0.value = ''; document.querySelectorAll('[data-f]').forEach(x => { x.value = ''; }); document.querySelector('#ex-sub').click(); await new Promise(r => setTimeout(r, 700)); document.querySelector('#ex-sure').click(); await new Promise(r => setTimeout(r, 100));
+    document.querySelector('.ex-wl').open = true; const t = document.querySelector('#ex-app').innerText, mk = localStorage.getItem('kids_mistakes') + localStorage.getItem('ke_mistakes'); return { done: P.done, t, mine: document.querySelectorAll('.ex-w').length, all: P.qs.every(q => mk.includes(q.id)), mk }`);
+  assert(wr.done && /答錯 18 題、沒寫 2 題，已經放進錯題本/.test(wr.t) && (wr.t.match(/你的答案：/g) || []).length === 20 && (wr.t.match(/你的答案：沒作答/g) || []).length === 2 && /zzz999/.test(wr.t) && wr.all, '成績頁：分開寫答錯 18、沒寫 2；每題列你的答案；沒寫的照舊進錯題本');
+  assert(await ev(FIT), '375：成績頁（答錯清單打開）不破版'); await shot('fx-375-result.png');
+  await tap('.ex-wr a'); await sleep(1800); await ev(`history.back(); return 1`); await load();
+  const BK = await ev(`for (let i = 0; i < 50 && !document.querySelector('.ex-score'); i++) await new Promise(r => setTimeout(r, 100)); return { s: !!document.querySelector('.ex-score'), t: document.querySelector('#ex-app').innerText, mk: localStorage.getItem('kids_mistakes') + localStorage.getItem('ke_mistakes') }`);
+  assert(BK.s && /答錯 18 題、沒寫 2 題/.test(BK.t) && BK.mk === wr.mk, '去練→返回：成績還在、錯題沒有重複記');
+  await go('/index.html#island/g5'); await go('/exam.html'); assert(await ev(`return !!document.querySelector('#ex-go') && !KidsExam._ui.paper`), '從島上再進段考複習＝重新選範圍');
+  // 逾時後才回來＝自動交卷
+  await start(['mg:g5a1'], 20); await ev(`const P = KidsExam._ui.paper; P.end = Date.now() + 300; document.querySelector('#ex-next').click(); return 1`); await cdp('Page.reload'); await load(); await sleep(1500);
+  assert(await ev(`return /時間到，自動交卷/.test(document.querySelector('#ex-app').innerText)`), '限時過了才重新整理＝自動交卷');
+  // 壞掉的存檔
+  for (const bad of ['{', '5', '{"isl":"g5","keys":["mg:g5a1"],"qs":[["mg:g5a1","nope",0]],"ans":[1]}']) { await ev(`sessionStorage.setItem('kids_exam_paper', ${JSON.stringify(bad)}); return 1`); await go('/exam.html'); await sleep(300); assert(await ev(`return !!document.querySelector('#ex-go')`), '存檔壞掉照樣能選範圍 ' + bad.slice(0, 20)); }
+  // 作答中確定離開＝卷子丟掉（跟提醒寫的一樣）
+  await start(['mg:g5a1'], 20); await ev(`window.confirm = () => true; document.querySelector('#back').click(); return 1`); await sleep(1500);
+  assert(await ev(`return sessionStorage.getItem('kids_exam_paper') === null`), '確定離開＝這份卷子清掉');
+  await go('/mistakes.html'); await sleep(500);
+  const ME = await ev(`const b = [...document.querySelectorAll('button,a')].find(x => /^\\S*\\s*英文/.test(x.innerText.trim())); if (b) b.click(); await new Promise(r => setTimeout(r, 200)); return document.body.innerText`);
+  assert(/開始重練（\d+ 題錯題＋打字練習）/.test(ME), '錯題本英文重練鈕寫「N 題錯題＋打字練習」');
+}
 
 async function main() {
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -59,6 +131,7 @@ async function main() {
     const done0 = await ev(`return localStorage.getItem('kids_done')`);
     const L = await ev(`const R = KidsExam._ui.ranges; return { subj: R.subjects.map(s => s.k + ':' + s.books.map(b => b.name).join('/')), locked: KidsLock.isLocked('mg:g5a2'), lk: (document.querySelector('[data-k="mg:g5a2"]') || {}).checked, lkb: !!document.querySelector('[data-k="mg:g5a2"]').closest('.ex-u').querySelector('.ex-lkb'), none: document.querySelector('.ex-none') && document.querySelector('.ex-none').innerText, allBook: document.querySelectorAll('[data-allbook]').length, allSubj: document.querySelectorAll('[data-allsubj]').length }`);
     assert(L.subj.join(' ') === 'math:五上/五下/六上/六下 english:五上/五下/六上/六下 social:五上/五下/六上/六下 science:五上/五下/六上/六下 geo:地圖技能/臺灣篇/世界篇', `${w}：五六年級島範圍＝科→冊（五上～六下）` + JSON.stringify(L.subj));
+    assert(await ev(`return document.querySelectorAll('[data-k]:checked').length`) === 0, `${w}：第一次打開都不勾`);
     assert(L.locked && L.lk === false && L.lkb, `${w}：章節鎖住的 g5a2 列出來、標 🔒 家長鎖住、預設不勾`);
     assert(/國語/.test(L.none || '') && L.allSubj === 5 && L.allBook >= 19, `${w}：國語列成不能選、每科全選本科、每冊全選本冊 ` + JSON.stringify([L.none, L.allSubj, L.allBook]));
     assert(await ev(FIT), `${w}：選範圍頁不破版（沒有橫向捲動）`);
@@ -82,7 +155,7 @@ async function main() {
     assert(A.done && A.right === 12 && A.total === 20, `${w}：前 12 題對、後 8 題錯 → 12/20 ` + JSON.stringify([A.right, A.total]));
     const RS = await ev(RESULT);
     assert(/60\s*分/.test(RS.t) && /答對 12 \/ 20 題/.test(RS.t), `${w}：交卷顯示 60 分、答對 12/20`);
-    assert(/沒有算進今天的每日清單/.test(RS.t) && /答錯的 8 題已經放進錯題本/.test(RS.t), `${w}：交卷寫清楚沒算進每日清單、8 題進錯題本`);
+    assert(/沒有算進今天的每日清單/.test(RS.t) && /答錯 8 題，已經放進錯題本/.test(RS.t), `${w}：交卷寫清楚沒算進每日清單、8 題進錯題本`);
     assert(RS.weak.length >= 1 && RS.weak.length <= 3 && RS.weak.every(h => /^index\.html#/.test(h)) && /去練這個單元/.test(RS.t) && RS.rows === 5, `${w}：最弱單元（≤3）附去練連結、各單元答對率 5 列 ` + JSON.stringify(RS.weak));
     const B = await ev(BOOK), all = B.km.map(x => x.split('|').slice(1).join('|')).concat(B.ke);
     assert(A.wrong.every(id => all.includes(id)) && A.wrong.length === 8, `${w}：答錯的 8 題都進錯題本 ` + JSON.stringify(A.wrong));
@@ -146,12 +219,13 @@ async function main() {
   // kids_exam_pick 壞掉（null／字串／數字）照樣開、出題後寫回物件
   for (const bad of ['null', '"abc"', '5', '[1]', '{"g7":{"keys":"x"}}']) {
     await go('/exam.html'); await ev(`localStorage.setItem('kids_exam_pick', ${JSON.stringify(bad)}); return 1`); await go('/exam.html');
-    const n = await ev(`return document.querySelectorAll('[data-k]:checked').length`);
+    const n = await ev(`const c = document.querySelectorAll('[data-k]:checked').length; document.querySelector('[data-k]').click(); return c`);
     await ev(`document.querySelector('#ex-go').click(); return 1`);
     for (let i = 0; i < 100 && !(await ev('return !!(KidsExam._ui.paper)')); i++) await sleep(200);
-    assert(n > 0 && await ev(`const v = JSON.parse(localStorage.getItem('kids_exam_pick')); const w = v[KidsExam._ui.island]; return !!KidsExam._ui.paper && !!w && Array.isArray(w.keys) && w.keys.length > 0`), 'kids_exam_pick＝' + bad + ' 照樣開、出得了題、寫回 {島:{keys}}');
+    assert(n === 0 && await ev(`const v = JSON.parse(localStorage.getItem('kids_exam_pick')); sessionStorage.clear(); const w = v[KidsExam._ui.island]; return !!KidsExam._ui.paper && !!w && Array.isArray(w.keys) && w.keys.length > 0`), 'kids_exam_pick＝' + bad + ' 照樣開、出得了題、寫回 {島:{keys}}');
     await ev(`if (KidsExam._ui.paper) KidsExam._ui.paper.done = true; return 1`);   // 作答中換頁會跳 beforeunload，headless 會卡住
   }
+  await fixes1213();
   // 學習島頁首入口
   await go('/index.html#island/g7'); await sleep(1500);
   assert(await ev(`const a = document.querySelector('#isl-exam'); return !!a && a.getAttribute('href') === 'exam.html' && /段考複習/.test(a.textContent)`), '學習島頁首有「📝 段考複習」');
@@ -173,6 +247,7 @@ async function main() {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
       else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true });   // 作答中重新整理：瀏覽器自己的離開提醒
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));
     });

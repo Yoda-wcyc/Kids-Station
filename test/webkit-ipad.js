@@ -193,9 +193,15 @@ async function exRun(w, h) {
       else if (q.t === 'frac') { const [a, b] = q.f, v = !good ? { n: 1, d: 997 } : b === 1 ? { w: a } : q.mx && a > b ? { w: Math.floor(a / b), n: a % b, d: b } : { n: a, d: b }; for (const k of ['w', 'n', 'd']) if (v[k] != null && await p.$(`[data-f="${k}"]`)) await p.fill(`[data-f="${k}"]`, String(v[k])); }
       else await p.fill('#ex-v', good ? String(q.v) : 'zzz999');
       if (i === 0) await shot(p, `wk-${tag}-exam-q1`);
+      if (i === 1) {   // 12-13：重新整理接著寫、交卷確認快點兩下不交
+        const s0 = await ev(p, 'const P = KidsExam._ui.paper; return JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])'); const acc = d => d.accept().catch(() => { }); p.on('dialog', acc); await p.reload(); await sleep(1500); p.off('dialog', acc);
+        const s1 = await ev(p, 'for (let k = 0; k < 50 && !KidsExam._ui.paper; k++) await new Promise(r => setTimeout(r, 100)); const P = KidsExam._ui.paper; return P && JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])');
+        check('EX ' + tag + ' 重新整理接著寫', s0 === s1, String(s1).slice(0, 80));
+        await p.tap('#ex-sub'); await p.tap('#ex-sub'); await shot(p, `wk-${tag}-exam-ask`); const a1 = await ev(p, `return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`); check('EX ' + tag + ' 交卷確認', !a1.done && /還有 \d+ 題沒寫：第 3、4/.test(a1.t), a1.t.slice(0, 40)); await p.tap('#ex-stay');
+      }
       if (i < n - 1) await p.tap('#ex-next'); await sleep(40);
     }
-    await p.tap('#ex-sub'); await sleep(300); if (!(await ev(p, 'return KidsExam._ui.paper.done'))) { await p.tap('#ex-sub'); await sleep(300); }
+    await p.tap('#ex-sub'); await sleep(300);
     const R = await ev(p, `const P = KidsExam._ui.paper, t = document.querySelector('#ex-app').innerText, km = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), ke = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'), ids = Object.keys(km).flatMap(s => Object.keys(km[s])).concat(Object.keys(ke));
       return { done: P.done, right: P.S.right, total: P.S.total, daily: /沒有算進今天的每日清單/.test(t), weak: document.querySelectorAll('.ex-wr a').length, miss: P.res.filter(r => !r.ok && !ids.includes(r.q.id)).length, dd: localStorage.getItem('kids_daily'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
     await shot(p, `wk-${tag}-exam-result`);

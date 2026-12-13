@@ -29,9 +29,11 @@
 .ex-u span{min-width:0;word-break:break-word}
 .ex-u.ex-lk span{color:var(--muted)}.ex-lkb{flex:none;background:#e3e6ea;color:#4a5563;border-radius:999px;padding:0 .5em;font-weight:800;white-space:nowrap}
 .ex-units input,.ex-all input,.ex-n input{width:22px;height:22px;flex:none;margin:0}
-.ex-cfg .ex-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px}
+.ex-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px}
 .ex-n{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.ex-cfg .btn.big{width:100%}.ex-note{margin:8px 0 0}
+.ex-gobar{position:sticky;bottom:0;z-index:40;background:#fff8ec;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}.ex-gobar .btn.big{width:100%}.ex-units input,.ex-all input{scroll-margin-bottom:110px}
+.ex-need{margin:0;color:#b4232a;font-weight:800;text-align:center}.ex-need:not(:empty){margin:0 0 6px}
+.ex-note{margin:8px 0 0}
 .ex-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 6px;font-size:1.05rem}
 .ex-tag{flex:1;min-width:0;color:var(--muted);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ex-clock{font-weight:800;font-variant-numeric:tabular-nums}.ex-hurry{color:#c0392b}
@@ -48,6 +50,10 @@
 .ex-frac{display:flex;align-items:center;gap:10px}.ex-frac input{width:4.2em;font:inherit;font-size:1.2rem;padding:8px;border:2px solid var(--line);border-radius:10px;text-align:center}
 .ex-fnd{display:inline-flex;flex-direction:column;align-items:center;gap:4px}.ex-fnd i{display:block;width:100%;height:3px;background:var(--ink)}
 .ex-nav{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.ex-nav .btn{flex:1 1 140px;min-height:52px}
+.ex-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.ex-no{font:inherit;font-weight:800;min-width:44px;min-height:48px;padding:0;line-height:1.1;border:2px dashed #b9a88c;border-radius:10px;background:#fff;color:var(--ink);cursor:pointer;touch-action:manipulation}
+.ex-no.ok{border:2px solid var(--ink);background:#eef7ff}.ex-no small{display:block}.ex-no[aria-current]{box-shadow:0 0 0 3px var(--pri)}
+.ex-short{font-weight:800;padding:10px 14px}.ex-ask p{margin:0 0 10px;font-weight:700}.ex-ask .btn{flex:1 1 140px;min-height:52px}
 .ex-score{text-align:center}.ex-score h1{margin:4px 0;font-size:1.5rem}.ex-big{margin:4px 0;font-size:1.3rem}.ex-big b{font-size:3rem;color:var(--pri)}
 .ex-daily{background:#f6f8fb;border-radius:12px;padding:10px 12px;text-align:left}
 .ex-wr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line)}.ex-wr span{flex:1 1 220px;min-width:0}
@@ -61,29 +67,29 @@
 <body>
 <header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
 <main class="mwrap" id="ex-app"><p class="center muted">載入中…</p></main>
-<script src="data/words.js?v=e9f4a12584"></script>
+<script src="data/words.js?v=26a27b1c6d"></script>
 <script src="data/words-2.js?v=0f919101d3"></script>
-<script src="data/words-3.js?v=35ba80ed16"></script>
+<script src="data/words-3.js?v=05a9c66733"></script>
 <script src="data/words-4.js?v=e250bdba75"></script>
 <script src="data/words-5.js?v=69b52ab0b8"></script>
 <script src="data/words-6.js?v=fd9cb63b43"></script>
 <script src="data/words-7.js?v=6ccd79782a"></script>
 <script src="data/words-8.js?v=3b653b967f"></script>
-<script src="data/phrases.js?v=903ca33528"></script>
+<script src="data/phrases.js?v=31c3f62e1c"></script>
 <script src="data/phrases-2.js?v=625311bc44"></script>
 <script src="data/en-grade-map.js?v=77b4064e03"></script>
 <script src="data/roots.js?v=745ba139e8"></script>
 <script src="data/roots-jh.js?v=6e3697a620"></script>
-<script src="data/grammar.js?v=f3717a15da"></script>
+<script src="data/grammar.js?v=702e411e84"></script>
 <script src="data/grammar-g7.js?v=a74fab1bcb"></script>
 <script src="data/grammar-g8-1.js?v=4df52f884e"></script>
 <script src="data/grammar-g8-2.js?v=fb34908c5d"></script>
 <script src="data/grammar-g8-3.js?v=6dfb7ddf31"></script>
 <script src="data/grammar-g8-4.js?v=b7f8203117"></script>
 <script src="data/en-grade-map-gr.js?v=288ba4d130"></script>
-<script src="data/patterns.js?v=041ed5722a"></script>
+<script src="data/patterns.js?v=1c853f15a5"></script>
 <script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=3f927f9ce5"></script>
+<script src="data/textbook.js?v=5ec5316760"></script>
 <script src="data/textbook-g7.js?v=d06ad2859a"></script>
 <script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
 <script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
@@ -105,7 +111,7 @@
 <script src="data/textbook-g8-b3.js?v=24af736edf"></script>
 <script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
 <script src="data/oral.js?v=0b25183302"></script>
-<script src="engine.js?v=86c7fb8ae4"></script>
+<script src="engine.js?v=84b15542b4"></script>
 <script src="kids-auth.js?v=ab09da02e0"></script>
 <script src="grades.js?v=bad5dc92ef"></script>
 <script src="grades/j1-math.js?v=85735ce7bd"></script>
@@ -123,7 +129,7 @@
 <script src="kids-lock.js?v=21aed39a37"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
 <script src="sync.js?v=19645cc7e9"></script>
-<script src="exam.js?v=2b9aa51497"></script>
+<script src="exam.js?v=ef01ceb177"></script>
 <script src="migrate/banner.js?v=44e3017036"></script>
 </body>
 </html>

@@ -54,7 +54,7 @@ Object.keys(WANT).forEach(isl => {
   ok(new Set(all.map(u => u.key)).size === all.length, isl + '：單元不重複');
   ok(isl === 'g5' ? R.none.some(t => /國語/.test(t)) : !R.none.length, isl + '：沒有題庫的科列在不能選 ' + JSON.stringify(R.none));
   const lk = all.filter(u => u.locked);
-  ok(lk.length === 1 && EX.defaults(R, []).indexOf(lk[0].key) < 0 && EX.defaults(R, []).length === all.length - 1, isl + '：家長鎖住的照列、預設不勾');
+  ok(lk.length === 1 && EX.defaults(R, []).length === 0 && EX.defaults(R, [lk[0].key]).length === 0, isl + '：第一次打開都不勾；家長鎖住的照列、不會自己勾');
   ok(EX.defaults(R, [all[3].key, 'mg:nope', lk[0].key]).join() === all[3].key, isl + '：上次選的（還在、沒鎖）優先');
   if (isl === 'g5') { const m = R.subjects.find(s => s.k === 'math'); ok(m.books.map(b => b.name).join() === '五上,五下,六上,六下' && m.books[0].units.length === 10, 'g5 數學五上～六下、五上 10 單元'); }
   if (isl === 'g7') ok(R.subjects.find(s => s.k === 'math').books.map(b => b.name).join() === '七上,七下', 'g7 數學七上、七下');
@@ -106,6 +106,20 @@ Object.keys(WANT).forEach(isl => {
     ok(at0 / smp.length < 0.4, `${isl} ${kind}：選項有洗牌（抽 ${smp.length} 題，正解在第 0 個 ${at0} 題 < 40%）`);
     summary[isl].at0[kind] = at0 + '/' + smp.length;
   });
+  // 接著寫（12-13）：存檔只有 id、選項順序、作答；重新載入（另一份題庫）組得回同一份卷子，選項字一樣、判分一樣；壞檔不會壞
+  {
+    const I2 = island(isl); loadKinds(I2, all); const W2 = I2.ctx, EX2 = W2.KidsExam, pool2 = {}; all.forEach(u => { pool2[u.key] = EX2.pool(W2, u); });
+    const qs = [].concat(...all.map(u => EX.shuffle(pools[u.key], EX.seeded(u.key)).slice(0, 20))), ans = qs.map((q, i) => (i % 5 === 4 ? null : q.type === 'mc' ? i % q.opts.length : q.type === 'frac' ? { n: '1', d: '2' } : '12'));
+    const s = JSON.parse(JSON.stringify(EX.pack(isl, { qs, ans, i: 7, n: 40, end: 123, names: Object.fromEntries(all.map(u => [u.key, u])) })));
+    const P = EX2.unpack(s, isl, pool2);
+    ok(P && P.qs.length === qs.length && P.i === 7 && P.end === 123 && P.n === 40 && !P.done, isl + '：接回整份卷子 ' + (P && P.qs.length) + '/' + qs.length);
+    if (P) qs.forEach((q, i) => ok(P.qs[i].id === q.id && P.qs[i].stem === q.stem && JSON.stringify(P.qs[i].opts) === JSON.stringify(q.opts) && JSON.stringify(P.ans[i]) === JSON.stringify(ans[i]) && EX2.judge(W2, P.qs[i], P.ans[i]).ok === EX.judge(W, q, ans[i]).ok, isl + ' ' + q.id + '：接回來題目、選項、作答、對錯都一樣'));
+    ok(JSON.stringify(s).indexOf(qs[0].stem) < 0, isl + '：存檔不含題目字');
+    const cut = EX2.unpack(Object.assign({}, s, { qs: [['mg:nope', 'x', 0], [s.qs[0][0], 'no-such-id', 0]].concat(s.qs.slice(0, 3)), ans: [1, 1].concat(s.ans.slice(0, 3)), i: 3 }), isl, pool2);
+    ok(cut && cut.qs.length === 3 && cut.i === 1 && cut.n === 0, isl + '：找不到的題丟掉、其他留著');
+    [null, 5, 'x', [], {}, { isl }, { isl, qs: [null, 3], ans: [] }, { isl: 'zz', qs: s.qs, ans: s.ans }].forEach(b => ok(EX2.unpack(b, isl, pool2) === null, isl + '：壞掉的存檔＝null ' + JSON.stringify(b).slice(0, 30)));
+    const mi = qs.findIndex(q => q.type === 'mc'); ok(EX2.unpack({ isl, qs: [[qs[mi].key, qs[mi].id, [0, 0, 9]]], ans: [1] }, isl, pool2).ans[0] === null, isl + '：選項順序對不上＝這題當沒寫');
+  }
   // 抽題 100 次
   const rand = EX.seeded('t|' + isl);
   for (let r = 0; r < 100; r++) {
@@ -148,6 +162,28 @@ Object.keys(WANT).forEach(isl => {
   ok(keys.every(k => /^(kids_mistakes|ke_mistakes|kids_daily|kids_done)$/.test(k)) && W.localStorage.s.kids_daily === 'X' && W.localStorage.s.kids_done === '{}', isl + '：只寫錯題本（每日清單、單元完成沒動）' + keys);
 });
 
+// ---------- 12-13 修正：單位、提醒、英文同一句 ----------
+{
+  const I = island('g5'), W = I.ctx, EX = W.KidsExam, us = EX.allUnits(EX.ranges(W.KidsCompletion.catalog({ textbook: W.DATA_TEXTBOOK }), W.KidsGrades.only, 'g5')).filter(u => /^(mg:g5a|tb:hanlin-5-u)/.test(u.key)); loadKinds(I, us);
+  const math = [].concat(...us.filter(u => u.kind === 'math').map(u => EX.pool(W, u))), H = W.MG.H; let n = 0;
+  math.filter(q => q.type === 'num').forEach(q => {
+    const v = H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1], s = q.raw.suf || '';
+    ok([v + s, v + ' ' + s, '=' + v, '＝ ' + v + s + '。', v + '。'].every(x => EX.judge(W, q, x).ok), q.id + '：單位、=、句尾。一起打也算對 ' + v + s);
+    if (s) { n++; ok(!EX.judge(W, q, v + (s === '公尺' ? '公分' : '公尺')).ok && !EX.judge(W, q, '997' + s).ok && !EX.judge(W, q, s).ok, q.id + '：單位不同、數字不對、只有單位照舊判錯'); }
+    ok(!W.MG.grade(q.raw, v + '公里x').ok, q.id + '：MG.grade 沒改');
+  });
+  ok(n > 100, '五上有單位的填答題 ' + n + ' 題都驗過');
+  const fr = math.find(q => q.type === 'frac' && q.raw.simp && !q.raw.mixed), r = H.R(fr.raw.a);
+  const half = EX.judge(W, fr, { n: String(r[0] * 2), d: String(r[1] * 2) }); ok(!half.ok && /約分/.test(half.msg || ''), '沒約分：帶出「還可以再約分」 ' + half.msg);
+  ok(!EX.judge(W, fr, { n: '1', d: '997' }).msg, '一般答錯不加空話');
+  { const M2 = Object.assign({}, W, { console: { error() { } }, MG: Object.assign({}, W.MG, { grade() { throw new Error('bad'); } }) }); ok(EX.judge(M2, fr, { n: '1', d: '997' }).ok === false, '題庫提醒寫壞（MG.grade 丟例外）＝算答錯，不會整份交不出去'); }
+  const rd = EX.seeded('en');
+  us.filter(u => u.kind === 'english').forEach(u => {
+    const p = EX.pool(W, u), sent = new Set(p.map(q => q.raw.speakText)).size;
+    for (let i = 0; i < 30; i++) [20, 30, 40].forEach(k => { const x = EX.build({ [u.key]: p }, k, rd), d = new Set(x.map(q => q.raw.speakText)).size; ok(d === Math.min(sent, x.length), `${u.key} ${k} 題：同一句先只出一題 ${d}／${sent} 句`); });
+  });
+}
+
 // ---------- 純函式 ----------
 const EX = EX0, rnd = EX.seeded('pure');
 {
@@ -172,11 +208,12 @@ ok(/<head>[\s\S]*<script src="nocopy\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(h
 ok(/data-kids-auth-slot/.test(html) && /id="ex-app"/.test(html), 'exam.html 頂列、#ex-app');
 ok(/href="exam\.html"/.test(read('island.js')), '學習島頁首有 📝 段考複習');
 ok(/exam\.html/.test(read('app.js')) && /段考複習/.test(read('app.js')), '家長區有 📝 段考複習');
+ok((js.match(/sessionStorage\.setItem/g) || []).length === 1 && !/kids_exam_paper/.test(read('syncmerge.js') + read('sync.js')), '作答只存 sessionStorage、不同步');
 ok(/沒有<\/b>算進今天的每日清單/.test(js), '交卷畫面寫清楚沒算進每日清單');
 { // 12-10e：額度先判斷（startActivity 回 false 就不出題）、作答中不重出題；負數題有 ± 鈕；kids_exam_pick 壞掉當 {}
   const st = js.slice(js.indexOf('function start()'), js.indexOf('function unitName'));
   ok(/!A\.startActivity\([^)]*, start\)\) return;/.test(st) && st.indexOf('startActivity') < st.indexOf('loadFor(') && (st.match(/startActivity\(/g) || []).length === 1, 'start()：額度在出題前判斷、回 false 就停（retry＝start）');
-  ok(/PAPER && !PAPER\.done\)\) return;/.test(st), 'start()：作答中不重出題');
+  ok(/PAPER && !PAPER\.done\) return;/.test(st), 'start()：作答中不重出題');
   ok(/q\.raw\.neg \?[^:]*data-pm/.test(js) && /hasAttribute\('data-pm'\)/.test(js), '負數題（raw.neg）有 ± 鈕');
   ok(/function picks\(\)/.test(js) && !/ld\(PICK_KEY, \{\}\)\[/.test(js), 'kids_exam_pick 讀取有型別保護');
   ok(/confirm\(/.test(js) && /\.mbar/.test(js), '作答中按頂列離開先 confirm');
