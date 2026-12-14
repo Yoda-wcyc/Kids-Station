@@ -416,7 +416,7 @@ async function main() {
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); }
-      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (HOLD && HOLD.test(u)) held.push(() => cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { })); else if (u.startsWith(ORIGIN) && !(BLOCK && BLOCK.test(u))) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }); }
+      else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (HOLD && HOLD.test(u)) held.push(() => cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { })); else if (u.startsWith(ORIGIN) && !(BLOCK && BLOCK.test(u))) cdp('Fetch.continueRequest', { requestId: d.params.requestId }).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }).catch(() => { }); }
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true });   // 作答中重新整理：瀏覽器自己的離開提醒
       else if (d.method === 'Runtime.exceptionThrown') errors.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 300));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') errors.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));

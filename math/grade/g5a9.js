@@ -62,7 +62,7 @@
   function paraSvg(b, h, s, lab, aria) {
     var fx = s > 0 ? s : b + s;
     return fig({ pts: [[0, 0], [b, 0], [b + s, h], [s, h]], hs: [[fx, h, fx, 0, b / 2, 0]], label: aria,
-      ls: [[b / 2, 0, lab[0], 0, 24], [fx, h / 2, lab[1], s > 0 ? 8 : -8, 5, s > 0 ? 'start' : 'end', RED], [s / 2, h / 2, lab[2], -10, 5, 'end']] });
+      ls: [[b / 2, 0, lab[0], 0, 24], [fx, h / 2, lab[1], s > 0 ? 8 : -8, 5, s > 0 ? 'start' : 'end', RED], [s / 2, h / 2, lab[2], -10 - Math.round(8 * Math.abs(s) / h), 5, 'end']] });
   }
   // 三角形：底 (0,0)～(b,0)、頂點 (p,h)；p＜0 或 p＞b＝鈍角（高在外面、底要延長）；p＝0 或 b＝直角
   // lab＝[底, 高, 斜邊]；side＝斜邊標在左邊 'L'（(0,0)～頂點）或右邊 'R'（(b,0)～頂點）
@@ -360,7 +360,7 @@
           why = '先算整張長方形：' + L + '×' + Hh + '＝' + L * Hh + '；剪掉的三角形：' + t + '×' + g + '÷2＝' + F(H.R(t * g, 2), 'dec') + '；剩下 ' + L * Hh + '－' + F(H.R(t * g, 2), 'dec') + '＝' + F(a, 'dec') + '（平方公分）。';
           err = [[L * Hh, '剪掉的三角形要扣掉。'], [L * Hh - t * g, '剪掉的是三角形，面積要 ÷2 再扣。']];
           svg = fig({ pts: [[0, 0], [u, 0], [u + qx, g], [u + t, 0], [L, 0], [L, Hh], [0, Hh]], ds: [[u, 0, u + t, 0]], hs: [[u + qx, g, u + qx, 0, u, 0]], label: '長方形紙板從下面剪掉一個三角形',
-            ls: [[L / 2, Hh, cm(L), 0, -10], [0, Hh / 2, cm(Hh), -8, 5, 'end'], [u + t / 2, 0, cm(t), 0, 24], [u + qx, g / 2, cm(g), 2 * qx >= t ? -6 : 6, 5, 2 * qx >= t ? 'end' : 'start', RED]] });
+            ls: [[L / 2, Hh, cm(L), 0, -10], [0, Hh / 2, cm(Hh), -8, 5, 'end'], [u + t / 2, 0, cm(t), 0, 24], [u + qx, g, cm(g), 0, -8, 'middle', RED]] });
         } else if (m === 1) {
           var L2 = H.ri(r, 6, 16), H2 = H.ri(r, 4, 10), g2 = H.ri(r, 3, 8), q2 = H.ri(r, 1, L2 - 1);
           if (H2 >= L2) return null;   // 長要比寬長
