@@ -1,0 +1,648 @@
+{
+  "_doc": "小朋友鎮故事線「紙星星之謎」（原創，6 章）。規則在 src/town/story.js、畫面在 src/town/storyui.js，檢查在 src/test/town-story.test.js。每一句都是 [英文, 中文]；lines 是 [誰, 英文, 中文]（誰＝town.json 的居民代碼、lostkid 小麥克、me 你、narr 旁白、rosie 蘿西）。步驟 t：talk 對話（有 npc＝要走過去點他；沒有＝接著上一步）、tail 跟著居民走；算一題的：pick 選一張（ok 對的、no 錯的＋為什麼）、go 走到對的地方（to＝建築 id 或 spots）、who 找對的人、find 在鎮上點對的東西（objs，ok 那個是對的）、lineup 幾個人裡點對的、order 排順序（items 照正確順序寫）、basket 照英文拿東西、code 數字鎖。題目要有 id（ke_log 題號 town:life:story:<章>:<id>，上線後不要改）。cast＝居民站哪裡（從這一步起到章節結束，null＝不在鎮上），time＝天色（0.485 傍晚、0.505 晚上），props＝sets 裡的擺設。why＝中文說明。卡片順序每次洗牌。",
+  "title": ["The Paper Stars", "紙星星之謎"],
+  "perQ": 1,
+  "souvenir": { "id": "story:koala", "slot": "acc", "value": "koala", "en": "Koala Backpack", "zh": "無尾熊背包" },
+  "names": { "me": ["You", "你"], "narr": ["Story", "旁白"], "rosie": ["Rosie", "蘿西奶奶"], "lostkid": ["Max", "小麥克"] },
+  "people": {
+    "teacher": ["It isn't me. I'm Ms. Lin. I have blue clothes, and I teach at the School.", "不是我。我是林老師，穿藍色衣服，在學校教書。"],
+    "chef": ["It isn't me. I'm Chef Tom. I have white clothes, and I cook food.", "不是我。我是湯姆主廚，穿白色衣服，負責煮菜。"],
+    "doctor": ["It isn't me. I'm Dr. Chen. I help sick people.", "不是我。我是陳醫生，幫助生病的人。"],
+    "firefighter": ["It isn't me. I'm Sam. I have red clothes and a yellow hat.", "不是我。我是山姆，穿紅色衣服、戴黃色帽子。"],
+    "shopkeeper": ["It isn't me. I'm Mr. Lee. I have green clothes and a brown hat.", "不是我。我是李老闆，穿綠色衣服、戴咖啡色帽子。"],
+    "mail": ["It isn't me. I'm Molly. I have blue clothes and a blue hat.", "不是我。我是茉莉，穿藍色衣服、戴藍色帽子。"],
+    "vet": ["It isn't me. I'm Dr. Amy. I help sick animals.", "不是我。我是艾咪獸醫，幫助生病的動物。"],
+    "police": ["It isn't me. I'm Officer Kim. I have dark blue clothes.", "不是我。我是金警官，穿深藍色衣服。"],
+    "driver": ["It isn't me. I'm Driver Bob. I have yellow clothes and a black hat.", "不是我。我是司機包伯，穿黃色衣服、戴黑色帽子。"],
+    "librarian": ["It isn't me. I'm Ms. Rosa. I have purple clothes and a pink hat.", "不是我。我是蘿莎館員，穿紫色衣服、戴粉紅色帽子。"],
+    "neighbor1": ["It isn't me. I'm Grandpa Joe. I have brown clothes and a gray hat.", "不是我。我是喬爺爺，穿咖啡色衣服、戴灰色帽子。"],
+    "neighbor2": ["It isn't me. I'm Lily. I have pink clothes and a yellow hat.", "不是我。我是莉莉，穿粉紅色衣服、戴黃色帽子。"],
+    "parkkid": ["It isn't me. I'm Ben. I have yellow clothes and a green hat.", "不是我。我是小班，穿黃色衣服、戴綠色帽子。"],
+    "lostkid": ["It isn't me. I'm Max. I have a blue shirt and a red cap.", "不是我。我是小麥克，穿藍色上衣、戴紅色帽子。"]
+  },
+  "places": {
+    "school": ["This is the School. Kids study here.", "這裡是學校，小朋友在這裡念書。"],
+    "restaurant": ["This is the Restaurant. People eat here.", "這裡是餐廳，大家在這裡吃東西。"],
+    "hospital": ["This is the Hospital. Doctors help sick people here.", "這裡是醫院，醫生在這裡幫助生病的人。"],
+    "fire": ["This is the Fire Station. Firefighters work here.", "這裡是消防隊，消防員在這裡工作。"],
+    "shop": ["This is the Shop. People buy things here.", "這裡是商店，大家在這裡買東西。"],
+    "post": ["This is the Post Office. People send letters here.", "這裡是郵局，大家在這裡寄信。"],
+    "vet": ["This is the Animal Hospital. Sick animals come here.", "這裡是動物醫院，生病的動物會來這裡。"],
+    "police": ["This is the Police Station. Police officers work here.", "這裡是警察局，警察在這裡工作。"],
+    "bus": ["This is the Bus Station. People take the bus here.", "這裡是公車總站，大家在這裡搭公車。"],
+    "library": ["This is the Library. People read books here.", "這裡是圖書館，大家在這裡看書。"],
+    "home": ["This is a house. People live here.", "這是一間房子，是住人的地方。"],
+    "board": ["This is the Notice Board. People put notes here.", "這裡是公告欄，大家把紙條貼在這裡。"],
+    "pond": ["This is the pond in the park. There is a lot of water.", "這裡是公園的池塘，有很多水。"],
+    "bigtree": ["This is the big tree in the park. It has a ladder.", "這裡是公園的大樹，它有梯子。"]
+  },
+  "spots": [
+    { "id": "board", "en": "the Notice Board", "zh": "公告欄", "at": [8, 9], "r": 3 },
+    { "id": "pond", "en": "the pond", "zh": "池塘", "at": [29.5, 25], "r": 4 },
+    { "id": "bigtree", "en": "the big tree", "zh": "有梯子的大樹", "at": [43.5, 26.5], "r": 3 }
+  ],
+  "party": [[15, 23.8, 12], [18.5, 24.6, 11], [22, 25, 12], [25.5, 24.6, 11], [29, 23.8, 12], [13, 23.8, 24.5], [16.5, 24.6, 26], [20, 25, 27], [23.5, 24.6, 26.5], [27, 23.8, 26]],
+  "chapters": [
+    {
+      "id": "ch1", "en": "Five Paper Stars", "zh": "五顆紙星星", "reward": 3, "time": 0.15,
+      "intro": ["There is a new paper star in town every day. Who makes them?", "鎮上每天都會出現一顆新的紙星星。是誰做的呢？"],
+      "end": ["Is the star maker a thief? Let's find out in Chapter 2!", "做星星的人是小偷嗎？到第 2 章找答案！"],
+      "cast": { "teacher": [-34.5, -7.5], "mail": [-36.5, 5.5], "shopkeeper": [-14, 6], "librarian": [-56, 33.5], "parkkid": [-60, 34.5] },
+      "steps": [
+        { "t": "talk", "npc": "teacher", "goal": ["Talk to Ms. Lin. She is in front of the School.", "去找林老師說話。她在學校前面。"], "lines": [
+          ["teacher", "Good morning! Can you help me?", "早安！你可以幫我一個忙嗎？"],
+          ["me", "Sure! What is it?", "當然可以！什麼事？"],
+          ["teacher", "Look at this paper star.", "你看這顆紙星星。"],
+          ["me", "Wow, it's pretty! Is it yours?", "哇，好漂亮！是你的嗎？"],
+          ["teacher", "No, it isn't. It was on my desk on Monday.", "不是。星期一的時候，它就在我的桌上。"],
+          ["teacher", "There is a word on it. It says MONDAY.", "上面有一個字，寫著 MONDAY（星期一）。"],
+          ["me", "Who made it?", "是誰做的？"],
+          ["teacher", "I don't know. Let's look at my calendar.", "我不知道。我們來看看我的月曆。"]
+        ] },
+        { "t": "pick", "id": "q1", "by": "teacher", "ask": ["Look at the red circle. What day is today?", "看看紅色的圈圈。今天星期幾？"], "board": { "cal": "Friday" },
+          "ok": ["It's Friday.", "今天星期五。"],
+          "no": [["It's Monday.", "今天星期一。", "紅色圈圈圈起來的是 Friday（星期五）。Monday 是找到這顆星星的那天。"], ["Yes, it is.", "是的，沒錯。", "What 開頭的問句要回答內容（星期幾），不能用 Yes 或 No 回答。"]],
+          "why": "問 What day is today? 就回答 It's＋星期幾。" },
+        { "t": "talk", "lines": [
+          ["teacher", "That's right. Today is Friday.", "沒錯，今天是星期五。"],
+          ["teacher", "There is a new star in town every day.", "鎮上每天都有一顆新的星星。"],
+          ["me", "Every day? Where are the other stars?", "每天？那其他的星星在哪裡？"],
+          ["teacher", "Molly has one. She is a mail carrier.", "茉莉有一顆，她是郵差。"],
+          ["teacher", "You can go and see her.", "你可以去找她。"],
+          ["me", "Good idea! I'm going now.", "好主意！我現在就去。"],
+          ["teacher", "Thank you, detective. Have a good time!", "謝謝你，小偵探。祝你玩得愉快！"]
+        ] },
+        { "t": "go", "id": "q2", "to": "post", "clue": ["Find Molly. She works at this place. People send letters there.", "去找茉莉。她工作的地方，是大家寄信的地方。"], "why": "send letters 是「寄信」，寄信的地方是 Post Office（郵局）。" },
+        { "t": "talk", "npc": "mail", "goal": ["Talk to Molly. She has a blue hat.", "去跟茉莉說話。她戴藍色的帽子。"], "lines": [
+          ["mail", "Hi! Are you looking for the paper stars?", "嗨！你在找紙星星嗎？"],
+          ["me", "Yes, I am. Do you have one?", "對啊。你有嗎？"],
+          ["mail", "Yes, I do. It says TUESDAY.", "有，上面寫著 TUESDAY（星期二）。"],
+          ["mail", "It was in my mailbag on Tuesday.", "星期二的時候，它在我的郵包裡。"],
+          ["me", "Look! There is a little koala on the back.", "你看！背面有一隻小小的無尾熊。"],
+          ["mail", "That's strange. Is there a koala on your star, too?", "好奇怪。你那顆星星上也有無尾熊嗎？"],
+          ["me", "Yes, there is!", "有耶！"],
+          ["mail", "Mr. Lee has a star, too. He's at the shop.", "李老闆也有一顆。他在商店。"],
+          ["mail", "He's very busy today. Please be polite!", "他今天很忙，要有禮貌喔！"]
+        ] },
+        { "t": "talk", "npc": "shopkeeper", "goal": ["Go to the Shop. Talk to Mr. Lee.", "去商店，跟李老闆說話。"], "lines": [
+          ["shopkeeper", "One box, two boxes, three boxes...", "一箱、兩箱、三箱……"],
+          ["narr", "Mr. Lee doesn't see you. He is very busy.", "李老闆沒看到你，他正忙得很。"]
+        ] },
+        { "t": "pick", "id": "q3", "by": "narr", "ask": ["You want to see his star. What do you say?", "你想看他的星星。你要怎麼說？"],
+          "ok": ["Excuse me. Do you have a paper star?", "不好意思，請問你有紙星星嗎？"],
+          "no": [["Say cheese! Give me your star.", "笑一個！把你的星星給我。", "Say cheese! 是拍照時說的。而且直接叫人家給你東西，不禮貌。"], ["Follow me. I'm in a hurry.", "跟我來，我在趕時間。", "這句沒有問到星星，李老闆不知道你要做什麼。"]],
+          "why": "要打斷正在忙的人，先說 Excuse me.（不好意思），再問 Do you have …?" },
+        { "t": "talk", "lines": [
+          ["shopkeeper", "Yes, I do! Here you are.", "有啊！給你。"],
+          ["shopkeeper", "It was on my door on Wednesday.", "星期三的時候，它在我的門上。"],
+          ["me", "It has a koala, too. And what's this?", "它也有無尾熊。咦，這是什麼？"],
+          ["shopkeeper", "It's a music note. Do you like music?", "那是一個音符。你喜歡音樂嗎？"],
+          ["me", "Yes, I do. Thank you, Mr. Lee!", "喜歡。謝謝你，李老闆！"],
+          ["shopkeeper", "My friend has Thursday's star. She loves books.", "我的朋友有星期四的星星。她很愛書。"]
+        ] },
+        { "t": "who", "id": "q4", "to": "librarian", "clue": ["Find Mr. Lee's friend. She works with books. She has purple clothes and a pink hat.", "找到李老闆的朋友。她的工作跟書有關，穿紫色衣服、戴粉紅色帽子。"], "why": "works with books（工作跟書有關）、purple clothes（紫色衣服）、pink hat（粉紅色帽子）＝圖書館的蘿莎館員。" },
+        { "t": "talk", "lines": [
+          ["librarian", "Shh! Please be quiet in the library.", "噓！在圖書館請小聲一點。"],
+          ["me", "Sorry, Ms. Rosa. Do you have a paper star?", "對不起，蘿莎館員。你有紙星星嗎？"],
+          ["librarian", "Yes, I do. It was in a book on Thursday.", "有。星期四的時候，它夾在一本書裡。"],
+          ["librarian", "The book is about music boxes.", "那本書在講音樂盒。"],
+          ["me", "A koala, a music note, and a music box...", "無尾熊、音符，還有音樂盒……"],
+          ["librarian", "Now you have four stars. Let's put them in order.", "現在你有四顆星星了。我們把它們排好順序。"]
+        ] },
+        { "t": "order", "id": "q5", "by": "librarian", "ask": ["Put the stars in order. Start with Monday's star.", "把星星照順序排好，從星期一的星星開始。"],
+          "items": [["The star on Ms. Lin's desk", "林老師桌上的星星"], ["The star in Molly's mailbag", "茉莉郵包裡的星星"], ["The star on Mr. Lee's door", "李老闆門上的星星"], ["The star in the library book", "圖書館書裡的星星"]],
+          "why": "星期一 Monday：桌上；星期二 Tuesday：郵包；星期三 Wednesday：門上；星期四 Thursday：書裡。" },
+        { "t": "talk", "cast": { "parkkid": [-54, 33.5] }, "lines": [
+          ["librarian", "Great job! But today is Friday.", "做得好！不過今天是星期五。"],
+          ["me", "So there is one more star!", "所以還有一顆星星！"],
+          ["narr", "A boy runs to you. It's Ben.", "一個男孩跑過來，是小班。"],
+          ["parkkid", "Hi! There is a new star in the park!", "嗨！公園裡有一顆新的星星！"],
+          ["me", "Really? Where is it?", "真的嗎？在哪裡？"],
+          ["parkkid", "It's next to a bench. It's near the pond, too.", "在一張長椅旁邊，也離池塘很近。"],
+          ["parkkid", "Be careful! My class put some stars there, too.", "小心喔！我們班也在那裡放了一些星星。"],
+          ["parkkid", "Look for a small yellow star.", "要找小小的、黃色的星星。"],
+          ["me", "Thank you, Ben. Bye!", "謝謝你，小班。掰掰！"]
+        ] },
+        { "t": "find", "id": "q6", "cast": { "neighbor1": [38.5, 22.5] }, "clue": ["Go to the park. The star is small and yellow. It's next to a bench, near the pond.", "去公園。那顆星星小小的、黃色的，在長椅旁邊，離池塘很近。"],
+          "objs": [
+            { "k": "star", "c": "yellow", "s": 0.7, "at": [34.8, 24.6], "ok": true },
+            { "k": "star", "c": "yellow", "s": 1.5, "at": [36, 14.5], "why": "這顆太大了。線索說 small（小的）。" },
+            { "k": "star", "c": "blue", "s": 0.7, "at": [41.6, 24.6], "why": "這顆是 blue（藍色）。線索說 yellow（黃色）。" },
+            { "k": "star", "c": "yellow", "s": 0.7, "at": [12.8, 26.5], "why": "它旁邊是 tree（樹）。線索說 next to a bench（在長椅旁邊）。" },
+            { "k": "star", "c": "yellow", "s": 0.7, "at": [16.5, 14], "why": "它是在長椅旁邊沒錯，可是離 pond（池塘）很遠。線索說 near the pond（離池塘很近）。" }
+          ], "why": "small（小的）、yellow（黃色）、next to a bench（長椅旁邊）、near the pond（離池塘近），四個都對。" },
+        { "t": "talk", "lines": [
+          ["narr", "You turn the star over. It says FRIDAY.", "你把星星翻過來，上面寫著 FRIDAY（星期五）。"],
+          ["me", "Now I have five stars!", "現在我有五顆星星了！"],
+          ["narr", "Grandpa Joe walks to you. He looks very sad.", "喬爺爺走過來，看起來很難過。"],
+          ["neighbor1", "Oh no! My music box is gone!", "糟了！我的音樂盒不見了！"],
+          ["neighbor1", "It's very old, and I love it so much!", "它很舊了，可是我好愛它！"],
+          ["neighbor1", "Where is it? Where is it?", "它在哪裡？它在哪裡？"]
+        ] },
+        { "t": "pick", "id": "q7", "by": "narr", "ask": ["Grandpa Joe is very worried. What do you say?", "喬爺爺非常擔心。你要說什麼？"],
+          "ok": ["Calm down, Grandpa Joe. We can help you.", "冷靜下來，喬爺爺。我們可以幫你。"],
+          "no": [["Have a good time, Grandpa Joe!", "玩得愉快，喬爺爺！", "他的音樂盒不見了，很難過，這時候說「玩得愉快」很奇怪。"], ["No, I don't. I'm in a hurry.", "不，我沒有。我在趕時間。", "他需要幫忙，這樣說就是不理他了，而且他也沒有問 Do you …?"]],
+          "why": "Calm down. 是「冷靜下來」，可以用來安撫很擔心、很緊張的人。" },
+        { "t": "talk", "lines": [
+          ["neighbor1", "Thank you. You are very kind.", "謝謝你，你真好心。"],
+          ["neighbor1", "It was in my bag on Sunday. Now it's gone.", "星期天的時候它在我的包包裡，現在不見了。"],
+          ["neighbor1", "I only have this. It was on my door.", "我只有這個，它貼在我家門上。"],
+          ["me", "It's a paper star! And there is a koala on it!", "是紙星星！而且上面有無尾熊！"],
+          ["neighbor1", "It says SUNDAY.", "上面寫著 SUNDAY（星期天）。"],
+          ["me", "So the star maker was at your house on Sunday.", "所以做星星的人，星期天去過你家。"],
+          ["neighbor1", "Oh! Is the star maker a thief?", "哎呀！做星星的人是小偷嗎？"]
+        ] }
+      ]
+    },
+    {
+      "id": "ch2", "en": "The Missing Music Box", "zh": "不見的音樂盒", "reward": 3, "time": 0.15,
+      "intro": ["Grandpa Joe's music box is gone. The paper stars are our only clue.", "喬爺爺的音樂盒不見了。紙星星是我們唯一的線索。"],
+      "end": ["Ben has a secret. Where is he going? Follow him in Chapter 3!", "小班有秘密。他要去哪裡？第 3 章跟著他走！"],
+      "cast": { "police": [59.5, -8], "neighbor1": [63, -8], "neighbor2": [10.8, 8.8], "parkkid": [22.5, 24] },
+      "steps": [
+        { "t": "talk", "npc": "police", "goal": ["Go to the Police Station. Talk to Officer Kim.", "去警察局，跟金警官說話。"], "lines": [
+          ["police", "Good morning, detective! It's Monday again.", "早安，小偵探！又到星期一了。"],
+          ["police", "We are looking for Grandpa Joe's music box.", "我們正在找喬爺爺的音樂盒。"],
+          ["me", "What does it look like, Grandpa Joe?", "喬爺爺，它長什麼樣子？"],
+          ["neighbor1", "It's small and brown.", "它小小的、咖啡色的。"],
+          ["neighbor1", "There is a gold star on the front.", "正面有一顆金色的星星。"],
+          ["neighbor1", "Turn the key, and it plays a song.", "轉一下鑰匙，它就會播一首歌。"],
+          ["police", "Let's make a poster!", "我們來做一張海報吧！"]
+        ] },
+        { "t": "pick", "id": "q1", "by": "police", "ask": ["Which picture is right for the poster?", "海報要用哪一張圖才對？"], "board": { "note": [["It's small and brown.", "它小小的、咖啡色的。"], ["There is a gold star on the front.", "正面有一顆金色的星星。"]] },
+          "ok": ["box:small,brown,star", "小的咖啡色盒子，有星星"],
+          "no": [["box:big,brown,star", "大的咖啡色盒子，有星星", "這個盒子比旁邊的鉛筆高很多。喬爺爺說 small（小的）。"], ["box:small,blue,star", "小的藍色盒子，有星星", "這個是 blue（藍色）。喬爺爺說 brown（咖啡色）。"], ["box:small,brown,heart", "小的咖啡色盒子，有愛心", "這個上面是 heart（愛心）。喬爺爺說 a gold star（金色的星星）。"]],
+          "why": "small（小）、brown（咖啡色）、a gold star（金色星星），三個都要對。" },
+        { "t": "talk", "lines": [
+          ["police", "Good job! Now, please put up the poster.", "做得好！現在請把海報貼起來。"],
+          ["me", "Where can I put it?", "我可以貼在哪裡？"],
+          ["police", "Put it near the park. Many people walk there.", "貼在公園附近，那裡有很多人經過。"]
+        ] },
+        { "t": "go", "id": "q2", "to": "board", "clue": ["It's at the corner of the park. People put notes on it.", "它在公園的角落，大家會把紙條貼在上面。"], "why": "put notes on it 是「把紙條貼在上面」，那就是 Notice Board（公告欄）。" },
+        { "t": "talk", "npc": "neighbor2", "goal": ["Talk to Lily. She is next to the Notice Board.", "跟莉莉說話。她在公告欄旁邊。"], "lines": [
+          ["neighbor2", "Hi! What are you doing?", "嗨！你在做什麼？"],
+          ["me", "I'm looking for a music box and a star maker.", "我在找一個音樂盒，還有做星星的人。"],
+          ["neighbor2", "Can I see your paper stars?", "我可以看看你的紙星星嗎？"],
+          ["me", "Sure. Here you are.", "可以啊，給你。"],
+          ["neighbor2", "I know this paper! It's from our art class.", "我認得這種紙！這是我們美術課用的紙。"],
+          ["me", "Do you have art class on Monday?", "你星期一有美術課嗎？"],
+          ["neighbor2", "Look at our timetable. You can find the answer!", "看看我們的課表，你就能找到答案！"]
+        ] },
+        { "t": "pick", "id": "q3", "by": "narr", "ask": ["Look at the timetable. Does Lily have art class on Monday?", "看看課表。莉莉星期一有美術課嗎？"], "board": { "table": [["", "Monday", "Tuesday", "Wednesday", "Thursday"], ["Lily", "English", "art", "music", "math"], ["Ben", "art", "PE", "math", "science"], ["Max", "art", "Chinese", "PE", "music"], ["Emma", "math", "music", "art", "PE"]] },
+          "ok": ["No, she doesn't. She has English class.", "不，她沒有。她有英文課。"],
+          "no": [["Yes, she does. She has art class.", "有，她有美術課。", "看 Lily 那一排、Monday 那一格：是 English（英文課）。她的美術課在 Tuesday（星期二）。"], ["No, he doesn't. He has math class.", "不，他沒有。他有數學課。", "Lily 是女生，要用 she。而且她星期一是 English，不是 math。"]],
+          "why": "問 Does Lily …?，女生用 she 回答：No, she doesn't. 再說她有什麼課。" },
+        { "t": "talk", "lines": [
+          ["neighbor2", "I have art class on Tuesday.", "我的美術課在星期二。"],
+          ["me", "But Ms. Lin's star is from Monday.", "可是林老師的星星是星期一的。"],
+          ["neighbor2", "So the star maker has art class on Monday!", "所以做星星的人，星期一有美術課！"]
+        ] },
+        { "t": "pick", "id": "q4", "by": "neighbor2", "ask": ["Who has art class on Monday?", "誰星期一有美術課？"], "board": { "table": [["", "Monday", "Tuesday", "Wednesday", "Thursday"], ["Lily", "English", "art", "music", "math"], ["Ben", "art", "PE", "math", "science"], ["Max", "art", "Chinese", "PE", "music"], ["Emma", "math", "music", "art", "PE"]] },
+          "ok": ["Ben and Max do.", "小班和小麥克有。"],
+          "no": [["Lily and Emma do.", "莉莉和艾瑪有。", "看 Monday 那一欄：Lily 是 English，Emma 是 math，都不是 art。"], ["Only Emma does.", "只有艾瑪有。", "Emma 的美術課在 Wednesday（星期三），不是星期一。"]],
+          "why": "從 Monday 那一欄往下看，寫著 art 的是 Ben 和 Max。" },
+        { "t": "talk", "lines": [
+          ["neighbor2", "Max is very little. He always gets lost.", "小麥克年紀很小，他老是迷路。"],
+          ["neighbor2", "Ben is older. Let's ask him first.", "小班比較大，我們先問他吧。"],
+          ["me", "OK. Where is he?", "好。他在哪裡？"],
+          ["neighbor2", "He's in the park. He plays there every day.", "他在公園，他每天都在那裡玩。"]
+        ] },
+        { "t": "who", "id": "q5", "to": "parkkid", "clue": ["Find Ben in the park. He has yellow clothes and a green hat.", "在公園裡找到小班。他穿黃色衣服、戴綠色帽子。"], "why": "yellow clothes（黃色衣服）＋green hat（綠色帽子）的男生就是 Ben。" },
+        { "t": "talk", "lines": [
+          ["parkkid", "Oh, hi! Do you want to play?", "喔，嗨！你想玩嗎？"],
+          ["me", "Not now, Ben. I have a question.", "現在不行，小班。我有一個問題。"]
+        ] },
+        { "t": "pick", "id": "q6", "by": "narr", "ask": ["You want to know about Ben's class on Monday. What do you ask him?", "你想知道小班星期一的課。你要怎麼問他？"],
+          "ok": ["Do you have art class on Monday?", "你星期一有美術課嗎？"],
+          "no": [["Does he have art class on Monday?", "他星期一有美術課嗎？", "你正在跟小班說話，問「你」要用 Do you …?；Does he 是問「他」。"], ["Do you have art class on Sunday?", "你星期天有美術課嗎？", "我們要查的是 Monday（星期一），不是 Sunday（星期天）。"]],
+          "why": "對著他本人問，用 Do you have …?；星期前面用 on。" },
+        { "t": "talk", "lines": [
+          ["parkkid", "Yes, I do. Art is my favorite class!", "有啊。美術是我最喜歡的課！"],
+          ["me", "Do you make paper stars?", "你會做紙星星嗎？"],
+          ["parkkid", "P-paper stars? No, I don't!", "紙、紙星星？我沒有！"],
+          ["narr", "Ben's face is red.", "小班的臉紅紅的。"],
+          ["me", "Do you know about Grandpa Joe's music box?", "你知道喬爺爺音樂盒的事嗎？"],
+          ["parkkid", "Sorry! I'm in a hurry. Bye!", "對不起！我在趕時間。掰掰！"],
+          ["narr", "Ben runs away. A piece of white paper falls out of his bag.", "小班跑走了，一張白色的紙從他的包包掉出來。"],
+          ["narr", "The wind blows it away!", "風把紙吹走了！"]
+        ] },
+        { "t": "find", "id": "q7", "cast": { "parkkid": null }, "clue": ["Find the white paper. It's next to the big tree with a ladder.", "找到那張白色的紙。它在有梯子的大樹旁邊。"],
+          "objs": [
+            { "k": "paper", "c": "white", "s": 0.9, "at": [45.8, 25], "ok": true },
+            { "k": "paper", "c": "white", "s": 0.9, "at": [24.2, 28], "why": "這棵樹沒有 ladder（梯子）。線索說 the big tree with a ladder（有梯子的大樹）。" },
+            { "k": "paper", "c": "white", "s": 0.9, "at": [20, 13.8], "why": "它旁邊是 bench（長椅），不是有梯子的大樹。" },
+            { "k": "paper", "c": "yellow", "s": 0.9, "at": [40.8, 25.5], "why": "這張是 yellow（黃色）。線索說 white paper（白色的紙）。" }
+          ], "why": "white paper（白色的紙）＋the big tree with a ladder（有梯子的大樹）。" },
+        { "t": "talk", "board": { "note": [["Things to get:", "要準備的東西："], ["glue", "膠水"], ["two apples", "兩顆蘋果"], ["a small screwdriver", "一把小螺絲起子"]] }, "lines": [
+          ["me", "It's a list. Glue, two apples, and a small screwdriver...", "是一張清單。膠水、兩顆蘋果，還有一把小螺絲起子……"],
+          ["me", "Ben doesn't need a screwdriver for art class.", "小班上美術課不需要螺絲起子啊。"],
+          ["narr", "Look! There is a little koala on the paper, too.", "你看！紙上也有一隻小小的無尾熊。"],
+          ["me", "Ben has a secret. I want to know more!", "小班有秘密。我想知道更多！"]
+        ] }
+      ]
+    },
+    {
+      "id": "ch3", "en": "Where Are You Going, Ben?", "zh": "小班，你要去哪裡？", "reward": 3, "time": 0.15,
+      "intro": ["Ben is running all around town today. What is he doing?", "小班今天在鎮上到處跑。他在做什麼？"],
+      "end": ["What is Star Night? Ask Ms. Rosa in Chapter 4!", "「星星之夜」是什麼？第 4 章去問蘿莎館員！"],
+      "cast": { "neighbor2": [10.8, 8.8], "parkkid": [18.5, 14.5], "shopkeeper": [-13, 6], "firefighter": [43.5, -7.5], "driver": [-57, -8] },
+      "steps": [
+        { "t": "talk", "npc": "neighbor2", "goal": ["Meet Lily at the park. She is next to the Notice Board.", "去公園跟莉莉碰面。她在公告欄旁邊。"], "lines": [
+          ["neighbor2", "Shh! Look over there. It's Ben.", "噓！你看那邊，是小班。"],
+          ["me", "He has a big bag. Where is he going?", "他背著一個大包包。他要去哪裡？"],
+          ["neighbor2", "I don't know. Let's follow him!", "我不知道。我們跟著他！"],
+          ["me", "Good idea!", "好主意！"]
+        ] },
+        { "t": "tail", "npc": "parkkid", "path": [[18.5, 14.5], [5.5, 12], [-12, 4.5], [-15.5, 7]], "goal": ["Follow Ben. Don't lose him!", "跟著小班走，別跟丟了！"] },
+        { "t": "pick", "id": "q1", "by": "neighbor2", "cast": { "parkkid": null, "neighbor2": [-18.5, 5] }, "ask": ["I can't see him. Where is Ben going?", "我看不到他。小班要去哪裡？"],
+          "ok": ["He's going to the shop.", "他要去商店。"],
+          "no": [["She's going to the shop.", "她要去商店。", "Ben 是男生，要用 He's。She's 是說女生。"], ["He's going to the post office.", "他要去郵局。", "看看招牌：他走進的是 Shop（商店），郵局在旁邊那一棟。"]],
+          "why": "Where is Ben going? 男生就回答 He's going to the …" },
+        { "t": "talk", "npc": "shopkeeper", "goal": ["Talk to Mr. Lee at the Shop.", "跟商店的李老闆說話。"], "lines": [
+          ["shopkeeper", "Oh no! What a mess!", "糟糕！怎麼這麼亂！"],
+          ["me", "Are you OK, Mr. Lee?", "李老闆，你還好嗎？"],
+          ["shopkeeper", "I'm fine. But Ben's bag is broken.", "我沒事，可是小班的袋子破了。"],
+          ["shopkeeper", "His food is on the floor. Can you help us?", "他買的食物掉在地上。你可以幫忙嗎？"]
+        ] },
+        { "t": "basket", "id": "q2", "by": "shopkeeper", "ask": ["Put two apples, one carton of milk, and three bananas in Ben's new bag.", "把兩顆蘋果、一盒牛奶和三根香蕉放進小班的新袋子。"], "tray": "新袋子",
+          "items": [["apple", "🍎", "apple", "蘋果"], ["banana", "🍌", "banana", "香蕉"], ["egg", "🥚", "egg", "蛋"], ["milk", "🥛", "milk", "牛奶"], ["bread", "🍞", "bread", "麵包"], ["carrot", "🥕", "carrot", "紅蘿蔔"]],
+          "want": { "apple": 2, "milk": 1, "banana": 3 }, "why": "two apples＝蘋果 2、one carton of milk＝牛奶 1、three bananas＝香蕉 3。" },
+        { "t": "talk", "lines": [
+          ["shopkeeper", "Thank you! You are a big help.", "謝謝你！你幫了大忙。"],
+          ["me", "Where is Ben going now?", "小班現在要去哪裡？"],
+          ["shopkeeper", "He needs a small screwdriver. I don't have one.", "他需要一把小螺絲起子，我這裡沒有。"],
+          ["shopkeeper", "So he's going to see Sam. Listen carefully!", "所以他要去找山姆。仔細聽喔！"]
+        ] },
+        { "t": "go", "id": "q3", "to": "fire", "listen": true, "clue": ["Sam has a red truck. He helps people in a fire. Go to his station.", "山姆有一輛紅色的車，失火的時候他會幫助大家。去他的隊上。"], "why": "a red truck（紅色的車）、in a fire（失火的時候）＝Fire Station（消防隊）。" },
+        { "t": "talk", "npc": "firefighter", "goal": ["Talk to Sam. He has red clothes and a yellow hat.", "跟山姆說話。他穿紅色衣服、戴黃色帽子。"], "lines": [
+          ["firefighter", "Hello there! Can I help you?", "你好啊！需要幫忙嗎？"]
+        ] },
+        { "t": "pick", "id": "q4", "by": "narr", "ask": ["You are looking for Ben. What do you say to Sam?", "你正在找小班。你要跟山姆說什麼？"],
+          "ok": ["Excuse me. Is Ben here?", "不好意思，請問小班在這裡嗎？"],
+          "no": [["Excuse me. Where's the fire station?", "不好意思，請問消防隊在哪裡？", "你已經在 fire station（消防隊）了，現在要問的是 Ben。"], ["Excuse me. Is the museum here?", "不好意思，請問博物館在這裡嗎？", "museum 是博物館。你要找的是人，不是博物館。"]],
+          "why": "Is＋人＋here? 就是問「某人在這裡嗎？」" },
+        { "t": "talk", "lines": [
+          ["firefighter", "No, he isn't. He was here this morning.", "不在。他今天早上來過。"],
+          ["firefighter", "He wanted a small screwdriver.", "他想借一把小螺絲起子。"],
+          ["firefighter", "But my tools are too big!", "可是我的工具都太大了！"],
+          ["me", "Who has small tools?", "誰有小工具？"],
+          ["firefighter", "Driver Bob does. He's at the bus station.", "司機包伯有。他在公車總站。"],
+          ["me", "Where's the bus station?", "公車總站在哪裡？"]
+        ] },
+        { "t": "go", "id": "q5", "to": "bus", "clue": ["Walk out of my door and turn right. Go straight along the big road. Go past the School. It's on your right.", "走出我的門，向右轉，沿著大馬路直走。經過學校之後，它就在你的右手邊。"], "why": "turn right（右轉）→ go straight（直走）→ go past the School（經過學校）→ on your right（在右手邊），就是 Bus Station（公車總站）。" },
+        { "t": "talk", "npc": "driver", "goal": ["Talk to Driver Bob.", "跟司機包伯說話。"], "lines": [
+          ["driver", "Hi! Where are you going today?", "嗨！你今天要去哪裡？"],
+          ["me", "I'm looking for Ben. Does he have your screwdriver?", "我在找小班。你的螺絲起子在他那裡嗎？"],
+          ["driver", "Yes, he does. It's for his friend.", "對，是要給他朋友用的。"],
+          ["driver", "His friend wants to fix something very small.", "他朋友想修一個很小的東西。"],
+          ["me", "Something very small... Is it a music box?", "很小的東西……會是音樂盒嗎？"],
+          ["driver", "I don't know. But I have some notes about Ben's day.", "我不知道。不過我有一些筆記，寫了小班今天的行程。"]
+        ] },
+        { "t": "order", "id": "q6", "by": "driver", "ask": ["Read my notes. Put Ben's day in order.", "看看我的筆記，把小班的一天照順序排好。"], "board": { "note": [["Four o'clock: Ben is in the park.", "四點：小班在公園。"], ["Ten o'clock: Ben is at the fire station.", "十點：小班在消防隊。"], ["Nine o'clock: Ben is at the shop.", "九點：小班在商店。"], ["Eleven o'clock: Ben is at the bus station.", "十一點：小班在公車總站。"]] },
+          "items": [["He goes to the shop.", "他去商店。"], ["He goes to the fire station.", "他去消防隊。"], ["He goes to the bus station.", "他去公車總站。"], ["He goes to the park.", "他去公園。"]],
+          "why": "看時間排：nine（早上九點）→ ten（十點）→ eleven（十一點）→ four（下午四點）。" },
+        { "t": "talk", "cast": { "parkkid": [31, 24.8] }, "lines": [
+          ["driver", "It's four o'clock now. He's in the park!", "現在四點了。他在公園！"],
+          ["me", "The park is big. Where is he?", "公園好大。他在哪裡？"],
+          ["driver", "Go and look around. You can find him!", "去到處看看，你找得到他的！"],
+          ["me", "Thank you, Driver Bob!", "謝謝你，包伯！"],
+          ["driver", "You're welcome. Take care!", "不客氣。路上小心，保重！"]
+        ] },
+        { "t": "go", "id": "q7", "time": 0.4, "to": "pond", "clue": ["Ben is in the park. He isn't at the big tree. He likes to look at the water.", "小班在公園。他不在大樹那裡，他喜歡看水。"], "why": "look at the water（看水），公園裡有水的地方是 pond（池塘）。" },
+        { "t": "talk", "npc": "parkkid", "goal": ["Talk to Ben.", "跟小班說話。"], "lines": [
+          ["parkkid", "Oh! It's you again!", "啊！又是你！"],
+          ["me", "Calm down, Ben. I'm not angry.", "冷靜下來，小班。我沒有生氣。"],
+          ["parkkid", "I can't tell you. It's a secret.", "我不能告訴你，這是秘密。"],
+          ["parkkid", "But my friend isn't a thief!", "可是我的朋友不是小偷！"],
+          ["parkkid", "He's very sad. He wants to fix the music box.", "他很難過，他想把音樂盒修好。"],
+          ["me", "So your friend has it! What's his name?", "所以音樂盒在你朋友那裡！他叫什麼名字？"],
+          ["parkkid", "I can't say his name. But here are two clues.", "我不能說他的名字，不過可以給你兩個線索。"],
+          ["parkkid", "One: He loves koalas.", "第一：他很愛無尾熊。"],
+          ["parkkid", "Two: Ask Ms. Rosa about Star Night.", "第二：去問蘿莎館員「星星之夜」的事。"],
+          ["me", "Star Night? What's that?", "星星之夜？那是什麼？"]
+        ] }
+      ]
+    },
+    {
+      "id": "ch4", "en": "The Secret of Star Night", "zh": "星星之夜的秘密", "reward": 3, "time": 0.2,
+      "intro": ["There is an old box in the library. It has a number lock.", "圖書館裡有一個舊箱子，上面有數字鎖。"],
+      "end": ["Max is lost in the dark. Follow his stars in Chapter 5!", "天黑了，小麥克迷路了。第 5 章跟著他的星星走！"],
+      "cast": { "librarian": [-56, 33.5], "vet": [12, 13.5] },
+      "sets": { "animals": [
+        ["turtle", 24.2, 18.5], ["turtle", 29.5, 14.2], ["turtle", 34.8, 18.5], ["turtle", 29, 23.8],
+        ["elephant", 12.5, 21], ["elephant", 38, 28.5],
+        ["zebra", 18.5, 25.5], ["zebra", 37.5, 12.5], ["zebra", 27, 28.5],
+        ["horse", 14, 25.5], ["horse", 23, 12],
+        ["lion", 36.5, 23.5], ["monkey", 33, 28.5], ["koala", 19.5, 19.5]
+      ] },
+      "steps": [
+        { "t": "talk", "npc": "librarian", "goal": ["Go to the Library. Ask Ms. Rosa about Star Night.", "去圖書館，問蘿莎館員「星星之夜」的事。"], "lines": [
+          ["me", "Excuse me, Ms. Rosa. What is Star Night?", "不好意思，蘿莎館員。「星星之夜」是什麼？"],
+          ["librarian", "Star Night? The answer is in this old box.", "星星之夜？答案就在這個舊箱子裡。"],
+          ["me", "Can we open it?", "我們可以打開它嗎？"],
+          ["librarian", "It has a lock. You need three numbers.", "它有鎖，你需要三個數字。"],
+          ["librarian", "Go to the park. Count the elephants, the turtles, and the zebras.", "去公園，數一數大象、烏龜和斑馬。"],
+          ["me", "Are there elephants in the park?", "公園裡有大象？"],
+          ["librarian", "Yes, but they are paper animals! Dr. Amy can help you.", "有，不過是紙做的動物！艾咪獸醫可以幫你。"]
+        ] },
+        { "t": "talk", "npc": "vet", "props": "animals", "goal": ["Go to the park. Talk to Dr. Amy.", "去公園，跟艾咪獸醫說話。"], "lines": [
+          ["vet", "Welcome to our animal show!", "歡迎來到我們的動物展！"],
+          ["vet", "The kids made these animal pictures.", "這些動物圖片是小朋友做的。"],
+          ["vet", "Walk around the park and count the animals.", "在公園裡走一圈，數一數有幾隻動物。"],
+          ["vet", "Remember the elephants, the turtles, and the zebras!", "要記住大象、烏龜和斑馬有幾隻喔！"],
+          ["vet", "Then come back to me.", "數完再回來找我。"]
+        ] },
+        { "t": "pick", "id": "q1", "npc": "vet", "props": "animals", "goal": ["Count the elephants, the turtles, and the zebras. Then talk to Dr. Amy.", "數一數大象、烏龜和斑馬，再回去找艾咪獸醫。"], "ask": ["How many elephants are there?", "有幾隻大象？"],
+          "ok": ["There are two elephants.", "有兩隻大象。"],
+          "no": [["There are four elephants.", "有四隻大象。", "再走一圈看看。elephant 是大象，灰色、鼻子長長的那種；有四隻的是 turtle（烏龜）。"], ["Yes, there are.", "有，有的。", "How many 是問「有幾隻」，要回答數量，不能用 Yes 回答。"]],
+          "why": "How many … are there? 回答 There are＋數字＋動物（兩隻以上要加 s）。" },
+        { "t": "talk", "props": "animals", "lines": [
+          ["vet", "That's right! One picture is very special.", "答對了！有一張圖片很特別。"],
+          ["vet", "A quiet boy made it. He loves koalas.", "是一個安靜的男孩做的，他很愛無尾熊。"],
+          ["me", "Koalas? There are koalas on the paper stars!", "無尾熊？紙星星上面就有無尾熊！"],
+          ["vet", "There's only one koala here. Can you find it?", "這裡只有一隻無尾熊，你找得到嗎？"]
+        ] },
+        { "t": "find", "id": "q2", "props": "animals", "okAnimal": "koala", "clue": ["Find the picture of the koala in the park.", "在公園裡找到無尾熊的圖片。"], "why": "koala 就是無尾熊 🐨。" },
+        { "t": "talk", "npc": "vet", "props": "animals", "goal": ["Go back to Dr. Amy. Tell her about the koala.", "回去找艾咪獸醫，告訴她無尾熊的事。"], "lines": [
+          ["me", "I found it! Who made this picture?", "我找到了！這張圖是誰做的？"],
+          ["vet", "Hmm, I don't remember his name.", "嗯，我不記得他的名字了。"],
+          ["vet", "But I have a list. Is it Ben?", "不過我有一張名單。是小班嗎？"]
+        ] },
+        { "t": "pick", "id": "q3", "by": "vet", "props": "animals", "ask": ["Look at the list. Does Ben like koalas?", "看看名單。小班喜歡無尾熊嗎？"], "board": { "table": [["Name", "Likes"], ["Ben", "lions"], ["Lily", "zebras"], ["Emma", "monkeys"], ["M ?", "koalas"]] },
+          "ok": ["No, he doesn't. He likes lions.", "不，他不喜歡。他喜歡獅子。"],
+          "no": [["Yes, he does. He likes koalas.", "是的，他喜歡無尾熊。", "看 Ben 那一排：寫的是 lions（獅子）。"], ["No, he doesn't. He likes monkeys.", "不，他不喜歡。他喜歡猴子。", "前半句對了，可是喜歡 monkeys（猴子）的是 Emma。"]],
+          "why": "Does he like …? 回答 No, he doesn't.，再說他喜歡什麼：He likes …" },
+        { "t": "talk", "props": "animals", "lines": [
+          ["vet", "You're right. It isn't Ben.", "你說得對，不是小班。"],
+          ["me", "The last name is wet. I can only read an M.", "最後一個名字濕掉了，我只看得到一個 M。"],
+          ["vet", "Sorry! That's all I have.", "抱歉！我只有這些了。"],
+          ["me", "That's OK. I have the three numbers now!", "沒關係。我現在有三個數字了！"]
+        ] },
+        { "t": "code", "id": "q4", "npc": "librarian", "props": "animals", "goal": ["Go back to the Library. Open the old box.", "回圖書館，打開那個舊箱子。"], "ask": ["Open the lock. How many elephants, turtles, and zebras are there?", "打開鎖。大象、烏龜、斑馬各有幾隻？"], "labels": [["elephants", "大象"], ["turtles", "烏龜"], ["zebras", "斑馬"]], "animals": ["elephant", "turtle", "zebra"], "code": "243", "why": "There are two elephants, four turtles, and three zebras. 依序是 2、4、3。" },
+        { "t": "talk", "lines": [
+          ["narr", "Click! The box is open.", "喀！箱子打開了。"],
+          ["librarian", "Look! It's an old newspaper.", "你看！是一張舊報紙。"],
+          ["me", "There is a boy in the picture. He has a music box!", "照片裡有一個男孩，他拿著音樂盒！"]
+        ] },
+        { "t": "pick", "id": "q5", "by": "librarian", "ask": ["Read the newspaper. What does Joe do on Star Night?", "看看報紙。喬在星星之夜做什麼？"], "board": { "note": [["STAR NIGHT IS HERE!", "星星之夜來了！"], ["Come to the park on Sunday night.", "星期天晚上到公園來。"], ["The kids make paper stars.", "小朋友做紙星星。"], ["Joe is ten. He plays his music box.", "喬十歲，他播放他的音樂盒。"], ["His best friend Rosie sings a song.", "他最好的朋友蘿西唱一首歌。"]] },
+          "ok": ["He plays his music box.", "他播放他的音樂盒。"],
+          "no": [["He sings a song.", "他唱一首歌。", "唱歌的是 Rosie（蘿西）。報紙寫：Joe … plays his music box。"], ["He goes to the museum.", "他去博物館。", "報紙沒有寫到 museum（博物館），活動是在 park（公園）。"]],
+          "why": "報紙第四行：Joe is ten. He plays his music box." },
+        { "t": "talk", "lines": [
+          ["me", "Joe? Is he our Grandpa Joe?", "喬？就是我們的喬爺爺嗎？"],
+          ["librarian", "Yes, he is! And Rosie is my grandma.", "沒錯！而且蘿西是我的奶奶。"],
+          ["librarian", "Rosie moved to another town. Then Star Night stopped.", "後來蘿西搬到別的鎮，星星之夜就停辦了。"],
+          ["me", "So the music box is very important to him.", "所以音樂盒對他非常重要。"],
+          ["librarian", "Yes. We must find the star maker!", "對。我們一定要找到做星星的人！"],
+          ["librarian", "Let's look at all the clues.", "我們把所有線索看一遍。"]
+        ] },
+        { "t": "pick", "id": "q6", "by": "librarian", "ask": ["Who is the star maker?", "做星星的人是誰？"], "board": { "note": [["He has art class on Monday.", "他星期一有美術課。"], ["He loves koalas.", "他很愛無尾熊。"], ["There is an M in his name.", "他的名字裡有一個 M。"]] },
+          "ok": ["It's Max.", "是小麥克。"],
+          "no": [["It's Ben.", "是小班。", "Ben 星期一有美術課，可是他喜歡的是 lions（獅子），名字裡也沒有 M。"], ["It's Molly.", "是茉莉。", "Molly 的名字有 M，可是線索說 He（他），而且茉莉是郵差，不用上美術課。"]],
+          "why": "星期一有美術課的是 Ben 和 Max；喜歡無尾熊、名字有 M 的是 Max。" },
+        { "t": "talk", "cast": { "parkkid": [10.8, 8.8], "lostkid": null }, "time": 0.485, "lines": [
+          ["me", "It's Max! He's a little boy with a red cap.", "是小麥克！那個戴紅帽子的小男孩。"],
+          ["librarian", "He's often near the Notice Board. Go and see him!", "他常常在公告欄附近。快去找他！"]
+        ] },
+        { "t": "talk", "npc": "parkkid", "goal": ["Go to the Notice Board. Look for Max.", "去公告欄，找小麥克。"], "lines": [
+          ["parkkid", "Help! I can't find Max!", "救命！我找不到小麥克！"],
+          ["me", "Calm down, Ben. I know your secret now.", "冷靜下來，小班。我知道你的秘密了。"],
+          ["parkkid", "He was here. Now he's gone!", "他剛剛還在這裡，現在不見了！"],
+          ["parkkid", "His cap is gone, too. Can you find it?", "他的帽子也不見了。你找得到嗎？"]
+        ] },
+        { "t": "find", "id": "q7", "clue": ["Max's cap is red. It's on the road, next to the yellow car.", "小麥克的帽子是紅色的。它在馬路上，黃色車子的旁邊。"],
+          "objs": [
+            { "k": "cap", "c": "red", "s": 0.9, "at": [0.8, 23.5], "ok": true },
+            { "k": "cap", "c": "blue", "s": 0.9, "at": [-3.8, 24.5], "why": "它是在黃色車子旁邊沒錯，可是它是 blue（藍色）。線索說 red（紅色）。" },
+            { "k": "cap", "c": "red", "s": 0.9, "at": [23.5, 4.8], "why": "旁邊這輛車是 blue（藍色）的。線索說 next to the yellow car（黃色車子旁邊）。" },
+            { "k": "cap", "c": "red", "s": 0.9, "at": [13.2, 8.8], "why": "這裡是公園的草地，旁邊是樹。線索說 on the road（在馬路上）。" }
+          ], "why": "red（紅色）＋on the road（在馬路上）＋next to the yellow car（黃色車子旁邊）。" },
+        { "t": "talk", "cast": { "police": [2.5, 20.5], "parkkid": [4.5, 22.5] }, "lines": [
+          ["me", "This is Max's cap. But where is Max?", "這是小麥克的帽子。可是小麥克在哪裡？"],
+          ["police", "He isn't at home, and it's getting dark!", "他不在家，而且天快黑了！"],
+          ["parkkid", "He's looking for the last part of the music box.", "他去找音樂盒的最後一個零件了。"],
+          ["me", "Max is alone, and he always gets lost!", "小麥克一個人，而且他老是迷路！"]
+        ] }
+      ]
+    },
+    {
+      "id": "ch5", "en": "Follow the Stars", "zh": "跟著星星走", "reward": 3,
+      "intro": ["It's getting dark. Max is lost. Can the paper stars help?", "天快黑了，小麥克迷路了。紙星星幫得上忙嗎？"],
+      "end": ["The music box can't play. Help Max in Chapter 6, the last chapter!", "音樂盒還不能播。最後一章，第 6 章，一起幫小麥克！"],
+      "cast": { "police": [11, 9], "firefighter": [13.2, 9], "parkkid": [9.5, 10.8], "lostkid": [-57.5, 16.5] }, "time": 0.485,
+      "steps": [
+        { "t": "talk", "npc": "police", "goal": ["Go to the Notice Board. Talk to Officer Kim.", "去公告欄，跟金警官說話。"], "lines": [
+          ["police", "Max isn't at home. We must find him!", "小麥克不在家。我們一定要找到他！"],
+          ["firefighter", "Let's work together.", "大家一起合作吧。"],
+          ["parkkid", "I'm scared. It's getting dark.", "我好害怕，天快黑了。"],
+          ["police", "First, tell me about Max.", "首先，跟我說說小麥克。"]
+        ] },
+        { "t": "pick", "id": "q1", "by": "police", "ask": ["What does Max look like?", "小麥克長什麼樣子？"], "board": { "face": { "cap": "red", "shirt": "blue" } },
+          "ok": ["He's a little boy. He has a blue shirt.", "他是個小男孩，穿藍色上衣。"],
+          "no": [["She's a little girl. She has a blue shirt.", "她是個小女孩，穿藍色上衣。", "Max 是男生，要用 He 和 boy，不是 She 和 girl。"], ["He's a tall man. He has a red shirt.", "他是個高高的男人，穿紅色上衣。", "Max 是小孩，不是 tall man（高高的男人）；他的上衣是 blue（藍色），紅色的是帽子。"]],
+          "why": "a little boy（小男孩）＋a blue shirt（藍色上衣），跟圖片一樣。" },
+        { "t": "talk", "lines": [
+          ["police", "Thank you. Sam, where are you going?", "謝謝。山姆，你要去哪裡？"],
+          ["firefighter", "I'm going to the pond.", "我要去池塘那邊找。"],
+          ["parkkid", "Wait! I can tell you Max's secret.", "等等！我可以告訴你們小麥克的秘密。"],
+          ["parkkid", "He always gets lost. So he puts stars on his way.", "他老是迷路，所以他會在路上放星星。"],
+          ["parkkid", "Then he can follow the stars home.", "這樣他就能跟著星星回家。"],
+          ["me", "That's it! We can follow the stars, too!", "就是這個！我們也可以跟著星星走！"],
+          ["police", "Good idea! Take care, detective.", "好主意！小偵探，路上小心。"]
+        ] },
+        { "t": "find", "id": "q2", "clue": ["Find the first star. It's next to the blue car on the big road.", "找到第一顆星星。它在大馬路上，藍色車子的旁邊。"],
+          "objs": [
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [23.5, 4.8], "ok": true },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [0.8, 23.5], "why": "旁邊這輛車是 yellow（黃色）的。線索說 next to the blue car（藍色車子旁邊）。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [12, -4.5], "why": "這裡旁邊沒有車。線索說 next to the blue car（藍色車子旁邊）。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [16.5, 14], "why": "這裡是公園的長椅。線索說 on the big road（在大馬路上）、next to the blue car。" }
+          ], "why": "blue car（藍色車子）的 next to（旁邊）。" },
+        { "t": "talk", "lines": [
+          ["me", "I found the first star! There are words on it.", "我找到第一顆星星了！上面有字。"],
+          ["narr", "It says, \"I'm going past the Shop.\"", "上面寫著：「我要走過商店。」"],
+          ["narr", "\"Then I'm going to stop at the next door.\"", "「然後我會停在下一個門口。」"]
+        ] },
+        { "t": "find", "id": "q3", "clue": ["Go past the Shop. The star is at the door of the next building.", "走過商店。星星在下一棟房子的門口。"],
+          "objs": [
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-38.5, 6], "ok": true },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-15.5, 6], "why": "這裡就是 Shop（商店）。線索說 go past the Shop（走過商店），要再往前一棟。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-13.5, -8], "why": "這裡是馬路對面的 Restaurant（餐廳），不是商店的下一棟。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-28.5, 10], "why": "這裡是兩棟房子中間。線索說 at the door（在門口）。" }
+          ], "why": "go past the Shop（走過商店）→ the next building（下一棟）＝Post Office（郵局）的門口。" },
+        { "t": "talk", "lines": [
+          ["narr", "This star says, \"I can't see the moon here.\"", "這顆星星寫著：「我在這裡看不到月亮。」"],
+          ["narr", "\"I'm going behind this building.\"", "「我要到這棟房子的後面。」"],
+          ["me", "Behind the Post Office? Let's go!", "在郵局後面？走吧！"]
+        ] },
+        { "t": "find", "id": "q4", "clue": ["The next star is behind the Post Office.", "下一顆星星在郵局的後面。"],
+          "objs": [
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-42.5, 22], "ok": true },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-16, 22], "why": "這裡是 Shop（商店）的後面。線索說 behind the Post Office（郵局的後面）。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-28.5, 13], "why": "這裡是郵局的 next to（旁邊），不是 behind（後面）。" },
+            { "k": "star", "c": "yellow", "s": 0.9, "at": [-48.5, 12], "why": "這裡是郵局的 next to（旁邊），不是 behind（後面）。" }
+          ], "why": "behind＝在…後面。郵局的門朝大馬路，繞到另一邊就是後面。" },
+        { "t": "talk", "lines": [
+          ["narr", "This star says, \"I'm cold and hungry.\"", "這顆星星寫著：「我又冷又餓。」"],
+          ["narr", "\"I know a warm place. I can read there.\"", "「我知道一個溫暖的地方，我可以在那裡看書。」"],
+          ["me", "He can read there... I know this place!", "他可以在那裡看書……我知道是哪裡了！"]
+        ] },
+        { "t": "go", "id": "q5", "to": "library", "clue": ["Max is going to a warm place. He can read there.", "小麥克要去一個溫暖的地方，他可以在那裡看書。"], "why": "read（看書）的地方是 Library（圖書館）。" },
+        { "t": "talk", "lines": [
+          ["me", "Max? Max! He isn't here.", "小麥克？小麥克！他不在這裡。"],
+          ["narr", "Listen! Somebody is crying.", "你聽！有人在哭。"],
+          ["narr", "It's coming from behind the Library.", "聲音是從圖書館後面傳來的。"]
+        ] },
+        { "t": "talk", "npc": "lostkid", "nomark": true, "goal": ["Somebody is crying behind the Library. Go and look!", "有人在圖書館後面哭。快去看看！"], "lines": [
+          ["narr", "It's Max! He has the music box in his hands.", "是小麥克！他手裡拿著音樂盒。"],
+          ["lostkid", "Who... Who is it?", "誰……是誰？"]
+        ] },
+        { "t": "pick", "id": "q6", "by": "narr", "ask": ["Max is very scared. What do you say first?", "小麥克非常害怕。你要先說什麼？"],
+          "ok": ["Calm down, Max. You're safe now.", "冷靜下來，小麥克。你現在安全了。"],
+          "no": [["Say cheese, Max!", "小麥克，笑一個！", "Say cheese! 是拍照時說的。他正在哭，現在不適合拍照。"], ["Give me the music box, Max!", "小麥克，把音樂盒給我！", "他已經很害怕了，這樣說會讓他更緊張。先讓他安心比較好。"]],
+          "why": "看到很害怕的人，先用 Calm down. You're safe now. 讓他安心。" },
+        { "t": "talk", "lines": [
+          ["lostkid", "I'm lost, and I have no more paper stars.", "我迷路了，而且紙星星用完了。"],
+          ["me", "It's OK. Why do you have the music box?", "沒事了。音樂盒怎麼會在你這裡？"],
+          ["lostkid", "I found it on the street on Sunday.", "我星期天在街上撿到的。"],
+          ["lostkid", "I went to Grandpa Joe's house, but he wasn't there.", "我去喬爺爺家，可是他不在。"],
+          ["lostkid", "Then I fell down, and the music box broke.", "然後我跌倒了，音樂盒就壞了。"],
+          ["lostkid", "I was scared. I wanted to fix it first.", "我很害怕。我想先把它修好。"],
+          ["lostkid", "So I went around town for help.", "所以我在鎮上到處找人幫忙。"],
+          ["lostkid", "But I was too shy to talk. I only left a star.", "可是我太害羞，不敢開口，只留下一顆星星。"]
+        ] },
+        { "t": "order", "id": "q7", "by": "narr", "ask": ["What happened? Put Max's story in order.", "發生了什麼事？把小麥克的故事照順序排好。"],
+          "items": [["Max found the music box on the street.", "小麥克在街上撿到音樂盒。"], ["He went to Grandpa Joe's house.", "他去喬爺爺家。"], ["He fell down, and the box broke.", "他跌倒了，盒子壞了。"], ["He went around town and left paper stars.", "他在鎮上到處走，留下紙星星。"]],
+          "why": "先撿到（found），再去喬爺爺家（went to his house），接著跌倒弄壞（fell、broke），最後到處找人幫忙、留下星星（left stars）。" },
+        { "t": "talk", "cast": { "neighbor1": [-54.5, 16.5], "parkkid": [-60.5, 16.5], "police": [-57.5, 13] }, "lines": [
+          ["narr", "Grandpa Joe, Ben, and Officer Kim are here.", "喬爺爺、小班和金警官都來了。"],
+          ["lostkid", "I'm sorry, Grandpa Joe. I broke your music box.", "喬爺爺，對不起。我弄壞了你的音樂盒。"],
+          ["neighbor1", "It's OK, Max. You're safe. I'm so happy!", "沒關係，小麥克。你平安就好，我好高興！"],
+          ["lostkid", "It can't play. One little gold gear is gone.", "它不能播了。有一個金色的小齒輪不見了。"],
+          ["neighbor1", "Don't worry. I have a big idea.", "別擔心，我有一個大計畫。"],
+          ["neighbor1", "Your stars are beautiful. Let's have Star Night again!", "你的星星好漂亮。我們再辦一次星星之夜吧！"],
+          ["me", "That's a great idea! But we need the music.", "這個主意太棒了！可是我們需要音樂。"],
+          ["parkkid", "So we need the gold gear. Where is it?", "所以我們需要那個金色齒輪。它在哪裡？"]
+        ] }
+      ]
+    },
+    {
+      "id": "ch6", "en": "Star Night", "zh": "星星之夜", "reward": 6, "time": 0.15,
+      "intro": ["Star Night is coming back! There is a lot to do.", "星星之夜要回來了！有好多事要準備。"],
+      "end": ["Thank you, detective! Max's koala backpack is yours now.", "謝謝你，小偵探！小麥克的無尾熊背包送給你了。"],
+      "cast": { "neighbor1": [11, 9], "lostkid": [13.2, 9.4], "mail": [-36.5, 5.5], "driver": [-57, -8], "neighbor2": [17, 17], "chef": [-12.5, -8] },
+      "steps": [
+        { "t": "talk", "npc": "neighbor1", "goal": ["Go to the Notice Board. Talk to Grandpa Joe.", "去公告欄，跟喬爺爺說話。"], "lines": [
+          ["neighbor1", "Good morning! Today is Saturday.", "早安！今天是星期六。"],
+          ["neighbor1", "Star Night is tomorrow. We have a lot to do!", "星星之夜就在明天，我們有好多事要做！"],
+          ["lostkid", "I can fix the box. But I need the gold gear.", "我會修盒子，可是我需要那個金色齒輪。"],
+          ["neighbor1", "And I want to write to my old friend Rosie.", "我還想寫信給我的老朋友蘿西。"],
+          ["neighbor1", "Can you help me with the letter?", "你可以幫我寫這封信嗎？"]
+        ] },
+        { "t": "order", "id": "q1", "by": "neighbor1", "ask": ["Put the letter in order.", "把這封信照順序排好。"],
+          "items": [["Dear Rosie,", "親愛的蘿西："], ["Do you remember Star Night?", "你還記得星星之夜嗎？"], ["It's coming back tomorrow! Please come.", "它明天要回來了！請你來參加。"], ["Your old friend, Joe", "你的老朋友，喬"]],
+          "why": "信的開頭是 Dear …（親愛的…），最後才簽名。It's coming back 的 It 是指 Star Night，所以要先提到 Star Night。" },
+        { "t": "talk", "lines": [
+          ["neighbor1", "It's perfect! Please take it to Molly.", "太完美了！請把它拿給茉莉。"],
+          ["me", "OK. I'm going to the post office!", "好，我去郵局！"]
+        ] },
+        { "t": "talk", "npc": "mail", "goal": ["Take the letter to Molly. She is at the Post Office.", "把信拿給茉莉。她在郵局。"], "lines": [
+          ["mail", "A letter for Rosie? It can go on Driver Bob's bus!", "給蘿西的信？可以坐包伯的公車過去！"],
+          ["me", "Thank you! I'm looking for a little gold gear, too.", "謝謝！我還在找一個金色的小齒輪。"],
+          ["mail", "A gear? Max was on the bus last Sunday.", "齒輪？小麥克上個星期天搭過公車。"],
+          ["mail", "Look near the bus station!", "去公車總站附近找找看！"]
+        ] },
+        { "t": "find", "id": "q2", "clue": ["Go to the Bus Station. Find a gold gear. It's round, and it has small teeth.", "去公車總站，找到金色的齒輪。它圓圓的，邊邊有小小的齒。"],
+          "objs": [
+            { "k": "gear", "c": "gold", "s": 0.8, "at": [-63.5, -9], "ok": true },
+            { "k": "gear", "c": "silver", "s": 0.8, "at": [-54, -8.5], "why": "形狀對了，可是它是 silver（銀色）。線索說 gold（金色）。" },
+            { "k": "coin", "c": "gold", "s": 0.8, "at": [-60.2, -6.5], "why": "這是 coin（硬幣），邊邊是平的，沒有 teeth（齒）。" },
+            { "k": "star", "c": "gold", "s": 0.8, "at": [-66, -6.8], "why": "這是 star（星星），不是 round（圓的）。" }
+          ], "why": "gold（金色）、round（圓的）、small teeth（小小的齒）＝金色的齒輪 gear。" },
+        { "t": "talk", "npc": "driver", "goal": ["You have the gear! Say hi to Driver Bob.", "你拿到齒輪了！去跟司機包伯打聲招呼。"], "lines": [
+          ["driver", "Hi! What's that in your hand?", "嗨！你手上那是什麼？"],
+          ["me", "It's the gear for the music box!", "是音樂盒的齒輪！"],
+          ["driver", "Great! I'm taking your letter to Rosie today.", "太好了！我今天就把你們的信送去給蘿西。"],
+          ["driver", "She can come here on my bus tomorrow.", "她明天可以搭我的公車過來。"],
+          ["me", "Really? Thank you, Driver Bob!", "真的嗎？謝謝你，包伯！"]
+        ] },
+        { "t": "talk", "npc": "lostkid", "goal": ["Take the gear to Max. He is near the Notice Board.", "把齒輪拿給小麥克。他在公告欄附近。"], "lines": [
+          ["lostkid", "You found it! You're the best!", "你找到了！你最棒了！"],
+          ["lostkid", "Can you help me fix the music box?", "你可以幫我修音樂盒嗎？"],
+          ["me", "Sure. What do we do first?", "當然。我們先做什麼？"]
+        ] },
+        { "t": "order", "id": "q3", "by": "lostkid", "ask": ["How do we fix the music box? Put the steps in order.", "音樂盒要怎麼修？把步驟照順序排好。"],
+          "items": [["First, open the music box.", "首先，打開音樂盒。"], ["Next, put the gold gear in it.", "接著，把金色齒輪放進去。"], ["Then, close the music box.", "然後，把音樂盒關起來。"], ["Finally, turn the key.", "最後，轉動鑰匙。"]],
+          "why": "看表示順序的字：First（首先）→ Next（接著）→ Then（然後）→ Finally（最後）。" },
+        { "t": "talk", "tune": true, "lines": [
+          ["narr", "The music box plays a soft, sweet song.", "音樂盒播出輕柔又甜美的歌。"],
+          ["lostkid", "It works! Listen to the music!", "修好了！你聽，有音樂！"],
+          ["neighbor1", "Oh, Max... Thank you. This is my song.", "噢，小麥克……謝謝你。這就是我的歌。"],
+          ["lostkid", "Now we need food for the party!", "現在我們需要派對的食物！"]
+        ] },
+        { "t": "who", "id": "q4", "to": "chef", "clue": ["We need hot soup and a big cake for the party. Who can make them?", "派對需要熱湯和一個大蛋糕。誰會做這些？"], "why": "soup（湯）和 cake（蛋糕）要請會煮菜的 Chef Tom（湯姆主廚）做，他在餐廳前面。" },
+        { "t": "talk", "lines": [
+          ["chef", "Star Night? I love parties!", "星星之夜？我最愛派對了！"],
+          ["chef", "I can make soup and a star cake.", "我可以煮湯，再做一個星星蛋糕。"],
+          ["me", "Wonderful! Here is the list of people.", "太棒了！這是參加的名單。"]
+        ] },
+        { "t": "pick", "id": "q5", "by": "chef", "ask": ["How many people are there on the list?", "名單上有幾個人？"], "board": { "note": [["Grandpa Joe, Rosie, Max, Ben, Lily", "喬爺爺、蘿西、小麥克、小班、莉莉"], ["Ms. Lin, Ms. Rosa, Dr. Amy, Dr. Chen", "林老師、蘿莎館員、艾咪獸醫、陳醫生"], ["Officer Kim, Sam, Molly", "金警官、山姆、茉莉"]] },
+          "ok": ["There are twelve people.", "有十二個人。"],
+          "no": [["There are ten people.", "有十個人。", "再數一次：第一行 5 個、第二行 4 個、第三行 3 個，5＋4＋3＝12。"], ["There's one person.", "有一個人。", "名單上有很多名字，不是只有一個。"]],
+          "why": "5＋4＋3＝12，twelve。兩個人以上用 There are … people." },
+        { "t": "talk", "lines": [
+          ["chef", "Twelve people! No problem.", "十二個人！沒問題。"],
+          ["chef", "Lily is in the park. She needs your help.", "莉莉在公園，她需要你幫忙。"]
+        ] },
+        { "t": "basket", "id": "q6", "npc": "neighbor2", "goal": ["Go to the park. Help Lily.", "去公園，幫莉莉的忙。"], "ask": ["Let's make the park beautiful! Please give me four stars, two lanterns, and three balloons.", "我們把公園布置得漂漂亮亮！請給我四顆星星、兩個燈籠和三個氣球。"], "tray": "布置籃",
+          "items": [["star", "⭐", "star", "星星"], ["lantern", "🏮", "lantern", "燈籠"], ["balloon", "🎈", "balloon", "氣球"], ["flower", "🌷", "flower", "花"], ["bell", "🔔", "bell", "鈴鐺"], ["candle", "🕯️", "candle", "蠟燭"]],
+          "want": { "star": 4, "lantern": 2, "balloon": 3 }, "why": "four stars＝星星 4、two lanterns＝燈籠 2、three balloons＝氣球 3。" },
+        { "t": "talk", "lines": [
+          ["neighbor2", "It's beautiful! Thank you!", "好漂亮！謝謝你！"],
+          ["narr", "The next day, it's Sunday night.", "隔天，星期天晚上到了。"],
+          ["narr", "Driver Bob's bus is at the Park Stop.", "包伯的公車停在公園站。"],
+          ["neighbor2", "Go and meet Rosie! She's at the bus stop.", "快去接蘿西！她在公車站。"]
+        ] },
+        { "t": "lineup", "id": "q7", "time": 0.505, "party": true, "cast": { "librarian": [9.8, 20.5] }, "clue": ["Go to the Park Stop. Find Rosie. She has a pink shirt and glasses. She has flowers on her head.", "去公園站找蘿西。她穿粉紅色上衣、戴眼鏡，頭上戴著花。"],
+          "men": [
+            { "at": [7.5, 13], "av": { "skin": 0, "hair": 2, "hairColor": 3, "top": 4, "bottom": 2, "hat": 4, "glasses": 0, "acc": 0 }, "why": "她有粉紅色上衣和花，可是沒有戴 glasses（眼鏡）。" },
+            { "at": [7.5, 15.5], "av": { "skin": 1, "hair": 1, "hairColor": 1, "top": 1, "bottom": 2, "hat": 4, "glasses": 1, "acc": 0 }, "why": "她的上衣是 blue（藍色）。線索說 a pink shirt（粉紅色上衣）。" },
+            { "at": [7.5, 22], "av": { "skin": 1, "hair": 2, "hairColor": 3, "top": 4, "bottom": 3, "hat": 4, "glasses": 1, "acc": 0 }, "ok": true },
+            { "at": [7.5, 24.5], "av": { "skin": 0, "hair": 1, "hairColor": 2, "top": 4, "bottom": 1, "hat": 2, "glasses": 1, "acc": 0 }, "why": "她頭上戴的是 blue hat（藍色帽子）。線索說 flowers on her head（頭上戴著花）。" }
+          ], "why": "a pink shirt（粉紅色上衣）、glasses（眼鏡）、flowers on her head（頭上的花），三個都對。" },
+        { "t": "talk", "party": true, "lines": [
+          ["rosie", "Hello! Are you Joe's friend?", "你好！你是喬的朋友嗎？"],
+          ["me", "Yes, I am. Welcome to Star Night!", "是的。歡迎來到星星之夜！"],
+          ["rosie", "Thank you. Where is Joe?", "謝謝你。喬在哪裡？"],
+          ["me", "He's in the park. Follow me!", "他在公園裡。跟我來！"]
+        ] },
+        { "t": "talk", "npc": "neighbor1", "tune": true, "party": true,
+          "cast": { "neighbor1": [22, 14], "lostkid": [24, 13.6], "librarian": [19.6, 13.8], "parkkid": [26, 13], "neighbor2": [17.8, 15.8], "teacher": [28.4, 12.4], "doctor": [17, 17.8], "vet": [17, 19.8], "firefighter": [17.8, 21.8], "mail": [19.4, 23.4], "police": [21.6, 24.4], "chef": [24, 25], "shopkeeper": [15.2, 18.6], "driver": [14.6, 20.6] },
+          "men": [{ "at": [20.8, 15.4], "av": { "skin": 1, "hair": 2, "hairColor": 3, "top": 4, "bottom": 3, "hat": 4, "glasses": 1, "acc": 0 } }],
+          "goal": ["Take Rosie to the party. Talk to Grandpa Joe in the park.", "帶蘿西去派對。跟公園裡的喬爺爺說話。"], "lines": [
+          ["neighbor1", "Rosie? Is it really you?", "蘿西？真的是你嗎？"],
+          ["rosie", "Hello, Joe! You still have the music box!", "喬，你好！你還留著那個音樂盒！"],
+          ["neighbor1", "Yes! Max fixed it for me.", "對啊！小麥克幫我修好了。"],
+          ["lostkid", "And I'm not lost tonight!", "而且我今天晚上沒有迷路！"],
+          ["rosie", "Let's sing our song again!", "我們再唱一次我們的歌吧！"],
+          ["narr", "The music plays. The paper stars shine. Everybody sings.", "音樂響起，紙星星閃閃發亮，大家一起唱歌。"],
+          ["librarian", "Let's take a picture! Who has a camera?", "我們來拍照吧！誰有相機？"],
+          ["me", "I do! Everybody, look at me.", "我有！大家看我這邊。"]
+        ] },
+        { "t": "pick", "id": "q8", "by": "narr", "party": true, "men": [{ "at": [20.8, 15.4], "av": { "skin": 1, "hair": 2, "hairColor": 3, "top": 4, "bottom": 3, "hat": 4, "glasses": 1, "acc": 0 } }], "ask": ["You are taking a picture. What do you say?", "你正在幫大家拍照。你要說什麼？"],
+          "ok": ["Say cheese!", "笑一個！"],
+          "no": [["Excuse me!", "不好意思！", "Excuse me. 是問路或借過時說的。拍照要大家笑，用另一句。"], ["Calm down!", "冷靜下來！", "Calm down. 是對很緊張、很生氣的人說的。現在大家都很開心。"]],
+          "why": "拍照時說 Say cheese!，因為說 cheese 的時候，嘴巴看起來像在笑。" },
+        { "t": "talk", "party": true, "men": [{ "at": [20.8, 15.4], "av": { "skin": 1, "hair": 2, "hairColor": 3, "top": 4, "bottom": 3, "hat": 4, "glasses": 1, "acc": 0 } }], "lines": [
+          ["narr", "Everybody says, \"Cheese!\"", "大家一起說：「Cheese！」"],
+          ["neighbor1", "Star Night is back. Thank you, my friend!", "星星之夜回來了。謝謝你，我的朋友！"],
+          ["lostkid", "This is for you. It's my koala backpack.", "這個送你，是我的無尾熊背包。"],
+          ["lostkid", "Now you have a friend on your back!", "現在你背上就有一個朋友了！"],
+          ["me", "I love it! Thank you, Max.", "我好喜歡！謝謝你，小麥克。"],
+          ["rosie", "See you next year on Star Night!", "明年的星星之夜見！"],
+          ["narr", "THE END", "全劇終"]
+        ] }
+      ]
+    }
+  ],
+  "animals": { "turtle": ["turtle", "烏龜", "🐢"], "elephant": ["elephant", "大象", "🐘"], "zebra": ["zebra", "斑馬", "🦓"], "horse": ["horse", "馬", "🐴"], "lion": ["lion", "獅子", "🦁"], "monkey": ["monkey", "猴子", "🐵"], "koala": ["koala", "無尾熊", "🐨"] }
+}
