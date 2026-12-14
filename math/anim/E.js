@@ -59,7 +59,7 @@
         g += h.line(q4[0], q4[1], h.lerp(q4[0], q2[0], v.cut), h.lerp(q4[1], q2[1], v.cut), { w: 3, c: C.no, dash: '8 6' });
         const cen = t => [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3];
         const c1 = cen([q1, q2, q4]), c2 = cen([q2, q3, q4]), cop = v.cut > 0.8 ? (v.cut - 0.8) * 5 : 0;
-        g += h.text(c1[0] - 8, c1[1] + 14, '180°', { size: 17, fill: C.pri, op: cop }) + h.text(c2[0] + 6, c2[1] + 4, '180°', { size: 17, fill: C.blue, op: cop });
+        g += h.text(c1[0] + 10, c1[1] + 14, '180°', { size: 17, fill: C.pri, op: cop }) + h.text(c2[0] + 2, c2[1] + 12, '180°', { size: 17, fill: C.blue, op: cop });
         QP.forEach((V, i) => {
           const c = corner(V, QP[(i + 3) % 4], QP[(i + 1) % 4]), L = at(V, c.a0 + c.sw / 2, i === 2 ? 46 : 40);
           g += h.wedge(V[0], V[1], 22, c.a0, c.sw, { fill: i === 2 ? C.pur : C.mute, op: 0.45 });
@@ -83,7 +83,7 @@
         g += h.g(v.fin, tz.map((V, i) => { const c = corner(V, tz[(i + 3) % 4], tz[(i + 1) % 4]), Lb = at(V, c.a0 + c.sw / 2, c.sw > 90 ? 34 : 44); return h.wedge(V[0], V[1], 20, c.a0, c.sw, { fill: C.pur, op: 0.5 }) + h.text(Lb[0], Lb[1] + 6, Math.round(c.sw) + '°', { size: 15, fill: C.pur }); }).join(''));
         g += h.g(v.sum, h.text(520, 110, '3 × 180°＝540°', { size: 19, fill: v.mid > 0.5 ? C.mute : C.ink }));
         g += h.g(v.mid, h.text(520, 150, '－180°（平角）', { size: 19, fill: C.no }) + h.text(520, 195, '＝360° ✓', { size: 24, fill: C.ok }));
-        g += h.g(v.fin, h.text(520, 245, '60°＋60°＋120°＋120°', { size: 15, fill: C.pur }) + h.text(520, 270, '＝360°', { size: 17, fill: C.pur }));
+        g += h.g(v.fin, h.text(508, 245, '60°＋60°＋120°＋120°', { size: 15, fill: C.pur }) + h.text(508, 270, '＝360°', { size: 17, fill: C.pur }));
         s += h.g(v.sc3, g);
       }
       return s;

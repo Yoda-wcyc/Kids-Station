@@ -40,8 +40,8 @@
   function gridCard() {
     var b = '<rect x="60" y="20" width="200" height="200" fill="#eef6ff" stroke="' + H.INK + '" stroke-width="2"/><rect x="60" y="20" width="20" height="20" fill="#ffb74d"/>';
     for (var i = 1; i < 10; i++) b += '<line x1="' + (60 + i * 20) + '" y1="20" x2="' + (60 + i * 20) + '" y2="220" stroke="' + H.INK + '" stroke-width="0.6"/><line x1="60" y1="' + (20 + i * 20) + '" x2="260" y2="' + (20 + i * 20) + '" stroke="' + H.INK + '" stroke-width="0.6"/>';
-    b += H.txt(160, 244, '100 公尺') + H.txt(52, 118, '100', { a: 'end' }) + H.txt(52, 138, '公尺', { a: 'end' }) + H.txt(280, 36, '橘色一小格：10 公尺×10 公尺＝1 公畝', { a: 'start', fs: 14 }) + H.txt(280, 126, '整塊：100 格＝100 公畝', { a: 'start', fs: 14 }) + H.txt(280, 150, '＝1 公頃＝10,000 平方公尺', { a: 'start', fs: 14 });
-    return H.svg(560, 256, b, '1 公頃是 100 個 1 公畝');
+    b += H.txt(160, 244, '100 公尺') + H.txt(52, 118, '100', { a: 'end' }) + H.txt(52, 138, '公尺', { a: 'end' }) + H.txt(160, 274, '橘色一小格：10 公尺×10 公尺＝1 公畝', { fs: 14 }) + H.txt(160, 298, '整塊：100 格＝100 公畝', { fs: 14 }) + H.txt(160, 320, '＝1 公頃＝10,000 平方公尺', { fs: 14 });
+    return H.svg(320, 332, b, '1 公頃是 100 個 1 公畝');
   }
   // 公里↔公尺、公噸↔公斤共用：kind 0 小數大單位 → 小單位；1 幾大幾小 → 小單位；2 小單位 → 大單位小數
   function bigSmall(k, big, small, n) {

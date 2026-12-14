@@ -205,7 +205,7 @@
           { svg: fig(pts, { labs: ['A', 'B', 'C', 'D'], angs: [x + '°', '?', '', ''], sides: [a + ' 公分', b + ' 公分', '', '?'], label: '平行四邊形 ABCD', w: 360, h: 200, pad: 60 }) });
       } },
       // d3 多邊形切成三角形算內角和（兩格／正多邊形一個角／缺一個角）
-      { k: 'polyang', d: 3, n: 3, f: function (r, _, i) {
+      { k: 'polyang', d: 3, n: 3, ext: true, f: function (r, _, i) {
         var n, T;
         if (i % 3 === 0) {
           n = H.ri(r, 5, 12); T = (n - 2) * 180;

@@ -42,8 +42,8 @@
       a += h.text(PX - 10, PY + 17, '每人分到', { size: 17, anchor: 'end', op: take1 });
       const ex = PX + h.lerp(1, CAKES, take7) * PW;   // 「＝ 幾分之幾 個」跟在盤子後面
       a += h.text(ex + 18, PY + 18, '＝', { size: 20, op: take1 });
-      a += h.frac(ex + 52, PY + 11, 1, PPL, { size: 18, fill: C.pri, op: take1 * (1 - take7) });
-      a += h.frac(ex + 52, PY + 11, CAKES, PPL, { size: 18, fill: C.pri, op: take7 });
+      a += h.frac(ex + 52, PY + 11, 1, PPL, { size: 22, fill: C.pri, op: take1 * (1 - take7) });
+      a += h.frac(ex + 52, PY + 11, CAKES, PPL, { size: 22, fill: C.pri, op: take7 });
       a += h.text(ex + 84, PY + 18, '個', { size: 18, op: take1 });
       s += h.g(scOp(v.sc, 1), a);
 
@@ -67,9 +67,9 @@
       let d = bar(40, 3, 2, C.pri, 1) + bar(110, 3, 0, C.pri, 1 - jj) + bar(110, 6, 4, C.blue, q);
       for (let i = 0; i < 2; i++) d += h.rect(h.lerp(L + i * U / 3, L + (2 + i) * U / 3, jj), h.lerp(110, 40, jj), U / 3, 44, { fill: C.pri, c: C.ink, w: 2 });
       d += h.line(L + U, 26, L + U, 212, { c: C.no, w: 3, dash: '6 5' });   // 「1」的線最後畫，壓在塗色上才看得到
-      d += h.frac(30, 60, 2, 3, { size: 18, op: 1 - jj }) + h.frac(30, 130, 2, 3, { size: 18, op: 1 - jj }) + h.frac(30, 60, 4, 3, { size: 18, fill: C.pri, op: jj });
+      d += h.frac(30, 60, 2, 3, { size: 22, op: 1 - jj }) + h.frac(30, 130, 2, 3, { size: 22, op: 1 - jj }) + h.frac(30, 60, 4, 3, { size: 22, fill: C.pri, op: jj });
       d += h.text(500, 69, '超過 1！', { size: 19, fill: C.no, op: jj });
-      d += h.frac(30, 130, 4, 6, { size: 18, fill: C.blue, op: q }) + h.text(400, 139, '比 1 小', { size: 19, fill: C.blue, op: q });
+      d += h.frac(30, 130, 4, 6, { size: 22, fill: C.blue, op: q }) + h.text(400, 139, '比 1 小', { size: 19, fill: C.blue, op: q });
       // 尺：0、1
       d += h.line(L, 222, L + U * 1.65, 222, { w: 2 });
       [0, 1, 2, 3, 4].forEach(i => { d += h.line(L + U * i / 3, 222 - (i % 3 ? 5 : 10), L + U * i / 3, 222 + (i % 3 ? 5 : 10), { w: 2 }); });

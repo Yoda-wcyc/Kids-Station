@@ -2,7 +2,7 @@
    流程：選範圍（目前這座島的 科 → 冊 → 單元，勾選；全選本冊／全選本科）→ 題數 20／30／40、限時（每題 1 分鐘，可關）→ 作答 → 交卷（總分、各單元答對率、最弱 3 個單元＋去練連結）。
    題目一律用各科現有的題庫與出題引擎（不另寫題）：數學 math/grade.js（MG.bank）、英文 engine.js（課本題 tb:）、社會自然五六年級 mindmap/exam.js（MMExam.unitPaper）、
      國一自然 同上＋sgen.js、國一社會 social7（S7 單元測驗＋練習）、地理 geo/geo.js（Geo.unit）、國文 chinese/jh/jh-core.js（JC.bank＋toMc）、五六年級國語 chinese/g5/data（語文能力 7 單元，不分版本；2026-12-13，專門給段考複習用的題庫，不在課程地圖、不算完成率）。
-   只出畫面上一格就能答的題：選擇、是非、數字填答（數學分數格）、英文打字；聽力、重組、配對、地圖、圖表、題組、列舉、點格子不出（那些在各科單元頁練）。五年級國語有短文的題例外：短文放在題目旁邊，同一篇的題一起抽、排在一起。
+   延伸題（數學 q.ext；社會自然在 mindmap/exam.js 已排掉）不出。只出畫面上一格就能答的題：選擇、是非、數字填答（數學分數格）、英文打字；聽力、重組、配對、地圖、圖表、題組、列舉、點格子不出（那些在各科單元頁練）。五年級國語有短文的題例外：短文放在題目旁邊，同一篇的題一起抽、排在一起。
    範圍＝課程地圖（KidsCompletion.catalog）的單元，經 KidsGrades.only 只留這座島；被章節鎖鎖住的（KidsLock.isLocked）照列、標「🔒 家長鎖住」、預設不勾。exam.html?u=<單元key>＝只勾那個單元（五年級國語「去練這個單元」用；這樣進來的不存成上次選的範圍）。
    抽題：題數平均分給勾選的單元（各單元差最多 1 題；題庫不夠的單元少出、差額分給別的單元）→ 排順序時不連續出同一個單元（plan、arrange，純函式）。
    紀錄：不算每日清單、不給學習幣、不記單元完成／做過幾次、成績不存；只記錯題（各科現有格式：KidsMistakes.record／英文 ke_mistakes，同 app.js），島＝題目 id 本來就帶（KidsGrades.trackOf），沒有新同步欄位。
@@ -154,7 +154,7 @@
   var POOL = {
     math: function (W, u) {
       var MG = W.MG; if (!MG || !MG.UNITS[u.uid]) return [];
-      return MG.bank(u.uid).filter(function (q) { return !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num'); }).map(function (q) {
+      return MG.bank(u.uid).filter(function (q) { return !q.ext && !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num'); }).map(function (q) {
         var o = { key: u.key, kind: 'math', id: 'mg:' + q.id, type: q.t === 'mc' ? 'mc' : q.form === 'f' ? 'frac' : 'num', stem: MG.html(q.q) + (q.svg ? '<div class="ex-fig">' + q.svg + '</div>' : ''), ctx: '', suf: q.suf ? MG.html(q.suf) : '', raw: q };
         if (q.t === 'mc') { o.ord = MG.optOrder(q); o.opts = o.ord.map(function (i) { return MG.html(q.opts[i]); }); }
         return o;

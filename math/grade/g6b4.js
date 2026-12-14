@@ -21,14 +21,14 @@
   var mulOf = function (den) { return H.lcm(den, 10); };
   // 線段圖：rows＝[[左字, 長度(基準量＝1), 顏色, 右字]]
   function seg(rows, label) {
-    var W = 280, x0 = 130, b = '', mx = 0;
+    var W = 205, x0 = 146, b = '', wd = 0;
     rows.forEach(function (r, i) {
-      var y = 14 + i * 52, w = W * r[1]; if (r[1] > mx) mx = r[1];
+      var y = 14 + i * 52, w = W * r[1]; wd = Math.max(wd, x0 + w + 16 + H.tw(r[3], 19));   // 19＝手機上放大後的字
       b += '<rect x="' + x0 + '" y="' + y + '" width="' + w + '" height="30" fill="' + r[2] + '" stroke="' + H.INK + '" stroke-width="2"/>' +
-        H.txt(x0 - 8, y + 21, r[0], { a: 'end', fs: 15 }) + H.txt(x0 + w + 8, y + 21, r[3], { a: 'start', fs: 15 });
+        H.txt(x0 - 8, y + 21, r[0], { a: 'end', fs: 15 }) + H.txt(x0 + w + 5, y + 21, r[3], { a: 'start', fs: 15 });
     });
     b += '<line x1="' + (x0 + W) + '" y1="6" x2="' + (x0 + W) + '" y2="' + (rows.length * 52 + 8) + '" stroke="' + H.INK + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
-    return H.svg(Math.ceil(x0 + W * mx + 150), rows.length * 52 + 14, b, label);
+    return H.svg(Math.ceil(wd), rows.length * 52 + 14, b, label);
   }
   var BLUE = '#bcdcf7', ORANGE = '#ffb74d';
   // 誰是基準量：句子裡「是…的」或「比…多／少／貴」

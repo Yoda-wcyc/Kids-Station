@@ -13,7 +13,7 @@
   function distinct(r, c, lo, hi) { var s = {}, out = []; for (var t = 0; out.length < c && t < 200; t++) { var x = H.ri(r, lo, hi); if (!s[x]) { s[x] = 1; out.push(x); } } return out.length === c ? out : null; }
   // 表格：rows＝[[格字…]…]，第 0 列、第 0 欄是表頭
   function tbl(rows, label) {
-    var cw = rows[0].map(function (_, j) { return Math.max.apply(null, rows.map(function (row) { return String(row[j]).length; })) * 15 + 26; });
+    var cw = rows[0].map(function (_, j) { return Math.max.apply(null, rows.map(function (row) { return String(row[j]).length; })) * 15 + (j ? 18 : 26); });
     var ch = 34, b = '';
     rows.forEach(function (row, i) { var x = 1; row.forEach(function (c, j) { b += '<rect x="' + x + '" y="' + (1 + i * ch) + '" width="' + cw[j] + '" height="' + ch + '" fill="' + (i === 0 || j === 0 ? '#eef6ff' : '#fff') + '" stroke="' + INK + '" stroke-width="1.5"/>' + H.txt(x + cw[j] / 2, 1 + i * ch + 23, c, { fs: 15 }); x += cw[j]; }); });
     return H.svg(sum(cw) + 2, rows.length * ch + 2, b, label);

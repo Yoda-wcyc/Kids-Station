@@ -19,7 +19,7 @@
     draw(v, h) {
       const C = h.C, n = Math.floor(v.k + 1e-6), fr = v.k - n, inBox = x => x >= LO && x <= HI;
       // 框（380～520）先畫，數線疊在上面才看得到
-      let s = h.g(v.box, h.rect(X(LO), 70, X(HI) - X(LO), 110, { fill: C.priL, c: C.pri, w: 2 + 3 * v.tip, dash: '8 5', rx: 10 }) +
+      let s = h.g(v.box, h.rect(X(LO), 70, X(HI) - X(LO), 136, { fill: C.priL, c: C.pri, w: 2 + 3 * v.tip, dash: '8 5', rx: 10 }) +
         h.text(X(LO), 60, '380', { fill: C.pri, size: 18 }) + h.text(X(HI), 60, '520', { fill: C.pri, size: 18 }));
       s += h.g(v.line, h.line(X0 - 10, Y, X1 + 14, Y, { w: 3 }) + h.path(`M${X1 + 14} ${Y}l-10 -6v12z`, { fill: C.ink }) + h.text(X0 - 4, Y + 30, '…', { size: 20, fill: C.mute }));
       // 一跳一跳（弧線＋點＋數字）
@@ -35,7 +35,7 @@
       // ✓ 在框裡、標籤寫在 ✓ 旁邊（往框中間），不壓到框線
       const mark = (val, op, good, tag, dx) => h.g(op, h.text(X(val), Y - 34, good ? '✓' : '✗', { size: 26, fill: good ? C.ok : C.no }) + (tag ? h.text(X(val) + dx, Y - 37, tag, { size: 17, fill: C.ok }) : ''));
       s += mark(368, v.m368, false) + mark(384, v.m384, true, '最少', 34) + mark(512, v.m512, true, '最多', -34) + mark(528, v.m528, false);
-      s += h.g(v.tip, h.text(320, 228, '答案要落在框裡', { size: 20, fill: C.pri }));
+      s += h.g(v.tip, h.text(320, 231, '答案要落在框裡', { size: 20, fill: C.pri }));
       return s;
     },
     prac: [

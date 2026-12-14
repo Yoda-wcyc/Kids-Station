@@ -120,6 +120,13 @@ Object.keys(WANT).forEach(isl => {
     [null, 5, 'x', [], {}, { isl }, { isl, qs: [null, 3], ans: [] }, { isl: 'zz', qs: s.qs, ans: s.ans }].forEach(b => ok(EX2.unpack(b, isl, pool2) === null, isl + '：壞掉的存檔＝null ' + JSON.stringify(b).slice(0, 30)));
     const mi = qs.findIndex(q => q.type === 'mc'); ok(EX2.unpack({ isl, qs: [[qs[mi].key, qs[mi].id, [0, 0, 9]]], ans: [1] }, isl, pool2).ans[0] === null, isl + '：選項順序對不上＝這題當沒寫');
   }
+  // 延伸題（12-13，math/grade 的 ext:true）不進段考複習：題庫沒有、只勾有延伸題的三個單元抽 300 次也沒有
+  if (isl === 'g5') {
+    const ek = ['mg:g5a2', 'mg:g5a3', 'mg:g5a5'], ep = {}, er = EX.seeded('ext'); ek.forEach(k => { ep[k] = pools[k]; });
+    const isExt = q => q.raw.ext || /^g5a(2-gcd3\d|3-lcm3\d|5-polyang)/.test(q.raw.id);
+    ok(ek.every(k => W.MG.bank(k.slice(3)).some(q => q.ext)), '五上三個單元的練習題庫有延伸題');
+    for (let r = 0; r < 300; r++) ok(!EX.build(ep, EX.NS[r % 3], er).some(isExt), '段考複習 #' + r + ' 不出延伸題');
+  }
   // 抽題 100 次
   const rand = EX.seeded('t|' + isl);
   for (let r = 0; r < 100; r++) {

@@ -33,7 +33,7 @@
     rect: function (x, y, w, h, o) { o = o || {}; return vis(o.op) && w > 0 && h > 0 ? '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) + '" rx="' + (o.rx || 0) + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || 'none') + '" stroke-width="' + (o.w || 2) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + opa(o.op) + (o.at || '') + '/>' : ''; },
     circ: function (cx, cy, r, o) { o = o || {}; return vis(o.op) ? '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(r) + '" fill="' + (o.fill || C.ink) + '" stroke="' + (o.c || 'none') + '" stroke-width="' + (o.w || 2) + '"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + opa(o.op) + (o.at || '') + '/>' : ''; },
     path: function (d, o) { o = o || {}; return vis(o.op) ? '<path d="' + d + '" fill="' + (o.fill || 'none') + '" stroke="' + (o.c || 'none') + '" stroke-width="' + (o.w || 2) + '" stroke-linejoin="round" stroke-linecap="round"' + (o.dash ? ' stroke-dasharray="' + o.dash + '"' : '') + opa(o.op) + '/>' : ''; },
-    text: function (x, y, s, o) { o = o || {}; return vis(o.op) ? '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.weight || 700) + '" fill="' + (o.fill || C.ink) + '" text-anchor="' + (o.anchor || 'middle') + '"' + opa(o.op) + '>' + esc(s) + '</text>' : ''; },
+    text: function (x, y, s, o) { o = o || {}; return vis(o.op) ? '<text x="' + r1(x) + '" y="' + r1(y) + '" font-size="' + (o.size || 18) + '" font-weight="' + (o.weight || 700) + '" fill="' + (o.fill || C.ink) + '" text-anchor="' + (o.anchor || 'middle') + '"' + (o.cls ? ' class="' + o.cls + '"' : '') + ' style="--s:' + (o.size || 18) + 'px"' + opa(o.op) + '>' + esc(s) + '</text>' : ''; },
     g: function (op, inner, tf) { return vis(op) && inner ? '<g' + (tf ? ' transform="' + tf + '"' : '') + opa(op) + '>' + inner + '</g>' : ''; },
     arrow: function (x1, y, x2, o) { o = o || {}; if (Math.abs(x2 - x1) < 2) return ''; var d = x2 > x1 ? 1 : -1; return S.line(x1, y, x2 - d * 4, y, { c: o.c || C.red, w: o.w || 4, op: o.op }) + S.path('M' + r1(x2) + ' ' + y + ' l' + (-d * 12) + ' -7 v14 z', { fill: o.c || C.red, op: o.op }); }
   };
@@ -41,7 +41,7 @@
   function axis(x0, x1, y, min, max, o) {
     o = o || {}; var X = function (v) { return x0 + (v - min) / (max - min) * (x1 - x0); };
     var s = S.line(x0 - 18, y, x1 + 16, y, { w: 3 }) + S.path('M' + (x1 + 24) + ' ' + y + ' l-12 -7 v14 z', { fill: C.ink });
-    for (var v = min; v <= max; v += (o.step || 1)) { var x = X(v); s += S.line(x, y - 8, x, y + 8, { w: v === 0 ? 3 : 2 }); if (!o.lab || Math.round(v / o.lab) * o.lab === v) s += S.text(x, y + 30, nf(v), { size: o.fs || 17 }); }
+    for (var v = min; v <= max; v += (o.step || 1)) { var x = X(v); s += S.line(x, y - 8, x, y + 8, { w: v === 0 ? 3 : 2 }); if (!o.lab || Math.round(v / o.lab) * o.lab === v) s += S.text(x, y + 30, nf(v), { size: o.fs || 17, cls: max - min > 16 && v % 2 ? 'g7-odd' : '' }); }
     return { X: X, s: s };
   }
   function btn(label, at, cls) { return '<button type="button" class="btn' + (cls ? ' ' + cls : '') + '" ' + (at || '') + '>' + label + '</button>'; }
@@ -64,7 +64,8 @@
     return { stop: function () { dead = true; root.cancelAnimationFrame(raf); } };
   }
   var CSS = '.g7ui h2{font-size:1.2rem;margin:0 0 4px;line-height:1.5}.g7ui .g7-lede{margin:0 0 6px;color:var(--muted);font-size:1rem;line-height:1.7}' +
-    '.g7-svg{display:block;width:100%;height:auto;max-height:56vh;margin:6px auto;background:' + C.paper + ';border:2px solid var(--line);border-radius:12px;touch-action:manipulation}' +
+    '.g7-svg{display:block;width:100%;height:auto;max-height:56vh;margin:6px auto;background:' + C.paper + ';border:2px solid var(--line);border-radius:12px;touch-action:manipulation;--f:23.8px}' +
+    '@media (max-width:600px){.g7-svg text{font-size:max(var(--s),var(--f))}.g7-odd{display:none}}' +   // 手機：圖裡的字放大到 11px 以上；太密的刻度只留偶數
     '.g7-cap{font-size:1.08rem;line-height:1.8;font-weight:700;min-height:3.6em;margin:6px 0}.g7-info{font-size:1.08rem;font-weight:700;line-height:1.8;min-height:1.8em;margin:4px 0}' +
     '.g7-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:8px 0}.g7ui .btn{min-height:52px;min-width:52px;font-size:1.05rem}' +
     '.g7-no{font-weight:700;color:var(--muted);min-width:6.5em;text-align:center}.g7-modes{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}.g7-modes .btn{flex:1 1 120px}' +
@@ -189,8 +190,9 @@
   function balItem(k, x, y, lab, neg) {
     var col = k === 'x' ? [C.pri, C.priL] : k === 'y' ? [C.ok, C.okL] : [C.blue, C.blueL];
     if (neg) return S.line(x, y + 16, x, y + 44, { c: C.mute, w: 2 }) + S.circ(x, y, 17, { fill: k === '1' ? '#fde0f0' : col[1], c: k === '1' ? '#d6336c' : col[0], w: 3 }) + S.text(x, y + 6, lab, { size: lab.length > 3 ? 12 : 15, fill: k === '1' ? '#a61e4d' : C.ink });
-    if (k === '1') return S.path('M' + (x - 11) + ' ' + (y + 12) + 'h22l-4 -22h-14z', { fill: col[1], c: col[0], w: 2.5 }) + S.text(x, y + 7, lab, { size: lab.length > 2 ? 11 : 13 });
-    return S.rect(x - 19, y - 26, 38, 38, { rx: 6, fill: col[1], c: col[0], w: 3 }) + S.text(x, y - 1, lab, { size: lab.length > 2 ? 13 : 18, fill: col[0] });
+    var hw = lab.length > 1 ? 4 + lab.length * 7 : 11, bw = Math.max(19, hw);
+    if (k === '1') return S.path('M' + (x - hw) + ' ' + (y + 12) + 'h' + 2 * hw + 'l-4 -22h-' + (2 * hw - 8) + 'z', { fill: col[1], c: col[0], w: 2.5 }) + S.text(x, y + 7, lab, { size: lab.length > 2 ? 11 : 13 });
+    return S.rect(x - bw, y - 26, 2 * bw, 38, { rx: 6, fill: col[1], c: col[0], w: 3 }) + S.text(x, y - 1, lab, { size: lab.length > 2 ? 13 : 18, fill: col[0] });
   }
   function panSVG(items, cx, cy) {
     var pos = [], neg = [], h = H();
@@ -208,7 +210,7 @@
       var x = cx - (per - 1) * w / 2 + bx * w, y = cy - 14 - row * 40; bx++;
       s += balItem(it.k, x, y, it.lab, false);
     });
-    neg.forEach(function (it, i) { var per = 5, x = cx - 72 + (i % per) * 36, y = cy - 120 - Math.floor(i / per) * 38 - (pos.length > 8 ? 30 : 0); s += S.line(x, y + 16, cx - 70 + (i % per) * 35, cy - 4, { c: C.mute, w: 1.5 }) + balItem(it.k, x, y, it.lab, true); });
+    neg.forEach(function (it, i) { var per = 5, x = cx - 72 + (i % per) * 36, y = cy - 120 - Math.floor(i / per) * 38 - (pos.length > 8 || row > 1 ? 30 : 0); s += S.line(x, y + 16, cx - 70 + (i % per) * 35, cy - 4, { c: C.mute, w: 1.5 }) + balItem(it.k, x, y, it.lab, true); });
     return s;
   }
   function balSVG(left, right, o) {
@@ -328,11 +330,11 @@
           var o = '';
           g[0].forEach(function (r, i) {
             var op = cl01(g[2] - i);
-            o += S.text(150, 56 + i * 44, P(g[3]) + ' × ' + P(r[0]) + ' ＝ ' + nf(r[1]), { size: 24, op: op, fill: r[1] < 0 ? C.blue : r[1] > 0 ? C.red : C.ink });
-            var x = 340 + i * 56, hgt = r[1] * 12;
+            o += S.text(134, 56 + i * 44, P(g[3]) + ' × ' + P(r[0]) + ' ＝ ' + nf(r[1]), { size: 24, op: op, fill: r[1] < 0 ? C.blue : r[1] > 0 ? C.red : C.ink });
+            var x = 274 + i * 71, hgt = r[1] * 12;
             o += S.rect(x, hgt > 0 ? 160 - hgt : 160, 40, Math.abs(hgt), { fill: hgt > 0 ? C.redL : C.blueL, c: hgt > 0 ? C.red : C.blue, op: op }) + S.text(x + 20, 160 + (hgt >= 0 ? 22 : -hgt + 22), nf(r[1]), { size: 16, op: op }) + S.text(x + 20, 280, '×' + P(r[0]), { size: 15, op: op });
           });
-          o += S.line(330, 160, 620, 160, { w: 2 }) + S.text(480, 30, g[3] > 0 ? '每次少 3' : '每次多 3', { size: 18, fill: C.pur });
+          o += S.line(262, 160, 610, 160, { w: 2 }) + S.text(436, 30, g[3] > 0 ? '每次少 3' : '每次多 3', { size: 18, fill: C.pur });
           s += S.g(g[1], o);
         });
         if (vis(v.p3)) {
@@ -448,7 +450,7 @@
             var x = lerp(c.sx, ex, v.mv), y = lerp(c.sy, ey, v.mv);
             o2 += S.circ(x, y, 17, { fill: '#fff', c: C.pri, w: 3, op: op }) + S.text(x, y + 7, String(c.p), { size: 20, op: op });
           });
-          o2 += S.text(320, 262, '最大公因數 ' + V.gcd + '　最小公倍數 ' + V.lcm, { size: 24, fill: C.red, op: v.rs });
+          o2 += S.text(320, 294, '最大公因數 ' + V.gcd + '　最小公倍數 ' + V.lcm, { size: 24, fill: C.red, op: v.rs });
           s += S.g(v.vn, o2);
         }
         return s;
@@ -594,11 +596,11 @@
     var col = function (G, n, x0, w, sc) {
       var o = S.text(x0 + w / 2, 30, sc ? '移項捷徑' : '兩邊同做', { size: 20, fill: sc ? C.red : C.blue });
       G.s.rows.forEach(function (r, i) {
-        var op = cl01(n - i), y = 70 + i * 54;
+        var op = cl01(n - i), y = 70 + i * 84, sm = i ? ptxt(sc ? (r.smid ? r.sc + '：' + r.smid : r.sc) : (r.mid ? r.txt.replace(/（.*）/, '') + '：' + r.mid : r.txt)).split('：') : [];
         o += S.text(x0 + 10, y, ptxt(ltxt(r.L)) + ' ＝ ' + ptxt(ltxt(r.R)), { size: 22, anchor: 'start', op: op });
-        if (i) o += S.text(x0 + 10, y - 26 + 0, ptxt(sc ? (r.smid ? r.sc + '：' + r.smid : r.sc) : (r.mid ? r.txt.replace(/（.*）/, '') + '：' + r.mid : r.txt)), { size: 14, anchor: 'start', fill: sc ? C.red : C.blue, op: op });
+        sm.forEach(function (t, j) { o += S.text(x0 + 10, y - 28 - 26 * (sm.length - 1 - j), t + (j < sm.length - 1 ? '：' : ''), { size: 16, anchor: 'start', fill: sc ? C.red : C.blue, op: op }); });
       });
-      var x = G.s.end.x, y2 = 70 + G.s.rows.length * 54;
+      var x = G.s.end.x, y2 = 28 + G.s.rows.length * 84;
       o += S.text(x0 + 10, y2, '驗算 ✓ x ＝ ' + h.fmt(x), { size: 20, anchor: 'start', fill: C.ok, op: cl01(n - G.s.rows.length) });
       return o;
     };
@@ -642,7 +644,7 @@
       ],
       draw: function (v) {
         var s = '';
-        if (vis(1 - v.sc)) s += S.g(1 - v.sc, '<g transform="translate(0 40) scale(.5)">' + balSVG(A, [{ k: '1', c: R(10) }], { cx: 320, py: 150 }) + '</g><g transform="translate(320 40) scale(.5)">' + balSVG(B, [{ k: '1', c: R(4) }], { cx: 320, py: 150 }) + '</g>' +
+        if (vis(1 - v.sc)) s += S.g(1 - v.sc, '<g transform="translate(0 50) scale(.75)" style="--f:31.8px">' + balSVG(A, [{ k: '1', c: R(10) }], { cx: 213, py: 150, arm: 118 }) + '</g><g transform="translate(320 50) scale(.75)" style="--f:31.8px">' + balSVG(B, [{ k: '1', c: R(4) }], { cx: 213, py: 150, arm: 118 }) + '</g>' +
           S.text(160, 36, 'x ＋ y ＝ 10', { size: 24 }) + S.text(480, 36, 'x − y ＝ 4', { size: 24 }));
         if (vis(v.sc)) s += S.g(v.sc, balSVG(v.CL, v.CR, { py: 150 }) + S.text(320, 40, v.eq, { size: 26, fill: C.red }) + S.text(320, 322, '驗算：' + sol[0] + ' ＋ ' + sol[1] + ' ＝ 10 ✓　' + sol[0] + ' − ' + sol[1] + ' ＝ 4 ✓', { size: 20, fill: C.ok, op: v.so }));
         return s;
@@ -661,13 +663,13 @@
     return { title: part === 'a' ? '二元一次方程式的解排成一直線' : '直線上每一個點都是解；x＝c、y＝c 的線', H: 300, v0: { pr: 0, ln: 0, ex: 0, vx: 0, hy: 0 }, steps: st,
       draw: function (v) {
         var g = 28, ox = 40 + 3 * g, oy = 20 + 6 * g, X = function (x) { return ox + x * g; }, Y = function (y) { return oy - y * g; }, s = '', i;
-        for (i = -3; i <= 6; i++) { s += S.line(X(i), Y(6), X(i), Y(-3), { c: i ? C.grid : C.ink, w: i ? 1 : 2 }) + S.line(X(-3), Y(i), X(6), Y(i), { c: i ? C.grid : C.ink, w: i ? 1 : 2 }); if (i) s += S.text(X(i), Y(0) + 16, nf(i), { size: 12 }) + S.text(X(0) - 6, Y(i) + 4, nf(i), { size: 12, anchor: 'end' }); }
-        s += S.text(X(6) + 10, Y(0) + 5, 'x', { size: 16, anchor: 'start' }) + S.text(X(0), Y(6) - 6, 'y', { size: 16 });
+        for (i = -3; i <= 6; i++) { s += S.line(X(i), Y(6), X(i), Y(-3), { c: i ? C.grid : C.ink, w: i ? 1 : 2 }) + S.line(X(-3), Y(i), X(6), Y(i), { c: i ? C.grid : C.ink, w: i ? 1 : 2 }); if (i) { var od = i % 2 ? 'g7-odd' : ''; s += S.text(X(i), Y(0) + 18, nf(i), { size: 12, cls: od }) + S.text(X(0) - 6, Y(i) + 5, nf(i), { size: 12, anchor: 'end', cls: od }); } }
+        s += S.text(X(6) + 10, Y(0) + 5, 'x', { size: 16, anchor: 'start' }) + S.text(X(0) + 8, Y(6) + 14, 'y', { size: 16, anchor: 'start' });
         s += S.line(X(-2), Y(6), X(6), Y(-2), { c: C.red, w: 3, op: v.ln });
         pts.forEach(function (p, k) { var op = cl01(v.pr - k); s += S.circ(X(p[0]), Y(p[1]), 7, { fill: C.red, op: op }) + S.text(390, 70 + k * 30, 'x ＝ ' + p[0] + ' → y ＝ ' + p[1] + '　(' + p[0] + ', ' + p[1] + ')', { size: 18, anchor: 'start', op: op }); });
-        s += S.circ(X(1.5), Y(2.5), 7, { fill: C.ok, op: v.ex }) + S.text(X(1.5) + 10, Y(2.5) - 8, '(1.5, 2.5) ✓', { size: 14, anchor: 'start', fill: C.ok, op: v.ex }) + S.text(X(3), Y(3) + 6, '✗', { size: 22, fill: C.no, op: v.ex }) + S.text(X(3) + 12, Y(3) - 8, '(3, 3)', { size: 14, anchor: 'start', fill: C.no, op: v.ex });
+        s += S.circ(X(1.5), Y(2.5), 7, { fill: C.ok, op: v.ex }) + S.text(X(1), Y(4), '(1.5, 2.5) ✓', { size: 14, anchor: 'start', fill: C.ok, op: v.ex }) + S.text(X(3), Y(3) + 6, '✗', { size: 22, fill: C.no, op: v.ex }) + S.text(X(3) + 14, Y(3) + 6, '(3, 3)', { size: 14, anchor: 'start', fill: C.no, op: v.ex });
         s += S.line(X(2), Y(6), X(2), Y(-3), { c: C.blue, w: 4, op: v.vx }) + S.text(X(2) + 8, Y(5.4), 'x ＝ 2', { size: 18, anchor: 'start', fill: C.blue, op: v.vx });
-        s += S.line(X(-3), Y(-1), X(6), Y(-1), { c: C.pur, w: 4, op: v.hy }) + S.text(X(6) - 4, Y(-1) - 8, 'y ＝ −1', { size: 18, anchor: 'end', fill: C.pur, op: v.hy });
+        s += S.line(X(-3), Y(-1), X(6), Y(-1), { c: C.pur, w: 4, op: v.hy }) + S.text(X(6) - 4, Y(-1) + 24, 'y ＝ −1', { size: 18, anchor: 'end', fill: C.pur, op: v.hy });
         s += S.text(500, 40, 'x ＋ y ＝ 4', { size: 24, fill: C.red, op: cl01(v.pr) });
         return s;
       } };
@@ -709,7 +711,7 @@
   W.numline = function (el, spec) {
     var st = { mode: spec.mode || 'drag', a: -3, e: 2, rel: '>', wa: 2, wop: '-', wb: -3, pos: 2, face: -1, st: 2, run: null };
     el.innerHTML = head(el, '數線', '拖拉橘色的點（或按 ◀ ▶），看看數線上的數。') + modeBar([['drag', '📍 拖點看數值'], ['mirror', '🪞 相反數鏡子'], ['walk', '🚶 走路加減'], ['ineq', '➡️ 不等式']], st.mode) +
-      '<svg class="g7-svg" viewBox="0 0 640 190" role="img" aria-label="數線"></svg><p class="g7-info" aria-live="polite"></p><div class="g7-ctl g7-sub"></div>';
+      '<svg class="g7-svg" viewBox="0 0 640 196" role="img" aria-label="數線"></svg><p class="g7-info" aria-live="polite"></p><div class="g7-ctl g7-sub"></div>';
     var svg = $q(el, 'svg'), info = $q(el, '.g7-info'), sub = $q(el, '.g7-sub'), A = axis(40, 600, 120, -10, 10);
     function ctl() {
       if (st.mode === 'walk') sub.innerHTML = stepper('wa', '起點') + btn(st.wop === '+' ? '＋' : '−', 'data-a="op" aria-label="加或減（按一下切換）"') + stepper('wb', '走的數') + btn('🚶 走！', 'data-a="go"', 'primary');
@@ -722,7 +724,7 @@
       if (st.mode === 'drag' || st.mode === 'mirror') {
         var a = st.a, x = X(a);
         if (st.mode === 'mirror') { var x2 = X(-a); s += S.line(X(0), 40, X(0), 160, { c: C.pur, w: 2, dash: '6 6' }) + S.text(X(0), 32, '鏡子 0', { size: 15, fill: C.pur }) + S.path('M' + r1(x) + ' 104 Q' + r1((x + x2) / 2) + ' ' + (104 - Math.abs(x - x2) / 3) + ' ' + r1(x2) + ' 104', { c: C.pur, w: 2, dash: '5 5' }) + S.circ(x2, 120, 11, { fill: C.purL, c: C.pur, w: 3 }) + S.text(x2, 96, nf(-a), { size: 18, fill: C.pur }); }
-        else s += S.line(X(0), 162, x, 162, { c: C.blue, w: 6, op: a ? 1 : 0 }) + S.text((X(0) + x) / 2, 184, a ? '離 0 有 ' + nf(Math.abs(a)) + ' 步' : '', { size: 15, fill: C.blue });
+        else s += S.line(X(0), 161, x, 161, { c: C.blue, w: 6, op: a ? 1 : 0 }) + S.text((X(0) + x) / 2, 188, a ? '離 0 有 ' + nf(Math.abs(a)) + ' 步' : '', { size: 15, fill: C.blue });
         s += '<g data-h="a">' + S.circ(x, 120, 26, { fill: 'rgba(255,138,61,.15)' }) + S.circ(x, 120, 12, { fill: C.pri, c: '#fff', w: 3 }) + '</g>' + S.text(x, 90, 'A＝' + nf(a), { size: 19, fill: C.red });
         info.textContent = st.mode === 'mirror' ? 'A ＝ ' + nf(a) + ' 的相反數是 ' + nf(-a) + '：兩個點離 0 一樣遠（' + nf(Math.abs(a)) + ' 步），在 0 的兩邊。' : 'A ＝ ' + nf(a) + '，|A| ＝ ' + nf(Math.abs(a)) + '（A 離 0 有 ' + nf(Math.abs(a)) + ' 步）。' + (a < 0 ? 'A 在 0 的左邊，是負數。' : a > 0 ? 'A 在 0 的右邊，是正數。' : '0 不是正數也不是負數。');
       } else if (st.mode === 'walk') {
@@ -871,11 +873,11 @@
   W.grid = function (el, spec) {
     var st = { mode: spec.mode || 'pt', p: [3, 2], a: 1, b: 1, x: 2 }, wpx = GP * 2 + 2 * GN * GS;
     el.innerHTML = head(el, '坐標格', '點格子上的點看坐標（先橫後直：先看 x、再看 y）。') + modeBar([['pt', '📍 點格子看坐標'], ['sym', '🪞 對稱點'], ['line', '📈 畫直線 y＝ax＋b']], st.mode) +
-      '<svg class="g7-svg" viewBox="0 0 ' + wpx + ' ' + wpx + '" style="max-width:min(100%,62vh)" role="img" aria-label="坐標方格，x 和 y 從 −8 到 8"></svg><p class="g7-info" aria-live="polite"></p><div class="g7-ctl g7-sub"></div>';
+      '<svg class="g7-svg" viewBox="0 0 ' + wpx + ' ' + wpx + '" style="max-width:min(100%,62vh);--f:18.2px" role="img" aria-label="坐標方格，x 和 y 從 −8 到 8"></svg><p class="g7-info" aria-live="polite"></p><div class="g7-ctl g7-sub"></div>';
     var svg = $q(el, 'svg'), info = $q(el, '.g7-info'), sub = $q(el, '.g7-sub'), base = '', i;
     for (i = -GN; i <= GN; i++) { var a = gridPx(i, GN), b = gridPx(i, -GN), c = gridPx(-GN, i), d = gridPx(GN, i); base += S.line(a[0], a[1], b[0], b[1], { c: i ? C.grid : C.ink, w: i ? 1 : 2.5 }) + S.line(c[0], c[1], d[0], d[1], { c: i ? C.grid : C.ink, w: i ? 1 : 2.5 }); if (i && i % 2 === 0) { var o = gridPx(i, 0), q = gridPx(0, i); base += S.text(o[0], o[1] + 17, nf(i), { size: 12 }) + S.text(q[0] - 6, q[1] + 4, nf(i), { size: 12, anchor: 'end' }); } }
     base += S.text(wpx - 10, gridPx(0, 0)[1] - 8, 'x', { size: 16, anchor: 'end' }) + S.text(gridPx(0, 0)[0] + 10, 16, 'y', { size: 16, anchor: 'start' });
-    var dot = function (p, col, lab) { var q = gridPx(p[0], p[1]); return Math.abs(p[0]) > GN || Math.abs(p[1]) > GN ? '' : S.circ(q[0], q[1], 8, { fill: col }) + (lab ? S.text(q[0] + 10, q[1] - 10, lab, { size: 15, anchor: 'start', fill: col }) : ''); };
+    var dot = function (p, col, lab) { var q = gridPx(p[0], p[1]), lf = p[0] >= 5 || (p[0] < 0 && p[0] >= -5);   /* 標字放左邊，才不會壓到 y 軸刻度或跑出方格 */ return Math.abs(p[0]) > GN || Math.abs(p[1]) > GN ? '' : S.circ(q[0], q[1], 8, { fill: col }) + (lab ? S.text(q[0] + (lf ? -10 : 10), q[1] - 10, lab, { size: 15, anchor: lf ? 'end' : 'start', fill: col }) : ''); };
     function ctl() {
       if (st.mode === 'line') sub.innerHTML = stepper('a', 'a') + stepper('b', 'b') + '<label class="g7-step"><b>x</b> <input type="range" min="-8" max="8" step="1" data-r="x" value="' + st.x + '" style="width:min(260px,60vw);height:44px" aria-label="拖 x"></label>';
       else sub.innerHTML = '<span class="g7-step">( <input class="g7-in" data-f="gx" inputmode="numeric" aria-label="x 坐標" value="' + st.p[0] + '"> ' + btn('±', 'data-pmf="gx" aria-label="x 正負號"') + ' , <input class="g7-in" data-f="gy" inputmode="numeric" aria-label="y 坐標" value="' + st.p[1] + '"> ' + btn('±', 'data-pmf="gy" aria-label="y 正負號"') + ' )</span>' + btn('放點', 'data-a="put"', 'primary');
@@ -985,7 +987,7 @@
       var cx = (Math.min.apply(0, xs) + Math.max.apply(0, xs)) / 2, cy = (Math.min.apply(0, ys) + Math.max.apply(0, ys)) / 2, k = 34;
       var M = function (p) { return [320 + (p[0] - cx) * k, 150 - (p[1] - cy) * k]; }, poly = function (ps, o) { return S.path('M' + ps.map(function (p) { var q = M(p); return r1(q[0]) + ' ' + r1(q[1]); }).join('L') + 'Z', o); };
       var s = poly(sh.p, { fill: C.yelL, c: '#b08900', w: 3 });
-      sh.l.forEach(function (ll, i) { var a = M([ll[0], ll[1]]), b = M([ll[2], ll[3]]); s += S.line(a[0], a[1], b[0], b[1], { c: i === li ? C.red : C.mute, w: i === li ? 3 : 2, dash: '8 6' }) + S.text(b[0] + 6, b[1] - 4, '①②③④'.charAt(i), { size: 16, anchor: 'start', fill: i === li ? C.red : C.mute }); });
+      sh.l.forEach(function (ll, i) { var a = M([ll[0], ll[1]]), b = M([ll[2], ll[3]]); s += S.line(a[0], a[1], b[0], b[1], { c: i === li ? C.red : C.mute, w: i === li ? 3 : 2, dash: '8 6' }) + S.text(b[0] + 6, Math.max(22, b[1] - 4), '①②③④'.charAt(i), { size: 16, anchor: 'start', fill: i === li ? C.red : C.mute }); });
       if (t > 0) { var g = sh.p.map(function (p) { var r = reflPt(p, l); return [lerp(p[0], r[0], t), lerp(p[1], r[1], t)]; }); s += poly(g, { fill: 'rgba(255,138,61,.35)', c: C.pri, w: 3 }); }
       svg.innerHTML = s;
     }
@@ -1012,7 +1014,7 @@
   W.cubes = function (el) {
     var h = [[1, 0, 0], [2, 1, 0], [3, 1, 1]], r = 0;
     el.innerHTML = head(el, '疊方塊看三視圖', '點底盤的格子加一層（0→1→2→3→0），按 ⟲ ⟳ 轉一轉，看前、上、左、右視圖。') +
-      '<div class="g7-cube"><div><p class="g7-lede" style="margin:0 0 4px">底盤（上面是後、下面是前）</p><div class="g7-base"></div></div><svg class="g7-svg" viewBox="0 0 360 300" style="max-width:420px;flex:1 1 300px;margin:0" role="img" aria-label="立體方塊"></svg></div>' +
+      '<div class="g7-cube"><div><p class="g7-lede" style="margin:0 0 4px">底盤（上面是後、下面是前）</p><div class="g7-base"></div></div><svg class="g7-svg" viewBox="0 0 360 300" style="max-width:420px;flex:1 1 300px;margin:0;--f:13.3px" role="img" aria-label="立體方塊"></svg></div>' +
       '<div class="g7-ctl">' + btn('⟲ 往左轉', 'data-a="ccw"') + btn('往右轉 ⟳', 'data-a="cw"') + btn('清空', 'data-a="clr"') + '</div><div class="g7-views"></div><p class="g7-info" aria-live="polite"></p>';
     var base = $q(el, '.g7-base'), svg = $q(el, 'svg'), vw = $q(el, '.g7-views'), info = $q(el, '.g7-info');
     var cur = function () { var g = h; for (var k = 0; k < r; k++) g = rot(g); return g; };

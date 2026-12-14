@@ -225,6 +225,25 @@ if (!ONLY.length) {
   ok(KM.includes("t === 'grade' ? t : 'eq'") && KM.includes("['grade', '五上～六下', 'grade.html?mistakes=1']") && sj.includes("'math/grade.html?mistakes=1'"), '錯題庫：grade 類型路由');
   ok(html.includes('📕 數學錯題練習（五上～六下）') && html.includes('📕 數學錯題練習（五上～國一）') && !/線對稱・五下/.test(html + KM), '12-07c 錯題頁標題、接著練按鈕看得出五上（五上～六下／五上～國一）');
 }
+// 12-13 延伸題（ext:true）：五上三個數的最大公因數／最小公倍數、五邊形以上的內角和；練習和錯題重做有、單元測驗／總複習沒有；用短除法解說的題都先教不用短除法的做法
+if (!ONLY.length) {
+  const EXT = 'g5a2-gcd30,g5a2-gcd31,g5a2-gcd32,g5a2-gcd33,g5a3-lcm30,g5a3-lcm31,g5a3-lcm32,g5a3-lcm33,g5a5-polyang0,g5a5-polyang1,g5a5-polyang2';
+  ok(have.flatMap(u => MG.bank(u)).filter(q => q.ext).map(q => q.id).join() === EXT, '延伸題名單 ' + have.flatMap(u => MG.bank(u)).filter(q => q.ext).map(q => q.id));
+  MG.bookUnits('g5a').forEach(u => MG.bank(u).forEach(q => {
+    const t = MG.plain(q.q);
+    if (/三個數的最大公因數|\d+、\d+、\d+ 的最小公倍數|[五七八九十]邊形.*內角/.test(t)) ok(q.ext === true, q.id + '：該標延伸 ' + t);
+    if (/短除法/.test(q.why)) ok(/的因數：/.test(q.why) && q.why.indexOf('的因數：') < q.why.indexOf('短除法'), q.id + '：先教列因數，再說短除法');
+  }));
+  ['g5a2', 'g5a3', 'g5a5'].forEach(u => {
+    for (let r = 0; r < 200; r++) ok(!MG.exam(MG.bank(u), MG.TEST_N, MG.rng('ext|' + u + r)).some(q => q.ext), u + ' 單元測驗 #' + r + ' 不出延伸題');
+    const easy = {}; MG.bank(u).forEach(q => { if (q.d < 3) easy[q.id] = 1; });   // 練習先出沒答對過的簡單題，簡單的都對過才輪到難題
+    const seen = new Set(); for (let r = 0; r < 60; r++) MG.pickRound(MG.bank(u), MG.ROUND, easy, {}, MG.rng('p|' + u + r)).forEach(q => { if (q.ext) seen.add(q.id); });
+    ok(seen.size > 0, u + ' 練習抽得到延伸題');
+  });
+  for (let r = 0; r < 200; r++) ok(!MG.review('g5a', MG.REVIEW_N, MG.rng('rv|' + r)).some(q => q.ext), '五上總複習 #' + r + ' 不出延伸題');
+  EXT.split(',').forEach(id => ok(MG.fromMistake(MG.mkEntry(MG.byId(id)).p) === MG.byId(id), id + '：舊錯題找得回原題'));
+  ok(html.includes('Q.ext ?') && html.includes('>延伸</span>'), 'grade.html 練習標「延伸」');
+}
 if (ONLY.length) console.log(JSON.stringify(stats));
 console.log(fails ? fails + ' / ' + n + ' FAILED' : 'math-grade OK (' + n + ' checks)');
 process.exitCode = fails ? 1 : 0;

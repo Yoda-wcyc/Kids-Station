@@ -3,9 +3,9 @@
   'use strict';
   const SUM = '27.83245', XS = ['1.0894', '0.0523', '1.521', '0.1'], SORTED = XS.slice().sort((a, b) => a - b);   // 畫面排序用（四個數都夠短，浮點比大小沒問題；test 用整數驗）
   const COLS = ['十位', '個位', '0.1', '0.01', '0.001', '0.0001', '0.00001'], DIG = SUM.replace('.', '').split('');
-  const CX = i => (i < 2 ? 40 + i * 76 : 212 + (i - 2) * 76), CHIPS = [['27 個 1', 25, 110], ['8 個 0.1', 155, 120], ['32 個 0.001', 295, 140], ['45 個 0.00001', 455, 160]];
+  const CX = i => (i < 2 ? 10 + i * 70 : 170 + (i - 2) * 92), CC = i => CX(i) + (i < 2 ? 35 : 46), CHIPS = [['27 個 1', 25, 110], ['8 個 0.1', 155, 120], ['32 個 0.001', 295, 140], ['45 個 0.00001', 455, 160]];
   const NX = x => 50 + x * 270, LBL = [44, 120, 344, 461];   // 數線 0～2；四張卡依大小排的落點
-  const RD = [['8', 190, '9'], ['.', 232, '.'], ['9', 270, '0'], ['9', 330, '0'], ['7', 390, ''], ['1', 450, '']];   // 8.9971 → 9.00（[原本, x, 進位後]）
+  const RD = [['8', 170, '9'], ['.', 218, '.'], ['9', 264, '0'], ['9', 336, '0'], ['7', 408, ''], ['1', 480, '']];   // 8.9971 → 9.00（[原本, x, 進位後]）
   const E = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }, seg = (p, a, b) => E((p - a) / (b - a));
   const scOp = (sc, k) => (sc <= k ? seg(sc, k - 0.75, k - 0.55) : 1 - seg(sc, k + 0.1, k + 0.25));   // 場景 k 的不透明度：sc 線性走 1→2→3，舊場景先淡出、新場景再淡入（不重疊）
   const S = {
@@ -27,19 +27,19 @@
       // ── 場景 1：位值表＋積木（10 個小積木換 1 條，往左一格）
       let a = '';
       CHIPS.forEach(([t, x, w]) => { a += h.rect(x, 12, w, 32, { fill: C.priL, c: C.pri, rx: 16 }) + h.text(x + w / 2, 34, t, { size: 15 }); });
-      a += h.rect(40, 62, 552, 28, { fill: C.blueL }) + h.rect(40, 62, 552, 92, { c: C.blue, w: 2, rx: 6 });
+      a += h.rect(10, 62, 620, 28, { fill: C.blueL }) + h.rect(10, 62, 620, 92, { c: C.blue, w: 2, rx: 6 });
       for (let i = 1; i < 7; i++) a += h.line(CX(i), 62, CX(i), 154, { c: C.blue, w: 1.5 });
-      a += h.line(192, 62, 192, 154, { c: C.blue, w: 1.5 }) + h.circ(202, 132, 5, { fill: C.ink });   // 小數點
-      COLS.forEach((t, i) => { a += h.text(CX(i) + 38, 82, t, { size: 15, fill: C.blue }); });
+      a += h.line(150, 62, 150, 154, { c: C.blue, w: 1.5 }) + h.circ(160, 132, 5, { fill: C.ink });   // 小數點
+      COLS.forEach((t, i) => { a += h.text(CC(i), 82, t, { size: 15, fill: C.blue }); });
       const dop = i => (i < 3 ? v.d1 : i < 5 ? seg(v.p2, 0.7, 0.85) : seg(v.p3, 0.7, 0.85));
-      DIG.forEach((d, i) => { const op = dop(i); a += h.text(CX(i) + 38, 140 - 22 * (1 - op), d, { size: 36, fill: i < 3 ? C.ink : C.pur, op }); });
+      DIG.forEach((d, i) => { const op = dop(i); a += h.text(CC(i), 140 - 22 * (1 - op), d, { size: 36, fill: i < 3 ? C.ink : C.pur, op }); });
       const blk = (col, n, p, fadeNote) => {
         const ap = seg(p, 0, 0.25), sl = seg(p, 0.3, 0.65), f = 1 - seg(p, 0.7, 0.85), R = Math.floor(n / 10);
         let o = '';
         for (let r = 0; r <= R; r++) {
           const y = 162 + r * 9, cnt = r < R ? 10 : n % 10, mg = r < R ? Math.min(1, sl * 4) : 0;
           for (let c = 0; c < cnt; c++) o += h.rect(CX(col) + 3 + c * 7, y, 6, 6, { fill: C.pur, op: ap * f * (1 - mg) });
-          if (r < R) o += h.rect(CX(col) + 3 - 76 * sl, y, 69, 6, { fill: C.pur, rx: 2, op: ap * f * mg });
+          if (r < R) o += h.rect(CX(col) + 3 - 92 * sl, y, 69, 6, { fill: C.pur, rx: 2, op: ap * f * mg });
         }
         return o + h.text(320, 232, `10 個 ${COLS[col]} 換 1 個 ${COLS[col - 1]}`, { size: 16, fill: C.pur, op: seg(p, 0.3, 0.4) * fadeNote });
       };
@@ -66,8 +66,8 @@
 
       // ── 場景 3：8.9971 取到第二位，進位一路連鎖
       const r1 = seg(v.r1, 0.5, 0.9), st = [seg(v.cr, 0, 1), seg(v.cr, 1, 2), seg(v.cr, 2, 3)];
-      let d = h.circ(390, 132, 34, { fill: C.priL, op: r1 * (1 - st[0]) }) + h.line(360, 96, 360, 200, { c: C.no, w: 2.5, dash: '6 5', op: r1 });
-      [['個位', 190], ['第一位', 270], ['第二位', 330], ['第三位', 390], ['第四位', 450]].forEach(([t, x]) => { d += h.text(x, 192, t, { size: 15, fill: C.mute }); });
+      let d = h.circ(408, 132, 34, { fill: C.priL, op: r1 * (1 - st[0]) }) + h.line(372, 96, 372, 200, { c: C.no, w: 2.5, dash: '6 5', op: r1 });
+      [['個位', 170], ['第一位', 264], ['第二位', 336], ['第三位', 408], ['第四位', 480]].forEach(([t, x]) => { d += h.text(x, 192, t, { size: 15, fill: C.mute }); });
       // 哪一位在哪個階段翻：第二位＝st0、第一位＝st1、個位＝st2；第三、四位在 st0 淡掉
       const when = { 0: 2, 2: 1, 3: 0 };
       RD.forEach(([o0, x, o1], i) => {
@@ -76,7 +76,7 @@
         const t = st[when[i]];
         d += h.text(x, 150 - 40 * t, o0, { size: 54, op: 1 - t }) + h.text(x, 150 + 40 * (1 - t), o1, { size: 54, fill: C.pri, op: t });
       });
-      [[390, 330], [330, 270], [270, 190]].forEach(([x1, x2], i) => {
+      [[408, 336], [336, 264], [264, 170]].forEach(([x1, x2], i) => {
         const op = Math.min(1, st[i] * 3);
         d += h.path(`M${x1} 98Q${(x1 + x2) / 2} 58 ${x2 + 6} 96`, { c: C.pri, w: 2.5, op }) + h.path(`M${x2 + 6} 96l-2 -12l10 6z`, { fill: C.pri, op }) + h.text((x1 + x2) / 2, 62, '+1', { size: 16, fill: C.pri, op });
       });

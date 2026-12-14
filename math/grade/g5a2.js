@@ -10,7 +10,7 @@
   // 乘法配對的算式清單：1×36、2×18…
   function pairs(n) { var s = []; for (var i = 1; i * i <= n; i++) if (n % i === 0) s.push(i + '×' + n / i); return s.join('、'); }
   var J = function (xs) { return xs.join('、'); };
-  // 短除法：一直用「每個數都能整除的最小的數」去除 → {ps 左邊的除數, rest 最下面剩的, g 最大公因數, why 解說}
+  // 短除法：一直用「每個數都能整除的最小的數」去除 → {ps 左邊的除數, rest 最下面剩的, g 最大公因數, why 解說（先列因數，再給短除法當另一種算法）}
   function sd(xs) {
     var ps = [], cur = xs.slice(), p = 2, steps = [];
     while (p <= Math.min.apply(null, cur)) {
@@ -18,7 +18,7 @@
       else p++;
     }
     var g = ps.reduce(function (a, b) { return a * b; }, 1);
-    return { ps: ps, rest: cur, g: g, why: '短除法：' + J(xs) + ' ' + steps.join('；') + '（除到沒有共同的因數了，只剩 1）。最大公因數＝' + (ps.length > 1 ? ps.join('×') + '＝' : '') + g + '。' };
+    return { ps: ps, rest: cur, g: g, why: xs.map(function (x) { return x + ' 的因數：' + J(facs(x)); }).join('；') + '。' + (xs.length > 2 ? '三個數都有的' : '兩邊都有的') + '最大的是 ' + g + '。<br>也可以用短除法：' + J(xs) + ' ' + steps.join('；') + '（除到沒有共同的因數了，只剩 1）。最大公因數＝' + (ps.length > 1 ? ps.join('×') + '＝' : '') + g + '。' };
   }
   // 兩個不一樣、而且除了 1 沒有共同因數的數（lo～hi）
   function coprime(r, lo, hi) { var x = H.ri(r, lo, hi), y = H.ri(r, lo, hi); return x !== y && H.gcd(x, y) === 1 ? [x, y] : null; }
@@ -137,7 +137,7 @@
         if (a > 100 || b > 100 || a < 8) return null;
         var s = sd([a, b]), sm = Math.min(a, b);
         return H.Q(a + ' 和 ' + b + ' 的最大公因數是多少？',
-          a + ' 的因數：' + J(facs(a)) + '；' + b + ' 的因數：' + J(facs(b)) + '。兩邊都有的最大的是 ' + g + '。<br>也可以用' + s.why,
+          s.why,
           H.num(g, { err: E(g, [[a / g * b, '這是兩個數的公倍數，題目問的是公因數。'],
             [s.ps[0], '這是公因數沒錯，但還能再除，不是最大的。'], [1, '1 一定是公因數，但不一定是最大的。'],
             [sm, '小的那個數要能整除大的那個數才行；兩個數都要能被它整除。']]) }), { a: a, b: b });
@@ -200,7 +200,7 @@
           H.num(g, { suf: c.lab, err: E(g, errs) }), { A: A, B: B, two: false });
       } },
       // d3 填答：三個數的最大公因數（單純計算／生活情境輪流）
-      { k: 'gcd3', d: 3, n: 4, f: function (r, _, i) {
+      { k: 'gcd3', d: 3, n: 4, ext: true, f: function (r, _, i) {
         var g = H.ri(r, 2, 12), xs = [H.ri(r, 2, 10), H.ri(r, 2, 10), H.ri(r, 2, 10)];
         if (xs[0] === xs[1] || xs[1] === xs[2] || xs[0] === xs[2] || sd(xs).g !== 1) return null;
         var a = g * xs[0], b = g * xs[1], c = g * xs[2];
@@ -213,7 +213,7 @@
             H.num(g, { suf: '袋', err: err }), { a: a, b: b, c: c });
         }
         return H.Q(a + '、' + b + '、' + c + ' 三個數的最大公因數是多少？',
-          '三個數要一起除。' + s.why,
+          s.why,
           H.num(g, { err: err }), { a: a, b: b, c: c });
       } },
       // d3 應用：長方形切成最大的正方形（邊長／塊數輪流）

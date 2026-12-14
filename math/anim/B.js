@@ -2,7 +2,7 @@
 (function (G) {
   'use strict';
   const T = [38, 19], P = [48, 32], SQ = 16, CM = [72, 144, 216];
-  const LS = 5, LX = 60, LY = 40, RS = 4, RX = 380, RY = 60;   // 左：1 單位＝5px；右：1 單位＝4px
+  const LS = 5, LX = 60, LY = 40, RS = 5, RX = 345, RY = 60;   // 左：1 單位＝5px；右：1 單位＝5px
   const NX = n => 40 + n * 2.6, R1 = 100, R2 = 190;              // 第二場景：0～216 的數線
   const S = {
     id: 'B', title: '拼大找公倍、切小找公因', icon: '🧱', H: 326,
@@ -28,7 +28,7 @@
       L += h.text(LX + w / 2, LY + 2 * ht + 24, '38', { size: 18 });
       L += h.g(v.b2, h.text(LX + w + 22, LY + ht + 6, '38', { size: 20, fill: C.ok }) + h.text(LX + w / 2, 284, '最短邊長＝38', { size: 20, fill: C.ok }));
       // ── 場景一 右：一刀刀切成 16×16（框先畫、切線後畫）
-      let R = h.text(476, 26, '剪成正方形', { size: 18, fill: C.mute });
+      let R = h.text(RX + pw / 2, 26, '剪成正方形', { size: 18, fill: C.mute });
       R += h.rect(RX, RY, pw, ph, { fill: C.okL, c: C.ok, w: 2.5 });
       R += h.text(RX + pw / 2, RY - 10, '48', { size: 18 }) + h.text(RX - 16, RY + ph / 2 + 6, '32', { size: 18 });
       const lo = cl((v.cut - 2.6) / 0.4);
@@ -36,7 +36,7 @@
       for (let c = 0; c < 3; c++) for (let r = 0; r < 2; r++) lab += h.text(RX + q / 2 + q * c, RY + q / 2 + 6 + q * r, '16×16', { size: 15, fill: C.ok });
       for (let c = 0; c < 3; c++) lab += h.text(RX + q / 2 + q * c, RY + ph + 22, '16', { size: 16, fill: C.no });
       for (let r = 0; r < 2; r++) lab += h.text(RX + pw + 18, RY + q / 2 + 6 + q * r, '16', { size: 16, fill: C.no });
-      R += h.g(lo, lab + h.text(476, 284, '最大邊長＝16', { size: 20, fill: C.ok }));
+      R += h.g(lo, lab + h.text(RX + pw / 2, 284, '最大邊長＝16', { size: 20, fill: C.ok }));
       [[RX + q, RY, RX + q, RY + ph], [RX + 2 * q, RY, RX + 2 * q, RY + ph], [RX, RY + q, RX + pw, RY + q]].forEach((c, j) => {
         const f = cl(v.cut - j);
         if (f <= 0) return;

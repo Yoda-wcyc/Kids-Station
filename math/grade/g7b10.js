@@ -25,10 +25,10 @@
     var g = 2 * Math.max(5, Math.floor(84 / lines)), x0 = 56, y0 = 34 + lines * g, bw = 60, n = cs.length, b = '', j, i;
     for (j = 0; j <= lines; j++) { var y = y0 - j * g; b += '<line x1="' + x0 + '" y1="' + y + '" x2="' + (x0 + n * bw + 10) + '" y2="' + y + '" stroke="#cfd8e3" stroke-width="1"/>'; if (j % 2 === 0) b += '<text class="yl" x="' + (x0 - 8) + '" y="' + (y + 5) + '" font-size="14" text-anchor="end" font-weight="700" fill="' + INK + '">' + j * sc + '</text>'; }
     cs.forEach(function (c, k) { var h = c * g / sc; b += '<rect class="hb" x="' + (x0 + k * bw) + '" y="' + (y0 - h) + '" width="' + bw + '" height="' + h + '" fill="#90caf9" stroke="' + INK + '" stroke-width="2"/>'; });
-    for (i = 0; i <= n; i++) b += H.txt(x0 + i * bw, y0 + 20, String(lo + i * w), { fs: 13 });
+    for (i = 0; i <= n; i++) b += H.txt(x0 + i * bw, y0 + 23, String(lo + i * w), { fs: 13 });
     b += '<line x1="' + x0 + '" y1="' + y0 + '" x2="' + (x0 + n * bw + 14) + '" y2="' + y0 + '" stroke="' + INK + '" stroke-width="2"/><line x1="' + x0 + '" y1="' + y0 + '" x2="' + x0 + '" y2="22" stroke="' + INK + '" stroke-width="2"/>';
-    b += H.txt(x0 + n * bw + 18, y0 + 20, '（' + unit + '）', { fs: 13, a: 'start' }) + H.txt(x0 + 6, 16, '人數（人）', { fs: 13, a: 'start' });
-    return H.svg(x0 + n * bw + 70, y0 + 32, b, label);
+    b += H.txt(x0 + n * bw + 18, y0 + 23, '（' + unit + '）', { fs: 13, a: 'start' }) + H.txt(x0 + 6, 17, '人數（人）', { fs: 13, a: 'start' });
+    return H.svg(Math.ceil(x0 + n * bw + 22 + H.tw('（' + unit + '）', 17)), y0 + 32, b, label);
   }
   // 折線圖：ms 月份、vs 各月的值（點上標數字）
   function lineChart(ms, vs, unit, label) {

@@ -20,6 +20,7 @@ body{background:var(--bg)}
 .seg.seen small{color:#16784a;font-weight:700}
 .stage{padding:8px;overflow:hidden}
 .stage svg{display:block;width:100%;height:auto;font-family:inherit}
+@media (max-width:600px){.stage svg text{font-size:max(var(--s),22px)}}   /* 手機：動畫裡的字至少 11px */
 .cap{font-size:clamp(1.12rem,1rem + .5vw,1.3rem);line-height:1.7;font-weight:700;min-height:3.4em;margin:6px 2px 10px}
 .ctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
 .ctl .btn{min-height:52px;padding:8px 6px;font-size:1.05rem}

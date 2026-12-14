@@ -30,7 +30,7 @@
       // 時間游標
       const cx = X(v.t), m0 = Math.round(v.t);
       // 游標避開兩排的時刻文字，只畫在點下方
-      s += h.line(cx, YA + 12, cx, YB - 34, { c: C.mute, w: 2, dash: '5 5' }) + h.line(cx, YB + 12, cx, 214, { c: C.mute, w: 2, dash: '5 5' }) + h.text(Math.max(110, Math.min(540, cx)), 246,`經過 ${m0} 分（${hm(m0)}）`, { size: 17, fill: C.mute });
+      s += h.line(cx, YA + 12, cx, YB - 34, { c: C.mute, w: 2, dash: '5 5' }) + h.line(cx, YB + 12, cx, 214, { c: C.mute, w: 2, dash: '5 5' }) + h.text(Math.max(130, Math.min(510, cx)), 246,`經過 ${m0} 分（${hm(m0)}）`, { size: 17, fill: C.mute });
       s += h.g(v.mul, h.text(320, 272, '30×3＝90　　45×2＝90', { size: 20, fill: C.ink }));
       s += h.g(v.link, h.text(320, 304, '公倍數！9:20＋90 分＝10:50', { size: 20, fill: C.ok }));
       return h.g(v.ax, s);

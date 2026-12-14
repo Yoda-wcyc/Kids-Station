@@ -21,7 +21,7 @@
     circ: (cx, cy, r, o = {}) => vis(o.op) ? `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${o.fill || h.C.ink}" stroke="${o.c || 'none'}" stroke-width="${o.w || 2}"${opa(o.op)}/>` : '',
     path: (d, o = {}) => vis(o.op) ? `<path d="${d}" fill="${o.fill || 'none'}" stroke="${o.c || 'none'}" stroke-width="${o.w || 2}" stroke-linejoin="round" stroke-linecap="round"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${opa(o.op)}/>` : '',
     poly: (pts, o = {}) => h.path('M' + pts.map(p => r1(p[0]) + ' ' + r1(p[1])).join('L') + 'Z', o),
-    text: (x, y, s, o = {}) => vis(o.op) ? `<text x="${r1(x)}" y="${r1(y)}" font-size="${o.size || 18}" font-weight="${o.weight || 700}" fill="${o.fill || h.C.ink}" text-anchor="${o.anchor || 'middle'}"${opa(o.op)}>${esc(s)}</text>` : '',
+    text: (x, y, s, o = {}) => vis(o.op) ? `<text x="${r1(x)}" y="${r1(y)}" font-size="${o.size || 18}" font-weight="${o.weight || 700}" fill="${o.fill || h.C.ink}" text-anchor="${o.anchor || 'middle'}" style="--s:${o.size || 18}px"${opa(o.op)}>${esc(s)}</text>` : '',
     // 上下排的分數（SVG 裡）
     frac: (x, y, n, d, o = {}) => { const s = o.size || 18; return vis(o.op) ? `<g${opa(o.op)}>${h.text(x, y - s * 0.25, n, { size: s, fill: o.fill })}${h.line(x - s * 0.55, y, x + s * 0.55, y, { c: o.fill || h.C.ink, w: 2 })}${h.text(x, y + s * 0.95, d, { size: s, fill: o.fill })}</g>` : ''; },
     g: (op, inner, tf) => vis(op) && inner ? `<g${tf ? ` transform="${tf}"` : ''}${opa(op)}>${inner}</g>` : '',

@@ -264,12 +264,12 @@ function cmpLine(A, B) { return F.fh(A) + ' ' + F.SIGN[F.cmp(A, B)] + ' ' + F.fh
   // 數線：0、一半、1；A＝7/12、B＝4/9
   var X0 = 40, X1 = 600, px = function (n, d) { return X0 + (X1 - X0) * n / d; }, A = [7, 12], B = [4, 9];
   var h = '<line x1="' + X0 + '" y1="60" x2="' + X1 + '" y2="60" stroke="#263445" stroke-width="3"/>';
-  [[0, '0'], [0.5, ''], [1, '1']].forEach(function (t) { var x = X0 + (X1 - X0) * t[0]; h += '<line x1="' + x + '" y1="48" x2="' + x + '" y2="72" stroke="#263445" stroke-width="3"/>' + (t[1] ? '<text x="' + x + '" y="98" text-anchor="middle" font-size="22" font-weight="700">' + t[1] + '</text>' : ''); });
+  [[0, '0'], [0.5, ''], [1, '1']].forEach(function (t) { var x = X0 + (X1 - X0) * t[0]; h += '<line x1="' + x + '" y1="48" x2="' + x + '" y2="72" stroke="#263445" stroke-width="3"/>' + (t[1] ? '<text x="' + x + '" y="100" text-anchor="middle" font-size="24" font-weight="700">' + t[1] + '</text>' : ''); });
   var xm = (X0 + X1) / 2;   // 一半：上下排畫出來
-  h += '<text x="' + xm + '" y="92" text-anchor="middle" font-size="18" font-weight="700">1</text><line x1="' + (xm - 9) + '" y1="97" x2="' + (xm + 9) + '" y2="97" stroke="#263445" stroke-width="2"/><text x="' + xm + '" y="114" text-anchor="middle" font-size="18" font-weight="700">2</text>';
-  h += '<circle cx="' + px(A[0], A[1]) + '" cy="60" r="10" fill="#2477c9"/><text x="' + px(A[0], A[1]) + '" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#2477c9">A</text>';
-  h += '<circle cx="' + px(B[0], B[1]) + '" cy="60" r="10" fill="#d2601a"/><text x="' + px(B[0], B[1]) + '" y="34" text-anchor="middle" font-size="20" font-weight="800" fill="#d2601a">B</text>';
-  $('nl').setAttribute('viewBox', '0 0 640 122'); $('nl').innerHTML = h;
+  h += '<text x="' + xm + '" y="93" text-anchor="middle" font-size="24" font-weight="700">1</text><line x1="' + (xm - 9) + '" y1="99" x2="' + (xm + 9) + '" y2="99" stroke="#263445" stroke-width="2"/><text x="' + xm + '" y="121" text-anchor="middle" font-size="24" font-weight="700">2</text>';
+  h += '<circle cx="' + px(A[0], A[1]) + '" cy="60" r="10" fill="#2477c9"/><text x="' + px(A[0], A[1]) + '" y="36" text-anchor="middle" font-size="24" font-weight="800" fill="#2477c9">A</text>';
+  h += '<circle cx="' + px(B[0], B[1]) + '" cy="60" r="10" fill="#d2601a"/><text x="' + px(B[0], B[1]) + '" y="36" text-anchor="middle" font-size="24" font-weight="800" fill="#d2601a">B</text>';
+  $('nl').setAttribute('viewBox', '0 0 640 128'); $('nl').innerHTML = h;
   $('s4b').innerHTML = 'A＝' + F.fh([0, 7, 12]) + '：7×2＝14 ＞ 12 → 比一半大；B＝' + F.fh([0, 4, 9]) + '：4×2＝8 ＜ 9 → 比一半小 → ' + cmpLine([0, 7, 12], [0, 4, 9]);
   $('s5').innerHTML = '比 ' + F.fh([0, 5, 6]) + ' 和 ' + F.fh([0, 7, 9]) + '：9 的倍數 9、<b>18</b>，18 也是 6 的倍數 → 最小公倍數 18<br>' +
     F.fh([0, 5, 6]) + '＝' + F.fr(15, 18) + '（分子分母都 ×3）、' + F.fh([0, 7, 9]) + '＝' + F.fr(14, 18) + '（都 ×2）→ 15 ＞ 14 → ' + cmpLine([0, 5, 6], [0, 7, 9]);

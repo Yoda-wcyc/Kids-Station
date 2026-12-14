@@ -3,6 +3,7 @@
    資料：math/grade/<單元id>.js 呼叫 MG.unit({id, cards, gens})：
      cards：[{t:一句白話重點, ex:例題＋完整算法, why:公式為什麼, svg?:圖}]（字串可用 [[n/d]] 畫上下排分數、w[[n/d]] 帶分數）
      gens ：[{k:代號, d:1|2|3, n:題數, f:function (r, H) → 題目}]；r＝固定種子亂數（單元id＋k＋第幾題），同一題每次都一樣（錯題 id 不會變）
+            ext:true＝延伸題（可能超出課本範圍；同 mindmap 的 ext）：只在練習、錯題重做出現並標「延伸」，不進單元測驗／總複習（exam）和段考複習（網站根目錄 exam.js）
    題目：{q:題目, t:'num'|'nums'|'mc'|'set', why:解說, v:驗算用參數, svg?, ...}
      num ：a＝有理數 [分子,分母]；form 'f'＝分數格（整數＋分子／分母），否則一格（可打 12、0.5、3/4、1又3/4）；suf＝格子後面的單位；
            simp＝要最簡分數（一樣大但沒約分→提醒、不算對錯）；mixed＝要帶分數；fr＝一格作答、但「正確答案」用分數顯示（num／nums 都可用；國一，2026-12-03）；err＝[[常見錯答, 說明]]
@@ -139,7 +140,11 @@
 
   // ---- SVG 小圖（全部只用固定字與數字）----
   var INK = '#263445';
-  function svgWrap(w, h, body, label) { return '<svg class="mg-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + String(label || '').replace(/"/g, '') + '">' + body + '</svg>'; }
+  // 手機（375）上圖最寬約 303px、當選項約 263px：縮下去不到 11px 的字標 --s（原本字級），--f＝手機要放到多大；放大寫在 CSS（grade.html、exam.html 的「.mg-svg text[style]」），平板、桌機照原本
+  function svgWrap(w, h, body, label) {
+    body = body.replace(/<text\b[^>]*? font-size="([\d.]+)"[^>]*/g, function (m, s) { return +s < w * 0.0422 ? m + ' style="--s:' + s + 'px"' : m; });
+    return '<svg class="mg-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + String(label || '').replace(/"/g, '') + '" style="--f:' + (w * 0.0366).toFixed(1) + 'px">' + body + '</svg>';
+  }
   function txt(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 16) + '" text-anchor="' + (o.a || 'middle') + '" font-weight="700" fill="' + (o.c || INK) + '">' + s + '</text>'; }
   // 標字大約多寬（px，寧可算寬）：中文 1 字、英數 0.62 字；左右留白照它算，字才不會超出圖框被裁掉
   function tw(s, fs) { return String(s || '').split('').reduce(function (w, c) { return w + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? 0.3 : 0.62); }, 0) * (fs || 16); }
@@ -188,16 +193,17 @@
     return [e[0], e.slice(1).sort(function (p, q) { return d(q) - d(p); })[0]];
   }
   function plane(o) {
-    var n = o.rg || 8, cs = o.cs || 20, O = 16 + n * cs, W = 2 * O, b = '', i, fs = cs >= 18 ? 11 : 9;
+    var n = o.rg || 8, cs = o.cs || 20, O = 16 + n * cs, W = 2 * O, b = '', num = '', i, fs = cs >= 18 ? 13 : 11;
     var X = function (x) { return +(O + x * cs).toFixed(1); }, Y = function (y) { return +(O - y * cs).toFixed(1); };
     for (i = -n; i <= n; i++) {
       var st = '" stroke="' + (i ? '#cfd8e3' : INK) + '" stroke-width="' + (i ? 1 : 2) + '"/>';
       b += '<line x1="' + X(i) + '" y1="' + Y(n) + '" x2="' + X(i) + '" y2="' + Y(-n) + st + '<line x1="' + X(-n) + '" y1="' + Y(i) + '" x2="' + X(n) + '" y2="' + Y(i) + st;
-      if (i && i % 2 === 0) b += txt(X(i), Y(0) + fs + 3, fmt(i), { fs: fs }) + txt(X(0) - 4, Y(i) + 4, fmt(i), { fs: fs, a: 'end' });
+      if (i && i % 2 === 0) num += txt(X(i), Y(0) + fs + 3, fmt(i), { fs: fs }) + txt(X(0) - 4, Y(i) + 4, fmt(i), { fs: fs, a: 'end' });
     }
-    b += txt(X(n) - 2, Y(0) - 6, 'x', { fs: 14, a: 'end' }) + txt(X(0) + 6, Y(n) + 10, 'y', { fs: 14, a: 'start' }) + txt(X(0) - 4, Y(0) + fs + 3, 'O', { fs: fs, a: 'end' });
+    num += txt(X(n) - 2, Y(0) - 6, 'x', { fs: 14, a: 'end' }) + txt(X(0) + 6, Y(n) + 10, 'y', { fs: 14, a: 'start' }) + txt(X(0) - 4, Y(0) + fs + 3, 'O', { fs: fs, a: 'end' });
     if (o.poly) b += '<polygon class="pg" points="' + o.poly.map(function (p) { return X(p[0]) + ',' + Y(p[1]); }).join(' ') + '" fill="#d6ecff" fill-opacity="0.7" stroke="#1971c2" stroke-width="2"/>';
     (o.lines || []).forEach(function (L) { var e = clip(L[0], L[1], L[2], n); if (e) b += '<line class="ln" x1="' + X(e[0][0]) + '" y1="' + Y(e[0][1]) + '" x2="' + X(e[1][0]) + '" y2="' + Y(e[1][1]) + '" stroke="' + (L[3] || '#1971c2') + '" stroke-width="3"/>'; });
+    b += '<g stroke="#fff" stroke-width="2" style="paint-order:stroke">' + num + '</g>';   // 刻度數字畫在直線、三角形上面、描白邊，才不會被蓋住
     // 點的字放在離軸遠的那一側（x＜0 放左、y＜0 放下），才不會壓到軸上的刻度數字（12-03 實看 g7b4 的 B(−1, 5)）
     (o.pts || []).forEach(function (p) { var L = p[0] < 0 && p[0] > -n, D = p[1] < 0 && p[1] > -n; b += '<circle class="pt" cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5" fill="#d9480f"/>' + (p[2] ? txt(X(p[0]) + (L ? -8 : 8), Y(p[1]) + (D ? 18 : -7), p[2], { fs: 14, a: L ? 'end' : 'start', c: '#d9480f' }) : ''); });
     return '<svg class="mg-svg" viewBox="0 0 ' + W + ' ' + W + '" width="' + W + '" height="' + W + '" role="img" aria-label="' + String(o.label || '坐標平面').replace(/"/g, '') + '" data-o="' + O + '" data-cs="' + cs + '">' + b + '</svg>';
@@ -262,7 +268,7 @@
           if (x && !seen[key]) { seen[key] = 1; q = x; break; }
         }
         if (!q) throw new Error('cannot make distinct question ' + uid + ' ' + g.k + ' ' + i);
-        q.id = uid + '-' + g.k + i; q.u = uid; q.k = g.k; q.d = g.d; if (g.src && q.src == null) q.src = g.src;   // 作者模板 src:'tpl'
+        q.id = uid + '-' + g.k + i; q.u = uid; q.k = g.k; q.d = g.d; if (g.ext) q.ext = true; if (g.src && q.src == null) q.src = g.src;   // 作者模板 src:'tpl'
         out.push(q);
       }
     });
@@ -287,6 +293,7 @@
   }
   // 測驗：從題庫抽 n 題、不重複；難度 4:4:2（不夠就從別的難度補），盡量每種題型（gen）都出到；照 d 排
   function exam(qs, n, rand) {
+    qs = qs.filter(function (q) { return !q.ext; });   // 延伸題不考
     var want = { 1: Math.round(n * 0.4), 2: Math.round(n * 0.4) }; want[3] = n - want[1] - want[2];
     var by = { 1: [], 2: [], 3: [] }; shuffle(qs, rand).forEach(function (q) { (by[q.d] || by[1]).push(q); });
     var out = [], used = {};

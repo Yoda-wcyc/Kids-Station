@@ -19,6 +19,9 @@ body{background:var(--bg)}
 .fr>span{padding:0 .18em;min-width:.9em;text-align:center}
 .fr .fr-n{border-bottom:.1em solid currentColor}
 .mg-svg{max-width:100%;height:auto;display:block;margin:8px 0}
+/* 手機上圖裡的字至少 11px（--s、--f 由 grade.js 的 svgWrap 標；圖當選項時更窄，每種寬度都放大） */
+@media (max-width:600px){.mg-svg text[style]{font-size:max(var(--s),var(--f))}.g7grid text{font-size:17px}}
+.opts .mg-svg text[style]{font-size:max(var(--s),calc(var(--f)*1.16))}
 .lc h2{font-size:1.2rem;margin:0 0 8px;line-height:1.6}
 .lc .ex{background:#fff8ec;border-left:6px solid var(--pri);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:2;font-weight:600}
 .lc .why{background:#eef6ff;border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.9}
@@ -57,6 +60,8 @@ body{background:var(--bg)}
 .ver{font-size:.9rem;margin:0 0 8px}
 .gate .gst{font-size:1rem;margin-left:6px}
 .pre-l a{display:inline-flex;align-items:center;min-height:44px;padding:0 6px}   /* 關 0 前置連結：點擊範圍至少 44px（iPad） */
+/* 延伸題的標記（同 mindmap.css .ext） */
+.ext{display:inline-block;align-self:center;font-size:.8rem;line-height:1.5;color:#5b21b6;background:#ede9fe;border-radius:6px;padding:0 6px;vertical-align:middle;font-weight:700;white-space:nowrap}
 .gq{border-top:2px dashed var(--line);padding:10px 0}
 .mk-bk{border:2px solid var(--line);border-radius:12px;margin:10px 0;padding:6px 12px}
 .mk-chl{font-weight:800;display:flex;align-items:center;gap:8px;min-height:48px}
@@ -367,7 +372,7 @@ function setupHTML(Q) {
 }
 function pQ() {
   var Q = P.items[P.idx], su = !!Q.setupOpts; P.done = false; P.step = su ? 1 : 2; P.setupE = null;
-  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : P.daily ? '🧮 每日四則運算　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span><span class="muted">答對 ' + P.ok + ' 題</span></div>' +
+  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : P.daily ? '🧮 每日四則運算　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span>' + (Q.ext ? '<span class="ext" title="可能超出課本範圍的延伸題，段考複習和單元測驗不出">延伸</span>' : '') + '<span class="muted">答對 ' + P.ok + ' 題</span></div>' +
     '<div class="card" id="p-card">' + ctxHTML(Q.ctx) + (su ? '<p class="q-text">' + html(Q.q) + '</p>' + (Q.svg || '') + setupHTML(Q) + '<div id="p-ans" hidden><p class="muted" style="margin:8px 0 0">第 2 步：算出答案</p>' + inputHTML(Q) + '</div>' : qHTML(Q)) + '<p class="msg" id="p-msg" role="status" aria-live="polite"></p><div class="row" id="p-row"><button type="button" class="btn primary big" id="p-ok">確定</button></div></div>';
   var f = $('p-card').querySelector('input'); if (f && !su) try { f.focus({ preventScroll: true }); } catch (e) { }
   window.scrollTo(0, 0);

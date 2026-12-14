@@ -161,7 +161,7 @@
           H.num(l, { suf: tp[1], err: E(l, [[a * b, '相乘是公倍數，但題目問「至少」，要找最小的公倍數。'], [H.gcd(a, b), '這是公因數；同時發生要找公倍數。'], [a + b, '兩個時間不是加起來，要找同時是兩個數倍數的時間。']]) }), { a: a, b: b });
       } },
       // d3 填答：三個數的最小公倍數
-      { k: 'lcm3', d: 3, n: 4, f: function (r) {
+      { k: 'lcm3', d: 3, n: 4, ext: true, f: function (r) {
         var s = H.shuffle([2, 3, 4, 5, 6, 8, 9, 10, 12, 15], r).slice(0, 3).sort(function (x, y) { return x - y; }), a = s[0], b = s[1], c = s[2];
         var x = H.lcm(a, b), l = H.lcm(x, c);
         if (l > 180 || l === c) return null;
