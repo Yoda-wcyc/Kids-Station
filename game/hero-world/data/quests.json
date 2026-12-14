@@ -42,6 +42,6 @@
     { "id": "d_farm", "text": "收成 3 次小麥", "stat": "harvested", "need": 3, "coins": 3 },
     { "id": "d_smelt", "text": "用熔爐燒 5 個東西", "stat": "smelted", "need": 5, "coins": 3 },
     { "id": "d_task", "text": "完成 1 個英文委託", "stat": "quests", "need": 1, "coins": 4 },
-    { "id": "d_ride", "text": "騎馬、坐船或坐礦車一次", "stat": "ride", "need": 1, "coins": 2 }
+    { "id": "d_ride", "text": "騎馬、坐船、坐礦車或坐雪橇一次", "stat": "ride", "need": 1, "coins": 2 }
   ]
 }

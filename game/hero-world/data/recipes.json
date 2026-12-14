@@ -1444,6 +1444,7 @@
       },
       "needs": "crafting_table"
     },
+    { "id": "sled", "name_zh": "雪橇", "in": { "planks": 3, "stick": 2, "wool": 1 }, "out": { "id": "sled", "count": 1 }, "needs": "crafting_table" },
     {
       "id": "rail",
       "name_zh": "鐵軌",

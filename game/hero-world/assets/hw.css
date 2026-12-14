@@ -102,6 +102,13 @@ body:not(.is-touch) .h-touch { opacity: .6; }
 .fb.ok { color: var(--leaf); font-weight: 700; }
 .fb.bad b { color: var(--red); }
 .why { font-size: 15px; opacity: .8; color: var(--ink); font-weight: 400; }
+.q-tag { display: inline-block; background: var(--leaf); color: var(--paper); border-radius: 999px; padding: 3px 12px; font-size: 14px; font-weight: 700; }
+/* 數學石碑：分數上下排、題目的圖、作答格 */
+.mathq .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.15; margin: 0 .12em; font-weight: 700; }
+.mathq .fr > span { padding: 0 .18em; min-width: .9em; text-align: center; } .mathq .fr .fr-n { border-bottom: .1em solid currentColor; }
+.m-q { font-size: 22px; font-weight: 700; line-height: 1.7; margin: 4px 0; } .m-fig { background: #fff; border-radius: 12px; padding: 6px; max-width: 460px; } .mathq .mg-svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.m-row { align-items: center; flex-wrap: wrap; } .m-in { flex: 0 1 180px; min-width: 0; text-align: center; font-weight: 700; } .m-in.s { flex: none; width: 84px; padding: 0 6px; } .m-frac { display: inline-flex; flex-direction: column; gap: 5px; } .m-frac i { border-top: 4px solid var(--ink); } .m-suf { font-size: 20px; font-weight: 700; }
+.m-msg { color: var(--red); font-weight: 700; min-height: 1.3em; margin-top: 6px; } .m-ans { font-size: 22px; font-weight: 700; color: var(--red); } .m-why { font-size: 17px; line-height: 1.8; color: var(--ink); font-weight: 400; }
 #err { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 20; background: var(--red); color: #fff; padding: 12px; border-radius: 10px; }
 .slot .dur { position: absolute; left: 7px; right: 7px; bottom: 4px; height: 4px; background: rgba(21,23,20,.2); border-radius: 2px; overflow: hidden; }
 .slot .dur i { display: block; height: 100%; background: var(--leaf); }
@@ -178,9 +185,11 @@ body:not(.is-touch) .h-touch { opacity: .6; }
 #buildcard .bc-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 #buildcard .hb-btn { min-width: 48px; min-height: 44px; padding: 0 10px; font-size: 15px; }
 #buildcard .hb-btn.ok { background: #3E6B3A; color: #EFEBDD; }
-#bc-res { font-size: 13px; max-height: 120px; overflow: auto; }
+#bc-res { font-size: 13px; max-height: 156px; overflow: auto; }
+body.is-touch:not(.lefty) #buildcard { pointer-events: none; } /* iPad：卡片蓋在搖桿的位置上，按到字的地方也能走路（按鈕照樣按得到） */
 #bc-res .ok { color: #3E6B3A; } #bc-res .no { color: #B3261E; }
 #bc-res .en { font-size: 13px; font-weight: 600; }
+#bc-res .hint { margin: 1px 0 3px 14px; line-height: 1.35; } #bc-res .hint .en { font-size: 14px; margin-right: 6px; }
 #tutorial .link { align-self: flex-end; background: none; border: 0; color: #F2C46B; text-decoration: underline; font-size: 13px; padding: 6px; cursor: pointer; }
 .quest-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow: auto; }
 .quest-item { padding: 6px 10px; border-radius: 4px; background: rgba(38,48,42,.06); opacity: .55; }
