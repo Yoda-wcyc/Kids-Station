@@ -1,15 +1,16 @@
 /* 煙霧測試：node test/smoke.js */
 'use strict';
 const vm = require('vm'), fs = require('fs'), path = require('path'), assert = require('assert');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..');
 const ctx = { window: {} }; vm.createContext(ctx);
-['words', 'words-2', 'words-3', 'words-4', 'words-5', 'words-6', 'words-7', 'words-8', 'phrases', 'phrases-2', 'roots', 'grammar', 'patterns', 'patterns-2', 'textbook', 'oral'].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), ctx, { filename: n + '.js' }));
+['words', 'words-2', 'words-3', 'words-4', 'words-5', 'words-6', 'words-7', 'words-8', 'phrases', 'phrases-2', 'roots', 'grammar', 'patterns', 'patterns-2', 'textbook', 'oral'].forEach(n => vm.runInContext(readN(path.join(root, 'data', n + '.js')), ctx, { filename: n + '.js' }));
 const W = ctx.window.DATA_WORDS, PH = ctx.window.DATA_PHRASES, R = ctx.window.DATA_ROOTS, G = ctx.window.DATA_GRAMMAR, P = ctx.window.DATA_PATTERNS, TBK = ctx.window.DATA_TEXTBOOK;
 // 2026-12-04 年級島：國一、國二文法新主題（push 進 DATA_GRAMMAR）另外載入一份只做格式檢查；G 照舊是原本 19 個（題組、同步預算的斷言以它為準）。檔案還沒到就略過
-const GJ = (() => { const c = { window: { DATA_GRAMMAR: [] } }; vm.createContext(c); ['grammar-g7', 'grammar-g8-1', 'grammar-g8-2', 'grammar-g8-3', 'grammar-g8-4'].filter(n => fs.existsSync(path.join(root, 'data', n + '.js'))).forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), c, { filename: n + '.js' })); return c.window.DATA_GRAMMAR; })();
+const GJ = (() => { const c = { window: { DATA_GRAMMAR: [] } }; vm.createContext(c); ['grammar-g7', 'grammar-g8-1', 'grammar-g8-2', 'grammar-g8-3', 'grammar-g8-4'].filter(n => fs.existsSync(path.join(root, 'data', n + '.js'))).forEach(n => vm.runInContext(readN(path.join(root, 'data', n + '.js')), c, { filename: n + '.js' })); return c.window.DATA_GRAMMAR; })();
 const KE = require(path.join(root, 'engine.js'));
 let checks = 0; const ok = (c, m) => { checks++; assert.ok(c, m); };
-const mmUnitFiles = k => [...fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8').matchAll(/src="data\/(\w+\/unit[\w-]*\.js)/g)].map(m => m[1]);   // 心智圖單元資料檔＝頁面實際載入的，加單元不用改測試
+const mmUnitFiles = k => [...readN(path.join(root, 'mindmap', k + '.html')).matchAll(/src="data\/(\w+\/unit[\w-]*\.js)/g)].map(m => m[1]);   // 心智圖單元資料檔＝頁面實際載入的，加單元不用改測試
 
 // ---- 資料格式 ----
 // 2026-10-18：words-5.js 加入教育部表二「其他常用 800 字」（lv 4，src moe800）
@@ -363,7 +364,7 @@ ok(E.check(E.get('w:shop:type'), 'store').ok && E.check(E.get('w:store:type'), '
   ok(E.list({ modules: ['textbook'] }).length === 0 && E.buildQuiz({ count: 300, allowSpeak: true }).every(q => q.module !== 'textbook') && E.list({ ids: ['tb:hanlin-5-u2:zh:you:math:monday'] }).length === 1, 'textbook questions only in textbook pages (but redo by id works)');
   { const CK = require(path.join(root, 'kids-coins.js'))._core, ev = it => ({ event_id: 'e-1', type: 'practice_round', item: it, correct: 4, total: 5 });
     ok(CK.validEvent(ev('english:textbook')) && CK.validEvent(ev('english:test')) && !CK.validEvent(ev('english:textbooks')) && !CK.validEvent(ev('math:test')), 'kids-coins: english:textbook / english:test valid'); }
-  ok(['learn', 'practice', 'test'].every(k => fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>(\s*<script src="data\/textbook-g[78][a-z0-9-]*\.js(\?v=[0-9a-f]+)?"><\/script>)*\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), 'app tabs + index loads textbook.js (＋國一、國二英文 textbook-g7*／g8*.js) then oral.js');
+  ok(['learn', 'practice', 'test'].every(k => readN(path.join(root, 'app.js')).includes(`['${k}',`)) && /<script src="data\/textbook\.js(\?v=[0-9a-f]+)?"><\/script>(\s*<script src="data\/textbook-g[78][a-z0-9-]*\.js(\?v=[0-9a-f]+)?"><\/script>)*\s*<script src="data\/oral\.js(\?v=[0-9a-f]+)?"><\/script>/.test(readN(path.join(root, 'index.html'))), 'app tabs + index loads textbook.js (＋國一、國二英文 textbook-g7*／g8*.js) then oral.js');
 }
 
 // ---- 學會紀錄 ----
@@ -859,7 +860,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 2026-11-02 v8：最壞情況＝每個單元、每個詞、每個背架構節點都答過（計數封頂、全部答錯過、還沒熟練＝用完整紀錄，比旗標長），練習題全部答對過。
   // 只同步答過的、計數有上限 → 每個詞的紀錄有固定上限，文件只跟「詞數」成正比，不會因為答很多次而變大。
   const mmData = { window: {} }; vm.createContext(mmData);
-  mmUnitFiles('social').concat(mmUnitFiles('science')).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'mindmap', 'data', f), 'utf8'), mmData));
+  mmUnitFiles('social').concat(mmUnitFiles('science')).forEach(f => vm.runInContext(readN(path.join(root, 'mindmap', 'data', f)), mmData));
   const SBk = require(path.join(root, 'mindmap', 'blanks.js')), kidsOf = d => d.lessons || d.topics || d.children || [], qHash = require(path.join(root, 'kids-mistakes.js'))._core.hash;
   const REC = { ok: 999, wrong: 999, streak: 999, last: 'wrong', lastShown: 9999 };
   const fillUnit = (doc, key, u) => {
@@ -877,7 +878,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   [['social', 'DATA_SOCIAL'], ['science', 'DATA_SCIENCE']].forEach(([s, g]) => mmData.window[g].units.forEach(u => { allUnits.push([s, u]); fillUnit(maxDoc, s + ':' + u.id, u); }));
   // 2026-12-07c 帳算對：12-06a 起上傳前 scrOut 只留目前帳號、拿掉帳號前綴（sync.js scrStrip＋opts.fix，syncOnce 唯一的呼叫）→ 文件裡最多講義的 7 堂 'scratch-td:L<n>'
   //   （以前照「一台 3 個帳號、'K10x|scratch-td:lessonN'」21 筆算，1,124 B；現在 312 B）；堂名直接讀講義的 data-item
-  { const items = [...new Set(fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).flatMap(f => (fs.readFileSync(path.join(root, 'game/scratch-td/web', f), 'utf8').match(/data-item="[^"]+"/g) || []).map(s => s.slice(11, -1))))], loc = {};
+  { const items = [...new Set(fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).flatMap(f => (readN(path.join(root, 'game/scratch-td/web', f)).match(/data-item="[^"]+"/g) || []).map(s => s.slice(11, -1))))], loc = {};
     for (let m = 0; m < 3; m++) items.forEach(it => { loc['K10' + m + '|' + it] = '2026-10-09T01:00:00.000Z'; });
     maxDoc.scratch = SM.scrOut(loc, ['K100']).scratch;
     ok(items.length === 7 && items.every(it => /^scratch-td:L[1-7]$/.test(it)) && Object.keys(maxDoc.scratch).length === 7, 'scratch worst case: 講義 7 堂、上傳只留目前帳號沒有前綴: ' + Object.keys(maxDoc.scratch).join()); }
@@ -904,7 +905,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 2026-11-16 單元做過幾次 done.n（kids-lock.js）：全部單元（課本、社會自然、數學、地理、AI、國語 100 篇、成語、漫畫、英檢每一組、乘法題型、句型片語等級）每格都是最大值
   //   （＝每個單元都做滿 2 次、而且解鎖過 20 輪）；一格一個字，所以整個 n 只有 1KB 多
   { const KLk = require(path.join(root, 'kids-lock.js')), Wn = { window: {} }; vm.createContext(Wn);
-    ['data/textbook.js', 'comics/catalog.js', 'gept/data/catalog.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), Wn));
+    ['data/textbook.js', 'comics/catalog.js', 'gept/data/catalog.js'].forEach(f => vm.runInContext(readN(path.join(root, f)), Wn));
     const Dn = { textbook: Wn.window.DATA_TEXTBOOK, zhCatalog: require(path.join(root, 'chinese', 'data', 'catalog.js')).ALL /* 2026-12-03 國語閱讀照全部 300 篇（含還沒上線的第二批）算最壞 */, cyCatalog: require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), comics: Wn.window.COMIC_CATALOG, gept: Wn.window.GEPT_CATALOG };
     const nk = [...new Set(KLk.paths(Dn).flatMap(p => p.items.map(u => u.key)).concat(['mx:d22t']))].filter(k => KLk.slot(k));
     let nd = {}; nk.forEach(k => { nd = KLk.setV(nd, k, 61); });
@@ -917,7 +918,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     ok(SM.normalize({ done: nd }).done.n.cy.length === 101 && !SM.normalize({ done: nd }).done.n.cy1 && !SM.normalize({ done: nd }).done.n.cy2 && SM.normalize({ done: nd }).done.n.cr.length === 10 && JSON.stringify(SM.zhDoneBack(SM.normalize({ done: nd }).done, nd, {}, {}).n) === JSON.stringify(SM.normDone(nd).n), 'done.n：成語第二批的格子不進文件（cy 第 101 格起、cy1、cy2、cr／cu 第 10 格起），writeLocal（zhDoneBack）把本機的併回'); }
   // 2026-11-26 done 其他 11 節也照真目錄塞滿（以前最壞情況是空的）：課本 tb、心智圖 mm、天平 bal、短除法 sd、應用題 gw、AI ai、倍數 mp、乘法快算 mx、分數 fr、國語閱讀 zh、成語 cy
   { const KC = require(path.join(root, 'completion.js')), Wt = { window: {} }, t = 1.8e12, all = (ks, v) => Object.fromEntries(ks.map(k => [k, v]));
-    vm.createContext(Wt); vm.runInContext(fs.readFileSync(path.join(root, 'data', 'textbook.js'), 'utf8'), Wt);
+    vm.createContext(Wt); vm.runInContext(readN(path.join(root, 'data', 'textbook.js')), Wt);
     const CYd = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), first = a => a.map(x => x[0]);
     const full = { tb: all(Wt.window.DATA_TEXTBOOK.map(u => u.id), { best: 100, last: 100, at: t }), mm: all(Object.keys(projDoc.mm), { cz: 100, czFirst: 100, qz: 100 }),
       bal: all(KC.BAL.map((q, i) => 'b' + (i + 1)), t), sd: all(first(KC.SD_LV), 100), gw: all(first(KC.GW_LV), 100), ai: all(first(KC.AI), t),
@@ -941,8 +942,8 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   //   段考模擬照 mockPairs() 真的配對（2026-11-26 起；以前每個單元都當成一份三單元卷的開頭、約 28 份）；上限一個都沒放寬，要擠進 2026-11-17 瘦身空出的 3,984 B
   let pgBytes = 0;
   { const Wp = { window: {} }; vm.createContext(Wp);
-    ['comics/catalog.js', 'gept/data/catalog.js', 'chinese/writing/data/catalog.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), Wp));
-    ['social', 'science'].forEach(k => { const dir = path.join(root, 'mindmap', 'data', k); fs.readdirSync(dir).filter(f => /^(unit|cards|lit|exam)[\w-]*\.js$/.test(f)).sort((a, b) => (a.startsWith('unit') ? -1 : 0) - (b.startsWith('unit') ? -1 : 0)).forEach(f => vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8'), Wp)); });
+    ['comics/catalog.js', 'gept/data/catalog.js', 'chinese/writing/data/catalog.js'].forEach(f => vm.runInContext(readN(path.join(root, f)), Wp));
+    ['social', 'science'].forEach(k => { const dir = path.join(root, 'mindmap', 'data', k); fs.readdirSync(dir).filter(f => /^(unit|cards|lit|exam)[\w-]*\.js$/.test(f)).sort((a, b) => (a.startsWith('unit') ? -1 : 0) - (b.startsWith('unit') ? -1 : 0)).forEach(f => vm.runInContext(readN(path.join(dir, f)), Wp)); });
     const t = 1.8e12, L = { comic: { seen: {} }, anim: { seen: {} }, writing: { t: {}, l: {} }, gept: { best: {}, task: {}, mock: [] }, exam: {}, lit: {}, cards: {}, wordLv: {}, zhRead: {}, zhIdiom: {}, geoQ: {}, mg: { c: {} }, er: { p: 0 }, lab: { v: 1, s: {}, best: {}, t: {} } };
     // 2026-12-02 🤖 機器人實驗室 kids_lab.s：100 關全部 3 星（pg f 旗標 Bs1～Bs3，AI_LAB_SPEC §10）；best、t 只留本機
     for (let i = 1; i <= 100; i++) { L.lab.s[i] = 3; L.lab.best[i] = [9, 30]; L.lab.t[i] = t; }
@@ -953,7 +954,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const G = Wp.window.GEPT_CATALOG; Object.keys(G).filter(lv => lv !== 'u').forEach(lv => Object.keys(G[lv]).forEach(pt => G[lv][pt].forEach(s => { if (/^[LR]/.test(pt)) L.gept.best[s.id] = { p: 100 }; else if (/^[SW]/.test(pt)) L.gept.task[s.id] = { t }; else for (let i = 0; i < 2; i++) L.gept.mock.push({ id: s.id, t: t + i * 1e6 + s.id.length, lc: 999, ln: 999, rc: 999, rn: 999, L: 120, R: 120, pass: true }); })));
     const MMD = { social: Wp.window.DATA_SOCIAL, science: Wp.window.DATA_SCIENCE };
     // 段考模擬照 mindmap.js mockPairs() 真的配對（直接拿原始碼那個函式來跑，配對規則改了這裡跟著變）
-    const mockSrc = /function mockPairs\(\)\{[\s\S]*?return out\.filter\([^\n]*\}/.exec(fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8'))[0];
+    const mockSrc = /function mockPairs\(\)\{[\s\S]*?return out\.filter\([^\n]*\}/.exec(readN(path.join(root, 'mindmap', 'mindmap.js')))[0];
     let mockN = 0;
     Object.keys(MMD).forEach(k => { const D = MMD[k], us = D.units.map(u => u.id);
       us.forEach(u => { L.exam[k + ':' + u] = { best: 100, last: 100, n: 9, at: t }; });
@@ -969,7 +970,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     let zokN = 0, aiN = 0;
     { const Wz = { window: {} }; vm.createContext(Wz);
       // 國語閱讀只載已上線（READY）的檔：第二批作者寫到一半的檔不會弄壞 smoke；沒上線的篇下面當成 8 題算
-      [['chinese', 'data'], ['chinese', 'idioms', 'data']].forEach(d => fs.readdirSync(path.join(root, ...d)).filter(f => /^set\d+\.js$/.test(f) && (d.length > 2 ? CY.ready.includes(+f.slice(3, -3)) : ZCAT_READY.includes(+f.slice(3, -3)))).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, ...d, f), 'utf8'), Wz)));
+      [['chinese', 'data'], ['chinese', 'idioms', 'data']].forEach(d => fs.readdirSync(path.join(root, ...d)).filter(f => /^set\d+\.js$/.test(f) && (d.length > 2 ? CY.ready.includes(+f.slice(3, -3)) : ZCAT_READY.includes(+f.slice(3, -3)))).forEach(f => vm.runInContext(readN(path.join(root, ...d, f)), Wz)));
       // 成語 cy161～300、cyr21～30 的每題次數只留本機（syncmerge.js zokSlot 格子外），不算進「回得來」的題數
       const cyLocal = id => (/^cy\d{3}$/.test(id) && +id.slice(2) > 160) || (/^cyr\d\d$/.test(id) && +id.slice(3) > 20);
       const okAll = (o, id, qs) => { const r = o[id] = o[id] || {}; r.ok = {}; qs.forEach(q => { r.ok[q.id] = 2; if (!cyLocal(id)) zokN++; }); };
@@ -982,16 +983,16 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       CY.idioms.filter(c => !(L.zhIdiom[c.id] || {}).ok).forEach(c => okAll(L.zhIdiom, c.id, [].concat(qn('r', 5), qn('p', 6), qn('x', 2))));
       CY.readings.filter(r => !(L.zhIdiom[r.id] || {}).ok).forEach(r => okAll(L.zhIdiom, r.id, qn('q', 8)));
       L.labOk = {}; for (let i = 1; i <= 100; i++) L.labOk[i] = 9;
-      ['hallucinate', 'ask-well', 'secrets'].forEach(p => { const G = JSON.parse(/const GAME = (\{.*\});/.exec(fs.readFileSync(path.join(root, 'ai', p + '.html'), 'utf8'))[1]); G.rounds.forEach((r, i) => { L.labOk[p + '|' + (r.id || i)] = 2; aiN++; }); G.practice.forEach(r => { L.labOk[p + '|' + r.id] = 2; aiN++; }); }); }
+      ['hallucinate', 'ask-well', 'secrets'].forEach(p => { const G = JSON.parse(/const GAME = (\{.*\});/.exec(readN(path.join(root, 'ai', p + '.html')))[1]); G.rounds.forEach((r, i) => { L.labOk[p + '|' + (r.id || i)] = 2; aiN++; }); G.practice.forEach(r => { L.labOk[p + '|' + r.id] = 2; aiN++; }); }); }
     // 2026-11-21 地理每題答對次數 geoQ（學過 2 次就不算）：18 單元 × 40 題全部答對 2 次（720 題，f 旗標兩層）
     require(path.join(root, 'completion.js')).GEO_UNITS.forEach(([u]) => { for (let i = 1; i <= 30; i++) L.geoQ[u + '-p' + String(i).padStart(2, '0')] = 2; for (let i = 1; i <= 10; i++) L.geoQ[u + '-t' + String(i).padStart(2, '0')] = 2; });
     // 2026-11-24 線對稱 g5a7 每題答對次數（kids_mg.c，學過 2 次就不算）：46 題全部答對 2 次（f 旗標 Ms2；11-26 拿掉 Ms1）；別的單元的 kids_mg 不同步
     { const MGm = require(path.join(root, 'math', 'grade.js')); require(path.join(root, 'math', 'grade', 'g5a7.js')); MGm.bank('g5a7').forEach(q => { L.mg.c[q.id] = 2; }); L.mg.c['g6b6-x0'] = 2; }
     // 2026-11-24 英文閱讀：只同步 p（照順序完成到第幾篇）＝全部 200 篇讀完（pg v 群組 R 一格）
-    { const Wr = { window: {} }; vm.createContext(Wr); ['s0', 'a1', 'a2', 'a3', 'a4', 'a5'].forEach(k => vm.runInContext(fs.readFileSync(path.join(root, 'english-reading', 'data', k + '.js'), 'utf8'), Wr)); L.er = { p: Wr.window.DATA_ER.length, a: { e001: { n: 2, done: t } }, ok: { 'e001:q1': 2 } }; }
+    { const Wr = { window: {} }; vm.createContext(Wr); ['s0', 'a1', 'a2', 'a3', 'a4', 'a5'].forEach(k => vm.runInContext(readN(path.join(root, 'english-reading', 'data', k + '.js')), Wr)); L.er = { p: Wr.window.DATA_ER.length, a: { e001: { n: 2, done: t } }, ok: { 'e001:q1': 2 } }; }
     // 2026-12-03 ⭐ 財商 300 題每一題都答對 2 次（kids_fin_step.ok → f 旗標 Yf<級>1／Yf<級>2）；c／p 半完成狀態只留本機
     let finN = 0;
-    { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
+    { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(readN(path.join(root, 'finance', 'data', f)), Fd));
       L.fin = { f1u1: 'c', f4u5: 'p', ok: {} }; Object.values(Fd.window.FIN_DATA).forEach(u => u.prac.concat(u.exam).forEach(q => { L.fin.ok[q.id] = 9; finN++; })); }
     // 2026-12-04 📚 教科書版本（ke_settings.tbv＋tbn → v 群組 Xb）：5 科都南一、每科改到上限 322 次（',Xb=' 最壞 14 B）
     L.tbv = { rate: 1, tbv: 'nnnnn', tbn: [322, 322, 322, 322, 322] };
@@ -1019,7 +1020,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
         'pg ⭐ 舊版裝置合併過一輪：國語、AI 每題次數都還在；格子外的題只留本機'); }
     projDoc.pg = pg; }
   // 2026-12-02 財商錯題（mk.finance，FINANCE_SPEC §5-1）：題目固定 300 題（20 單元 × 15）→ 最壞＝未畢業 60 題（MAX_FIN，挑題目最長的、w 999）＋其餘 240 題墓碑，算進這份最壞情況
-  { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', f), 'utf8'), Fd));
+  { const Fd = { window: {} }; vm.createContext(Fd); fs.readdirSync(path.join(root, 'finance', 'data')).filter(f => /^f[1-4]u[1-6]\.js$/.test(f)).forEach(f => vm.runInContext(readN(path.join(root, 'finance', 'data', f)), Fd));
     const FinC = require(path.join(root, 'finance', 'finance.js')), KMf = require(path.join(root, 'kids-mistakes.js'))._core;
     const qs = Object.values(Fd.window.FIN_DATA).reduce((a, u) => a.concat(u.prac, u.exam), []).sort((a, b) => Buffer.byteLength(FinC.mkP(b).s) - Buffer.byteLength(FinC.mkP(a).s));
     const fin = {}; qs.forEach((q, i) => { fin[q.id] = i < KMf.MAX_FIN ? { c: 2, w: 999, t: 1.8e12 + i, u: 1.8e12 + i, p: FinC.mkP(q) } : { d: 1, w: 999, t: 1.8e12 + i, u: 1.8e12 + i }; });
@@ -1036,7 +1037,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const other = SM.zhDoneBack(SM.normalize(projDoc).done, {}, SM.pgApply(projDoc.pg, {}).zhRead).zh, low = SM.zhDoneBack({}, {}, { 'zh1-30': { best: 69, n: 3 }, 'zh1-31': { best: 70, n: 1 }, 'zh1-05': { best: 100, n: 1 } }).zh;
     ok(Z3.every(c => other[c.id]) && Z3.filter(c => +c.id.slice(4) >= 26).every(c => other[c.id] === 1) && !low['zh1-30'] && low['zh1-31'] === 1 && !low['zh1-05'],
       'zh second batch on another device: pg best ≥ 70 → done (time 1 = unknown); best 69 not done; first batch only from done.zh');
-    ok(fs.readFileSync(path.join(root, 'sync.js'), 'utf8').includes('SM.zhDoneBack(d.done || {}, ld(K_DONE, {})'), 'sync.js writeLocal restores second-batch done (zhDoneBack)'); }
+    ok(readN(path.join(root, 'sync.js')).includes('SM.zhDoneBack(d.done || {}, ld(K_DONE, {})'), 'sync.js writeLocal restores second-batch done (zhDoneBack)'); }
   // 2026-12-03 成語第二批 200 則（cy101～cy300、cyr11～cyr30、cyu11～cyu30）：同上，done.cy 只帶第一批＋cyall，第二批時間只留本機、別台靠 pg 最佳 % ≥ 70 補回；
   //   pg 只多一個新群組 Ib（cy201～300 最佳 %／次數）；每題次數 cy101～160／cyr11～20 走原本的 Nc／Nr，cy161～300／cyr21～30 只留本機（群組數不夠，見 syncmerge.js zokSlot）；Nc／Nr／I 格式不動
   { const nc = SM.normalize(projDoc).done.cy, C3 = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js')), ids = C3.idioms.map(c => c.id).concat(C3.readings.map(r => r.id), C3.readings.map(r => 'cyu' + String(r.unit).padStart(2, '0')));
@@ -1050,7 +1051,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'pg 成語第二批：cy201～300 最佳 %（Ib）、cyr／cyu 11～30（Ir／Iu）來回不少；每題次數 cy101～160／cyr～20 照 Nc／Nr，cy161～、cyr21～ 只留本機');
     const OLD = require(path.join(root, 'test', 'fixtures', 'syncmerge-old-1126.js')), b2 = SM.pgApply(OLD.mergePg({ f: 'C=1' }, one), {}).zhIdiom;
     ok(b2.cy101.ok.r1 === 2 && b2.cy300.best === 88 && b2.cy201.best === 75 && b2.cyu30.best === 80, 'pg 成語第二批：舊版裝置（11-26 凍結版）合併過一輪，Ib 照樣留著');
-    ok(fs.readFileSync(path.join(root, 'sync.js'), 'utf8').includes('pgB.zhIdiom'), 'sync.js writeLocal restores idiom second-batch done (zhDoneBack 第 4 個參數)'); }
+    ok(readN(path.join(root, 'sync.js')).includes('pgB.zhIdiom'), 'sync.js writeLocal restores idiom second-batch done (zhDoneBack 第 4 個參數)'); }
   const projBytes = SM.bytes(SM.normalize(projDoc));
   ok(projBytes <= SM.MAX_BYTES / 4, 'v9 worst case (with daily stats, ' + allUnits.length + ' 個心智圖單元照真目錄) ≤ 1/4 of the 500KB doc: ' + projBytes + ' bytes');
   // 2026-11-17 瘦身（背架構節點 id 省掉單元名、天平刪除墓碑 100 → 50；上限一個都沒放寬）：dd 用上限 DD_MAX 算，最壞情況 127,544 → 124,016 B，空出約 4KB 給以後的新功能
@@ -1122,7 +1123,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const all = SM.normalize(Object.assign({}, worstDoc, { done: Object.assign({}, worstDoc.done, { tb: Object.assign({}, worstDoc.done.tb, tb) }), mk: Object.assign({}, worstDoc.mk, { chinese: Object.assign({}, worstDoc.mk.chinese, zhMk), social: Object.assign({}, worstDoc.mk.social, soMk), science: Object.assign({}, worstDoc.mk.science, scMk) }) }));
     // 國二題目 ke：國一真題 id → 國二單元（同 j2-english.test.js ④ 的投影）
     const g7w = { DATA_WORDS: W, DATA_TEXTBOOK: [] }; g7w.window = g7w; vm.createContext(g7w);
-    ['textbook-g7', 'textbook-g7-words-a', 'textbook-g7-words-b', 'textbook-g7-a1', 'textbook-g7-a2', 'textbook-g7-a3', 'textbook-g7-b1', 'textbook-g7-b2', 'textbook-g7-b3', 'textbook-g7-listen'].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'data', n + '.js'), 'utf8'), g7w, { filename: n + '.js' }));
+    ['textbook-g7', 'textbook-g7-words-a', 'textbook-g7-words-b', 'textbook-g7-a1', 'textbook-g7-a2', 'textbook-g7-a3', 'textbook-g7-b1', 'textbook-g7-b2', 'textbook-g7-b3', 'textbook-g7-listen'].forEach(n => vm.runInContext(readN(path.join(root, 'data', n + '.js')), g7w, { filename: n + '.js' }));
     const g7ids = new KE.Engine({ words: [], phrases: [], roots: [], grammar: [], patterns: [], textbook: g7w.DATA_TEXTBOOK }).meta.map(m => m.id).filter(q => /^tb:en-g7[ab]-/.test(q)), g7u = g7w.G7.UNITS.filter(u => /^en-g7[ab]-u\d$/.test(u.id));
     const g8u = ['a', 'b'].flatMap(b => [1, 2, 3, 4, 5, 6].map(n => 'en-g8' + b + '-u' + n)), proj = g8u.flatMap((u, j) => { const src = g7ids.filter(q => q.startsWith('tb:' + g7u[j + 1].id + ':')), st = src.length / 421; return Array.from({ length: 421 }, (_, i) => src[Math.floor(i * st)].replace(g7u[j + 1].id, u)); });
     let sd = 20261203; const rnd = () => { sd = (sd * 1103515245 + 12345) & 0x7fffffff; return sd / 0x7fffffff; }, g8agg = {}, g8l = {};
@@ -1274,23 +1275,23 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   const fullMk = SM.bytes(SM.compact({ log: big.log, mk: big4 }));
   ok(fullMk < 1000 * 1000, 'mk at maximum + English answers compacted: whole doc < 1MB server limit: ' + fullMk + ' B');
   // 頁面：每科頁有 📕 錯題庫卡、各頁載入 kids-mistakes.js、練錯題送 practice_round <科>:mistakes
-  const sjm = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
+  const sjm = readN(path.join(root, 'subjects.js'));
   ok(/MK_SUBJ = \['chinese', 'social', 'science', 'math', 'ai', 'geo'\]/.test(sjm) && sjm.includes("'geo/unit.html?mistakes=1'") && sjm.includes("'chinese/reading.html?mistakes=1'") && sjm.includes("icon: '📕'") && sjm.includes('mistakes-go') && sjm.includes('math/balance.html?mistakes=1') && sjm.includes('?mistakes=1'), 'subjects.js: 錯題庫 tiles + routes');
   [['index.html', 'kids-mistakes.js'], ['chinese/reading.html', '../kids-mistakes.js'], ['mindmap/social.html', '../kids-mistakes.js'], ['mindmap/science.html', '../kids-mistakes.js'], ['math/balance.html', '../kids-mistakes.js'], ['math/short-division.html', '../kids-mistakes.js'], ['math/multiples.html', '../kids-mistakes.js'], ['math/multiply.html', '../kids-mistakes.js'], ['math/fraction.html', '../kids-mistakes.js'], ['ai/ask-well.html', '../kids-mistakes.js'], ['ai/hallucinate.html', '../kids-mistakes.js'], ['ai/secrets.html', '../kids-mistakes.js'], ['geo/unit.html', '../kids-mistakes.js']]
-    .forEach(([f, s]) => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' loads kids-mistakes.js'));   // 部署夾有 ?v=<雜湊>（deploy_copy 防快取）
-  const idxh = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+    .forEach(([f, s]) => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(readN(path.join(root, f))), f + ' loads kids-mistakes.js'));   // 部署夾有 ?v=<雜湊>（deploy_copy 防快取）
+  const idxh = readN(path.join(root, 'index.html'));
   ok(idxh.indexOf('kids-mistakes.js') < idxh.indexOf('subjects.js'), 'index: kids-mistakes.js before subjects.js');
-  const balh = fs.readFileSync(path.join(root, 'math', 'balance.html'), 'utf8');
+  const balh = readN(path.join(root, 'math', 'balance.html'));
   ok(balh.indexOf('kids-mistakes.js') < balh.indexOf('var MK = '), 'balance: kids-mistakes.js loads before the page script');
-  ok(balh.includes("item:'math:mistakes'") && fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8').includes("item: 'ai:mistakes'") && fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8').includes("coinRound(QZ.mk ? 'mistakes' : 'quiz'"), 'practice_round <科>:mistakes sent by each practice');
+  ok(balh.includes("item:'math:mistakes'") && readN(path.join(root, 'kids-mistakes.js')).includes("item: 'ai:mistakes'") && readN(path.join(root, 'mindmap', 'mindmap.js')).includes("coinRound(QZ.mk ? 'mistakes' : 'quiz'"), 'practice_round <科>:mistakes sent by each practice');
   // 短除法（2026-10-14）：換你算送 practice_round math:gcd、錯題 type 'gcd'、只練錯題路由；前端白名單收 math:gcd
-  const sdh = fs.readFileSync(path.join(root, 'math', 'short-division.html'), 'utf8');
+  const sdh = readN(path.join(root, 'math', 'short-division.html'));
   ok(sdh.includes("item: T.mk ? 'math:mistakes' : 'math:gcd'") && sdh.includes("type: 'gcd'") && sdh.includes("KidsAuth.startActivity('math'") && sdh.includes('requireLogin') && sdh.includes("KidsCoins.answer(!!ok, 'math')") && /<script src="short-division\.js(\?v=[0-9a-f]+)?"><\/script>/.test(sdh), 'short-division: coins / auth / mistakes wiring');
   // 白名單用行為驗（不比對 MM_RE 原文，後面再加項目才不會誤紅）；math:grade／grade-test＝國一數學（2026-12-03）
   ok(sjm.includes('math/short-division.html?mistakes=1') && ['math:gcd', 'math:gcdword', 'math:grade', 'math:grade-test'].every(it => require(path.join(root, 'kids-coins.js'))._core.validEvent({ event_id: 'e-1', type: 'practice_round', item: it, correct: 4, total: 5 })), 'short-division mistakes route + math:gcd／math:gcdword（＋國一 math:grade／grade-test）whitelisted in kids-coins');
   // 短除法應用題（2026-10-14）：分頁、送 practice_round math:gcdword、錯題 type 'gcdword'、錯題庫路由 ?mistakes=word、前端白名單；模板正確性見 test/gcd-word.test.js
   ok(sdh.includes('id="tab-word"') && sdh.includes("item: W.mk ? 'math:mistakes' : 'math:gcdword'") && sdh.includes("type: 'gcdword'") && sdh.includes('我會了，直接填答案') && /<script src="gcd-word\.js(\?v=[0-9a-f]+)?"><\/script>/.test(sdh) && sdh.indexOf('short-division.js') < sdh.indexOf('gcd-word.js'), 'short-division: 應用題 tab wiring (gcd-word.js after short-division.js)');
-  ok(sjm.includes('math/short-division.html?mistakes=word') && fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8').includes("p.type === 'gcdword' ? '應用題'") && balh.includes("e.p.type === 'gcdword'"), '應用題 mistakes: route + badge + balance「接著練」counts gcdword');
+  ok(sjm.includes('math/short-division.html?mistakes=word') && readN(path.join(root, 'kids-mistakes.js')).includes("p.type === 'gcdword' ? '應用題'") && balh.includes("e.p.type === 'gcdword'"), '應用題 mistakes: route + badge + balance「接著練」counts gcdword');
   {
     const CK = require(path.join(root, 'kids-coins.js'))._core, ev = it => ({ event_id: 'e-1', type: 'practice_round', item: it, correct: 4, total: 5 });
     ok(CK.validEvent(ev('math:gcdword')) && CK.validEvent(ev('math:gcd')) && !CK.validEvent(ev('math:gcdword:x')) && !CK.validEvent(ev('math:word')), 'kids-coins: math:gcdword valid, look-alikes not');
@@ -1300,7 +1301,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 倍數與公倍數＋乘法快算（2026-10-21）：送 practice_round math:multiples／math:multiples-test／math:multiply、錯題 type 'multiples'／'multiply'、錯題庫路由、前端白名單；
   // 出題正確性見 test/multiples.test.js、test/multiply.test.js
   {
-    const muh = fs.readFileSync(path.join(root, 'math', 'multiples.html'), 'utf8'), mxh = fs.readFileSync(path.join(root, 'math', 'multiply.html'), 'utf8'), kmj = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');
+    const muh = readN(path.join(root, 'math', 'multiples.html')), mxh = readN(path.join(root, 'math', 'multiply.html')), kmj = readN(path.join(root, 'kids-mistakes.js'));
     ok(muh.includes("coinReport(P.mk ? 'math:mistakes' : 'math:multiples'") && muh.includes("coinReport('math:multiples-test'") && muh.includes("KidsCoins.answer(!!ok, 'math')") && muh.includes("KidsAuth.startActivity('math'") && muh.includes('requireLogin') &&
       muh.includes("doneRec('mp', P.group") && muh.includes("doneRec('mp', 'test'") && muh.includes("KidsDone.mount(el, 'math:mul'"), 'multiples.html: coins / auth / done wiring');
     ok(/<script src="multiply\.js(\?v=[0-9a-f]+)?"><\/script>\s*<script src="multiples\.js(\?v=[0-9a-f]+)?"><\/script>/.test(muh) && /<script src="short-division\.js(\?v=[0-9a-f]+)?"><\/script>/.test(muh), 'multiples.html loads short-division.js, multiply.js → multiples.js');
@@ -1317,7 +1318,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   // 分數比較大小（2026-10-27）：送 practice_round math:fraction／math:fraction-test、錯題 type 'fraction'（清單畫上下排）、錯題庫路由、各數學頁「接著練分數錯題」、前端白名單、完成判定 math:frc；
   // 出題正確性（每種題型 3000 題對獨立的交叉相乘、答案唯一）見 test/fraction.test.js
   {
-    const frh = fs.readFileSync(path.join(root, 'math', 'fraction.html'), 'utf8'), kmj = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8'), muh = fs.readFileSync(path.join(root, 'math', 'multiples.html'), 'utf8'), mxh = fs.readFileSync(path.join(root, 'math', 'multiply.html'), 'utf8');
+    const frh = readN(path.join(root, 'math', 'fraction.html')), kmj = readN(path.join(root, 'kids-mistakes.js')), muh = readN(path.join(root, 'math', 'multiples.html')), mxh = readN(path.join(root, 'math', 'multiply.html'));
     ok(frh.includes("coinReport(P.mk ? 'math:mistakes' : 'math:fraction'") && frh.includes("coinReport('math:fraction-test'") && frh.includes("KidsCoins.answer(!!ok, 'math')") && frh.includes("KidsAuth.startActivity('math'") && frh.includes('requireLogin') &&
       frh.includes("doneRec('fr', P.group") && frh.includes("doneRec('fr', 'test'") && frh.includes("KidsDone.mount(el, 'math:frc'") && /<script src="fraction\.js(\?v=[0-9a-f]+)?"><\/script>/.test(frh), 'fraction.html: coins / auth / done wiring');
     ok(frh.includes('inputmode="numeric"') && frh.includes('class="signs') && !/\d\/\d/.test(frh.replace(/<script[\s\S]*?<\/script>/g, '')), 'fraction.html: 數字鍵盤＋＞＜＝大按鈕；頁面沒有寫死的斜線分數');
@@ -1332,7 +1333,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   }
   // 數學應用題補題（2026-11-01）：分數 ⑥ 應用題、乘法「應用題」、天平「📝 應用題」；都不列入單元完成、沿用既有學習幣事件；每個模板 3000 次獨立驗證在 test/word-bank.test.js
   {
-    const frh = fs.readFileSync(path.join(root, 'math', 'fraction.html'), 'utf8'), mxh = fs.readFileSync(path.join(root, 'math', 'multiply.html'), 'utf8'), b2 = fs.readFileSync(path.join(root, 'math', 'balance.html'), 'utf8');
+    const frh = readN(path.join(root, 'math', 'fraction.html')), mxh = readN(path.join(root, 'math', 'multiply.html')), b2 = readN(path.join(root, 'math', 'balance.html'));
     const KC2 = require(path.join(root, 'completion.js')), FRw = require(path.join(root, 'math', 'fraction.js')), MXw = require(path.join(root, 'math', 'multiply.js'));
     ok(frh.includes('F.GROUPS.concat([F.WORD])') && frh.includes("S.group === 'word' ? F.wordRound(ROUND, null, wlLevel())") && frh.includes("P.group !== 'word') doneRec('fr', P.group") && KC2.FR_G.length === 5 && FRw.GROUPS.length === 5 && SM.FR_K.indexOf('word') < 0,
       'fraction.html: ⑥ 應用題只在練習、不送 KidsDone；完成條件仍是 5 組＋考試');
@@ -1342,7 +1343,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'balance.html: 📝 應用題區（balance-word.js）、登入閘門、錯題練習顯示故事＋記回應用題那筆；完成條件仍是 8 題內建題');
     ok(!/math:(balance-word|fraction-word|multiply-word)/.test(frh + mxh + b2), '應用題沒有用新的學習幣事件名');
     // 循序漸進（2026-11-01）：五個應用題頁都載 word-level.js、出題帶目前難度、第一次就答對才累積（錯題練習不算）；新手第一回合沒有難度 3 的斷言在 word-bank.test.js
-    const sdh2 = fs.readFileSync(path.join(root, 'math', 'short-division.html'), 'utf8'), muh2 = fs.readFileSync(path.join(root, 'math', 'multiples.html'), 'utf8');
+    const sdh2 = readN(path.join(root, 'math', 'short-division.html')), muh2 = readN(path.join(root, 'math', 'multiples.html'));
     ok([frh, mxh, b2, sdh2, muh2].every(h => /<script src="word-level\.js(\?v=[0-9a-f]+)?"><\/script>/.test(h)) &&
       sdh2.includes("GW.roundTids(WS.cat, ROUND, null, wlLevel())") && sdh2.includes("WL.add('gw', Q.p.d, true)") && muh2.includes("wlUnit(S.group) ? wlLevel() : 3") && muh2.includes("WL.add('mul', Q.diff, true)") &&
       frh.includes("F.wordRound(ROUND, null, wlLevel())") && frh.includes("WL.add('frc', Q.d, true)") && mxh.includes("X.wordRound(n, null, wlLevel())") && mxh.includes("WL.add('mx', Q.d, true)") && b2.includes("WL.add('bal', BWS.Q.d, true)") && b2.includes("WL.level('bal')"),
@@ -1350,39 +1351,39 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     { const WLm = require(path.join(root, 'math', 'word-level.js')); ok(WLm.KEY === 'kids_word_lv' && !SM.MP_K.includes('kids_word_lv'), 'word-level: 進度只存這台（kids_word_lv），不進同步、不影響完成'); }
     require('./word-bank.test.js');
   }
-  ok(!/['"]ke_mistakes['"]/.test(fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8')) && fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8').includes("KEY = 'kids_mistakes'"), 'kids_ prefix key; English ke_mistakes untouched');
+  ok(!/['"]ke_mistakes['"]/.test(readN(path.join(root, 'kids-mistakes.js'))) && readN(path.join(root, 'kids-mistakes.js')).includes("KEY = 'kids_mistakes'"), 'kids_ prefix key; English ke_mistakes untouched');
 }
 
 // ---- 語速 ----
 ok(KE.clampRate(0.7) === 0.7 && KE.clampRate('1') === 1 && KE.clampRate(0.84) === 0.8, 'rate keep/round');
 ok(KE.clampRate(0.1) === 0.5 && KE.clampRate(2) === 1.3 && KE.clampRate(undefined) === 1 && KE.clampRate('x') === 1, 'rate clamp/default');
-ok(!/name="rate"|'0\.7', '🐢 慢慢唸'/.test(fs.readFileSync(path.join(root, 'app.js'), 'utf8')), 'old 0.7/1.0 radios removed');
+ok(!/name="rate"|'0\.7', '🐢 慢慢唸'/.test(readN(path.join(root, 'app.js'))), 'old 0.7/1.0 radios removed');
 // 2026-11-26 Yoda 下令刪掉英文「🗂️ 例題庫」：英文入口方塊、#bank 路由、頁面、首頁島清單都不再有（舊網址 #bank 落到首頁）
-{ const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
+{ const ap = readN(path.join(root, 'app.js')), sj = readN(path.join(root, 'subjects.js'));
   ok(!/例題庫|pBank|'#bank'|bank:/.test(ap) && !/例題庫|#bank/.test(sj) && ap.includes('(pages[p] || pHome)'), '例題庫 removed (tile, route, page, island list); unknown hash → home'); }
 
 // ---- 多科目：math/balance.html 是天平的正本；科目列只在網站版 ----
 const balancePath = path.join(root, 'math', 'balance.html');
 ok(fs.existsSync(balancePath) && fs.statSync(balancePath).size > 0, 'math/balance.html exists and is non-empty');
-const bal = fs.readFileSync(balancePath, 'utf8');
+const bal = readN(balancePath);
 ok(/<title>[^<]*天平解方程式<\/title>/.test(bal), 'balance.html is the 天平 page');
 ok(!fs.existsSync(path.join(root, 'sync_math.py')) && !fs.existsSync(path.join(root, 'build_single.py')), 'sync_math.py / build_single.py removed');
 ok(bal.includes("url:new URL('../#s/math', location.href).href"), 'balance share url -> site root #s/math (follows location: old /Kids-Station/ and new kids.yodaresearch.com)');
-ok(fs.readFileSync(path.join(root, 'app.js'), 'utf8').includes("url: new URL('./', location.href).href"), 'english share url -> site root (follows location)');
+ok(readN(path.join(root, 'app.js')).includes("url: new URL('./', location.href).href"), 'english share url -> site root (follows location)');
 // 搬家（GitHub Pages → kids.yodaresearch.com）：站內不寫死舊網址，同一份檔兩個網址都能跑（migrate/redirect-shell.html 是舊站轉址殼，本來就要寫兩個網址）
 ['app.js', 'sync.js', 'kids-auth.js', 'math/balance.html', ...fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).map(f => 'game/scratch-td/web/' + f)]
-  .forEach(f => ok(!/yoda-wcyc\.github\.io/.test(fs.readFileSync(path.join(root, f), 'utf8')), f + ' has no hard-coded yoda-wcyc.github.io URL'));
-['app.js', 'subjects.js', 'math/balance.html', 'README.md'].forEach(f => ok(!fs.readFileSync(path.join(root, f), 'utf8').includes('github.io/game'), f + ' has no game-repo link'));
+  .forEach(f => ok(!/yoda-wcyc\.github\.io/.test(readN(path.join(root, f))), f + ' has no hard-coded yoda-wcyc.github.io URL'));
+['app.js', 'subjects.js', 'math/balance.html', 'README.md'].forEach(f => ok(!readN(path.join(root, f)).includes('github.io/game'), f + ' has no game-repo link'));
 ok(!/['"]ke_/.test(bal), 'balance.html does not use ke_* storage keys');
-const idx = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const idx = readN(path.join(root, 'index.html'));
 ok(/<title>小朋友學習站<\/title>/.test(idx), 'site title');
 ok(idx.indexOf('subjects.js') < idx.indexOf('src="app.js'), 'subjects.js loads before app.js');   // src="…"：install-app.js 也含 app.js 字樣
 ok(idx.indexOf('syncmerge.js') < idx.indexOf('syncauto.js') && idx.indexOf('syncauto.js') < idx.indexOf('sync.js') && idx.indexOf('sync.js') < idx.indexOf('src="app.js'), 'syncmerge.js → syncauto.js → sync.js → app.js (sync card renders on first paint)');
-['account.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/short-division.html', 'math/multiples.html', 'math/multiply.html', 'math/fraction.html', 'math/grade.html'].forEach(f => { const h = fs.readFileSync(path.join(root, f), 'utf8'), a = h.search(/src="(\.\.\/)?syncauto\.js(\?v=[0-9a-f]+)?"/), s = h.search(/src="(\.\.\/)?sync\.js(\?v=[0-9a-f]+)?"/); ok(h.search(/src="(\.\.\/)?syncmerge\.js(\?v=[0-9a-f]+)?"/) < a && a >= 0 && a < s, f + ' loads syncmerge.js → syncauto.js → sync.js'); });
-const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
+['account.html', 'mindmap/social.html', 'mindmap/science.html', 'math/balance.html', 'math/short-division.html', 'math/multiples.html', 'math/multiply.html', 'math/fraction.html', 'math/grade.html'].forEach(f => { const h = readN(path.join(root, f)), a = h.search(/src="(\.\.\/)?syncauto\.js(\?v=[0-9a-f]+)?"/), s = h.search(/src="(\.\.\/)?sync\.js(\?v=[0-9a-f]+)?"/); ok(h.search(/src="(\.\.\/)?syncmerge\.js(\?v=[0-9a-f]+)?"/) < a && a >= 0 && a < s, f + ' loads syncmerge.js → syncauto.js → sync.js'); });
+const sj = readN(path.join(root, 'subjects.js'));
 ['國語', '數學', '社會', '歷史', '自然', '英文', "n: 'AI 機器人實驗室'", '遊樂園', '#s/', 'math/balance.html', '← 回'].forEach(t => ok(sj.includes(t), 'subjects.js has ' + t));
 ok((sj.match(/const SUBJ = \[(.*)\];/)[1].match(/\{ k: '[a-z]+', n: /g) || []).length === 9, '9 subject tabs（2026-11-08 加 🌍 地理；2026-12-02 💰 小小巴菲特只在學習島 KidsIslandsExtra，不是分頁）');
-ok(!/\.stabs\{/.test(fs.readFileSync(path.join(root, 'subjects.css'), 'utf8')) && sj.includes("href: 'comics/index.html'") && fs.existsSync(path.join(root, 'comics/index.html')) && fs.existsSync(path.join(root, 'comics/catalog.js')), '歷史科：9 格分頁列已拿掉（2026-12-02 新地圖）、漫畫卡指到目錄頁 comics/index.html（各話檢查在 test/comics.test.js）');
+ok(!/\.stabs\{/.test(readN(path.join(root, 'subjects.css'))) && sj.includes("href: 'comics/index.html'") && fs.existsSync(path.join(root, 'comics/index.html')) && fs.existsSync(path.join(root, 'comics/catalog.js')), '歷史科：9 格分頁列已拿掉（2026-12-02 新地圖）、漫畫卡指到目錄頁 comics/index.html（各話檢查在 test/comics.test.js）');
 
 // ---- AI 與 遊戲（Scratch 塔防）：檔案存在、非空；活動卡片的 src 都找得到 ----
 const nonEmpty = rel => { const p = path.join(root, rel); return fs.existsSync(p) && fs.statSync(p).size > 0; };
@@ -1420,16 +1421,16 @@ ok(sj.includes('src: `mindmap/${k}.html?u=${x[0]}`'), 'mindmap unit card src tem
 const mmUnits = {};
 ['social', 'science'].forEach(k => { const m = new RegExp(k + ': \\[(.*?)\\]\\]', 's').exec(sj); mmUnits[k] = m ? [...m[1].matchAll(/\['([a-z0-9-]+)', '[^']+'/g)].map(x => x[1]) : []; });
 // 單元卡＝頁面載入的資料裡的單元（照順序：五上在前、五下在後）
-{ const mmD0 = { window: {} }; vm.createContext(mmD0); ['social', 'science'].forEach(k => mmUnitFiles(k).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'mindmap', 'data', f), 'utf8'), mmD0)));
+{ const mmD0 = { window: {} }; vm.createContext(mmD0); ['social', 'science'].forEach(k => mmUnitFiles(k).forEach(f => vm.runInContext(readN(path.join(root, 'mindmap', 'data', f)), mmD0)));
   ok(mmUnits.social.join() === mmD0.window.DATA_SOCIAL.units.map(u => u.id).join() && mmUnits.science.join() === mmD0.window.DATA_SCIENCE.units.map(u => u.id).join() && mmUnits.social.length >= 4 && mmUnits.science.length >= 4, 'mindmap unit cards: ' + JSON.stringify(mmUnits)); }
 ['social', 'science'].forEach(k => {
-  const h = fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8');
+  const h = readN(path.join(root, 'mindmap', k + '.html'));
   ok(h.includes(`data-subj="${k}"`) && h.includes('../kids-auth.js') && h.includes('../kids-coins.js') && h.includes('mindmap.js'), `mindmap/${k}.html loads auth/coins/engine`);
   [...h.matchAll(/src="([^"]+)"/g)].map(m => m[1].replace(/\?v=[0-9a-f]+$/, '')).forEach(s => ok(nonEmpty(path.join('mindmap', s)), `mindmap/${k}.html script exists: ${s}`));
-  const dataSrc = [...h.matchAll(/src="(data\/[^"?]+)(\?v=[0-9a-f]+)?"/g)].map(m => fs.readFileSync(path.join(root, 'mindmap', m[1]), 'utf8')).join('\n');
+  const dataSrc = [...h.matchAll(/src="(data\/[^"?]+)(\?v=[0-9a-f]+)?"/g)].map(m => readN(path.join(root, 'mindmap', m[1]))).join('\n');
   mmUnits[k].forEach(id => ok(dataSrc.includes(`id: "${id}", no:`), `mindmap/${k}.html has unit ${id}`));
 });
-const mmJs = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8');
+const mmJs = readN(path.join(root, 'mindmap', 'mindmap.js'));
 ['requireLogin', 'startActivity(SUBJ', "KidsCoins.answer(!!ok, SUBJ)", "type:'practice_round', item:SUBJ + ':' + mode", 'kids_mm_progress', 'kids_social_progress'].forEach(t => ok(mmJs.includes(t), 'mindmap.js has ' + t));
 // 練習題一輪抽 15 題（SB.pickQuiz，2026-10-29）：沒答對過 → 錯題庫 → 其他；不重複；不到 15 題全出
 {
@@ -1450,7 +1451,7 @@ const mmJs = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8');
   // 抽題會打散順序（練習題一輪、段考、錯題庫、隔天複習）→ 題幹不能靠上一題（2026-11-02）：不得以「承上」「上題」開頭（練習題＋素養題組＋單元測驗＋互動題）
   {
     const all = { window: {} }; vm.createContext(all);
-    ['social', 'science'].forEach(k => [...fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8').matchAll(/src="(data\/[^"?]+\.js)[^"]*"/g)].forEach(m => vm.runInContext(fs.readFileSync(path.join(root, 'mindmap', m[1]), 'utf8'), all)));
+    ['social', 'science'].forEach(k => [...readN(path.join(root, 'mindmap', k + '.html')).matchAll(/src="(data\/[^"?]+\.js)[^"]*"/g)].forEach(m => vm.runInContext(readN(path.join(root, 'mindmap', m[1])), all)));
     const bad = [], seen = { n: 0 }, chk = (u, q) => { seen.n++; if (q && /^\s*(承上|上題)/.test(q.q || '')) bad.push(u + '：' + q.q); };
     [all.window.DATA_SOCIAL, all.window.DATA_SCIENCE].forEach(D => {
       D.units.forEach(u => (u.quiz || []).forEach(q => chk(u.id, q)));
@@ -1461,7 +1462,7 @@ const mmJs = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8');
     ok(seen.n > 2500 && !bad.length, 'mindmap: no question stem starts with 承上／上題 (questions are shuffled; ' + seen.n + ' checked): ' + bad.join('｜'));
   }
   const mmQ = { window: {} }; vm.createContext(mmQ);
-  mmUnitFiles('social').concat(mmUnitFiles('science')).forEach(f => vm.runInContext(fs.readFileSync(path.join(root, 'mindmap', 'data', f), 'utf8'), mmQ));
+  mmUnitFiles('social').concat(mmUnitFiles('science')).forEach(f => vm.runInContext(readN(path.join(root, 'mindmap', 'data', f)), mmQ));
   const KMh = require(path.join(root, 'kids-mistakes.js'))._core.hash;
   mmQ.window.DATA_SOCIAL.units.concat(mmQ.window.DATA_SCIENCE.units).forEach(u => {
     ok(new Set(u.quiz.map(q => KMh(q.q))).size === u.quiz.length, u.id + ': quiz texts hash-unique (' + u.quiz.length + ')');
@@ -1491,24 +1492,24 @@ const mmJs = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8');
 ok(!fs.existsSync(path.join(root, 'social')) || fs.readdirSync(path.join(root, 'social'), { recursive: true }).every(f => fs.statSync(path.join(root, 'social', f)).isDirectory()), 'old social/ folder has no files (moved to mindmap/)');
 // 部署排除：demo、測試、.md 不上線
 {
-  const dc = fs.readFileSync(path.join(root, 'deploy_copy.py'), 'utf8');
+  const dc = readN(path.join(root, 'deploy_copy.py'));
   ok(/parts\[0\] == "mindmap"/.test(dc) && dc.includes('"_demo"') && dc.includes('"test"'), 'deploy_copy skips mindmap/test, mindmap/_demo, .md');
 }
 // 講義互連與下載鈕：連到的檔案都在 web/，不再指向退場的 kids-ai
 const WEB = 'https://yoda-wcyc.github.io/Kids-Station/game/scratch-td/web/';
 fs.readdirSync(path.join(root, 'game/scratch-td/web')).filter(f => f.endsWith('.html')).forEach(f => {
-  const h = fs.readFileSync(path.join(root, 'game/scratch-td/web', f), 'utf8');
+  const h = readN(path.join(root, 'game/scratch-td/web', f));
   ok(!h.includes('kids-ai') && !h.includes('小朋友學 AI'), f + ' has no kids-ai link/brand');
   [...h.matchAll(/href="([^"#]+)(#[^"]*)?"/g)].map(m => m[1]).filter(u => !/^https:\/\/cdn\./.test(u)).forEach(u => {
     const local = u.startsWith(WEB) ? u.slice(WEB.length) : u;
     ok(!/^https?:/.test(local) && nonEmpty('game/scratch-td/web/' + local), `${f} link ok: ${u}`);
   });
 });
-['ai/hallucinate.html', 'ai/ask-well.html', 'ai/secrets.html'].forEach(f => ok(!fs.readFileSync(path.join(root, f), 'utf8').includes('kids-ai'), f + ' has no kids-ai link'));
+['ai/hallucinate.html', 'ai/ask-well.html', 'ai/secrets.html'].forEach(f => ok(!readN(path.join(root, f)).includes('kids-ai'), f + ' has no kids-ai link'));
 
 // ---- 已取消的功能不可殘留（手寫、上傳）----
 ['engine.js', 'app.js', 'README.md'].forEach(f => {
-  const s = fs.readFileSync(path.join(root, f), 'utf8');
+  const s = readN(path.join(root, f));
   ['inputtools', 'handwrit', '上傳網址', 'Code.gs', 'ke_upload'].forEach(bad => ok(!s.includes(bad), `${f} still contains ${bad}`));
 });
 ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
@@ -1516,14 +1517,14 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
 // ---- 單元完成＋課程地圖（2026-10-20）：completion.js 判定、kids-done.js 補存＋頁首橫幅、map.html；規則細節在 test/completion.test.js ----
 {
   ['completion.js', 'kids-done.js', 'map.html'].forEach(f => ok(nonEmpty(f), f + ' exists'));
-  const loads = (f, pre) => { const h = fs.readFileSync(path.join(root, f), 'utf8'), at = s => h.search(new RegExp('<script src="' + (pre + s).replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>'));
+  const loads = (f, pre) => { const h = readN(path.join(root, f)), at = s => h.search(new RegExp('<script src="' + (pre + s).replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>'));
     return at('syncmerge.js') >= 0 && at('syncmerge.js') < at('completion.js') && at('completion.js') < at('kids-done.js'); };
   [['index.html', ''], ['map.html', ''], ['mindmap/social.html', '../'], ['mindmap/science.html', '../'], ['math/balance.html', '../'], ['math/short-division.html', '../'], ['math/multiples.html', '../'], ['math/multiply.html', '../'], ['math/fraction.html', '../'], ['math/grade.html', '../'], ['ai/hallucinate.html', '../'], ['ai/ask-well.html', '../'], ['ai/secrets.html', '../']]
     .forEach(([f, pre]) => ok(loads(f, pre), f + ' loads syncmerge.js → completion.js → kids-done.js'));
-  ['ai/hallucinate.html', 'ai/ask-well.html', 'ai/secrets.html'].forEach(f => { const h = fs.readFileSync(path.join(root, f), 'utf8'); ok(h.includes("KidsDone.record('ai'") && h.includes('KidsDone.mount(') && h.includes('id="kdone"'), f + ': records 玩完 + banner'); });
+  ['ai/hallucinate.html', 'ai/ask-well.html', 'ai/secrets.html'].forEach(f => { const h = readN(path.join(root, f)); ok(h.includes("KidsDone.record('ai'") && h.includes('KidsDone.mount(') && h.includes('id="kdone"'), f + ': records 玩完 + banner'); });
   // AI 三頁練習題（2026-11-01）：GAME.practice 每頁 ≥30 題；每輪 draw() 抽 PN 題（10～15）、不重複、不改題庫順序；練習題錯題用固定 id
   ['ai/hallucinate.html', 'ai/ask-well.html', 'ai/secrets.html'].forEach(f => {
-    const h = fs.readFileSync(path.join(root, f), 'utf8'), P = JSON.parse(h.match(/^const GAME = (.*);$/m)[1]).practice;
+    const h = readN(path.join(root, f)), P = JSON.parse(h.match(/^const GAME = (.*);$/m)[1]).practice;
     ok(Array.isArray(P) && P.length >= 30 && new Set(P.map(p => p.id)).size === P.length && new Set(P.map(p => p.q)).size === P.length, f + ': practice ≥30, unique id/q');
     ok(P.every(p => /^p\d\d$/.test(p.id) && p.q && p.peek && p.opts.length === 3 && new Set(p.opts).size === 3 && [0, 1, 2].includes(p.correct)), f + ': practice items well-formed (3 opts, 1 correct)');
     ok([0, 1, 2].every(c => P.filter(p => p.correct === c).length >= P.length / 5), f + ': correct position spread over A/B/C');
@@ -1534,13 +1535,13 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
     ok(good && seen.size === P.length && P.map(p => p.id).join() === ids, f + ': draw ' + PN + ' distinct per round, covers whole pool, pool untouched');
     ok(h.includes('ROUNDS=GAME.rounds.concat(practiceRounds())') && h.includes("pg+'|'+(r.id||idx)") && h.includes('onclick="practice()"') && h.includes("startActivity('ai',practice)"), f + ': practice wired (4 關＋抽題、錯題 id、再練 PN 題走登入＋額度)');
   });
-  const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), mmJs2 = fs.readFileSync(path.join(root, 'mindmap', 'mindmap.js'), 'utf8'), sdH = fs.readFileSync(path.join(root, 'math', 'short-division.html'), 'utf8'), balH = fs.readFileSync(path.join(root, 'math', 'balance.html'), 'utf8');
+  const appJs = readN(path.join(root, 'app.js')), mmJs2 = readN(path.join(root, 'mindmap', 'mindmap.js')), sdH = readN(path.join(root, 'math', 'short-division.html')), balH = readN(path.join(root, 'math', 'balance.html'));
   ok(appJs.includes("KidsDone.record('tb', Q.cfg.tb") && appJs.includes("KidsDone.mount($('#kdb'), 'tb:'") && sj.includes('href="map.html"'), 'app.js: exam score saved, textbook banner；課程地圖連結在科目頁底（subjects.js，2026-12-02）');
   ok(mmJs2.includes("doneRec('czFirst', Math.round(first / s.n * 100))") && !mmJs2.includes("doneRec('cz',") && mmJs2.includes("doneRec('qz'") && mmJs2.includes("'mm:' + pk(u.id)"), 'mindmap.js: 考考自己存第一次答對率（czFirst）／練習題 best saved, banner');
   ok(/function blankRetry\(\)\{ var k = popKey; czMiss\(k\);/.test(mmJs2) && /function blankShow\(\)\{[^}]*czMiss\(popKey\)/.test(mmJs2) && mmJs2.includes('b.tries = (b.tries || 0) + 1; czMiss(popKey);'), 'mindmap.js: 再答一次／看答案／答錯 → 那格不算第一次答對');
   ok(sdH.includes("KidsDone.record('sd', T.lv") && sdH.includes("KidsDone.record('gw', W.lv") && sdH.includes("'math:gw' : 'math:sd'") && balH.includes("KidsDone.record('bal'") && balH.includes("'math:balance'"), 'math pages: records + banners');
-  ok(fs.readFileSync(path.join(root, 'account.html'), 'utf8').includes('href="map.html"'), 'account.html: 課程地圖 entry');
-  const syncJs = fs.readFileSync(path.join(root, 'sync.js'), 'utf8');
+  ok(readN(path.join(root, 'account.html')).includes('href="map.html"'), 'account.html: 課程地圖 entry');
+  const syncJs = readN(path.join(root, 'sync.js'));
   ok(syncJs.includes("K_DONE = 'kids_done'") && syncJs.includes('done: ld(K_DONE, {})') && /WATCH = \[[^\]]*K_DONE\]/.test(syncJs), 'sync.js: kids_done synced (read, write, watch)');
   require('./completion.test.js');
   // 三座年級島 WP-I（12-04）：課程地圖分島、catalog() 不篩、國二英文算國二島四區、熱度圖分島、同步 +0 B → test/islands-map.test.js
@@ -1565,13 +1566,13 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   ok(nL1 === 75 && r1.status === 'todo' && r2.status === 'doing' && r2.pct === Math.round(100 / nL1) && r3.status === 'done', 'completion zh:L1 todo → doing 1/' + nL1 + ' → done ' + nL1 + '/' + nL1);
   const cat2 = KC2.catalog(D2), zs = cat2.find(s => s.k === 'chinese');
   ok(zs && zs.units.map(u => u.key).join() === 'zh:L1,zh:L2,zh:L3,zh:L4' && !KC2.catalog({}).some(s => s.k === 'chinese'), 'map: 國語閱讀 L1–L4 units (only when the catalog is loaded)');
-  const rh = fs.readFileSync(path.join(root, 'chinese', 'reading.html'), 'utf8'), rj = fs.readFileSync(path.join(root, 'chinese', 'reading.js'), 'utf8');
+  const rh = readN(path.join(root, 'chinese', 'reading.html')), rj = readN(path.join(root, 'chinese', 'reading.js'));
   ['../kids-auth.js', '../kids-coins.js', '../kids-mistakes.js', '../syncmerge.js', '../completion.js', '../kids-done.js', '../sync.js', '../quizkit.js', 'reading-core.js', 'data/catalog.js', 'reading.js']
     .forEach(s => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(rh), 'chinese/reading.html loads ' + s));
   // 2026-12-03 按需載入：頁面不直接載任何文章檔（進某篇才由 reading.js 載 data/setN.js）
   ok(!/<script src="data\/set\d+\.js/.test(rh) && !/<script src="idioms\/data\/set\d+\.js/.test(rh) && rj.includes("'data/set' + c.set + '.js'") && rj.includes('function artOpen(id)') && rj.includes('loadJs(setSrc(id)).then') && /Promise\.all\(\[loadAll\(Object\.keys\(src\)\), [^\n]*ZhIdiom\.need\(cyIds, [^\n]*\]\)\s*\.then\(function \(\) \{ mkPaint\(/.test(rj), 'chinese/reading.html loads only the catalog; reading.js loads data/setN.js on demand; mistakes mode waits for both reading sets and idiom sets');   // 錯題模式：閱讀檔＋成語檔一起等完才畫
   ok(rj.includes("KidsCoins.answer(!!ok, 'chinese')") && rj.includes("coinRound('chinese:reading'") && rj.includes("coinRound('chinese:mistakes'") && rj.includes("KidsMistakes.record('chinese'") && rj.includes("KidsDone.record('zh'") && rj.includes("A.startActivity('chinese'"), 'reading.js: coins, mistakes, done, activity wired');
-  const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), mh = fs.readFileSync(path.join(root, 'map.html'), 'utf8'), kc = require(path.join(root, 'kids-coins.js'))._core;
+  const sj = readN(path.join(root, 'subjects.js')), mh = readN(path.join(root, 'map.html')), kc = require(path.join(root, 'kids-coins.js'))._core;
   ok(sj.includes("src: 'chinese/reading.html'") && !sj.includes('國語準備中') && mh.indexOf('chinese/data/catalog.js') > 0 && mh.indexOf('chinese/data/catalog.js') < mh.indexOf('kids-done.js'), 'subjects.js 國語卡、map.html 載入目錄');
   ok(kc.validEvent({ event_id: 'e-1', type: 'practice_round', item: 'chinese:reading', correct: 5, total: 6 }) && kc.validEvent({ event_id: 'e-2', type: 'practice_round', item: 'chinese:mistakes', correct: 5, total: 5 }) && !kc.validEvent({ event_id: 'e-3', type: 'practice_round', item: 'chinese:quiz', correct: 5, total: 5 }), 'kids-coins: chinese:reading／chinese:mistakes whitelisted');
   require('./chinese-reading.test.js');
@@ -1591,21 +1592,21 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   ok(KC2.evaluate('cy:U1', D3, { done: {} }).status === 'todo' && KC2.evaluate('cy:U1', D3, { done: { cy: { cyu01: 1 } } }).status === 'done' && KC2.evaluate('cy:U10', D3, { done: { cy: { cyu10: 1 } } }).status === 'done' && KC2.evaluate('cy:U30', D3, { done: { cy: { cyu30: 1 } } }).status === 'done' && !KC2.evaluate('cy:U31', D3, { done: { cy: { cyu31: 1 } } }), 'completion cy:U1～U30 = 單元測驗通過（done.cy.cyu01…；2026-12-03 第二批到 30 單元）');
   const cys = KC2.catalog(D3).find(s => s.k === 'idioms');
   ok(cys && cys.name === '成語故事' && cys.icon === '📜' && cys.units.map(u => u.key).join() === 'cy:L1,cy:L2,cy:L3,cy:L4,' + [...new Set(ccat.idioms.filter(c => c.ready).map(c => c.unit))].map(k => 'cy:U' + k).join() && cys.units.length === 4 + ccat.idioms.filter(c => c.ready).length / 10 && !KC2.catalog({}).some(s => s.k === 'idioms'), 'map: 📜 成語故事 L1–L4 + 已上線單元的單元測驗 (only when the catalog is loaded)');
-  const ih = fs.readFileSync(path.join(root, 'chinese', 'idioms', 'idioms.html'), 'utf8'), ij = fs.readFileSync(path.join(root, 'chinese', 'idioms', 'idioms.js'), 'utf8');
+  const ih = readN(path.join(root, 'chinese', 'idioms', 'idioms.html')), ij = readN(path.join(root, 'chinese', 'idioms', 'idioms.js'));
   ['../../kids-auth.js', '../../kids-coins.js', '../../kids-mistakes.js', '../../syncmerge.js', '../../completion.js', '../../kids-done.js', '../../sync.js', '../../quizkit.js', '../reading-core.js', 'idiom-core.js', 'data/catalog.js', 'idioms.js']
     .forEach(s => ok(new RegExp('<script src="' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>').test(ih), 'chinese/idioms/idioms.html loads ' + s));
   // 2026-12-03 按需載入：頁面不直接載 set 檔（列表只用目錄），idioms.js 用 ZhIdiom.need 載用到的那幾檔
   ok(!/<script src="data\/set\d+\.js/.test(ih) && ij.includes('CY.need(want') && ij.indexOf('CY.need(want') < ij.lastIndexOf('listView()'), 'chinese/idioms/idioms.html: set files loaded on demand (ZhIdiom.need), not by <script>');
   ok(/var WIRE = true;/.test(ij) && ij.includes("KidsCoins.answer(!!ok, 'chinese')") && ij.includes("'chinese:idioms-test' : 'chinese:idioms'") && ij.includes("KidsMistakes.record('chinese'") && ij.includes("KidsDone.record('cy'") && ij.includes("A.startActivity('chinese'"), 'idioms.js: WIRE on — coins, mistakes, done, activity wired');
-  const rh2 = fs.readFileSync(path.join(root, 'chinese', 'reading.html'), 'utf8'), rj2 = fs.readFileSync(path.join(root, 'chinese', 'reading.js'), 'utf8');
+  const rh2 = readN(path.join(root, 'chinese', 'reading.html')), rj2 = readN(path.join(root, 'chinese', 'reading.js'));
   ['idioms/idiom-core.js'].forEach(s => ok(rh2.indexOf(s) > rh2.indexOf('../quizkit.js') && rh2.indexOf(s) < rh2.search(/src="reading[.]js/) && rh2.includes('<script src="' + s), 'chinese/reading.html loads ' + s + ' (只練錯題也出成語題)'));
   ok(rj2.includes("loadJs('idioms/data/catalog.js')") && rj2.includes('ZhIdiom.need(cyIds'), 'reading.js: 有成語錯題才載成語目錄，再用 ZhIdiom.need 載那幾題所在的檔（2026-12-03 按需載入）');
   ok(rj2.includes('function cyArt(id)') && rj2.includes("/^cy/.test(e.p.a) ? cyArt(e.p.a)"), 'reading.js: 只練錯題 finds idiom questions (cy…／cyr…)');
-  const sj3 = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), mh3 = fs.readFileSync(path.join(root, 'map.html'), 'utf8'), kc3 = require(path.join(root, 'kids-coins.js'))._core;
+  const sj3 = readN(path.join(root, 'subjects.js')), mh3 = readN(path.join(root, 'map.html')), kc3 = require(path.join(root, 'kids-coins.js'))._core;
   ok(sj3.includes("src: 'chinese/idioms/idioms.html'") && sj3.includes("icon: '📜'") && mh3.indexOf('chinese/idioms/data/catalog.js') > 0 && mh3.indexOf('chinese/idioms/data/catalog.js') < mh3.indexOf('kids-done.js'), 'subjects.js 成語卡、map.html 載入成語目錄');
   ok(kc3.validEvent({ event_id: 'e-1', type: 'practice_round', item: 'chinese:idioms', correct: 7, total: 8 }) && kc3.validEvent({ event_id: 'e-2', type: 'practice_round', item: 'chinese:idioms-test', correct: 18, total: 20 }) && !kc3.validEvent({ event_id: 'e-3', type: 'practice_round', item: 'chinese:idiom', correct: 5, total: 5 }), 'kids-coins: chinese:idioms／chinese:idioms-test whitelisted');
   // 錯題：id＝成語:題、分類「成語」；p 截到 120 字（遠小於 MK_P），normMk 全收（活的錯題不設上限；成語全錯約 310KB）
-  const vmc = { window: {} }; vm.createContext(vmc); [0, 1, 2, 3].forEach(n => vm.runInContext(fs.readFileSync(path.join(root, 'chinese', 'idioms', 'data', 'set' + n + '.js'), 'utf8'), vmc));
+  const vmc = { window: {} }; vm.createContext(vmc); [0, 1, 2, 3].forEach(n => vm.runInContext(readN(path.join(root, 'chinese', 'idioms', 'data', 'set' + n + '.js')), vmc));
   const owners = vmc.window.DATA_CY.map(it => [it, it.rq.concat(it.pq, it.xq)]).concat(vmc.window.DATA_CY_READ.map(r => [r, r.qs]));
   const ps = owners.flatMap(([o, qs]) => qs.filter(q => !CYc.isOpen(q)).map(q => [CYc.mkId(o, q), CYc.mkP(o, q)]));
   const mkDoc = SM.normMk({ chinese: Object.fromEntries(ps.map(([id, p]) => [id, { c: 0, w: 1, t: 1.8e12, u: 1.8e12, p }])) });
@@ -1627,9 +1628,9 @@ require('./spaced-review.test.js');
 require('./island.test.js');
 // 🤖 AI・機器人實驗室（2026-12-02，ailab/）：規則、直譯器、判定、每關正解、進度、程式庫、pg Bs1～3 → test/ailab.test.js
 require('./ailab.test.js');
-{ const ap = fs.readFileSync(path.join(root, 'app.js'), 'utf8'); ok(!ap.includes('class="tile hs-c"') && /const PHOTO_ON = (true|false);/.test(ap) && ['ht-photo', 'ht-mistakes', 'ht-all'].every(id => ap.includes(`'${id}'`)) && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), '新首頁（2026-12-02）：9 張科目卡拿掉；大按鈕 📸（PHOTO_ON 開關）📕 📚＋角落家長區；分享移到家長區・帳號');
+{ const ap = readN(path.join(root, 'app.js')); ok(!ap.includes('class="tile hs-c"') && /const PHOTO_ON = (true|false);/.test(ap) && ['ht-photo', 'ht-mistakes', 'ht-all'].every(id => ap.includes(`'${id}'`)) && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), '新首頁（2026-12-02）：9 張科目卡拿掉；大按鈕 📸（PHOTO_ON 開關）📕 📚＋角落家長區；分享移到家長區・帳號');
   ok(ap.includes('function pLearn(sub, sub2)'), 'app.js pLearn 收 sub2（#learn/words/<來源>；2026-11-15 少了這個參數，單字卡頁 ReferenceError）'); }
-['social', 'science'].forEach(k => { const h = fs.readFileSync(path.join(root, 'mindmap', k + '.html'), 'utf8'); ok(h.includes(`<script src="data/${k}/cards.js`) && h.indexOf('kids-mistakes.js') < h.indexOf('<script src="mindmap.js'), `mindmap/${k}.html loads cards.js (flashcards) and kids-mistakes.js before mindmap.js`); });
+['social', 'science'].forEach(k => { const h = readN(path.join(root, 'mindmap', k + '.html')); ok(h.includes(`<script src="data/${k}/cards.js`) && h.indexOf('kids-mistakes.js') < h.indexOf('<script src="mindmap.js'), `mindmap/${k}.html loads cards.js (flashcards) and kids-mistakes.js before mindmap.js`); });
 
 ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 6 && E.get('w:may-month:zh2en').answer === 'May' && E.get('w:may:zh2en').answer === 'may', 'May / may keep separate ids');
 // 2026-10-26：補 4 個名詞詞條（同拼字、不同 id）——中文跟同字其他詞條分得開；fall／autumn、kind／sort 互收；同拼字不互當干擾
@@ -1732,11 +1733,11 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
     const sav = E.old; E.old = new Set(W5(4).filter(id => !/:type$/.test(id)));
     { const r = E.round({ ids: W5(4), count: 10, mode: 'words', oneWord: true }); ok(r.length === 4 && r.every(q => /:type$/.test(q.id)), 'word cards 🎯: each word takes its new question first: ' + r.map(q => q.id)); }
     E.old = sav;
-    const a = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+    const a = readN(path.join(root, 'app.js'));
     ok(a.includes("mode: 'words', oneWord: true") && a.includes("mode: 'speak', allowSpeak: true, oneWord: true"), 'app.js: 🎯／🎤 pass oneWord'); }
   // 2026-11-26 遊戲錯題怪備援不指定 lv（等級 1 從 11/23 下架，lv:1 回空 → 錯題怪沒題目）
   // 2026-12-04f 備援也帶島：buildQuiz(Object.assign({modules:['words'],types:[...],count}, islandCfg(E)))，count 變成參數（石碑、委託、錯題怪共用）
-  ['game/hero-world/assets/hw.js', 'game/kids-town/assets/kt.js', 'game/hero-world/src/ui/quiz.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => { const s = fs.readFileSync(path.join(root, f), 'utf8').replace(/\s/g, ''); ok(!/buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],lv:1/.test(s) && /buildQuiz\(Object\.assign\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],count(?::[\w$]+)?\},[\w$]+\([\w$]+\)\)\)/.test(s), f + ': 錯題怪備援 buildQuiz 不指定 lv、帶島（12-04f：Object.assign 島設定，同 adaptiveQuiz）');
+  ['game/hero-world/assets/hw.js', 'game/kids-town/assets/kt.js', 'game/hero-world/src/ui/quiz.js'].filter(f => fs.existsSync(path.join(root, f))).forEach(f => { const s = readN(path.join(root, f)).replace(/\s/g, ''); ok(!/buildQuiz\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],lv:1/.test(s) && /buildQuiz\(Object\.assign\(\{modules:\[["']words["']\],types:\[["']zh2en["'],["']en2zh["']\],count(?::[\w$]+)?\},[\w$]+\([\w$]+\)\)\)/.test(s), f + ': 錯題怪備援 buildQuiz 不指定 lv、帶島（12-04f：Object.assign 島設定，同 adaptiveQuiz）');
     // 2026-11-26 練習石碑、錯題怪第一順位（adaptiveQuiz）也不帶 lv；pool 先篩掉等級 1 單字，挑到的 id 才不會被 buildQuiz 丟掉
     // 2026-11-26 改成 wordScopeOk（等級 1 一樣篩掉，再加家長範圍 ke_settings.wordScope）＋ lvWeave 3:2:1；載入 lv4 字檔 words-5～8
     // 2026-12-04 年級島：第三個參數 cfg.zone（島）；方塊世界、小朋友鎮都要帶、要載 grades.js（家長選「只背等級 1」才抽得到字）
@@ -1751,13 +1752,14 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
   { const ids = E.list({ modules: ['words'], types: ['zh2en', 'en2zh'] }).filter(m => KE.wordInPath(m)).slice(0, 5).map(m => m.id);
     ok(ids.length === 5 && E.buildQuiz({ modules: ['words'], types: ['zh2en', 'en2zh'], ids, count: 5 }).length === 5, 'game adaptiveQuiz: wordInPath-filtered ids → buildQuiz keeps all 5'); }
   ok(E.buildQuiz({ modules: ['words'], types: ['zh2en', 'en2zh'], count: 1 }).length === 1 && !E.buildQuiz({ modules: ['words'], types: ['zh2en', 'en2zh'], lv: 1, count: 1 }).length, 'game fallback: no lv → 1 question (lv:1 → none)');
-  const appSrc = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  const appSrc = readN(path.join(root, 'app.js'));
   ok(appSrc.includes('const list = E.round(cfg);') && appSrc.includes('每回最後至少 3 題打字（含 2 題中翻英）'), 'app.js: every round goes through E.round + settings note');
   console.log(`typed rule: ${stat.set} item sets, ${stat.tb} textbook units (practice+exam ×30), ${stat.round} round configs ×50 — all pass`);
 }
 // 五下、六上、六下社會／自然資料檢查（2026-11-02）：作者的檢查也跑一遍
 { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'math-grade.test.js')], { encoding: 'utf8' }); ok(r.status === 0, 'test/math-grade.test.js passes (數學五下～六下：每題答案驗算): ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); }
-['g5b-social.test.js', 'g5b-science.test.js', 'g6a-social.test.js', 'g6a-science.test.js', 'g6b-social.test.js', 'g6b-science.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'mindmap', 'test', f)], { encoding: 'utf8' }); ok(r.status === 0, 'mindmap/test/' + f + ' passes: ' + (r.stdout || '').slice(-1500) + (r.stderr || '').slice(-1500)); });
+// 部署 repo（有 .git）不帶 mindmap/test（deploy_copy 略過）→ 那裡沒有就跳過；原始夾少了照樣失敗
+['g5b-social.test.js', 'g5b-science.test.js', 'g6a-social.test.js', 'g6a-science.test.js', 'g6b-social.test.js', 'g6b-science.test.js'].filter(f => !fs.existsSync(path.join(root, '.git')) || fs.existsSync(path.join(root, 'mindmap', 'test', f))).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'mindmap', 'test', f)], { encoding: 'utf8' }); ok(r.status === 0, 'mindmap/test/' + f + ' passes: ' + (r.stdout || '').slice(-1500) + (r.stderr || '').slice(-1500)); });
 // 2026-11-24 英文閱讀測驗 200 篇：交稿總檢查（配額、文體、撞文）＋純函式測試
 // 2026-11-26 線對稱 g5a7：紙本原題、錯題補題、鎖、Ms2 同步新舊互收（答案驗算在 math-grade.test.js、同步大小在上面）
 [[path.join(root, 'english-reading', 'check.js'), '--final'], [path.join(root, 'test', 'english-reading.test.js')], [path.join(root, 'test', 'symmetry.test.js')]].forEach(a => { const r = require('child_process').spawnSync(process.execPath, a, { encoding: 'utf8' }); ok(r.status === 0, path.basename(a[0]) + ' ' + (a[1] || '') + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
@@ -1775,14 +1777,14 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 ['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js', 'en-write.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-03 國中國文／社會／自然接平台（平台 B）：內容測試、首頁載入順序（登記檔在 grades.js 之後、subjects.js 之前）、完成判定讀 KidsDone.ctx
 ['j1-social.test.js', 'j1-science.test.js', 'jh-chinese.test.js', 'jh-copyright.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
-{ const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');
+{ const h = readN(path.join(root, 'index.html')), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');
   const regs = ['grades/j1-chinese.js', 'grades/j2-chinese.js', 'grades/j1-social.js', 'grades/j1-science.js', 'social7/catalog.js'];
   ok(g > 0 && s > g && regs.every(f => at(f) > g && at(f) < s), '首頁：國文／社會／自然登記檔與 social7/catalog.js 在 grades.js 之後、subjects.js 之前: ' + regs.map(f => f + '@' + at(f)).join(' '));
-  ['map.html', 'mistakes.html'].forEach(p => { const x = fs.readFileSync(path.join(root, p), 'utf8'); ok(regs.slice(0, 4).every(f => x.includes('<script src="' + f + '"></script>')), p + ' 載入國文／社會／自然登記檔（課程地圖、錯題中心才認得國中單元）'); });
-  ok(/<script src="\.\.\/\.\.\/kids-lock\.js"><\/script>/.test(fs.readFileSync(path.join(root, 'chinese', 'jh', 'jh.html'), 'utf8')), 'chinese/jh/jh.html 載 kids-lock.js');
-  const kd = fs.readFileSync(path.join(root, 'kids-done.js'), 'utf8'), cp = fs.readFileSync(path.join(root, 'completion.js'), 'utf8');
+  ['map.html', 'mistakes.html'].forEach(p => { const x = readN(path.join(root, p)); ok(regs.slice(0, 4).every(f => x.includes('<script src="' + f + '"></script>')), p + ' 載入國文／社會／自然登記檔（課程地圖、錯題中心才認得國中單元）'); });
+  ok(/<script src="\.\.\/\.\.\/kids-lock\.js"><\/script>/.test(readN(path.join(root, 'chinese', 'jh', 'jh.html'))), 'chinese/jh/jh.html 載 kids-lock.js');
+  const kd = readN(path.join(root, 'kids-done.js')), cp = readN(path.join(root, 'completion.js'));
   ok(['kids_jh_zh', 'kids_jh_so', 'kids_jh_sc'].every(k => kd.includes("'" + k + "'") && new RegExp('jh(zh|so|sc): ld\\(\'' + k + "'").test(kd)) && !/localStorage\./.test(cp), 'kids-done ctx 帶 jhzh／jhso／jhsc、WATCH 看三個國中 key；completion.js 不自己讀 localStorage');
-  ok(/'jc'/.test(fs.readFileSync(path.join(root, 'island.js'), 'utf8')) || /jc:\s*'chinese'/.test(fs.readFileSync(path.join(root, 'island.js'), 'utf8')), 'island.js CAT 認得國文 jc 代碼'); }
+  ok(/'jc'/.test(readN(path.join(root, 'island.js'))) || /jc:\s*'chinese'/.test(readN(path.join(root, 'island.js'))), 'island.js CAT 認得國文 jc 代碼'); }
 // G7_SCIENCE_SPEC §7-3 三條（自然分區 jsc）：①主文件 +0 B ②jsc 最壞（SC.worst＋最長 60 題錯題＋150 墓碑）≤ 38,000 且 ≤ JH_PART_MAX ③過渡期：kids_jh_sc 絕不進主文件、舊版寫回的 g7 錯題照原本自然的上限 → 主文件不變
 { const P = SM.JH_PARTS.jsc;
   if (!P || !P.codec || !P.codec.worst) console.log('§7-3 jsc：等 codec SC（syncmerge JH 區）');
@@ -1800,10 +1802,10 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
     ok(cntG7 === cntN, '§7-3③：舊版把 g7 自然錯題寫回主文件時跟五六年級同一個上限（' + cntG7 + ' 筆），過渡期主文件最壞不變（JH 過渡期硬斷言在上面的分區預算段）'); } }
 [path.join(root, 'test', 'gametime.test.js'), path.join(root, 'game', 'hero-island', 'test.js')].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 [['hero-island', 'game.js'], ['hero-world', 'assets/hw.js'], ['kids-town', 'assets/kt.js']].forEach(([g, js]) => {
-  const h = fs.readFileSync(path.join(root, 'game', g, 'index.html'), 'utf8'), ia = h.indexOf('../../kids-auth.js'), ij = h.indexOf(js), ig = h.indexOf('<script src="../../gametime.js" data-game="' + g + '"></script>');
+  const h = readN(path.join(root, 'game', g, 'index.html')), ia = h.indexOf('../../kids-auth.js'), ij = h.indexOf(js), ig = h.indexOf('<script src="../../gametime.js" data-game="' + g + '"></script>');
   ok(ia > 0 && ij > ia && ig > ij && /data-kids-widget="off"/.test(h), 'game/' + g + '/index.html：kids-auth.js → 遊戲 → gametime.js（data-game），不顯示登入小圓牌');
 });
-{ const h = fs.readFileSync(path.join(root, 'index.html'), 'utf8'); ok(h.indexOf('<script src="gametime.js"></script>') > h.indexOf('kids-auth.js') && h.indexOf('gametime.js') < h.indexOf('kids-daily.js'), '首頁載 gametime.js（kids-auth 之後、kids-daily 之前）'); }
+{ const h = readN(path.join(root, 'index.html')); ok(h.indexOf('<script src="gametime.js"></script>') > h.indexOf('kids-auth.js') && h.indexOf('gametime.js') < h.indexOf('kids-daily.js'), '首頁載 gametime.js（kids-auth 之後、kids-daily 之前）'); }
 // 2026-11-13 全站禁止複製貼上：每一頁（跟 deploy_copy 部署的同一批）都在 <head> 載入根目錄的 nocopy.js
 { const pages = [], walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
     const f = path.join(d, e.name), rel = path.relative(root, f).split(path.sep);
@@ -1811,9 +1813,9 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
     if (e.isDirectory()) { if (!/^(\.git|node_modules|__pycache__|考卷|scratchpad|test|_demo)$/.test(e.name) && rel.join('/') !== 'game/hero-world/src') walk(f); }
     else if (/\.html$/i.test(e.name)) pages.push(f);
   }); walk(root);
-  const bad = pages.filter(f => { const h = fs.readFileSync(f, 'utf8'), m = h.slice(0, h.indexOf('</head>')).match(/<script src="((?:\.\.\/)*)nocopy\.js(?:\?v=\w+)?"><\/script>/); return !m || path.resolve(path.dirname(f), m[1] + 'nocopy.js') !== path.join(root, 'nocopy.js'); });
+  const bad = pages.filter(f => { const h = readN(f), m = h.slice(0, h.indexOf('</head>')).match(/<script src="((?:\.\.\/)*)nocopy\.js(?:\?v=\w+)?"><\/script>/); return !m || path.resolve(path.dirname(f), m[1] + 'nocopy.js') !== path.join(root, 'nocopy.js'); });
   ok(pages.length >= 80 && !bad.length, `nocopy.js loaded in <head> of every page (${pages.length}): missing/wrong path ` + bad.map(f => path.relative(root, f)).join(', '));
-  const nc = fs.readFileSync(path.join(root, 'nocopy.js'), 'utf8');
+  const nc = readN(path.join(root, 'nocopy.js'));
   ok(['copy', 'cut', 'paste', 'drop', 'beforeinput', 'contextmenu', 'keydown'].every(t => nc.includes(`'${t}'`)) && /input,textarea,\[contenteditable\]/.test(nc), 'nocopy.js blocks copy/cut/paste/drop/beforeinput/contextmenu/keys, inputs stay typable');
 }
 console.log(`bank build: engine ${msEngine.toFixed(0)} ms, all ${allQs.length} questions ${msBank.toFixed(0)} ms`);

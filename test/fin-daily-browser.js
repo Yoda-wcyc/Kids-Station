@@ -32,7 +32,7 @@ async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); awai
 const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); await sleep(150); };
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };   // 每一項都跑完再算
-const SEED = extra => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1'); ${extra || ''}; return 1`;
+const SEED = extra => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); ${extra || ''}; return 1`;
 const W = inFrame => inFrame ? `const w = document.getElementById('tf').contentWindow, d = w.document;` : `const w = window, d = document;`;
 const txt = id => `((d.getElementById('${id}') || {}).textContent || '').replace(/\\s+/g, ' ').trim()`;
 // 📖 學：漫畫一格一格按到最後一格「看完了 ✓」

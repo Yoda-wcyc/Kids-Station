@@ -28,7 +28,7 @@ const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', {
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };
 const J = x => JSON.stringify(x);
-const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1'); ${extra || ''}; return 1`;
+const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); ${extra || ''}; return 1`;
 // 單元頁現在的樣子：哪個分頁、有沒有一輪在跑（哪一組）、第 1 題有沒有出來、有沒有鎖卡／登入框
 const PAGE = `const R = window.GeoPage && GeoPage.run(), sel = [...document.querySelectorAll('#tabs [role=tab]')].filter(b => b.getAttribute('aria-selected') === 'true').map(b => b.id);
   return { tab: sel.join(), run: R ? R.mode + (R.g || '') : null, q: !!document.getElementById('g-card'), gate: !!document.getElementById('kl-gate'), modal: !!document.querySelector('.ka-modal') }`;

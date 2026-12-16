@@ -4,6 +4,7 @@
 // 用法：node test/migrate.test.js
 'use strict';
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const KM = require(path.join(root, 'migrate', 'migrate.js')), API = require(path.join(root, 'migrate', 'api.js')), SM = require(path.join(root, 'syncmerge.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL migrate:', m); } };
@@ -13,7 +14,7 @@ const anyOf = k => ['A', 'AB', 'B', 'C'].filter(n => KM.has(KM[n], k));
 (async () => {
 // ---------- 1. 清單一致（KEYS.md ↔ migrate.js） ----------
 {
-  const md = fs.readFileSync(path.join(root, 'migrate', 'KEYS.md'), 'utf8');
+  const md = readN(path.join(root, 'migrate', 'KEYS.md'));
   const blocks = [...md.matchAll(/```json\s*\n([\s\S]*?)\n```/g)].map(m => JSON.parse(m[1]));
   ok(blocks.length === 4, 'KEYS.md 有四段 json 陣列: ' + blocks.length);
   const [mB, mAB, mC, mA] = blocks;
@@ -43,7 +44,7 @@ const anyOf = k => ['A', 'AB', 'B', 'C'].filter(n => KM.has(KM[n], k));
   walk(root);
   const found = {};   // key → 第一個出現的檔
   const re = /localStorage\.(?:getItem|setItem)\(\s*(['"`])([^'"`\\$]+)\1\s*[,)]/g;
-  files.forEach(f => { const s = fs.readFileSync(f, 'utf8'); for (const m of s.matchAll(re)) if (!found[m[2]]) found[m[2]] = path.relative(root, f); });
+  files.forEach(f => { const s = readN(f); for (const m of s.matchAll(re)) if (!found[m[2]]) found[m[2]] = path.relative(root, f); });
   const keys = Object.keys(found).sort(), miss = keys.filter(k => !anyOf(k).length);
   ok(keys.length >= 15,'有抓到字面 key（' + keys.length + ' 個，' + files.length + ' 檔）');
   if (miss.length) console.log('KEYS.md 沒列的 key：\n' + miss.map(k => '  ' + k + '  ← ' + found[k]).join('\n'));
@@ -296,7 +297,7 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   ok(await API.flushCoins({ flush: () => Promise.reject(new Error('x')) }, st, 'M1') === 2 && await API.flushCoins(null, st, 'M1') === 2, 'flush 丟錯／沒有 KidsCoins → 剩 2 筆（不會壞）');
   ok(await API.flushCoins({ flush: async () => true }, st, 'M1', 4) === 2, 'flush 說成功但佇列沒變 → 最多試 tries 次就停');
   // out.html 接線：打開就送、送不出去提醒「連上網路再搬」
-  const out = fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8');
+  const out = readN(path.join(root, 'migrate', 'out.html'));
   ok(/API\.flushCoins\(C, localStorage, mid\)/.test(out) && out.includes('請先連上網路再搬') && /coinsFirst\(\);/.test(out) && out.includes('id="coin-retry"'), 'out.html：打開先送學習幣、送不出去提醒連上網路再搬、有再送一次');
   ok(KM.has(KM.C, 'kids_coin_queue'), 'kids_coin_queue 本身不搬（C）');
 }
@@ -389,7 +390,7 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   const idb4 = fakeIDB(); await KM.idbWrite('kids_town', { a: 1 }, idb4); await KM.idbWrite('kids_town', { b: 2 }, idb4);
   ok(J(await KM.idbDump('kids_town', idb4)) === J({ a: 1, b: 2 }), '沒有 replace → 只寫不清');
   // in.html 接線：IndexedDB 寫回、全部寫進去才 ack
-  const inh = fs.readFileSync(path.join(root, 'migrate', 'in.html'), 'utf8');
+  const inh = readN(path.join(root, 'migrate', 'in.html'));
   ok(/KM\.idbWrite\(/.test(inh) && /KM\.idbDump\(/.test(inh) && /if \(fromServer\) API\.ack\(\)/.test(inh) && inh.indexOf('API.ack()') > inh.indexOf('if (bad.length)') && inh.includes('請再按一次'), 'in.html：寫 IDB、寫回失敗不 ack 並請孩子再按一次、全部成功才 ack');
   ok(/localStorage\.getItem\(k\) !== w\[k\]/.test(inh), 'in.html：localStorage 寫完讀回比對');
   const runSrc = inh.slice(inh.indexOf('function run('));
@@ -401,7 +402,7 @@ function mapStore() { const m = new Map(); return { getItem: k => (m.has(k) ? m.
   const sb = inh.slice(inh.indexOf('function showBaks('), inh.indexOf('function drawWorlds('));
   ok(sb.includes('KM.bakList()') && sb.includes('已在這台 iPad 保留備份 30 天') && sb.includes('💾 下載備份檔') && sb.includes('↩️ 救回原本的世界') && /if \(!confirm\([^\n]*CLOSE\)\) return/.test(sb) && sb.indexOf('if (!confirm(') < sb.indexOf('KM.idbWrite(') && /var CLOSE = '請先關掉正在玩的方塊世界/.test(inh), 'in.html：備份卡寫「保留 30 天」、下載＋救回兩顆按鈕、救回前家長 confirm 並提醒關遊戲');
   ok(/drawWorlds\(r\.kept\.filter\(KM\.isIdb\), u\.items, nobak\)/.test(inh) && /\n  showBaks\(\);\n[\s\S]*gb\.click\(\);/.test(inh) && inh.includes("'kids-backup-'"), 'in.html：一打開就列備份（清過期）、保留的世界畫按鈕');
-  ok(/KM\.idbCollect\(\)/.test(fs.readFileSync(path.join(root, 'migrate', 'out.html'), 'utf8')), 'out.html：打包前收 IndexedDB 世界');
+  ok(/KM\.idbCollect\(\)/.test(readN(path.join(root, 'migrate', 'out.html'))), 'out.html：打包前收 IndexedDB 世界');
 }
 
 // ---------- 8e. 世界大小估計（印數字；超過上限的走下載搬家檔） ----------
@@ -468,7 +469,7 @@ function fakeIDB() {
 
 // ---------- 9. 轉址殼 mapUrl ----------
 {
-  const html = fs.readFileSync(path.join(root, 'migrate', 'redirect-shell.html'), 'utf8');
+  const html = readN(path.join(root, 'migrate', 'redirect-shell.html'));
   const fsrc = (/function mapUrl\(oldHref\) \{[\s\S]*?\n\}/.exec(html) || [''])[0];
   ok(fsrc, 'redirect-shell.html 有 mapUrl');
   const mapUrl = new Function(fsrc + '; return mapUrl;')(), O = 'https://yoda-wcyc.github.io', N = 'https://kids.yodaresearch.com/';

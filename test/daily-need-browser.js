@@ -28,7 +28,7 @@ const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', {
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };   // 不在第一個就停：每一項都跑完再算
 // 今天：聽力 20 題（ke_log y＝hear，前 8 題是聽單字 m＝words）；EN＝英文非聽力幾題、其中單字 8 題（kids_daily；同一個裝置 id；聽力題當時也記 e、聽單字記 d）
-const SEED = EN => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
+const SEED = EN => `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 }));
   const t0 = Date.now() - 3600e3, log = []; for (let i = 0; i < 20; i++) { const e = { t: t0 + i * 1000, id: i < 8 ? 'w:w' + i + ':en2zh' : 'tb:hanlin-5-u1:li:s' + i, m: i < 8 ? 'words' : 'textbook', k: 'x', y: 'hear', ok: 1, a: 'a' }; e.r = KESyncMerge.rid(e); log.push(e); }
   let dd = {}; for (let i = 0; i < 20 + ${EN}; i++) { dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'e', true); if (i < 8 || (i >= 20 && i < 28)) dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'd', true); }
   localStorage.setItem('ke_log', JSON.stringify(log)); localStorage.setItem('kids_daily', JSON.stringify(dd)); return 1`;

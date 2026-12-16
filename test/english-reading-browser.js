@@ -7,8 +7,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), OUT = process.env.ER_SHOTS || '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.ER_PS || 8897, PD = +process.env.ER_PD || 9437;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.ER_PS || 0, PD = +process.env.ER_PD || 9437;
+let ORIGIN = 'http://127.0.0.1';
 const OPTIONAL = /\/(grades\.js|english-reading\/data\/j[1-6]\.js)$/;   // WP0、國一／國二作者還沒交的檔：404 不算錯
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -156,7 +156,7 @@ async function run() {
 
 (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'er-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

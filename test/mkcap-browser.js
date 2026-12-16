@@ -6,8 +6,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.MKC_PS || 8967, PD = +process.env.MKC_PD || 9507;
-const ORIGIN = `http://127.0.0.1:${PS}`, W = 820, H = 1180;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.MKC_PS || 0, PD = +process.env.MKC_PD || 9507;
+let ORIGIN = 'http://127.0.0.1'; const W = 820, H = 1180;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((req, res) => {
@@ -68,7 +68,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'mkc-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

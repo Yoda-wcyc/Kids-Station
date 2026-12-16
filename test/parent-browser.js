@@ -10,8 +10,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.PB_PS || 8911, PD = +process.env.PB_PD || 9451;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.PB_PS || 0, PD = +process.env.PB_PD || 9451;
+let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 const srv = http.createServer((req, res) => {
@@ -111,7 +111,10 @@ async function run() {
   assert(['kas', 'weak', 'daily', 'enWeek', 'tt', 'lt', 'mk'].every(k => where[k] === 'report') && await ev(`return 1`), '📊 學習狀況：本週學習摘要、最需要加強、錯題本、每日紀錄、英文 7 天、各主題正確率、學會紀錄 ' + JSON.stringify(where));
   assert(where.goal === 'goals' && where.gt === 'gametime' && where.scope === 'scope' && where.lock === 'scope' && where.soon === 'photo' && where.exam === 'paper' && where.make === 'paper', '🎯 每日目標、🎮 遊戲時間、🔧 單字卡範圍＋已上鎖單元、📝 出考卷大按鈕＋段考複習、📸 即將推出');
   assert(['sync', 'pin', 'exp', 'imp', 'rst', 'jc', 'l0', 'l1', 'l2', 'l3', 'share'].every(k => where[k] === 'account') && ['voice', 'tryv', 'speak'].every(k => where[k] === 'settings'), '⚙️ 帳號與裝置：同步、家長密碼、備份三鍵、課文、帳號／訂閱／條款／客服／分享；🔊 小設定：語音、說說看');
-  await cat('gametime'); const gtb = await ev(`return (document.getElementById('gtBody') || {}).textContent || ''`);
+  await cat('paper');
+  const pass = await ev(`sessionStorage.removeItem('kids_parent_pass'); const a = document.querySelector('#pgMake'); a.addEventListener('click', e => e.preventDefault(), { once: true }); a.click(); const t = +sessionStorage.getItem('kids_parent_pass'); sessionStorage.removeItem('kids_parent_pass'); return t > 0 && Date.now() - t < 5000`);
+  assert(pass, '📝 開始出考卷：解鎖中按下去放一張 1 分鐘的票（kids_parent_pass）給出卷頁');
+  await cat('gametime'); const gtb =await ev(`return (document.getElementById('gtBody') || {}).textContent || ''`);
   assert(/遊戲時間|登入|網路/.test(gtb), '🎮 遊戲時間卡畫得出來 ' + gtb.slice(0, 60));
   // 舊行為（在各自那一類綁）：改目標存得進去、單字範圍改得到、表格可以排序、語音口音存得進去
   await cat('scope');
@@ -214,7 +217,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'pb-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

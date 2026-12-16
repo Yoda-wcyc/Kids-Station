@@ -1,11 +1,12 @@
 // test/scam.test.js — 🕵️ 防詐小偵探（finance/scam.*）題庫與出題檢查。node test/scam.test.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const F = path.join(__dirname, '..', 'finance');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
 const S = require(path.join(F, 'scam.js'));
-const raw = fs.readFileSync(path.join(F, 'scam-data.js'), 'utf8');
+const raw = readN(path.join(F, 'scam-data.js'));
 const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(raw, ctx);
 const all = ctx.window.SCAM_CASES;
 
@@ -37,7 +38,7 @@ for (let t = 0; t < 200; t++) {
 // 每個紅旗代碼都有用到、都有說明
 Object.keys(S.FLAGS).forEach(k => ok(all.some(c => S.flagsOf(c).includes(k)), 'flag used: ' + k));
 // 回饋一律帶到「先問家長」；學習幣送 finance:detective
-const js = fs.readFileSync(path.join(F, 'scam.js'), 'utf8');
+const js = readN(path.join(F, 'scam.js'));
 ok(/先問家長/.test(S.ASK) && /'<p>' \+ esc\(c\.why\) \+ '<\/p><p class="fs-ask">' \+ ASK/.test(js), 'feedback shows ASK');
 ok(/越來越好認。'\) \+ '<\/p><p class="fs-ask">' \+ HOTLINE/.test(js), 'end screen shows HOTLINE (先問家長＋165)');
 ok(/type: 'practice_round', item: 'finance:detective'/.test(js) && /try \{ if \(root\.KidsCoins\)/.test(js), 'coins: one practice_round finance:detective, wrapped in try');
@@ -46,7 +47,7 @@ const bad = JSON.parse(JSON.stringify(all)); bad[0].d = 3; bad[3].why = ''; bad[
 const be = S.check(bad);
 ok(be.some(m => /由易到難/.test(m)) && be.some(m => /why/.test(m)) && be.some(m => /不能有紅旗/.test(m)), 'check catches bad order / missing why / flag in safe');
 // 頁面：<head> 載 ../nocopy.js；不碰 finance/index.html 的入口
-const h = fs.readFileSync(path.join(F, 'scam.html'), 'utf8');
+const h = readN(path.join(F, 'scam.html'));
 ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'scam.html loads ../nocopy.js in <head>');
 ok(/kids-coins\.js/.test(h) && /scam-data\.js/.test(h) && /scam\.js/.test(h), 'scam.html loads coins, data, engine');
 console.log('scam: ' + pass + ' passed, ' + fail + ' failed');

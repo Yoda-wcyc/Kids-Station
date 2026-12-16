@@ -4,11 +4,12 @@
 //   checked 沒填的單元＝準備中：列出來，不算錯。
 'use strict';
 const fs = require('fs'), path = require('path');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..');
 const CK = require(path.join(root, 'social7', 'check.js')), { S7, CAT, REG } = CK;
 let fails = 0, n = 0;
 const ok = (c, m) => { n++; if (!c) { fails++; console.error('FAIL ' + m); } };
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const read = f => readN(path.join(root, f));
 const args = process.argv.slice(2), pending = [];
 
 // ---------- 資料檔 ----------

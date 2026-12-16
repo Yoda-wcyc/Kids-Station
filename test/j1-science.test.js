@@ -12,6 +12,7 @@
 //   S9 版本小字；五六年級 science.html 照舊（rec 4 個參數、不寫 kids_jh_*）；全程 JS 例外 0。
 'use strict';
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http'), { spawn, spawnSync } = require('child_process');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const SITE = path.resolve(__dirname, '..');
 const HV = require(path.join(__dirname, 'sci-verify', '_harness.js'));
 const SGen = HV.SGen, EX = require(path.join(SITE, 'mindmap', 'exam.js'));
@@ -32,8 +33,8 @@ ok(REG.books[0].units.length === 21 && REG.books[1].units.length === 20, '七上
 ok(REGU.g7a1.label === '七上 緒論' && REGU.g7a6.label === '七上 跨科' && REGU.g7b20.label === '七下 跨科' && REGU.g7a2.label === '七上 1-1' && REGU.g7b14.label === '七下 4-1', 'label 照 §2（緒論、跨科、章-節）');
 
 // ---------- 2. science7.html ----------
-const page = fs.readFileSync(path.join(SITE, 'mindmap', 'science7.html'), 'utf8');
-const sci5 = fs.readFileSync(path.join(SITE, 'mindmap', 'science.html'), 'utf8');
+const page = readN(path.join(SITE, 'mindmap', 'science7.html'));
+const sci5 = readN(path.join(SITE, 'mindmap', 'science.html'));
 ok(/<body data-subj="science" data-jh="sc">/.test(page), 'science7.html：data-subj="science" data-jh="sc"');
 const srcs = [...page.matchAll(/<script src="([^"]+)"/g)].map(m => m[1]);
 ['../data/textbook-versions.js', 'blanks.js', 'sgen.js', '../quizkit.js', '../chinese/reading-core.js', 'exam.js', 'interactive.js', 'mindmap.js', '../kids-mistakes.js', '../kids-daily.js'].forEach(s => ok(srcs.includes(s), 'science7.html 載入 ' + s));

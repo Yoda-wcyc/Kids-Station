@@ -1,6 +1,7 @@
 // test/boss.test.js — 🍋 小小老闆（finance/boss.js 純函式引擎）：固定種子重現、利潤計算、不能透支、檸檬過期、結算範圍、畫面規則。node test/boss.test.js
 'use strict';
 const fs = require('fs'), path = require('path');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..'), F = path.join(root, 'finance');
 const B = require(path.join(F, 'boss.js'));
 let pass = 0, fail = 0;
@@ -75,7 +76,7 @@ ok(B.stakeOk(10) && B.stakeOk(100) && !B.stakeOk(110) && !B.stakeOk(0) && !B.sta
   ok(smart > 110 && smart < 180 && hoard < 90, 'economy: smart play small gain, hoarding loses'); }
 
 // 7. 頁面：載 nocopy、載 boss.js／boss.css、練習模式標示、「可能賺也可能賠」、不做排行榜、沒有百分率
-{ const h = fs.readFileSync(path.join(F, 'boss.html'), 'utf8'), js = fs.readFileSync(path.join(F, 'boss.js'), 'utf8'), css = fs.readFileSync(path.join(F, 'boss.css'), 'utf8');
+{ const h = readN(path.join(F, 'boss.html')), js = readN(path.join(F, 'boss.js')), css = readN(path.join(F, 'boss.css'));
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))) && /src="boss\.js"/.test(h) && /href="boss\.css"/.test(h), 'boss.html loads nocopy in head, boss.js, boss.css');
   ok(/練習模式（不扣真幣）/.test(h + js) && /做生意可能賺，也可能賠/.test(h), 'practice mode label and win-or-lose warning shown');
   ok(!/排行|排名|leaderboard/i.test(h + js), 'no leaderboard');

@@ -49,7 +49,7 @@ const go = async (p, u, wait) => { await p.goto(ORIGIN + u, { waitUntil: 'load' 
 const ev = (p, body) => p.evaluate(`(async()=>{${body}})()`);
 const shot = async (p, n) => { if (!OUT) return; fs.mkdirSync(OUT, { recursive: true }); await p.screenshot({ path: path.join(OUT, n + '.png') }); };
 const unpick = `const b = document.querySelector('#g-pick [data-pick="G5"]'); if (b) b.click(); return 1`;
-const SEED = tr => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: '${tr}', gview: '${tr}' })); localStorage.setItem('kids_notice_1214', '1'); return 1`;
+const SEED = tr => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: '${tr}', gview: '${tr}' })); return 1`;
 const TODAY = `const t = KidsDaily.today(); return t.rows.map(r => r.key + ':' + r.n + '/' + r.goal + (r.done ? '✓' : '')).join(' ')`;
 
 async function section(name, fn) { try { await fn(); } catch (e) { check(name, false, '例外：' + String(e && e.message || e).split('\n')[0].slice(0, 200)); } }
@@ -152,7 +152,7 @@ async function prodRun(w, h) {
 //   今天：🎧 聽力 20 題（ke_log y＝hear，前 8 題聽單字 m＝words；當時都記進 dd e、聽單字另記 d）＋英文非聽力 30 題、其中單字 8 題 → dd e＝50、d＝16
 //   新規則：英文列＝50－20＝30/30、單字 16－8＝8/20 → 還沒打勾、寫「題數夠了，還要：單字 12 題、句型 5 題、片語 5 題」；聽力列打勾
 const AT = Date.UTC(2026, 11, 7, 8), CLOCK = `(() => { const OFF = ${AT} - Date.now(); const R = Date; function F(...a) { return a.length ? new R(...a) : new R(R.now() + OFF); } F.prototype = R.prototype; F.now = () => R.now() + OFF; F.UTC = R.UTC; F.parse = R.parse; window.Date = F; })();`;
-const DN_SEED = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
+const DN_SEED = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 }));
   const t0 = Date.now() - 3600e3, log = []; for (let i = 0; i < 20; i++) { const e = { t: t0 + i * 1000, id: i < 8 ? 'w:w' + i + ':en2zh' : 'tb:hanlin-5-u1:li:s' + i, m: i < 8 ? 'words' : 'textbook', k: 'x', y: 'hear', ok: 1, a: 'a' }; e.r = KESyncMerge.rid(e); log.push(e); }
   let dd = {}; for (let i = 0; i < 50; i++) { dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'e', true); if (i < 16) dd = KESyncMerge.ddAdd(dd, 'dTest', t0 + i * 1000, 'd', true); }
   localStorage.setItem('ke_log', JSON.stringify(log)); localStorage.setItem('kids_daily', JSON.stringify(dd)); return 1`;

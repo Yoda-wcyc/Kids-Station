@@ -9,12 +9,13 @@
 // - 貼上：上限、刪除、全部刪除；靜態（key 字串只在 paste.js、不連網、同步程式不掃 kids_jh 前綴）；執行（哨兵文字 → 作答 → 錯題 → 其他 key 全部找不到任何 8 字片段）
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..');
 const JC = require(path.join(root, 'chinese', 'jh', 'jh-core.js')), CK = require(path.join(root, 'chinese', 'jh', 'check.js'));
 const CAT = require(path.join(root, 'chinese', 'jh', 'data', 'catalog.js')), PT = require(path.join(root, 'chinese', 'jh', 'paste.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL jh-chinese:', m); } };
-const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const read = f => readN(path.join(root, f));
 
 // ---------- 目錄 ----------
 const US = JC.units(CAT);
@@ -166,7 +167,7 @@ function store() { const m = {}; return { getItem: k => (k in m ? m[k] : null), 
   const hits = [], SKIP = /^(\.git|vendor|node_modules|scratchpad|考卷|_build)$/, walk = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
     const f = path.join(d, e.name), rel = path.relative(root, f).split(path.sep).join('/');
     if (e.isDirectory()) { if (!SKIP.test(e.name) && rel !== 'game' && rel !== 'test') walk(f); }
-    else if (/\.(js|mjs|html|gs)$/.test(e.name) && /['"`]kids_jh_zh_text['"`]/.test(fs.readFileSync(f, 'utf8'))) hits.push(rel);
+    else if (/\.(js|mjs|html|gs)$/.test(e.name) && /['"`]kids_jh_zh_text['"`]/.test(readN(f))) hits.push(rel);
   });
   walk(root);
   ok(hits.join() === 'chinese/jh/paste.js', 'kids_jh_zh_text 只出現在 chinese/jh/paste.js：' + hits.join(', '));

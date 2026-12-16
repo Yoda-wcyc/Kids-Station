@@ -9,8 +9,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.GT_PS || 8941, PD = +process.env.GT_PD || 9471;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.GT_PS || 0, PD = +process.env.GT_PD || 9471;
+let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.wav': 'audio/wav', '.woff2': 'font/woff2' };
 const ST = o => Object.assign({ ok: true, enabled: true, balanceSec: 600, todayUsedSec: 0, dailyCapSec: 3600, bonusGrantedToday: false, secPerCoin: 20, blockSec: 300, blockCoins: 15, coinBalance: 100 }, o);
@@ -46,7 +46,7 @@ async function shot(name) { if (!SHOTS) return; const r = await cdp('Page.captur
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
 const JWT = 'h.' + b64({ sub: 'TESTKID', exp: 9999999999 }) + '.s';   // 假票：只有測試用的 sub（不是真的孩子資料）
 // 每一頁開頭：假 GAS 網址（kids-auth.js 只在 127.0.0.1 接受）、假登入；網址有 out 就是沒登入
-const INIT = `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
+const INIT = () => `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
 try { if (/[?&]out/.test(location.search)) { localStorage.removeItem('kids_jwt'); } else { localStorage.setItem('kids_jwt', '${JWT}'); } localStorage.removeItem('kids_gt_status'); localStorage.removeItem('kids_gt_queue'); } catch (e) {}`;
 const GAMES = [['hero-island', '/game/hero-island/index.html'], ['hero-world', '/game/hero-world/index.html'], ['kids-town', '/game/kids-town/index.html']];
 const SIZES = [[820, 1180, 'portrait'], [1180, 820, 'landscape']];
@@ -132,7 +132,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'gt-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
   let code = 0;
@@ -150,7 +150,7 @@ async function run() {
     });
     await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Log.enable');
     await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: INIT() });
     await run();
     assert(errors.length === 0, 'JS errors: ' + errors.length);
     console.log(log.join('\n') + '\nPASS gametime-browser');

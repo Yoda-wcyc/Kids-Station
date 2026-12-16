@@ -6,8 +6,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.WB_PS || 8977, PD = +process.env.WB_PD || 9517;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.WB_PS || 0, PD = +process.env.WB_PD || 9517;
+let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((req, res) => {
@@ -34,7 +34,7 @@ const EXP = Math.floor(Date.now() / 1000) + 90 * 864e2;
 // 五六年級帳號；日期都從「今天」（台北）往回算，每筆記在那天中午
 const BASE = `localStorage.clear(); localStorage.setItem('kids_jwt', ${JSON.stringify(jwt('K001'))});
   localStorage.setItem('kids_member', JSON.stringify({ email: 'parent@example.com', pub_id: 'K001', grade: 'G5', tracks: ['G5'], exp: ${EXP} }));
-  localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');
+  localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 }));
   const SM = KESyncMerge, C = KidsDaily._core, T = SM.ddDay(Date.now()), day = k => C.shift(T, -k), at = d => Date.UTC(2000 + +d.slice(0, 2), +d.slice(2, 4) - 1, +d.slice(4, 6), 4);
   let dd = {}; const R = { d: {}, u: {} };
   const add = (k, code, n, okN) => { for (let i = 0; i < n; i++) dd = SM.ddAdd(dd, 'iPad', at(day(k)) + i * 1000, code, i < (okN == null ? n : okN)); };
@@ -109,7 +109,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'wkb-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

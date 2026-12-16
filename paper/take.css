@@ -1,9 +1,4 @@
-/* paper/take.css — 📝 我要出考卷：孩子線上作答頁（take.html）。頂列、卡片、選項、填答格照 exam.html 的段考複習；題目 HTML 裡的 ex-* 是 exam.js 題庫產生的 */
-.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
-.mbar-in{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.mbar-in .brand{flex:1;min-width:0;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
-.mwrap a.btn,.mbar a.btn{text-decoration:none}
+/* paper/take.css — 📝 我要出考卷：孩子線上作答頁（take.html；頂列、內容寬度在 paper.css，先載它）。卡片、選項、填答格照 exam.html 的段考複習；題目 HTML 裡的 ex-* 是 exam.js 題庫產生的 */
 .tk-head h1{margin:6px 0 4px;font-size:1.5rem;overflow-wrap:anywhere}
 .tk-list{margin:8px 0;padding-left:1.2em}.tk-list li{margin:4px 0}
 .tk-skip{background:#fff6e0;border-left:4px solid #e0a100;border-radius:8px;padding:8px 12px;margin:8px 0}

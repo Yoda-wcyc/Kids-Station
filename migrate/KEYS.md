@@ -21,7 +21,7 @@
 | A＋B（部分） | 10 | 作文、國語閱讀、成語、素養題組、單元測驗、英檢、英文閱讀、機器人實驗室進度、數學年級單元、英文 agg |
 | B 只在本機 | 43 個 key（白名單 39 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋37 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
 | C 不能搬 | 27 | 登入、同步（含國中分區狀態）、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode`、國一自然本機附屬、家長貼上的國文課文（不進黑名單 json，見 C 表）、最近出的考卷、段考複習上次選的範圍 |
-| sessionStorage | 3 | `kids_exam_paper`（段考複習）、`ks_parent_all`（家長看全部錯題的 1 分鐘票）、`kids_paper_take`（考卷線上作答），見文末 |
+| sessionStorage | 4 | `kids_exam_paper`（段考複習）、`ks_parent_all`（家長看全部錯題的 1 分鐘票）、`kids_parent_pass`（家長區進出卷頁的 1 分鐘票）、`kids_paper_take`（考卷線上作答），見文末 |
 | IndexedDB | 3 個資料庫 | `hw_world`、`hw_creative`（方塊世界）、`kids_town`（小朋友鎮）——不是 localStorage，見文末 |
 
 ### B 類最壞情況總大小
@@ -175,7 +175,7 @@
 
 ## sessionStorage
 
-`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬；記著是哪個帳號的，換帳號就丟掉。`kids_exam_sent`（localStorage，exam.js，12-13）：交過的卷子 id，最多 50 份，複製的分頁再交一次不重複記錯題；不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。`kids_paper_take`（paper/take.js，12-16）：線上作答這個分頁的進度 `{h 卷子編碼, who 帳號, pid, ans, s, i, plays, done}`，重新整理接著寫；關掉分頁就沒了，不同步、不用搬；換帳號就丟掉。同一次作答只記一次錯題，沿用 `kids_exam_sent`（pid 加 `pp-` 前綴）。
+`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬；記著是哪個帳號的，換帳號就丟掉。`kids_exam_sent`（localStorage，exam.js，12-13）：交過的卷子 id，最多 50 份，複製的分頁再交一次不重複記錯題；不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。`kids_parent_pass`（app.js → paper/make.js，12-16b）：家長區按「📝 開始出考卷」放的 1 分鐘票（時間戳），出卷頁載入就刪、有效就不用再輸入家長密碼；不同步、不用搬（`migrate.js` 只搬 localStorage／IndexedDB，sessionStorage 一律不列，同 `ks_parent_all`）。`kids_paper_take`（paper/take.js，12-16）：線上作答這個分頁的進度 `{h 卷子編碼, who 帳號, pid, ans, s, i, plays, done}`，重新整理接著寫；關掉分頁就沒了，不同步、不用搬；換帳號就丟掉。同一次作答只記一次錯題，沿用 `kids_exam_sent`（pid 加 `pp-` 前綴）。
 
 ## IndexedDB（不是 localStorage，migrate 白名單管不到）
 

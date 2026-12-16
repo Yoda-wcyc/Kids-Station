@@ -8,7 +8,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), OUT = process.env.S7_SHOTS || '';
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PD = 31000 + Math.floor(Math.random() * 500), PH = PD + 500; let ORIGIN = 'http://127.0.0.1:' + PH;
+const PD = 31000 + Math.floor(Math.random() * 500), PH = +process.env.JS_PS || 0; let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 // 測試用假資料（不進 repo）：題目全是「測試」字樣，不是任何真的內容
@@ -148,7 +148,7 @@ async function run() {
 (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 's7b-'));
-  await new Promise(r => srv.listen(PH, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PH, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;
   try {

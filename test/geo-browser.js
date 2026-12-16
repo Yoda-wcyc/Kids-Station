@@ -9,8 +9,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(__dirname, '..'), OUT = process.env.GEO_SHOTS || '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.GEO_PS || 8885, PD = +process.env.GEO_PD || 9425;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.GEO_PS || 0, PD = +process.env.GEO_PD || 9425;
+let ORIGIN = 'http://127.0.0.1';
 const ARGS = process.argv.slice(2), ONLY_U = ARGS.filter(a => a !== '--history'), UNITS = ONLY_U.length ? ONLY_U : ARGS.length ? [] : fs.readdirSync(path.join(SITE, 'geo/data')).filter(f => /^[a-z]\d\.js$/.test(f)).map(f => f.slice(0, -3)).sort();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -257,7 +257,7 @@ async function mkRun(u) {
 
 (async () => {
   if (OUT) fs.mkdirSync(OUT, { recursive: true });
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'geo-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

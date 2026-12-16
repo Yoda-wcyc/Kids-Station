@@ -1,5 +1,6 @@
 /* paper/make.js — 📝 我要出考卷：出卷設定頁（家長用，12-16）。出卷、配分、存檔都在 paper-core.js（KidsPaper），這支只管畫面。
    門禁：同 app.js pGate 用 KSParentPin.verify；解鎖只在這一頁的記憶體（重新整理、從作答頁按上一頁回來都要重新輸入）。沒設過家長密碼＝請先到家長區設定。
+     12-16b：從解鎖中的家長區按「📝 開始出考卷」→ app.js 放一張 sessionStorage kids_parent_pass（時間戳，1 分鐘內有效），這頁載入就刪掉、有效就直接打開；直接開網址、票過期、bfcache 還原（重新整理時票已用掉）照舊要密碼。
    流程：年級（預設主年級）→ 科目（只列這個年級有題庫的；地理在社會底下當一冊）→ 範圍（冊／單元，🔒 家長鎖住的照列、預設不勾）
      → 含延伸題（預設關）、題型（只列這一科有題目的；只能列印的標出來）、弱點卷 → 產生 → 預覽摘要 → 列印／答案卷／聽力／線上作答／換一份／複製連結。
    出過的卷：KidsPaper.store（kids_papers，最近 10 份、只在這台）；這支不新增任何 key。
@@ -19,8 +20,11 @@
   var cnt = {};   // 每個單元各題型幾題（avail 一次算一個單元，快取起來；key＋'|'＋ext）
 
   // ---------- 門禁 ----------
+  var PASS = 'kids_parent_pass';
   function gate() {
-    var P = W.KSParentPin;
+    var P = W.KSParentPin, tk = 0;
+    try { tk = +sessionStorage.getItem(PASS) || 0; sessionStorage.removeItem(PASS); } catch (e) { }   // 家長區的票：載入就用掉，只能用一次
+    if (P && P.isSet() && tk <= Date.now() && Date.now() - tk < 60000) { open(); return; }
     if (!P || !P.isSet()) {
       app.innerHTML = '<section class="card pm-gate" id="pmGate"><h2>🔒 先設定家長密碼</h2><p>出考卷是家長功能。請先到家長區設定家長密碼，再從家長區的「📝 我要出考卷」進來。</p><p><a class="btn primary" href="../index.html#parent">到家長區設定 ›</a></p></section>';
       return;

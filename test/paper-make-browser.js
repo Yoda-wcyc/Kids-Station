@@ -67,6 +67,20 @@ async function main() {
   assert(await ev(`return !!document.querySelector('#pmGrade') && !document.querySelector('#pmGate')`), '門禁：密碼對＝打開出卷設定');
   await go('/paper/make.html');
   assert(await ev(`return !!document.querySelector('#pmGate') && !document.querySelector('#pmGrade')`), '門禁：重新整理＝鎖回去');
+  // 12-16b 家長區的 1 分鐘票（sessionStorage kids_parent_pass）：有效＝直接打開、載入就刪；用過、過期、未來時間＝照舊要密碼；bfcache 還原＝鎖回去
+  const TK = 'kids_parent_pass', gated = `return { gate: !!document.querySelector('#pmGate'), open: !!document.querySelector('#pmGrade'), tk: sessionStorage.getItem('${TK}') }`;
+  await ev(`sessionStorage.setItem('${TK}', String(Date.now())); return 1`); await go('/paper/make.html');
+  const t1 = await ev(gated); assert(!t1.gate && t1.open && t1.tk === null, '票：有效＝不用密碼直接打開、票刪掉 ' + JSON.stringify(t1));
+  await go('/paper/make.html');
+  const t2 = await ev(gated); assert(t2.gate && !t2.open, '票：只能用一次（重新整理＝要密碼） ' + JSON.stringify(t2));
+  await ev(`sessionStorage.setItem('${TK}', String(Date.now() - 61000)); return 1`); await go('/paper/make.html');
+  const t3 = await ev(gated); assert(t3.gate && !t3.open && t3.tk === null, '票：過期（61 秒前）＝要密碼、票也刪掉 ' + JSON.stringify(t3));
+  await ev(`sessionStorage.setItem('${TK}', String(Date.now() + 30000)); return 1`); await go('/paper/make.html');
+  const t4 = await ev(gated); assert(t4.gate && !t4.open && t4.tk === null, '票：未來時間＝不算數 ' + JSON.stringify(t4));
+  await ev(`sessionStorage.setItem('${TK}', String(Date.now())); return 1`); await go('/paper/make.html');
+  await ev(`window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })); return 1`); await sleep(1500);
+  for (let i = 0; i < 50 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100);
+  const t5 = await ev(gated); assert(t5.gate && !t5.open, '票：用票打開後 bfcache 還原＝重新整理、鎖回家長密碼 ' + JSON.stringify(t5));
   await unlock();
 
   // ---------- 各年級每一科 ----------

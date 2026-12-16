@@ -7,8 +7,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SP_PS || 8971, PD = +process.env.SP_PD || 9497;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SP_PS || 0, PD = +process.env.SP_PD || 9497;
+let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 // ---------- 假 kids-sync ----------
@@ -47,7 +47,7 @@ const srv = http.createServer((req, res) => {
 let ws, seq = 0; const pend = new Map(), log = [], dev = {};
 function cdp(method, params = {}, sessionId) { const id = ++seq; ws.send(JSON.stringify(Object.assign({ id, method, params }, sessionId ? { sessionId } : {}))); return new Promise((ok, no) => pend.set(id, { ok, no, method })); }
 const assert = (c, m) => { if (!c) throw new Error(m); log.push('ok ' + m); };
-const INJECT = `window.__KIDS_TEST_SYNC_URL = '${ORIGIN}/api/sync'; window.__KIDS_TEST_GAS_URL = '${ORIGIN}/gas';`;
+const INJECT = () => `window.__KIDS_TEST_SYNC_URL = '${ORIGIN}/api/sync'; window.__KIDS_TEST_GAS_URL = '${ORIGIN}/gas';`;
 async function device(name) {
   const { browserContextId } = await cdp('Target.createBrowserContext');
   const { targetId } = await cdp('Target.createTarget', { url: 'about:blank', browserContextId });
@@ -55,7 +55,7 @@ async function device(name) {
   const D = dev[sessionId] = { name, sessionId, errors: [] };
   const c = (m, p) => cdp(m, p, sessionId);
   await c('Runtime.enable'); await c('Page.enable'); await c('Log.enable'); await c('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-  await c('Page.addScriptToEvaluateOnNewDocument', { source: INJECT });
+  await c('Page.addScriptToEvaluateOnNewDocument', { source: INJECT() });
   await c('Emulation.setDeviceMetricsOverride', { width: 820, height: 1180, deviceScaleFactor: 1, mobile: false });
   await c('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   D.ev = async expr => { const r = await c('Runtime.evaluate', { expression: `(async()=>{${expr}})()`, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(name + ' eval: ' + JSON.stringify(r.exceptionDetails).slice(0, 500)); return r.result.value; };
@@ -163,7 +163,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'sp-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

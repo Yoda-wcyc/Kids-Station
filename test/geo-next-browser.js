@@ -29,7 +29,7 @@ const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAut
 async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); await sleep(300); for (let i = 0; i < 80 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(400); await ev(HOOK); }
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };
-const BASE = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1');`;
+const BASE = `localStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 }));`;
 // W＝m3 第 1 組要答錯的 3 題（題型 mc／tap，在頁面上挑）
 const SEED = W => `${BASE}
   const ids = (u, s) => Array.from({ length: 10 }, (_, i) => u + '-' + (s === 't' ? 't' + String(i + 1).padStart(2, '0') : 'p' + String((s.charAt(1) - 1) * 10 + i + 1).padStart(2, '0')));

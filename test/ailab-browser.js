@@ -6,7 +6,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path');
 const puppeteer = require(path.join(__dirname, '..', 'game', 'hero-world', 'src', 'node_modules', 'puppeteer-core'));
-const SITE = path.resolve(__dirname, '..'), OUT = process.env.AL_SHOTS || '', PORT = +process.env.AL_PORT || 8933, ORIGIN = 'http://127.0.0.1:' + PORT;
+const SITE = path.resolve(__dirname, '..'), OUT = process.env.AL_SHOTS || '', PORT = +process.env.AL_PORT || 0;
+let ORIGIN = 'http://127.0.0.1';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const srv = http.createServer((req, res) => {
   let p = decodeURIComponent(new URL(req.url, ORIGIN).pathname); if (p.endsWith('/')) p += 'index.html';
@@ -23,7 +24,7 @@ const HOOK = `window.__rep = []; window.__ans = [];
   if (window.KidsAuth) { KidsAuth.requireLogin = () => !window.__noLogin; KidsAuth.startActivity = () => true; }`;
 
 (async () => {
-  await new Promise(r => srv.listen(PORT, r));
+  await new Promise(r => srv.listen(PORT, r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, args: ['--headless=new', '--use-angle=d3d11', '--ignore-gpu-blocklist', '--mute-audio'] });
   const errs = [];
   try {

@@ -27,7 +27,7 @@ const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', {
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const fails = [], assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); };
 const J = x => JSON.stringify(x);
-const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1'); ${extra || ''}; return 1`;
+const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); ${extra || ''}; return 1`;
 
 const GEO = '做完〈方位〉練習第 2 組（10 題）', HIS = '看完第 1 冊第 3 話漫畫，做完後面的測驗', READ = /讀完 2 篇沒完成過的閱讀文章或成語故事（題目對 7 成以上、問答題都要寫才算）/, LN = '再聽 20 題（答錯也算，同一題今天只算 1 次）';
 const DATA = `localStorage.setItem('kids_done', JSON.stringify({ geo: { m1p1: 90 } })); localStorage.setItem('kids_comic', JSON.stringify({ seen: { v1e1: 1, v1e2: 1 }, next: 'v1e3' }));

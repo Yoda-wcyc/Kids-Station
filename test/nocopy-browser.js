@@ -9,8 +9,9 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.NC_PS || 8891, PD = +process.env.NC_PD || 9431;
-const LIVE = (process.env.NC_BASE || '').replace(/\/$/, ''), ORIGIN = LIVE ? new URL(LIVE).origin : `http://127.0.0.1:${PS}`, BASE = LIVE || ORIGIN;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.NC_PS || 0, PD = +process.env.NC_PD || 9431;
+const LIVE = (process.env.NC_BASE || '').replace(/\/$/, '');
+let ORIGIN = LIVE ? new URL(LIVE).origin : 'http://127.0.0.1', BASE = LIVE || ORIGIN;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.wasm': 'application/wasm' };
 const srv = http.createServer((req, res) => {
@@ -132,7 +133,7 @@ async function run() {
 }
 
 (async () => {
-  if (!LIVE) await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  if (!LIVE) { await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = BASE = 'http://127.0.0.1:' + srv.address().port; }
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
   let code = 0;

@@ -1,12 +1,13 @@
 // test/timemachine.test.js — ⏳ 物價時光機（finance/timemachine.*）資料與換算檢查。node test/timemachine.test.js
 'use strict';
 const fs = require('fs'), path = require('path');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..'), F = path.join(root, 'finance');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL ' + m); } };
 global.QuizKit = require(path.join(root, 'quizkit.js'));
 const T = require(path.join(F, 'timemachine.js'));
-const D = JSON.parse(fs.readFileSync(path.join(F, 'data', 'cpi-tw.json'), 'utf8'));
+const D = JSON.parse(readN(path.join(F, 'data', 'cpi-tw.json')));
 
 // 資料：有出處、抓取日、基期；1990–2025 每年都有、每個分類 36 個正數；2021（基期年）＝100
 ok(D.publisher === '行政院主計總處' && /^https:\/\/nstatdb\.dgbas\.gov\.tw\//.test(D.source_url) && /^https:\/\/nstatdb\.dgbas\.gov\.tw\//.test(D.api_url), 'source is DGBAS');
@@ -39,10 +40,10 @@ ok(Q[1].opts[Q[1].a] === '大約 214 元', 'q2 answer 214');
 ok(Q[2].opts[Q[2].a] === '🥚 雞蛋', 'q3 answer egg (247 > 181 > 174)');
 
 // 頁面：載 nocopy、不寫「某年實際售價」、底部來源寫在程式裡；入口卡片連到時光機
-const h = fs.readFileSync(path.join(F, 'timemachine.html'), 'utf8'), js = fs.readFileSync(path.join(F, 'timemachine.js'), 'utf8');
+const h = readN(path.join(F, 'timemachine.html')), js = readN(path.join(F, 'timemachine.js'));
 ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(h.slice(0, h.indexOf('</head>'))), 'loads nocopy in head');
 ok(/prefers-reduced-motion/.test(h), 'reduced motion handled');
 ok(/用物價指數換算/.test(js) && /source_url/.test(js) && /D\.base/.test(js), 'page says 用物價指數換算 and shows source + base');
-ok(/'timemachine\.html'/.test(fs.readFileSync(path.join(F, 'index.html'), 'utf8')), 'finance/index.html links timemachine.html');
+ok(/'timemachine\.html'/.test(readN(path.join(F, 'index.html'))), 'finance/index.html links timemachine.html');
 console.log('timemachine: ' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

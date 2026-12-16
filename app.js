@@ -1138,7 +1138,9 @@
     goals: () => [`<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${window.KidsDaily ? KidsDaily.goalHtml() : ''}`, () => { if (window.KidsDaily) KidsDaily.bind(app, render); }],
     gametime: () => [window.KidsGameTime ? KidsGameTime.parentHtml() : '', () => { if (window.KidsGameTime) KidsGameTime.bindParent(app); }],
     paper: () => [`<section class="card" id="pgPaper"><h2>📝 我要出考卷</h2><p>選科目、單元和題型，題數自動配好、總分 100 分。可以印出考卷和答案卷，也可以讓孩子在網站上作答。</p><p><a class="btn primary big" id="pgMake" href="paper/make.html">📝 開始出考卷</a></p>
-      <p class="muted">段考複習：孩子自己選範圍，在網站上練習。</p><p><a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>`, () => { }],
+      <p class="muted">段考複習：孩子自己選範圍，在網站上練習。</p><p><a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>`, () => {
+      $('#pgMake').onclick = () => { try { sessionStorage.setItem('kids_parent_pass', String(Date.now())); } catch (e) { } };   // 解鎖中才有這顆：給 paper/make.html 一張 1 分鐘、用一次的票（不同步），出卷頁不用再輸入密碼
+    }],
     scope: () => [`${window.KidsGrades ? KidsGrades.parentHtml() : ''}${window.KidsVersions ? KidsVersions.parentHtml() : ''}${scopeCard()}${window.KidsLock ? KidsLock.parentHtml() : ''}`, () => {
       $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
       if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);

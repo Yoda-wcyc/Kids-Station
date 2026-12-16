@@ -11,8 +11,8 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), SHOTS = process.argv[3] ? path.resolve(process.argv[3]) : '';
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.I3_PS || 8937, PD = +process.env.I3_PD || 9467;
-const ORIGIN = `http://127.0.0.1:${PS}`;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.I3_PS || 0, PD = +process.env.I3_PD || 9467;
+let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg' };
 let POOL = { done: 1000, goal: 1000, title: '測試目標' }, poolCalls = 0;
@@ -38,7 +38,7 @@ const assert = (c, m) => { if (!c) throw new Error(m); log.push('ok ' + m); };
 async function shot(name) { if (!SHOTS) return; const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(SHOTS, { recursive: true }); fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(r.data, 'base64')); log.push('📸 ' + name + '.png'); }
 const mouse = (type, x, y, extra) => cdp('Input.dispatchMouseEvent', Object.assign({ type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 }, extra || {}));
 // 每一頁開頭：假 GAS 網址（kids-auth.js 只在 127.0.0.1 接受）、跳過導覽、預設已選年級；網址有 nogl 就假裝沒有 WebGL
-const INIT = `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
+const INIT = () => `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
 try { if (!localStorage.getItem('kids_island_ui')) localStorage.setItem('kids_island_ui', '{"tour":1}'); } catch (e) {}
 try { if (!localStorage.getItem('ke_settings')) localStorage.setItem('ke_settings', '{"gtrack":"G5"}'); } catch (e) {}   // 已選過年級：不然首次進站的年級選單（grades.js pick）會蓋住島，拖曳打在選單上
 if (/nogl/.test(location.search)) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; }`;
@@ -197,7 +197,7 @@ async function run() {
 }
 
 (async () => {
-  await new Promise(r => srv.listen(PS, '127.0.0.1', r));
+  await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'i3-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: 'ignore' });
   let code = 0;
@@ -215,7 +215,7 @@ async function run() {
     });
     await cdp('Runtime.enable'); await cdp('Page.enable'); await cdp('Log.enable');
     await cdp('Fetch.enable', { patterns: [{ urlPattern: '*' }] });
-    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: INIT });
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: INIT() });
     await run();
     assert(errors.length === 0, 'JS errors: ' + errors.length);
     console.log(log.join('\n') + '\nPASS island3d-browser');

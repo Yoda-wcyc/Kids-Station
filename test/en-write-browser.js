@@ -28,7 +28,7 @@ let nav = 0; async function go(hash) { await cdp('Page.navigate', { url: ORIGIN 
 const size = async (w, h) => { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 600 }); await sleep(200); };
 async function shot(name) { if (!OUT) return; await sleep(500); const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from(r.data, 'base64')); log.push('shot ' + name); }
 const assert = (c, m) => { if (!c) fails.push(m); log.push((c ? 'ok ' : 'FAIL ') + m); }, J = JSON.stringify;
-const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); localStorage.setItem('kids_notice_1214', '1'); ${extra || ''}; return 1`;
+const SEED = extra => `localStorage.clear(); sessionStorage.clear(); localStorage.setItem('kids_jwt', 'x'); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); ${extra || ''}; return 1`;
 // 像真的打字一樣：把字放進輸入框（含事件）、按「送出」，回傳回饋
 const send = async t => ev(`const i = document.getElementById('ans'); i.focus(); i.value = ${J(t)}; i.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('ok').click(); await new Promise(r => setTimeout(r, 60));
   const f = document.querySelector('#fb .fb'); return { ok: !!(f && f.classList.contains('ok')), txt: f ? f.innerText : '', g: [...document.querySelectorAll('#fb .wr-g')].map(x => x.dataset.g).join(), next: !!document.getElementById('next'), dis: i.disabled, val: i.value }`);

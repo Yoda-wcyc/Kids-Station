@@ -2,6 +2,7 @@
 // 用法：node test/kids-lock.test.js
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
 const root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL kids-lock:', m); } };
@@ -10,7 +11,7 @@ const C = SM.canon;
 
 // ---------- 資料（跟頁面一樣用 window 載入）----------
 const W = { window: {} }; vm.createContext(W);
-['data/textbook.js', 'comics/catalog.js', 'gept/data/catalog.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), W));
+['data/textbook.js', 'comics/catalog.js', 'gept/data/catalog.js'].forEach(f => vm.runInContext(readN(path.join(root, f)), W));
 const zhCat = require(path.join(root, 'chinese', 'data', 'catalog.js')), cyCat = require(path.join(root, 'chinese', 'idioms', 'data', 'catalog.js'));
 const comics = W.window.COMIC_CATALOG || W.COMIC_CATALOG, gept = W.window.GEPT_CATALOG;
 const DATA = { textbook: W.window.DATA_TEXTBOOK, zhCatalog: zhCat, cyCatalog: cyCat, comics, gept };
@@ -35,7 +36,7 @@ const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u
   // 12-04 正式站實測：片語選「進階」做 2 回、第 3 回跳鎖卡 → 片語不鎖；句型照舊鎖。舊紀錄 ph 格子已經 ✓2 的也不顯示上鎖
   { const d2 = KL.setV(KL.setV({}, 'ph:3', 2), 'pat:3', 2), L = KL.lookup({}, { done: d2 });
     ok(KL.times(d2, 'ph:3') === 2 && !L.state('ph:3').locked && !L.of('ph:3') && L.state('pat:3').locked, '片語 ph:3 練 2 次也不鎖、不在任何冊；句型 pat:3 練 2 次照舊鎖'); }
-  const MXJ = fs.readFileSync(path.join(root, 'math', 'multiply.js'), 'utf8');
+  const MXJ = readN(path.join(root, 'math', 'multiply.js'));
   ok(MXJ.includes("var LV = ['" + KL.MXL.concat('d32').join("', '") + "'];") && KL.MXL.every(k => MXJ.includes(k + ": '" + KL.MX_NAME[k] + "'")), 'MXL／MX_NAME 跟 math/multiply.js 的 LV／LV_NAME 一樣（d32 三位×二位例外：不進路徑）');
   // 2026-12-01 每日清單「乘法」＝三位×二位：沒有格子 → 不算、不鎖、不算進「這冊解鎖進度」
   ok(!KL.slot('mx:d32') && !KL.lookup({}, { done: {} }).state('mx:d32').locked && KL.evOf('mx', 'd32', { acc: 100, sec: 5 }) === null && !KL.lookup({}, { done: {} }).of('mx:d32') && KL.prog(PS.find(p => p.id === 'mx'), () => 0).total === 5, 'mx:d32 never locked, not in the book progress');
@@ -162,7 +163,7 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
 // ---------- 頁面接線 ----------
 {
   const walk = d => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap(e => (e.isDirectory() ? (/^(game|test|scratchpad|考卷|_demo|node_modules|data)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.html$/.test(e.name) ? [path.join(d, e.name)] : []));
-  const pages = walk('.').map(f => [f.replace(/\\/g, '/').replace(/^\.\//, ''), fs.readFileSync(path.join(root, f), 'utf8')]);
+  const pages = walk('.').map(f => [f.replace(/\\/g, '/').replace(/^\.\//, ''), readN(path.join(root, f))]);
   const srcAt = (h, s) => h.search(new RegExp('<script src="(\\.\\./)*' + s.replace(/[.]/g, '\\.') + '(\\?v=[0-9a-f]+)?"></script>'));
   const miss = pages.filter(([, h]) => srcAt(h, 'kids-done.js') >= 0 && !(srcAt(h, 'kids-lock.js') > srcAt(h, 'kids-done.js'))).map(([f]) => f);
   ok(!miss.length, '每一頁有 kids-done.js 就在它後面載 kids-lock.js（次數才記得到）: ' + miss);
@@ -171,12 +172,12 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   const gp = pages.filter(([f]) => /^gept\/(index|practice|mock|task)\.html$/.test(f)), gpBad = gp.filter(([, h]) => !(srcAt(h, 'syncmerge.js') < srcAt(h, 'kids-lock.js') && srcAt(h, 'kids-lock.js') < srcAt(h, 'gept.js') && srcAt(h, 'data/catalog.js') < srcAt(h, 'kids-lock.js')));
   ok(gp.length === 4 && !gpBad.length, '英檢 4 頁：syncmerge → 目錄 → kids-lock → gept.js: ' + gpBad.map(x => x[0]));
   ['chinese/reading.html', 'chinese/idioms/idioms.html'].forEach(f => { const h = pages.find(x => x[0] === f)[1]; ok(srcAt(h, 'kids-lock.js') > h.search(/<script src="(reading|idioms)\.js/), f + '：kids-lock.js 在篇目資料後面（進頁檢查才有路徑）'); });
-  const kd = fs.readFileSync(path.join(root, 'kids-done.js'), 'utf8'), app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), cj = fs.readFileSync(path.join(root, 'comics', 'comic.js'), 'utf8'), gj = fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8');
+  const kd = readN(path.join(root, 'kids-done.js')), app = readN(path.join(root, 'app.js')), cj = readN(path.join(root, 'comics', 'comic.js')), gj = readN(path.join(root, 'gept', 'gept.js'));
   ok(kd.includes('KL.onRecord(cur, next, sec, key, val, data(), ctx())'), 'kids-done.js record() 記次數');
   ok(app.includes("if (Q.cfg && Q.cfg.lk && tot && window.KidsDone) KidsDone.record('n', Q.cfg.lk, 1)") && app.includes("lk: PLV.lv ? 'pat:' + PLV.lv : ''") && !/lk: PHF|lvMark\('ph:/.test(app) && app.includes('KidsLock.parentHtml()') && app.includes("KidsLock.state('tb:' + u.id)") && app.includes("lk.locked && tab !== 'test'") && app.includes("KidsLock.bump('tb:' + Q.cfg.tb)") && app.includes("KidsLock.gate('tb:' + unitId"), 'app.js：句型做完一回記次數＋鎖（片語 12-04 起不帶 lk、等級鈕不標 ✓）、課本練習一輪記次數、課本單元鎖（考試不擋）、家長頁解鎖');
   ok(/KidsLock\.bump\(ep\.id\)[\s\S]{0,400}localStorage\.setItem\('kids_comic'/.test(cj), 'comic.js：看完一話先記次數再寫 kids_comic（分得出第一次）');
   ok(/if \(R\.n && W\.KidsLock\) KidsLock\.bump\(R\.setId\)[\s\S]{0,80}saveBest\(R\.setId/.test(gj) && !/KidsLock\.bump\(R\.set\.id\)/.test(gj) && gj.includes('KidsLock.bump(id)'), 'gept.js：練習一組做完（不看分數）、寫作口說記次數（在存成績之前）；模擬考不記');
-  const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), ij = fs.readFileSync(path.join(root, 'island.js'), 'utf8'), mh = fs.readFileSync(path.join(root, 'map.html'), 'utf8');
+  const sj = readN(path.join(root, 'subjects.js')), ij = readN(path.join(root, 'island.js')), mh = readN(path.join(root, 'map.html'));
   ok(sj.includes('KidsLock.badge(dk)') && ij.includes('KL.badge(a.dk)') && mh.includes('KL.badge(u.key)'), '科目卡、學習島說明卡、課程地圖都有標示');
 }
 
@@ -307,7 +308,7 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
   ok(JCC.pack({ u: { 'hl-g7a-u1': { n: 2, at: 1.8e12 } } }).hl7a.split('|')[0].split('.').length === 5 && JCC.pack({ u: { 'hl-g7a-u1': { n: 2, at: 1.8e12, b: 2 } } }).hl7a.split('|')[0].split('.').length === 6 && SCC.pack({ u: { g7a3: { n: 2, at: 1.8e12 } } }).s7a.split('|')[2].split('.').length === 10,
     'codec: 沒解鎖過不多寫 b 段（舊版裝置看到的格式跟以前一樣）');
   // 社會頁接線：只有練習一組做完 +1；開始練習（含再做一次、下一組）先問鎖；單元測驗是 alt；頁面載 kids-lock.js
-  const s7 = fs.readFileSync(path.join(root, 'social7', 's7.js'), 'utf8'), uh = fs.readFileSync(path.join(root, 'social7', 'unit.html'), 'utf8');
+  const s7 = readN(path.join(root, 'social7', 's7.js')), uh = readN(path.join(root, 'social7', 'unit.html'));
   ok(/if \(R\.mode === 'prac'\) \{ put\('done', U\.id \+ 'p' \+ R\.g, g\.pct\); put\('done', U\.id \+ 'n'/.test(s7) && (s7.match(/U\.id \+ 'n'/g) || []).length === 2 && /function start\(mode, g\) \{\s*if \(mode === 'prac' && locked\(g\)\) return;/.test(s7) && /KidsLock\.gate\('s7:' \+ U\.id[^\n]*alt: \[\{ label: '📝 去做單元測驗'/.test(s7) && /<script src="\.\.\/kids-lock\.js"><\/script>/.test(uh),
     'so: s7.js 練習一組做完才記 n；start(prac) 先問 KidsLock.gate（alt＝單元測驗）；unit.html 載 kids-lock.js');
   // 家長熱度圖：國文另成一組（不混在國語）；還沒開的冊（L.hide）不畫
@@ -322,7 +323,7 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
 
 // ---------- 2026-12-03 code review 修正（回歸）----------
 {
-  const K = KL.keyFromUrl, src = f => fs.readFileSync(path.join(root, f), 'utf8');
+  const K = KL.keyFromUrl, src = f => readN(path.join(root, f));
   // ② 網址：只放過那一頁真的有的模式、真的值；preview 只在本機
   const cs = [['math/balance.html', '?mistakes=x', 'math:balance'], ['math/balance.html', '?mistakes=word', 'math:balance'], ['math/short-division.html', '?mistakes=word', null], ['math/short-division.html', '?mistakes=1', null],
     ['ai/secrets.html', '?mistakes=1', 'ai:secrets'], ['comics/v1e1.html', '?mistakes=1', 'v1e1'], ['chinese/idioms/idioms.html', '?i=cy012&mistakes=1', 'cy012'], ['math/balance.html', '?review=1', 'math:balance'], ['math/balance.html', '?mock=1', 'math:balance'],
