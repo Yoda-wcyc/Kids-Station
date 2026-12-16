@@ -8,7 +8,7 @@
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 const SM = require(path.join(SITE, 'syncmerge.js'));
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SS_PS || 0, PD = +process.env.SS_PD || 9523;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.SS_PS || 0, PD = +process.env.SS_PD || 0;
 let ORIGIN = 'http://127.0.0.1';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
@@ -100,9 +100,10 @@ async function run() {
   await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  const devPort = () => PD || fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0];   // port 0：Chrome 挑好的 port 寫在 profile 裡
   let code = 0;
   try {
-    let ver; for (let i = 0; i < 60 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${PD}/json/version`)).json(); } catch (e) { } if (!ver) await sleep(250); }
+    let ver; for (let i = 0; i < 60 && !ver; i++) { try { ver = await (await fetch(`http://127.0.0.1:${devPort()}/json/version`)).json(); } catch (e) { } if (!ver) await sleep(250); }
     ws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);

@@ -150,7 +150,7 @@ if (fail || !BROWSER) process.exit(fail ? 1 : 0);
 // 無頭 Chrome（--browser）
 // =====================================================================================================
 const http = require('http'), os = require('os'), { spawn } = require('child_process');
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.CM_PS || 0, PD = +process.env.CM_PD || 9431;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.CM_PS || 0, PD = +process.env.CM_PD || 0;
 let ORIGIN = 'http://127.0.0.1';
 const OUT = OUTI > 0 ? path.resolve(argv[OUTI + 1]) : null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -182,10 +182,11 @@ const LAYOUT_CHECK = `const out = [], A = ComicArt, ep = window.__ep, st = __com
   await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'cm-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  const devPort = () => PD || fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0];   // port 0：Chrome 挑好的 port 寫在 profile 裡
   let code = 0, bpass = 0; const bad = [];
   const bok = (c, m) => { if (c) bpass++; else bad.push(m); };
   try {
-    let tgt; for (let i = 0; i < 60 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${PD}/json/list`)).json()).find(t => t.type === 'page'); } catch (e) { } if (!tgt) await sleep(250); }
+    let tgt; for (let i = 0; i < 60 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${devPort()}/json/list`)).json()).find(t => t.type === 'page'); } catch (e) { } if (!tgt) await sleep(250); }
     ws = new WebSocket(tgt.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
     ws.addEventListener('message', m => {
       const d = JSON.parse(m.data);

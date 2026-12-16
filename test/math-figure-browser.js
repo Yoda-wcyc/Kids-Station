@@ -4,7 +4,7 @@
 // 用法：node test/math-figure-browser.js [網站資料夾]；MF_PD＝Chrome 除錯 port；CHROME＝chrome.exe 路徑
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
-const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), PD = +process.env.MF_PD || 21400 + Math.floor(Math.random() * 90);
+const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..')), PD = +process.env.MF_PD || 0;
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
@@ -66,8 +66,9 @@ async function ext() {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mf-'));
   const ch = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + PD, '--user-data-dir=' + dir, '--no-first-run', '--disable-background-networking', '--disable-sync', '--disable-extensions', '--hide-scrollbars', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1', 'about:blank'], { stdio: 'ignore' });
+  const devPort = () => PD || fs.readFileSync(path.join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0];   // port 0：Chrome 挑好的 port 寫在 profile 裡
   try {
-    let t; for (let i = 0; i < 60 && !t; i++) { await sleep(200); try { t = (await (await fetch('http://127.0.0.1:' + PD + '/json')).json()).find(x => x.type === 'page'); } catch (e) { } }
+    let t; for (let i = 0; i < 60 && !t; i++) { await sleep(200); try { t = (await (await fetch('http://127.0.0.1:' + devPort() + '/json')).json()).find(x => x.type === 'page'); } catch (e) { } }
     ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.x(new Error(d.error.message)) : p.y(d.result); } else if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 300)); };
     await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });

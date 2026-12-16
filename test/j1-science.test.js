@@ -115,7 +115,7 @@ if (!process.argv.includes('--browser')) { console.log('j1-science: ' + pass + '
 
 // ================= 瀏覽器實測 =================
 const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const PD = 31000 + Math.floor(Math.random() * 1000);   // S-E 包範圍 31000–31999
+const PD = 0;   // 0＝Chrome 自己挑除錯 port
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const srv = http.createServer((req, res) => {
@@ -141,8 +141,9 @@ async function main() {
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port;
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'j1sci-'));
   chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=' + PD, '--user-data-dir=' + prof, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--window-size=820,1180', 'about:blank'], { stdio: 'ignore' });
-  let list = null; for (let i = 0; i < 50 && !list; i++) { await sleep(200); try { list = (await getJ('http://127.0.0.1:' + PD + '/json/list')).filter(t => t.type === 'page'); if (!list.length) list = null; } catch (e) { } }
-  if (!list) throw new Error('Chrome 沒起來（port ' + PD + '）');
+  const devPort = () => PD || fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0];   // port 0：Chrome 挑好的 port 寫在 profile 裡
+  let list = null; for (let i = 0; i < 50 && !list; i++) { await sleep(200); try { list = (await getJ('http://127.0.0.1:' + devPort() + '/json/list')).filter(t => t.type === 'page'); if (!list.length) list = null; } catch (e) { } }
+  if (!list) throw new Error('Chrome 沒起來');
   ws = new WebSocket(list[0].webSocketDebuggerUrl);
   await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
   ws.onmessage = m => { const d = JSON.parse(m.data);

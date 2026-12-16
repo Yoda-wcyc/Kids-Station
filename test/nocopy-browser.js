@@ -9,7 +9,7 @@
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
 const SITE = path.resolve(process.argv[2] || path.join(__dirname, '..'));
-const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.NC_PS || 0, PD = +process.env.NC_PD || 9431;
+const CHROME = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', PS = +process.env.NC_PS || 0, PD = +process.env.NC_PD || 0;
 const LIVE = (process.env.NC_BASE || '').replace(/\/$/, '');
 let ORIGIN = LIVE ? new URL(LIVE).origin : 'http://127.0.0.1', BASE = LIVE || ORIGIN;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -136,10 +136,11 @@ async function run() {
   if (!LIVE) { await new Promise(r => srv.listen(PS, '127.0.0.1', r)); ORIGIN = BASE = 'http://127.0.0.1:' + srv.address().port; }
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'nc-chrome-'));
   const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${PD}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'], { stdio: 'ignore' });
+  const devPort = () => PD || fs.readFileSync(path.join(prof, 'DevToolsActivePort'), 'utf8').split('\n')[0];   // port 0：Chrome 挑好的 port 寫在 profile 裡
   let code = 0;
   try {
-    let tgt; for (let i = 0; i < 60 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${PD}/json/list`)).json()).find(t => t.type === 'page'); } catch (e) { } if (!tgt) await sleep(250); }
-    const ver = await (await fetch(`http://127.0.0.1:${PD}/json/version`)).json();
+    let tgt; for (let i = 0; i < 60 && !tgt; i++) { try { tgt = (await (await fetch(`http://127.0.0.1:${devPort()}/json/list`)).json()).find(t => t.type === 'page'); } catch (e) { } if (!tgt) await sleep(250); }
+    const ver = await (await fetch(`http://127.0.0.1:${devPort()}/json/version`)).json();
     ws = new WebSocket(tgt.webSocketDebuggerUrl); await new Promise(r => ws.addEventListener('open', r));
     const bws = new WebSocket(ver.webSocketDebuggerUrl); await new Promise(r => bws.addEventListener('open', r));   // Browser.grantPermissions 要走瀏覽器層級的連線
     const cdpPage = cdp; cdp = (method, params = {}) => { if (!method.startsWith('Browser.')) return cdpPage(method, params); const id = ++seq; bws.send(JSON.stringify({ id, method, params })); return new Promise((ok, no) => pend.set(id, { ok, no, method })); };
