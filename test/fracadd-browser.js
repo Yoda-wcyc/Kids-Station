@@ -23,6 +23,7 @@ async function go(url) { await cdp('Page.navigate', { url: ORIGIN + url }); awai
 async function width(w) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: w >= 768 ? 1180 : 812, deviceScaleFactor: 1, mobile: w < 768 }); await cdp('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await sleep(150); }
 async function shot(name) { if (!OUT) return; const r = await cdp('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }); fs.writeFileSync(path.join(OUT, name), Buffer.from(r.data, 'base64')); }
 const assert = (c, m) => { if (!c) throw new Error(m); log.push('ok ' + m); };
+async function until(expr, ms = 15000) { for (const t0 = Date.now(); Date.now() - t0 < ms; await sleep(100)) if (await ev(expr)) return true; return false; }   // 輪詢到成立（負載高時 iframe 載入很慢）
 async function tap(x, y) { for (const type of ['mousePressed', 'mouseReleased']) await cdp('Input.dispatchMouseEvent', { type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 }); await sleep(60); }
 // 真的點畫面上的按鈕（選擇器）：先捲進畫面，再點中心
 async function press(sel) {
@@ -66,8 +67,8 @@ async function run() {
   const L = await ev(`return { books: [...document.querySelectorAll('#mk-list .mk-book summary')].map(s => s.textContent), units: [...document.querySelectorAll('#mk-list .mk-uh')].map(h => h.textContent), ids: [...document.querySelectorAll('#mk-list li[data-id]')].map(li => li.dataset.id), badge: (document.querySelector('#mk-list .badge') || {}).textContent, stacked: document.querySelectorAll('#mk-list li span[style*="flex-direction:column"]').length, txt: (document.querySelector('#mk-list li') || {}).textContent, noH: document.documentElement.scrollWidth <= innerWidth + 1 }`);
   assert(L.books.length === 1 && /五上/.test(L.books[0]) && L.units.length === 1 && /單元六/.test(L.units[0]) && /異分母分數的加減/.test(L.units[0]) && L.ids.join() === q0.id && L.badge === '異分母加減' && L.stacked === 2 && /＝ ？/.test(L.txt) && L.noH, 'mk list: 五上 → 單元六 異分母分數的加減, badge, stacked fractions: ' + JSON.stringify(L));
   await shot('fa-mk-list.png');
-  await ev(`KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; document.getElementById('mk-go').click(); return 1`); await sleep(800);
-  assert(await ev(`const f = document.querySelector('.frame-wrap iframe'); return location.hash === '#s/math/mistakes-go' && !!f && /math\\/fracadd\\.html\\?mistakes=1/.test(f.src) && !!(f.contentWindow.FAPage && f.contentWindow.FAPage.R())`), '只練錯題 → iframe math/fracadd.html?mistakes=1 running');
+  await ev(`KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; document.getElementById('mk-go').click(); return 1`);
+  assert(await until(`const f = document.querySelector('.frame-wrap iframe'); return location.hash === '#s/math/mistakes-go' && !!f && /math\\/fracadd\\.html\\?mistakes=1/.test(f.src) && !!(f.contentWindow && f.contentWindow.FAPage && f.contentWindow.FAPage.R())`), '只練錯題 → iframe math/fracadd.html?mistakes=1 running');
   // 重練 3 輪（直接開頁面）：同一題、真的點數字鍵、要最簡
   for (let k = 1; k <= 3; k++) {
     await go('/math/fracadd.html?mistakes=1'); await ev(HOOK);
@@ -206,8 +207,8 @@ async function paperSeed() {
   assert(L.ids.join() === PAPER_IDS.concat(SYM_IDS).join() && L.units.length === 2 && /單元六/.test(L.units[0]) && /單元七/.test(L.units[1]) && L.badges.slice(0, PAPER_IDS.length).every(b => b === '異分母加減') && L.stacked === PAPER_IDS.reduce((s, id) => s + NFR(id), 0) && new RegExp((PAPER_IDS.length + NS) + ' 題').test(L.go) && L.noH, 'paper seed: ' + PAPER_IDS.length + ' questions in 錯題庫 → 五上 單元六 (+ ' + NS + ' 線對稱 → 單元七): ' + JSON.stringify({ ids: L.ids, units: L.units, go: L.go }));
   assert(PAPER_IDS.every(id => L.bk[id].c === 0 && L.bk[id].w === 1 && L.bk[id].t === L.bk[id].u), 'paper seed: stored c=0 w=1 t=u');
   await shot('paper-mk-list.png');
-  await ev(`KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; document.getElementById('mk-go').click(); return 1`); await sleep(800);
-  assert(await ev(`const f = document.querySelector('.frame-wrap iframe'); return !!f && /math\\/fracadd\\.html\\?mistakes=1/.test(f.src)`), 'paper seed: 只練錯題 → math/fracadd.html?mistakes=1');
+  await ev(`KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; document.getElementById('mk-go').click(); return 1`);
+  assert(await until(`const f = document.querySelector('.frame-wrap iframe'); return !!f && /math\\/fracadd\\.html\\?mistakes=1/.test(f.src)`), 'paper seed: 只練錯題 → math/fracadd.html?mistakes=1');
   // 重練：5 題都出來，真的點數字鍵；4又22/15 只提醒；最簡答案判對
   await go('/math/fracadd.html?mistakes=1'); await ev(HOOK);
   const f0 = await ev(DAILY_F);

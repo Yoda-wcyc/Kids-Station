@@ -56,12 +56,12 @@ async function practiceRun(url, wrong) {
 }
 
 async function mockRun(id, wrongId) {
-  await go('/gept/mock.html?set=' + id); await ev(HOOK); await press('#gp-go');
+  // 頁面的 Date.now 從頭凍住、改成手動時鐘 __T → 倒數（count 用 Date.now 算剩餘）停住，點完才把 __T 往前撥 1 秒讓這一畫面倒完。
+  // 不凍的話作答只有 wait 350 ms，點到一半畫面就換了；只在讀到畫面時才凍，負載高時下一畫面會在凍住前就倒完跳走（少一題）。
+  await go('/gept/mock.html?set=' + id); await ev(HOOK); await ev(`window.__T = Date.now(); Date.now = () => __T; return 1`); await press('#gp-go');
   let guard = 0;
   while (guard++ < 400) {
-    // 聽力畫面：讀狀態的同一次 eval 裡把頁面的 Date.now 凍在 10 秒前 → 倒數（count 用 Date.now 算剩餘）停住，點完再還原、讓它自己倒完換下一畫面。
-    // 不凍的話作答只有 wait 350 ms，點到一半畫面就換了（舊題點不到、或點到下一畫面同位置的選項），約一半機率失敗。
-    const st = await ev(`const R = GeptMock.R(); if (R.result) return { done: 1 }; if (document.getElementById('gp-lp')) return { lp: 1 }; if (document.getElementById('gp-rb')) return { rb: 1 }; const s = document.getElementById('gp-ls'); if (s) { window.__now0 = window.__now0 || Date.now; const t = __now0() - 10000; Date.now = () => t; } return { q0: s && s.getAttribute('data-q0') }`);
+    const st = await ev(`const R = GeptMock.R(); if (R.result) return { done: 1 }; if (document.getElementById('gp-lp')) return { lp: 1 }; if (document.getElementById('gp-rb')) return { rb: 1 }; const s = document.getElementById('gp-ls'); return { q0: s && s.getAttribute('data-q0') }`);
     if (st.done) break;
     if (st.lp) { await press('#gp-lp'); continue; }
     if (st.rb) {
@@ -73,9 +73,9 @@ async function mockRun(id, wrongId) {
     if (st.q0) {
       const qs = await ev(`const R = GeptMock.R(); const S = R.sc[R.si]; return S.qs.map(Q => ({ id: Q.id, a: Q.q.a, ans: Q.q.ans || null, n: (Q.q.opts || Q.q.pics || []).length || 3 }))`);
       for (const q of qs.filter(x => x.ans)) await ev(`const i = document.querySelector('[data-in="${q.id}"]'); if (i) { i.value = ${JSON.stringify((qs.find(x => x.id === q.id).ans || [''])[0])}; i.dispatchEvent(new Event('input', { bubbles: true })); } return 1`);   // 長篇聽力短答題（高級）
-      for (const q of qs.filter(x => !x.ans)) { const done = await ev(`return GeptMock.R().ans['${q.id}'] != null`); if (!done && await ev(`return !!document.querySelector('[data-q="${q.id}"]')`)) await press(`[data-q="${q.id}"][data-v="${q.id === wrongId ? (q.a + 1) % q.n : q.a}"]`); }
-      await ev(`if (window.__now0) Date.now = __now0; return 1`);   // 還原時鐘 → 倒數到期、自動換畫面
-      for (let i = 0; i < 40 && (await ev(`const s = document.getElementById('gp-ls'); return s && s.getAttribute('data-q0')`)) === st.q0; i++) await sleep(100);
+      for (const q of qs.filter(x => !x.ans)) { const done = await ev(`return GeptMock.R().ans['${q.id}'] != null`); if (!done && await ev(`return !!document.querySelector('[data-q="${q.id}"]')`)) await press(`[data-q="${q.id}"][data-v="${q.id === wrongId ? (q.a + 1) % q.n : q.a}"]`); for (let i = 0; i < 100 && !(await ev(`return GeptMock.R().ans['${q.id}'] != null`)); i++) await sleep(100); }
+      // 時鐘往前撥 → 倒數到期、自動換畫面；撥鐘跟「還是同一畫面」在同一次 eval 裡判斷，才不會撥到下一畫面（長篇要撥兩次：先看題目、作答）
+      for (let i = 0; i < 150 && (await ev(`const s = document.getElementById('gp-ls'), q = s && s.getAttribute('data-q0'); if (q === ${JSON.stringify(st.q0)}) __T += 1000; return q`)) === st.q0; i++) await sleep(100);
     }
   }
   return ev(`return GeptMock.R().result`);

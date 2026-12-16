@@ -137,8 +137,11 @@ async function run() {
 
   // 朗讀：全文、點一句、收起文章
   await go('/english-reading/index.html?a=h003&preview=1');
-  await press('[data-er="tts"]'); assert(await ev(`return document.querySelector('[data-er="tts"]').textContent.indexOf('停止') >= 0`), 'tts: full text playing');
-  for (let i = 0; i < 40 && await ev(`return document.querySelector('[data-er="tts"]').textContent.indexOf('停止') >= 0`); i++) await sleep(100);
+  // 測試模式一句 5 ms 就念完：負載高時點下去的 click 可能還沒到、也可能整篇已念完 → 用 observer 記下按鈕「有沒有變過 ⏹ 停止」，輪詢到看見為止
+  await ev(`window.__ttsOn = 0; const b = document.querySelector('[data-er="tts"]'); new MutationObserver(() => { if (b.textContent.indexOf('停止') >= 0) __ttsOn = 1; }).observe(b, { childList: true, characterData: true, subtree: true }); return 1`);
+  await press('[data-er="tts"]'); for (let i = 0; i < 150 && !(await ev(`return __ttsOn`)); i++) await sleep(100);
+  assert(await ev(`return __ttsOn === 1`), 'tts: full text playing');
+  for (let i = 0; i < 150 && await ev(`return document.querySelector('[data-er="tts"]').textContent.indexOf('停止') >= 0`); i++) await sleep(100);
   assert(await ev(`return document.querySelector('[data-er="tts"]').textContent === '🔊 全文朗讀'`), 'tts: finishes and resets');
   await press('#er-art .er-s[data-u="1"]'); await sleep(50);
   await press('[data-er="fold"]'); assert(await ev(`return document.getElementById('er-art').classList.contains('fold')`), 'fold: article collapses');
