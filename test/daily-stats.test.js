@@ -603,7 +603,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ];
     ENTRIES.forEach(([name, f, needle]) => { const s = read(f); ok(needle instanceof RegExp ? needle.test(s) : s.includes(needle), 'entry records: ' + name + ' (' + f + ')'); });
     if (fs.existsSync(path.join(root, 'game/hero-world/src'))) {   // 原始碼只在正本
-      ok(read('game/hero-world/src/ui/quiz.js').includes("rec('english', ok, null, wasOld(q) ? 2 : 0)"), 'hero-world source records');
+      ok(read('game/hero-world/src/ui/quiz.js').includes("rec('english', ok, (window.KE && window.KE.dailyKind(q)) || null, wasOld(q) ? 2 : 0)"), 'hero-world source records');
       // 小朋友鎮（2026-11-08 Yoda 定）：只有執照考試、工作任務算進每日英文題數，跟居民閒聊（對話、小測驗）不算
       const tm = read('game/hero-world/src/town/main.js'), body = (from, to) => tm.slice(tm.indexOf(from), tm.indexOf(to, tm.indexOf(from) + 1));
       ok((tm.match(/KidsDaily\.rec\('english'/g) || []).length === 1 && tm.includes("function countEnglish(ok, id) { if (window.KidsDaily) window.KidsDaily.rec('english', ok, null, id && localOld()(id) ? 2 : 0); }"), 'kids-town records through countEnglish only (2026-11-26: learned game questions pass prev 2)');
