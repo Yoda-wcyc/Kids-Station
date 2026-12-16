@@ -62,7 +62,7 @@ async function main() {
     assert(has('english', LN), `I4 ${w} 英文港口說明卡（聽力）：${J(isl.english)}`);
     assert(Object.values(isl).every(x => x && x.right <= x.vw + 1), `I5 ${w} 說明卡不破版`);
     // ---- P 家長頁「今天」那一行 ----
-    await go('/index.html?authok=1#parent'); await ev(`KEApp.render(); return 1`); await sleep(500);
+    await go('/index.html?authok=1#parent/report'); await ev(`KEApp.render(); return 1`); await sleep(500);
     await ev(`if (window.pgPin1) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else if (window.pgPin) { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700);
     const P = await ev(`const c = [...document.querySelectorAll('#dailyCard .dl-day')].map(d => { const k = d.querySelector('.dl-check'), r = k && k.getBoundingClientRect(); return { day: d.getAttribute('data-day'), t: k ? k.textContent.trim() : '', right: r ? r.right : 0 }; });
       if (c[0]) document.querySelector('#dailyCard .dl-day').scrollIntoView({ block: 'center' }); return { c, vw: innerWidth, sw: document.documentElement.scrollWidth }`);

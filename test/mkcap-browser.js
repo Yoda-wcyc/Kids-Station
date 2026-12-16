@@ -57,7 +57,7 @@ async function run() {
   await shotFull('01-錯題本-財商只帶id補回題目字');
   // 2 家長頁：同步大小＋只存在這台的提醒
   for (const [sync, held] of [[{ code: 'ABCD-EFGH', bytes: 87040, held: 12 }, 12], [{ code: 'ABCD-EFGH', bytes: 921000, held: 0 }, 0]]) {
-    await go('/index.html'); await ev(SEED(sync)); await go('/index.html?s=' + held + '#parent'); await UNLOCK();
+    await go('/index.html'); await ev(SEED(sync)); await go('/index.html?s=' + held + '#parent/account'); await UNLOCK();   // 12-16 家長區 8 類：同步卡在 ⚙️ 帳號與裝置
     await ev(`document.querySelectorAll('details').forEach(d => { if (d.querySelector('.sync-card')) d.open = true; }); return 1`); await sleep(300);
     const r = await ev(`const c = document.querySelector('.sync-card'); return c ? { size: (c.querySelector('.sync-size') || {}).textContent || '', held: (c.querySelector('.sync-held') || {}).textContent || '' } : null`);
     assert(r && r.size === '同步大小 ' + Math.round(sync.bytes / 1024) + ' KB／上限 1 MB', '2 家長頁同步卡：' + JSON.stringify(r));

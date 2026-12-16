@@ -63,7 +63,7 @@ async function main() {
   await go('/index.html?authok=1');
   await ev(SEED(`const SM = KESyncMerge; let dd = {}; [Date.now(), Date.now() - 864e5].forEach(t => { for (let i = 0; i < 30; i++) dd = SM.ddAdd(dd, 'x', t, 'e', true); for (let i = 0; i < 8; i++) dd = SM.ddAdd(dd, 'x', t, 'd', true); for (let i = 0; i < 11; i++) { dd = SM.ddAdd(dd, 'x', t, 'j', true); dd = SM.ddAdd(dd, 'x', t, 'p', true); } });
     localStorage.setItem('kids_daily', JSON.stringify(dd)); localStorage.setItem('kids_fin_step', JSON.stringify({ f1u1: 'p' }))`));
-  const lines = async () => { await go('/index.html?authok=1#parent'); await ev(`KEApp.render(); return 1`); await sleep(500);
+  const lines = async () => { await go('/index.html?authok=1#parent/report'); await ev(`KEApp.render(); return 1`); await sleep(500);
     await ev(`if (window.pgPin1) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else if (window.pgPin) { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700);
     return ev(`const c = [...document.querySelectorAll('#dailyCard .dl-day')].map(d => { const k = d.querySelector('.dl-check'), r = k && k.getBoundingClientRect(); return { day: d.getAttribute('data-day'), t: k ? k.textContent.trim() : '', right: r ? r.right : 0 }; });
       if (c[0]) document.querySelector('#dailyCard .dl-day').scrollIntoView({ block: 'center' }); return { c, vw: innerWidth, sw: document.documentElement.scrollWidth }`); };

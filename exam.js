@@ -147,22 +147,64 @@
   function mmHash(W) { var K = W.KidsMistakes; return K && K.hash ? K.hash : K && K._core ? K._core.hash : String; }
   var isSvg = function (o) { return typeof o === 'string' && /^\s*<svg[\s>]/i.test(o); };
   // 選項洗牌（同 quizkit.js prep／geo.js perm：題庫的正解多半放第 0 個）；ord[畫面第幾個]＝原始索引，判分照 ord 換回去；是非題 ⭕ 對／❌ 錯 不洗
-  function mcOf(key, kind, id, stem, opts, a, ex) {
-    var ord = opts.map(function (_, i) { return i; }); if (opts !== TF) ord = shuffle(ord, Math.random);
+  function mcOf(key, kind, id, stem, opts, a, ex, rand) {
+    var ord = opts.map(function (_, i) { return i; }); if (opts !== TF) ord = shuffle(ord, rand || Math.random);
     return Object.assign({ key: key, kind: kind, id: id, type: 'mc', stem: stem, ctx: '', opts: ord.map(function (i) { return esc(opts[i]); }), ord: ord, a: a }, ex || {});
   }
+  /* 出卷模式（12-16「我要出考卷」，paper-core.js）：pool(W, u, {forPaper:true, rand}) 另外收段考不出的題型，每題加 cat（大題）；段考模式（不傳）輸出跟以前一模一樣。
+     cat：listen 聽力（say＋parts＝[{t, spk}] 同 gept-tts）、mc、tf、fill（數學 num／frac、英文 tb-fill-type／zh2en-type）、calc（國一數學作者應用題 k＝w…）、
+     multi（數學 nums／set，只能印）、write（tb-answer-type、tb-ask-type、reorder；tb-write 只能印＝off:true）、group（題組：grp＋ctx 材料）、match（match／order，只能印：left＋opts＋ord）。
+     ext:true＝延伸題（只有數學有；社會自然的延伸題 MMExam 本來就排掉）。英文：題目照 id 固定種子產生（tb-listen 的干擾選項是亂數挑的），三邊才會一樣。 */
+  function perm(n, rand) { var o = shuffle(Array.from({ length: n }, function (_, i) { return i; }), rand || Math.random); return n > 1 && o.every(function (x, i) { return x === i; }) ? o.slice(1).concat(o[0]) : o; }   // 不能剛好是原順序（答案就露出來了）
+  function blockHtml(b) {   // 題組材料一塊（同 reading-core blockHTML／s7-ui 史料框的資料格式；地圖、統計圖不出）
+    if (typeof b === 'string') return '<p>' + esc(b) + '</p>';
+    if (!b || typeof b !== 'object') return '';
+    var t = b.table || b.timeline;
+    if (b.h) return '<h4>' + esc(b.h) + '</h4>';
+    if (b.table) return '<table class="ex-tb">' + (t.cap ? '<caption>' + esc(t.cap) + '</caption>' : '') + '<thead><tr>' + (t.head || []).map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' + (t.rows || []).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    if (b.timeline) return '<div class="ex-tl">' + (t.cap ? '<b>' + esc(t.cap) + '</b>' : '') + '<ol>' + t.items.map(function (r) { return '<li><b>' + esc(r[0]) + '</b> ' + esc(r[1]) + '</li>'; }).join('') + '</ol></div>';
+    if (b.svg) return '<figure class="ex-fig">' + b.svg + (b.cap ? '<figcaption>' + esc(b.cap) + '</figcaption>' : '') + '</figure>';
+    if (b.src != null) return '<blockquote class="ex-src">' + esc(b.src) + (b.from ? '<small>' + esc(b.from) + '</small>' : '') + '</blockquote>';
+    if (b.box) return '<div class="ex-box">' + (b.title ? '<b>' + esc(b.title) + '</b>' : '') + b.box.map(function (l) { return '<p>' + esc(l) + '</p>'; }).join('') + '</div>';
+    if (b.poem) return '<p>' + b.poem.map(esc).join('<br>') + '</p>';
+    if (b.doc) return '<p><b>' + esc(b.doc) + '</b>' + (b.from ? ' <small>' + esc(b.from) + '</small>' : '') + '</p>';
+    return '';
+  }
+  // match／order（社會、自然，只能印）：右欄／項目照 ord 打亂顯示；raw 留原題
+  function matchOf(key, kind, id, q, ex, rand, itemText) {
+    var m = q.type === 'match', src = m ? q.pairs.map(function (p) { return p[1]; }) : q.items.map(itemText || String), ord = perm(src.length, rand);
+    return Object.assign({ key: key, kind: kind, id: id, type: q.type, stem: esc(q.q), ctx: '', left: m ? q.pairs.map(function (p) { return esc(p[0]); }) : undefined, opts: ord.map(function (i) { return esc(src[i]); }), ord: ord, raw: q, cat: 'match' }, ex || {});
+  }
+  var EN_CAT = { 'tb-listen': 'listen', 'tb-pic': 'listen', 'tb-talk': 'listen', 'tb-fill': 'mc', 'tb-answer': 'mc', 'tb-ed': 'mc', 'tb-read': 'group', 'tb-fill-type': 'fill', 'zh2en-type': 'fill', 'tb-answer-type': 'write', 'tb-ask-type': 'write', reorder: 'write', 'tb-write': 'write' };
+  function enPaper(W, E, u, pre, o) {
+    return E.meta.filter(function (m) { return m.id.indexOf(pre) === 0 && EN_CAT[m.type]; }).map(function (m) {
+      var R0 = Math.random; Math.random = seeded('en|' + m.id); try { return E.get(m.id); } finally { Math.random = R0; }
+    }).filter(function (q) { return q && (!q.options || q.type === 'reorder' || q.options.indexOf(q.answer) >= 0); }).map(function (q) {
+      var cat = EN_CAT[q.type], stem = esc(q.prompt) + (q.sub ? '<div class="ex-sub">' + esc(q.sub) + '</div>' : ''), ex = { raw: q, same: q.speakText, cat: cat }, g;
+      if (cat === 'listen') { ex.parts = q.parts || [{ t: q.speakText, spk: 'N' }]; ex.say = ex.parts.map(function (p) { return p.t; }).join(' '); }
+      if ((g = /:(talk|rd):(\w+)q\d+$/.exec(q.id))) ex.grp = u.key + '|' + g[1] + ':' + g[2];   // 同一段對話／短文的題
+      if (q.type === 'tb-read') ex.ctx = jcCtx({ kind: 'psg', title: q.passage.title, text: q.passage.body.join('\n') });
+      if (q.options && q.type !== 'reorder') { ex.raw = q = Object.assign({}, q, { options: q.options.slice().sort() }); return mcOf(u.key, 'english', q.id, stem, q.options, q.options.indexOf(q.answer), ex, o.rand); }
+      var it = Object.assign({ key: u.key, kind: 'english', id: q.id, type: 'text', stem: stem, ctx: '' }, ex);
+      if (q.type === 'tb-write') it.off = true;   // 半自動批改，線上不出
+      if (q.type === 'reorder') { var chips = q.options.slice().sort(); it.raw = Object.assign({}, q, { options: chips }); it.ord = perm(chips.length, o.rand); it.opts = it.ord.map(function (i) { return esc(chips[i]); }); }
+      return it;
+    });
+  }
   var POOL = {
-    math: function (W, u) {
-      var MG = W.MG; if (!MG || !MG.UNITS[u.uid]) return [];
-      return MG.bank(u.uid).filter(function (q) { return !q.ext && !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num'); }).map(function (q) {
-        var o = { key: u.key, kind: 'math', id: 'mg:' + q.id, type: q.t === 'mc' ? 'mc' : q.form === 'f' ? 'frac' : 'num', stem: MG.html(q.q) + (q.svg ? '<div class="ex-fig">' + q.svg + '</div>' : ''), ctx: '', suf: q.suf ? MG.html(q.suf) : '', raw: q };
-        if (q.t === 'mc') { o.ord = MG.optOrder(q); o.opts = o.ord.map(function (i) { return MG.html(q.opts[i]); }); }
+    math: function (W, u, o) {
+      var MG = W.MG, P = o.forPaper; if (!MG || !MG.UNITS[u.uid]) return [];
+      return MG.bank(u.uid).filter(function (q) { return P ? !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num' || q.t === 'set' || (q.t === 'nums' && !q.form)) : !q.ext && !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num'); }).map(function (q) {
+        var o = { key: u.key, kind: 'math', id: 'mg:' + q.id, type: q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' ? q.t : q.form === 'f' ? 'frac' : 'num', stem: MG.html(q.q) + (q.svg ? '<div class="ex-fig">' + q.svg + '</div>' : ''), ctx: '', suf: q.suf ? MG.html(q.suf) : '', raw: q };
+        if (q.t === 'mc' || q.t === 'set') { o.ord = MG.optOrder(q); o.opts = o.ord.map(function (i) { return MG.html(q.opts[i]); }); }
+        if (P) { o.cat = q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' ? 'multi' : /^g7/.test(q.u) && /^w/.test(q.k) ? 'calc' : 'fill'; if (q.ext) o.ext = true; }   // 國一作者應用題 k 一律 w 開頭（MG.more）；五年級沒有標記＝併入 fill
         return o;
       });
     },
-    english: function (W, u) {
+    english: function (W, u, o) {
       var E = enEngine(W); if (!E) return [];
       var pre = 'tb:' + u.uid + ':';
+      if (o.forPaper) return enPaper(W, E, u, pre, o);
       return E.meta.filter(function (m) { return m.id.indexOf(pre) === 0 && (EN_MC[m.type] || EN_TYPE[m.type]); }).map(function (m) { return E.get(m.id); })
         .filter(function (q) { return q && !q.hear && !q.play && !q.parts && (EN_TYPE[q.type] || (q.options && q.options.indexOf(q.answer) >= 0)); }).map(function (q) {
           if (EN_MC[q.type]) q = Object.assign({}, q, { options: q.options.slice().sort() });   // 引擎每次載入都重洗選項 → 排成固定順序，重新整理後才接得回原本的選項
@@ -170,32 +212,45 @@
           return EN_MC[q.type] ? mcOf(u.key, 'english', q.id, stem, q.options, q.options.indexOf(q.answer), { raw: q, same: q.speakText }) : { key: u.key, kind: 'english', id: q.id, type: 'text', stem: stem, ctx: '', raw: q, same: q.speakText };
         });
     },
-    social: function (W, u) { return mmPool(W, u, W.DATA_SOCIAL); },
-    science: function (W, u) { return mmPool(W, u, W.DATA_SCIENCE); },
-    science7: function (W, u) { return mmPool(W, u, W.DATA_SCIENCE); },
-    s7: function (W, u) {
+    social: function (W, u, o) { return mmPool(W, u, W.DATA_SOCIAL, o); },
+    science: function (W, u, o) { return mmPool(W, u, W.DATA_SCIENCE, o); },
+    science7: function (W, u, o) { return mmPool(W, u, W.DATA_SCIENCE, o); },
+    s7: function (W, u, o) {
       var S = W.S7, U = S && S.U && S.U[u.uid]; if (!U) return [];
-      return S.leaves(U.test).concat(S.leaves(U.practice)).filter(function (x) { var q = x.q; return !x.set && q && (q.type === 'mc' || q.type === 'tf') && !q.fig && !S.isMap(q) && !S.isChart(q); })
+      var L = S.leaves(U.test).concat(S.leaves(U.practice));
+      if (o.forPaper) return L.map(function (x) {   // 題組（材料有地圖、統計圖的不出）、配合排序也收
+        var q = x.q, ex = { raw: q }; if (!q || q.fig || S.isMap(q) || S.isChart(q)) return null;
+        if (q.type === 'match' || q.type === 'order') return x.set ? null : matchOf(u.key, 's7', 's7:' + q.id, q, null, o.rand, S.itemText);
+        if (!(q.type === 'mc' || q.type === 'tf')) return null;
+        if (x.set) { if ((x.set.mat || []).some(function (b) { return b && typeof b === 'object' && (b.chart || b.map); })) return null; ex.grp = u.key + '|' + x.set.set; ex.ctx = '<div class="ex-ctx">' + (x.set.mat || []).map(blockHtml).join('') + '</div>'; }
+        ex.cat = x.set ? 'group' : q.type;
+        if (q.type === 'tf') ex.raw0 = TF;
+        return q.type === 'tf' ? mcOf(u.key, 's7', 's7:' + q.id, esc(q.q), TF, q.a ? 0 : 1, ex, o.rand) : mcOf(u.key, 's7', 's7:' + q.id, esc(q.q), q.opts, q.a, ex, o.rand);
+      }).filter(Boolean);
+      return L.filter(function (x) { var q = x.q; return !x.set && q && (q.type === 'mc' || q.type === 'tf') && !q.fig && !S.isMap(q) && !S.isChart(q); })
         .map(function (x) { var q = x.q; return q.type === 'tf' ? mcOf(u.key, 's7', 's7:' + q.id, esc(q.q), TF, q.a ? 0 : 1, { raw: q, raw0: TF }) : mcOf(u.key, 's7', 's7:' + q.id, esc(q.q), q.opts, q.a, { raw: q }); });
     },
-    geo: function (W, u) {
+    geo: function (W, u, o) {
       var U = W.Geo && W.Geo.unit(u.uid); if (!U) return [];
       return (U.practice || []).concat(U.test || []).filter(function (q) { return q.type === 'mc' && !q.fig && Array.isArray(q.opts); })
-        .map(function (q) { return mcOf(u.key, 'geo', q.id, esc(q.q), q.opts, q.a, { raw: q }); });
+        .map(function (q) { return mcOf(u.key, 'geo', q.id, esc(q.q), q.opts, q.a, o.forPaper ? { raw: q, cat: 'mc' } : { raw: q }, o.rand); });
     },
-    c5: function (W, u) {
+    c5: function (W, u, o) {
       var D = W.DATA_C5 && W.DATA_C5[u.uid]; if (!D) return [];
       return D.questions.map(function (q) {
         var x = q.pid && D.passages.filter(function (p) { return p.pid === q.pid; })[0], ex = { raw: q };
         if (x) { ex.grp = u.key + '|' + q.pid; ex.ctx = jcCtx({ kind: 'psg', title: x.title, text: x.text }); }
-        return q.type === 'tf' ? mcOf(u.key, 'c5', q.id, esc(q.q), TF, q.a ? 0 : 1, ex) : mcOf(u.key, 'c5', q.id, esc(q.q), q.opts, q.a, ex);
+        if (o.forPaper) ex.cat = x ? 'group' : q.type === 'tf' ? 'tf' : 'mc';
+        return q.type === 'tf' ? mcOf(u.key, 'c5', q.id, esc(q.q), TF, q.a ? 0 : 1, ex, o.rand) : mcOf(u.key, 'c5', q.id, esc(q.q), q.opts, q.a, ex, o.rand);
       });
     },
-    jc: function (W, u) {
+    jc: function (W, u, o) {
       var JC = W.JC, U = JC && W.JC_CATALOG ? JC.unit(W.JC_CATALOG, u.uid) : null, t = U && JC.T[U.tid]; if (!t) return [];
       return JC.bank(t).map(function (q) { var mc = JC.toMc(q, t); return mc && mc.type === 'mc' ? { q: q, mc: mc } : null; }).filter(Boolean).map(function (x) {
         var id = JC.qid(u.uid, x.q.id), ord = JC.shuffle(x.mc.opts.map(function (_, i) { return i; }), JC.rng(id + ':exam'));
-        return { key: u.key, kind: 'jc', id: id, type: 'mc', stem: esc(x.mc.q), ctx: jcCtx(x.mc.ctx), opts: ord.map(function (i) { return esc(x.mc.opts[i]); }), ord: ord, a: x.mc.a, raw: x.q, unit: U, text: t };
+        var it = { key: u.key, kind: 'jc', id: id, type: 'mc', stem: esc(x.mc.q), ctx: jcCtx(x.mc.ctx), opts: ord.map(function (i) { return esc(x.mc.opts[i]); }), ord: ord, a: x.mc.a, raw: x.q, unit: U, text: t };
+        if (o.forPaper) { it.cat = x.q.psg && x.mc.ctx && x.mc.ctx.kind === 'psg' ? 'group' : 'mc'; if (it.cat === 'group') it.grp = u.key + '|' + x.q.psg; }   // 同一篇課文短文的題＝題組
+        return it;
       });
     }
   };
@@ -205,14 +260,24 @@
     return '<div class="ex-ctx">' + (c.title ? '<b>' + esc(c.title) + '</b>　' : '') + esc(c.text) + '</div>';
   }
   // 社會自然（五六年級、國一自然）：單元測驗組卷（MMExam.unitPaper）多組幾次湊出整個題庫（同一個 mk 只留一份），只留選擇／是非、不要題組與圖
-  function mmPool(W, u, D) {
-    var X = W.MMExam; if (!X || !D) return [];
+  function mmPool(W, u, D, o) {
+    var X = W.MMExam, P = o.forPaper; if (!X || !D) return [];
     if (W.SGen && D.gens && !D.__exGen) { D.__exGen = 1; (D.units || []).forEach(function (x) { var g = D.gens[x.id]; if (g) try { x.quiz = (x.quiz || []).concat(W.SGen.build(x.id, g)); } catch (e) { } }); }   // 同 mindmap.js：國一自然程式題接在練習題後面
     var seen = {}, out = [], rand = seeded('ex|' + u.uid), h0 = mmHash(W), hash = function (s) { return (D.qid || {})[s] || h0(s); };   // 同 mindmap.js qHash：題目改過字照舊用原本的 id，錯題本才接得上
     for (var i = 0; i < 8; i++) {
-      var P = X.unitPaper({ units: D.units, exam: D.exam }, u.uid, { hash: hash, rand: rand }); if (!P) break;
-      P.items.forEach(function (it) {
-        var q = it.q; if (seen[it.mk] || it.grp || q.fig || !(q.type === 'mc' || q.type === 'tf') || (q.opts || []).some(isSvg)) return;
+      var Pp = X.unitPaper({ units: D.units, exam: D.exam }, u.uid, { hash: hash, rand: rand }); if (!Pp) break;
+      Pp.items.forEach(function (it) {
+        var q = it.q;
+        if (P) {   // 出卷：題組（mc／tf 小題）、配合排序也收；有圖的照舊不出
+          if (seen[it.mk] || q.fig || (q.opts || []).some(isSvg)) return;
+          var ex = { raw: q, it: it, subj: u.subj, cat: it.grp ? 'group' : q.type };
+          if (q.type === 'match' || q.type === 'order') { if (it.grp) return; seen[it.mk] = 1; return out.push(matchOf(u.key, u.kind, it.mk, q, { it: it, subj: u.subj }, o.rand)); }
+          if (!(q.type === 'mc' || q.type === 'tf')) return;
+          if (it.grp) { ex.grp = u.key + '|' + it.grp.id; ex.ctx = '<details class="ex-ctx" open><summary>📄 ' + esc(it.grp.title) + '</summary>' + (it.grp.body || []).map(blockHtml).join('') + '</details>'; }
+          seen[it.mk] = 1;
+          return out.push(q.type === 'tf' ? mcOf(u.key, u.kind, it.mk, esc(q.q), TF, q.a ? 0 : 1, ex, o.rand) : mcOf(u.key, u.kind, it.mk, esc(q.q), q.opts, q.a, ex, o.rand));
+        }
+        if (seen[it.mk] || it.grp || q.fig || !(q.type === 'mc' || q.type === 'tf') || (q.opts || []).some(isSvg)) return;
         seen[it.mk] = 1;
         out.push(q.type === 'tf' ? mcOf(u.key, u.kind, it.mk, esc(q.q), TF, q.a ? 0 : 1, { raw: q, it: it, subj: u.subj }) : mcOf(u.key, u.kind, it.mk, esc(q.q), q.opts, q.a, { raw: q, it: it, subj: u.subj }));
       });
@@ -224,7 +289,8 @@
     if (!W.KE || !W.DATA_TEXTBOOK) return null;
     return (W.__exEn = new W.KE.Engine({ words: W.DATA_WORDS, phrases: W.DATA_PHRASES, roots: W.DATA_ROOTS, grammar: W.DATA_GRAMMAR, patterns: W.DATA_PATTERNS, textbook: W.DATA_TEXTBOOK }));
   }
-  function pool(W, u) { try { return (POOL[u.kind] || function () { return []; })(W, u) || []; } catch (e) { if (W.console) W.console.error(e); return []; } }
+  // o＝{forPaper, rand}：出卷模式（見 enPaper 上面）；rand＝選項洗牌用（不傳＝Math.random，同段考）
+  function pool(W, u, o) { try { return (POOL[u.kind] || function () { return []; })(W, u, o || {}) || []; } catch (e) { if (W.console) W.console.error(e); return []; } }
 
   // ---------- 判分 ----------
   // v：mc＝畫面上第幾個選項；num／text＝字串；frac＝{w,n,d}；沒作答＝null → {ok, ans(HTML 正解), why(HTML), e?, msg?(數學的提醒，例：還可以再約分)}
@@ -327,8 +393,35 @@
     return o.qs.length ? o : null;
   }
 
+  // ---------- 載題庫 script（瀏覽器；exam.html 和 paper/ 各頁共用）：同一支只載一次、照順序 ----------
+  // base＝頁面到網站根目錄的路徑（exam.html＝''、paper/*.html＝'../'）；loadBad()＝有檔案載不到（網路斷了），重新整理才會再載一次
+  var loaded = {}, bad = false;
+  function loadJs(src, base) {
+    var k = src.split('?')[0];
+    if (loaded[k]) return loaded[k];
+    if ([].some.call(document.scripts, function (s) { return s.src && s.src.split('?')[0].slice(-k.length - 1) === '/' + k; })) return (loaded[k] = Promise.resolve());
+    return (loaded[k] = new Promise(function (ok) { var s = document.createElement('script'); s.src = (base || '') + src; s.onload = function () { ok(); }; s.onerror = function () { bad = true; ok(); }; document.body.appendChild(s); }));
+  }
+  function seq(list, base) { return list.reduce(function (p, s) { return p.then(function () { return s ? loadJs(s, base) : null; }); }, Promise.resolve()); }
+  var hostHtml = {};
+  function hostList(name, uids, base) {
+    var S = SRC[name]; if (!S) return Promise.resolve();
+    if (!S.host) return seq(uids.map(function (u) { return S.unitFile(u, root); }), base);
+    var h = hostHtml[S.host] || (hostHtml[S.host] = fetch((base || '') + S.host, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).catch(function () { bad = true; return ''; }));
+    return h.then(function (html) {
+      var list = hostScripts(html, S.host, S.re).filter(function (p) { return !S.keep || S.keep(p.split('?')[0], uids); });
+      return seq(list, base).then(function () { return S.unitFile ? seq(uids.map(function (u) { return S.unitFile(u, root); }), base) : null; });
+    });
+  }
+  // 勾了哪些單元（[{kind, uid}]）→ 依題庫分批載
+  function loadFor(units, base) {
+    var by = {}; units.forEach(function (u) { (by[u.kind] = by[u.kind] || []).push(u.uid); });
+    return Object.keys(by).reduce(function (p, k) { return p.then(function () { return hostList(k, by[k], base); }); }, Promise.resolve());
+  }
+
   var EX = { SS_KEY: SS_KEY, numIn: numIn, uniqFirst: uniqFirst, pack: pack, unpack: unpack, NS: NS, SEC: SEC, PICK_KEY: PICK_KEY, SRC: SRC, ORDER: ORDER, hostScripts: hostScripts, unitOf: unitOf, ranges: ranges, allUnits: allUnits, defaults: defaults,
-    plan: plan, arrange: arrange, build: build, shuffle: shuffle, seeded: seeded, pool: pool, judge: judge, mistake: mistake, enMistake: enMistake, summary: summary, enEngine: enEngine };
+    plan: plan, arrange: arrange, build: build, shuffle: shuffle, seeded: seeded, pool: pool, judge: judge, mistake: mistake, enMistake: enMistake, summary: summary, enEngine: enEngine,
+    loadFor: loadFor, loadBad: function () { return bad; }, EN_CAT: EN_CAT };
   root.KidsExam = EX;
   if (typeof module !== 'undefined' && module.exports) module.exports = EX;
   if (typeof document === 'undefined' || !document.getElementById('ex-app')) return;
@@ -342,31 +435,6 @@
   var sv = function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
   var ONE = new URLSearchParams(location.search).get('u');   // ?u=<單元key>：只勾這個單元
   var R = null, PICK = null, CFG = { n: 20, timer: false }, PAPER = null;
-
-  // 載 script（同一支只載一次；照順序）
-  var loaded = {}, bad = false;   // bad＝有檔案載不到（網路斷了）；重新整理才會再載一次
-  function loadJs(src) {
-    var k = src.split('?')[0];
-    if (loaded[k]) return loaded[k];
-    if ([].some.call(document.scripts, function (s) { return s.src && s.src.split('?')[0].slice(-k.length - 1) === '/' + k; })) return (loaded[k] = Promise.resolve());
-    return (loaded[k] = new Promise(function (ok) { var s = document.createElement('script'); s.src = src; s.onload = function () { ok(); }; s.onerror = function () { bad = true; ok(); }; document.body.appendChild(s); }));
-  }
-  function seq(list) { return list.reduce(function (p, s) { return p.then(function () { return s ? loadJs(s) : null; }); }, Promise.resolve()); }
-  var hostHtml = {};
-  function hostList(name, uids) {
-    var S = SRC[name]; if (!S) return Promise.resolve();
-    if (!S.host) return seq(uids.map(function (u) { return S.unitFile(u, W); }));
-    var h = hostHtml[S.host] || (hostHtml[S.host] = fetch(S.host, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw r.status; return r.text(); }).catch(function () { bad = true; return ''; }));
-    return h.then(function (html) {
-      var list = hostScripts(html, S.host, S.re).filter(function (p) { return !S.keep || S.keep(p.split('?')[0], uids); });
-      return seq(list).then(function () { return S.unitFile ? seq(uids.map(function (u) { return S.unitFile(u, W); })) : null; });
-    });
-  }
-  // 勾了哪些單元 → 依題庫分批載
-  function loadFor(units) {
-    var by = {}; units.forEach(function (u) { (by[u.kind] = by[u.kind] || []).push(u.uid); });
-    return Object.keys(by).reduce(function (p, k) { return p.then(function () { return hostList(k, by[k]); }); }, Promise.resolve());
-  }
 
   function data() { var KD = W.KidsDone; return KD ? KD.data() : { textbook: W.DATA_TEXTBOOK || [] }; }
   // kids_exam_pick 壞掉（null、字串、數字、陣列）＝當成 {}

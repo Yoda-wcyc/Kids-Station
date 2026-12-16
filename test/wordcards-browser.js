@@ -157,7 +157,7 @@ async function run() {
   await go('/index.html?auto=1#practice'); await ev(HOOK);
   const pr = await ev(`return { lv: document.querySelectorAll('input[name="lv"]').length, src: document.querySelectorAll('input[name="src"]').length, auto: (document.getElementById('wauto') || {}).textContent || '' }`);
   assert(pr.lv === 0 && pr.src === 0 && /自動由易到難/.test(pr.auto), 'practice page: no level / source choice, says automatic ' + JSON.stringify(pr));
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
+  await go('/index.html#parent/scope'); await ev(PIN_OK); await sleep(300);
   const opts = await ev(`const s = document.getElementById('wsc'); return s ? [...s.options].map(o => o.value + '=' + o.textContent) : null`);
   assert(opts && opts[0].startsWith('=自動') && opts.some(o => o.startsWith('tb=')) && opts.some(o => o.startsWith('src:gept1=')) && !opts.some(o => o.startsWith('src:cefrj-a2=')) && opts[opts.length - 1].startsWith('*=不分年級'), 'parent page: word scope select (12-04 五六年級島：範圍＝島 ∩ 家長範圍，0 字的來源不列；最後是「不分年級」) ' + JSON.stringify(opts));
   assert(['lv:1=只背等級 1（401 字）', 'lv:2=只背等級 2', 'lv:3=只背等級 3', 'lv:4=只背國中（lv4）'].every(t => opts.some(o => o.startsWith(t))), 'parent page: single-level options lv1 (五六年級島 401 字) / lv2 / lv3 / lv4 ' + JSON.stringify(opts.filter(o => /^lv:/.test(o))));
@@ -168,7 +168,7 @@ async function run() {
   const l3 = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = ${cnt('lv:3')};
     return { all: cards.length > 0 && cards.every(w => w && w.lv === 3), prog: document.getElementById('prog').textContent, n }`);
   assert(l3.all && l3.prog === `單字 ⭐ 學會了 0/${l3.n}`, 'scope lv:3 → only level-3 cards, denominator = level-3 words on this island ' + JSON.stringify(l3));
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300);
+  await go('/index.html#parent/scope'); await ev(PIN_OK); await sleep(300);
   await ev(`const s = document.getElementById('wsc'); s.value = 'src:gept1'; s.dispatchEvent(new Event('change')); return 1`);
   await go('/index.html#learn/words'); await sleep(300);
   const sc = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); const n = ${cnt('src:gept1')};
@@ -178,7 +178,7 @@ async function run() {
   await go('/index.html#learn/words/moe800'); await sleep(300);
   const u = await ev(`const cards = [...document.querySelectorAll('#wl .card .w')].map(e => DATA_WORDS.find(x => x.w === e.textContent)); return { all: cards.length && cards.every(w => w && w.src === 'moe800'), note: (document.getElementById('wscope-note') || {}).textContent || '' }`);
   assert(u.all && /只看/.test(u.note), '#learn/words/moe800 (gept links) still opens that source ' + JSON.stringify(u));
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(300); await ev(`const s = document.getElementById('wsc'); s.value = ''; s.dispatchEvent(new Event('change')); return 1`);
+  await go('/index.html#parent/scope'); await ev(PIN_OK); await sleep(300); await ev(`const s = document.getElementById('wsc'); s.value = ''; s.dispatchEvent(new Event('change')); return 1`);
   const wide = await ev(`return document.documentElement.scrollWidth <= innerWidth + 1`);
   assert(wide, 'iPad 820px: no horizontal scroll');
 }

@@ -42,7 +42,7 @@
       { id: 'paper-15', title: '約分通分 15 題', icon: '🧮', src: 'math/paper.html?set=15', hidden: true },
       { id: 'paper-20', title: '期中類題 20 題', icon: '📋', src: 'math/paper.html?set=20', hidden: true },
       { id: 'paper-1517', title: '第15、17題類題 5 題', icon: '📋', src: 'math/paper.html?set=1517', hidden: true },
-      // 2026-11-06：🎬 動畫教學 7 段（math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
+      // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K 共 11 段；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
       { id: 'anim', title: '🎬 動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
@@ -78,8 +78,8 @@
       ['n9', '熱的影響與傳播', '六上 單元一'], ['n10', '多變的天氣', '六上 單元二'], ['n11', '發現大地的奧祕', '六上 單元三'], ['n12', '電磁與生活', '六上 單元四'],
       ['n13', '簡單機械', '六下 單元一'], ['n14', '生活中的聲音', '六下 單元二'], ['n15', '寰宇永續護地球', '六下 單元三']]
   };
-  // 🎬 動畫教學 7 段（標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字列 7 段、看完的打 ✓
-  const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小']];
+  // 🎬 動畫教學 11 段（H～K＝五上單元八，2026-12-16；標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字列每一段、看完的打 ✓
+  const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小'], ['H', '兩步驟連除'], ['I', '多步驟問題：併式和括號'], ['J', '分配律'], ['K', '平均']];
   function animDesc() { let s = {}; try { s = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { } return ANIM_SEGS.map(([c, t]) => `${s[c] ? '✓' : '・'}${c} ${t}`).join('　'); }
   const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節
   const mmLab = (x, i) => x[2] || '單元' + NUMS[i], mmBook = x => x[2] ? x[2].split(' ')[0] : '五上';
@@ -290,7 +290,8 @@
       [{ learn: [m('multiples', '✖️', '倍數：教學', 'learn'), an('A'), an('C')], practice: [m('multiples', '✖️', '倍數：練習', 'practice')], test: [m('multiples', '✖️', '倍數：考試（隨機卷、紙本第一回、第二回）', 'test')] }, 'math:mul'],
       [{ learn: [m('fraction', '🍰', '分數比較大小：教學', 'learn'), an('F')], practice: [m('fraction', '🍰', '分數比較大小：練習', 'practice')], test: [m('fraction', '🍰', '分數比較大小：考試', 'test')].concat(paper ? [m('paper-15', '🧮', '約分通分 15 題（紙本類題）', 'test')] : []) }, 'math:frc'],
       [{ learn: [an('D'), an('E')] }],
-      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }]];
+      [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
+      null, [{ learn: [an('H'), an('I'), an('J'), an('K')] }]];   // 單元七沒有延伸；單元八 8-1～8-4 動畫（2026-12-16）
     const ext = (b, i) => { const T = b === 'g5a' && g5a[i] && g5a[i][0], o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
     const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },]
       .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },

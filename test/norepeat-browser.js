@@ -130,7 +130,7 @@ async function run() {
   const ug = ui.find(r => r.k === 'g'), uh = ui.find(r => r.k === 'h');
   assert(ug && /🎉 這裡全部學會了/.test(ug.t) && ug.done && uh && /🎉 這裡全部學會了/.test(uh.t), '首頁今日清單：地理、歷史 ✅「🎉 這裡全部學會了」 ' + JSON.stringify(ui.map(r => r.k + ':' + r.t.replace(/\s+/g, ' '))));
   await ev(`const t = document.getElementById('td'); if (t) t.scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('6-home-all-learned');
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
+  await go('/index.html#parent/report'); await ev(PIN_OK); await sleep(400);   // 12-16 家長區 8 類：每日紀錄在 📊 學習狀況、改每日目標在 🎯
   const pc = await ev(`const c = document.querySelector('#dailyCard .dl-check'); return c ? c.textContent : (document.getElementById('dailyCard') || {}).textContent || ''`);
   assert(/歷史 🎉 全部學會了/.test(pc) && /地理 🎉 全部學會了/.test(pc) && new RegExp('完成 2/' + T.length + ' 項').test(pc) && /、📖 英文閱讀 0\/1(、財商 0\/1（還要：.*）)?$/.test(pc), `家長頁今天：完成 2/${T.length} 項（歷史、地理 🎉 全部學會了；11/24 起多英文閱讀、12/03 起多財商） ` + pc);
   await ev(`document.getElementById('dailyCard').scrollIntoView({ block: 'start' }); return 1`); await sleep(200); await shot('7-parent-daily-card');
@@ -138,9 +138,12 @@ async function run() {
   assert(wide, 'iPad 820px: no horizontal scroll on the parent page');
 
   // ---- 5. 家長頁「🎯 改每日目標」英文閱讀（2026-11-26）：改成 0 → 清單不列這一項、不擋完成；存在 dg 第 12 欄 ----
+  await ev(`location.hash = '#parent/goals'; return 1`); await sleep(400);
   const f5 = await ev(`const b = document.getElementById('dgB'); if (!b) return null; const v0 = b.value; b.value = '0'; document.getElementById('dgSave').click(); await new Promise(r => setTimeout(r, 300));
-    const c = document.querySelector('#dailyCard .dl-check'), dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'), k = Object.keys(dg).sort().pop();
-    return { v0, check: c ? c.textContent : '', sum: (document.querySelector('#dgBox summary') || {}).textContent || '', dg: dg[k], rows: KidsDaily.today().rows.map(r => r.key) }`);
+    const dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'), k = Object.keys(dg).sort().pop();
+    return { v0, sum: (document.querySelector('#dgBox summary') || {}).textContent || '', dg: dg[k], rows: KidsDaily.today().rows.map(r => r.key) }`);
+  await ev(`location.hash = '#parent/report'; return 1`); await sleep(400);   // 改完目標回 📊 看今天那一行
+  if (f5) f5.check = await ev(`const c = document.querySelector('#dailyCard .dl-check'); return c ? c.textContent : ''`);
   // 2026-12-02 dg 多第 13 欄「財商」（kids-daily.js GOAL index 12）：英文閱讀仍是第 12 欄（index 11）
   assert(f5 && f5.v0 === '1' && f5.dg.split(',').length === 13 && f5.dg.split(',')[11] === '0' && new RegExp('完成 2/' + (T.length - 1) + ' 項').test(f5.check) && !/英文閱讀/.test(f5.check) && /英文閱讀 0 篇、財商 1 單元）/.test(f5.sum) && !f5.rows.includes('b'), `家長改英文閱讀 0 篇 → dg 13 欄、第 12 欄 0、清單不列英文閱讀（完成 2/${T.length - 1}）` + JSON.stringify(f5));
   await shot('8-parent-goal-english-reading-0');

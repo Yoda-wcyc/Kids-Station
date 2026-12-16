@@ -70,7 +70,7 @@ async function views(tag, parent) {
   o.island = await ev(`const b = document.querySelector('.i3-lb[data-k="finance"]') || document.querySelector('.isl-lb[data-k="finance"]'); if (!b) return null; b.dispatchEvent(new MouseEvent('click', { bubbles: true })); await new Promise(r => setTimeout(r, 1200));
     const q = document.querySelector('.isl-quest'); return q && { done: q.classList.contains('done'), txt: q.textContent.replace(/\\s+/g, ' ').trim(), href: q.getAttribute('href') }`);
   if (parent) {
-    await go('/index.html#parent'); await ev(`KEApp.render(); return 1`); await sleep(500);
+    await go('/index.html#parent/report'); await ev(`KEApp.render(); return 1`); await sleep(500);
     await ev(`if (window.pgPin1) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else if (window.pgPin) { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(600);
     o.parent = await ev(`const c = document.querySelector('.dl-check'); return c ? c.textContent.trim() : null`);
   }

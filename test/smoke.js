@@ -1765,6 +1765,8 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 ['finance.test.js', 'boss.test.js', 'stocktown.test.js', 'scam.test.js', 'timemachine.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8' }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-02 網站搬家（migrate/）：KEYS.md 清單、打包／解包、捨棄順序（小孩寫的字最後丟）、後端合約 migratePut／Get／Ack、離線學習幣、IndexedDB 世界 → test/migrate.test.js
 { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'migrate.test.js')], { encoding: 'utf8' }); ok(r.status === 0, 'test/migrate.test.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); }
+// 2026-12-16 📝 我要出考卷（paper-core.js）：出卷、配分湊 100、同 seed 同卷、resolve／score、encode／decode、弱點卷、最近 10 份 → test/paper-core.test.js（瀏覽器測試 paper-*-browser.js 不放這裡）
+{ const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'paper-core.test.js')], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/paper-core.test.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); }
 // 2026-12-03 🎮 用學習幣買遊戲時間（gametime.js）：控制器測試（假後端）＋勇者島純邏輯；三個遊戲頁先載 kids-auth.js 再載 gametime.js（data-game），首頁載 gametime.js
 // 🎓 年級切換（GRADE_SWITCH_SPEC：WP0 grade-switch、之後 j1-math／j1-english 有檔才跑）
 // 國一數學學頁元件 headless Chrome 實測（g7-ui.js，2026-12-03 E 包接上；Chrome port 19300–19399）；沒有 Chrome 的機器略過

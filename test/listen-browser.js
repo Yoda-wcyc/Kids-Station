@@ -83,7 +83,7 @@ async function goalSet() {
   await go('/terms.html'); await ev(`localStorage.clear(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); return 1`);
   const setTo = async n => {
     // 家長密碼（這台本機的測試值，同 prodcheck 的走法；沒有登入票＝不跟帳號同步）：設定 1234 → 輸入 1234 打開家長區
-    await go('/index.html#parent'); await ev(`if (window.KSParentPin && !KSParentPin.isSet()) KSParentPin.set('1234', '1234'); KEApp.render(); return 1`); await sleep(300);
+    await go('/index.html#parent/goals'); await ev(`if (window.KSParentPin && !KSParentPin.isSet()) KSParentPin.set('1234', '1234'); KEApp.render(); return 1`); await sleep(300);
     await ev(`const p = document.getElementById('pgPin'); if (p) { p.value = '1234'; document.getElementById('pgGo').click(); } return 1`); await sleep(400);
     await ev(`document.querySelectorAll('details.pg').forEach(x => { x.open = true; }); document.getElementById('dgBox').open = true; return 1`);
     const r = await ev(`const s = document.getElementById('dgL'); if (!s) return null; const before = { v: s.value, opts: [...s.options].map(o => o.value).join() }; s.value = '${n}'; document.getElementById('dgSave').click(); await new Promise(r => setTimeout(r, 250));

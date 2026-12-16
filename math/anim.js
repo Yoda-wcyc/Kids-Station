@@ -7,7 +7,7 @@
 (function (G) {
   'use strict';
   const A = G.ANIM = G.ANIM || {};
-  A.ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+  A.ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];   // H～K＝五上單元八（2026-12-16）
   A.segs = A.segs || {};
 
   // ================= SVG 小工具（各段 draw 用）=================
@@ -71,7 +71,7 @@
 
   // ================= 頁面（math/anim.html）=================
   A.page = function () {
-    const $ = id => document.getElementById(id), id = (/[?&]id=([A-G])(?:&|$)/.exec(location.search) || [])[1], S = id && A.segs[id];
+    const $ = id => document.getElementById(id), id = (/[?&]id=([A-Z])(?:&|$)/.exec(location.search) || [])[1], S = id && A.segs[id];
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     if (!S) {   // 清單
       const seen = load().seen;

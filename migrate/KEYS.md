@@ -20,8 +20,8 @@
 | A 有同步 | 21 | 英文作答／學會／錯題、心智圖、天平、Scratch、各科錯題庫、單元完成、每日統計、漫畫、動畫、閃卡、應用題分級、地理每題次數、國中國文／社會／自然進度（經國中分區） |
 | A＋B（部分） | 10 | 作文、國語閱讀、成語、素養題組、單元測驗、英檢、英文閱讀、機器人實驗室進度、數學年級單元、英文 agg |
 | B 只在本機 | 43 個 key（白名單 39 項：`hi_*`、`fin_boss_v1:*` 兩個前綴＋37 個精確 key） | 設定、遊戲存檔、程式庫、本機次數 |
-| C 不能搬 | 25 | 登入、同步（含國中分區狀態）、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode`、國一自然本機附屬、家長貼上的國文課文（不進黑名單 json，見 C 表） |
-| sessionStorage | 2 | `kids_exam_paper`（段考複習）、`ks_parent_all`（家長看全部錯題的 1 分鐘票），見文末 |
+| C 不能搬 | 27 | 登入、同步（含國中分區狀態）、家長密碼、拍照批改、學習幣快取／佇列、遊戲時間快取／佇列、可重算快取、`hw_mode`、國一自然本機附屬、家長貼上的國文課文（不進黑名單 json，見 C 表）、最近出的考卷、段考複習上次選的範圍 |
+| sessionStorage | 3 | `kids_exam_paper`（段考複習）、`ks_parent_all`（家長看全部錯題的 1 分鐘票）、`kids_paper_take`（考卷線上作答），見文末 |
 | IndexedDB | 3 個資料庫 | `hw_world`、`hw_creative`（方塊世界）、`kids_town`（小朋友鎮）——不是 localStorage，見文末 |
 
 ### B 類最壞情況總大小
@@ -139,7 +139,7 @@
 
 > 三個 `kids_social_*` 若還在，代表那台很久沒開心智圖、裡面的進度**還沒進同步**，搬過去後新網域開心智圖會自動併進 `kids_mm_*` 再同步出去。
 
-## C：不能搬／不用搬（25）
+## C：不能搬／不用搬（27）
 
 | key | 來源檔 | 用途 | 為什麼不搬 | 大小 | 個資 |
 |---|---|---|---|---|---|
@@ -168,12 +168,14 @@
 | `ke_sync_jh` | sync.js | 國中分區同步狀態 `{<part>:{c,etag,ok,off}}`（12-03，JH_CHINESE_SPEC §4-2） | **不同步**；同步中繼資料，新網域同步時重建 | < 1 KB | 否 |
 | `kids_jh_sc_loc` | mindmap/mindmap.js（g7 單元） | 國一自然本機附屬：挖空加權、互動題、段考避題（12-03，G7_SCIENCE_SPEC §7-3） | **不同步**；只影響出題順序，照規格不搬 | 估 < 30 KB | 否 |
 | `kids_jh_zh_text` | chinese/jh/paste.js（全站只有這支讀寫） | 家長貼上的有版權課文（12-03，JH_CHINESE_SPEC §3） | **不同步、不上傳、不搬家**（著作權：只存這台）；**故意不列進下面的 C 類黑名單 json**——§3-5／§7-3 規定這個字串不准出現在 `migrate/` 程式（`migrate.js` 的 C 陣列要跟 json 一致），搬家只收 B／A＋B 白名單，本來就不會帶到 | 上限 200,000 字（約 400 KB UTF-16） | 否（課文，非小孩寫的字） |
+| `kids_papers` | paper-core.js（`KidsPaper.store`；app.js 家長區「📝 我要出考卷」狀態行只讀，12-16） | 家長最近出的 10 份考卷（encode 後的字串陣列，新的在前，超過丟最舊） | **不同步、不搬家**（Yoda 12-16 定：只存這台）；換裝置用卷子連結 `#p=`，連結本身就帶整份卷 | 10 份 × 約 1 KB ≈ 10,000 字 | 否（只有題目 id 和選項順序） |
+| `kids_exam_pick` | exam.js（段考複習，12-13；12-16 補登記） | 段考複習上次選的範圍 | **不同步**；只是上次的勾選，換台重勾就好 | < 2 KB | 否 |
 
 ---
 
 ## sessionStorage
 
-`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬；記著是哪個帳號的，換帳號就丟掉。`kids_exam_sent`（localStorage，exam.js，12-13）：交過的卷子 id，最多 50 份，複製的分頁再交一次不重複記錯題；不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。
+`kids_exam_paper`（exam.js，12-13）：段考複習這個分頁的題目 id、選項順序、作答、結束時間、成績；關掉分頁就沒了，不同步、不用搬；記著是哪個帳號的，換帳號就丟掉。`kids_exam_sent`（localStorage，exam.js，12-13）：交過的卷子 id，最多 50 份，複製的分頁再交一次不重複記錯題；不同步、不用搬。`ks_parent_all`（app.js → mistakes.html）：家長區看全部錯題的 1 分鐘票，用過就刪。`kids_paper_take`（paper/take.js，12-16）：線上作答這個分頁的進度 `{h 卷子編碼, who 帳號, pid, ans, s, i, plays, done}`，重新整理接著寫；關掉分頁就沒了，不同步、不用搬；換帳號就丟掉。同一次作答只記一次錯題，沿用 `kids_exam_sent`（pid 加 `pp-` 前綴）。
 
 ## IndexedDB（不是 localStorage，migrate 白名單管不到）
 
@@ -242,7 +244,7 @@ A＋B（部分）另列，跟白名單、黑名單都不重疊；要保住作文
 全部精確 key（不用 `kids_coin_*`，因為 `kids_coin_seen` 在白名單；不用 `kids_jh_*`，會吃到 A 的國中進度）。`kids_jh_zh_text` 故意不在這裡（見 C 表那一列）：
 
 ```json
-["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_gt_status","kids_gt_queue","kids_gt_bonus","kids_daily_left","hw_mode","ke_sync_jh","kids_jh_sc_loc"]
+["kids_jwt","kids_member","kids_quota","kids_vchk","kids_vid","kids_hit","ke_sync","ke_sync_ctr","ke_sync_eq","ks_parent_pin","kids_pg_jobs","kids_pg_results","kids_pg_mock","kids_coin_queue","kids_coin_balance","kids_coin_capnote","kids_coin_min","kids_gt_status","kids_gt_queue","kids_gt_bonus","kids_daily_left","hw_mode","ke_sync_jh","kids_jh_sc_loc","kids_papers","kids_exam_pick"]
 ```
 
 A 類（有同步、不用搬，列出來給程式做「三表互斥」自我檢查）：

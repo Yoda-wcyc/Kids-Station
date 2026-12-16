@@ -69,6 +69,22 @@ Object.keys(WANT).forEach(isl => {
     ok(p.every(q => q.key === u.key && /^(mc|num|frac|text)$/.test(q.type) && q.stem && !/undefined|NaN|\[object/.test(q.stem.replace(/<svg[\s\S]*?<\/svg>/g, '') + (q.opts || []).join())), isl + ' ' + u.key + '：題目格式');
   });
   summary[isl] = { units: all.length, questions: tot, by: R.subjects.map(s => s.k + ' ' + s.books.reduce((n, b) => n + b.units.length, 0)).join('、') };
+  // 出卷模式（12-16，paper-core.js）：pool(W, u, {forPaper:true}) 是段考的超集——段考出的每一題出卷模式都有，拿掉 cat、ext，選項換回題庫順序後一模一樣；段考的題沒有 cat
+  //   同一個 rand＝同樣的選項順序（考卷、答案卷、線上作答三邊一樣）。段考模式逐字沒變另外用改之前的 exam.js 比過（12-16 U1，301 個單元 18235 題 0 差異）
+  {
+    const ser = q => JSON.stringify(q, (k, v) => (k === 'unit' || k === 'text') && v && typeof v === 'object' ? '[obj]' : v);
+    const norm = (q, keys) => { const o = {}; keys.forEach(k => { o[k] = q[k]; }); if (Array.isArray(q.ord)) { o.opts = q.ord.map((_, i) => q.opts[q.ord.indexOf(i)]); delete o.ord; } return ser(o); };   // 只比段考那題有的欄位（出卷另外加的 cat、grp、ext… 不比）
+    let nP = 0, nE = 0; const cats = {};
+    all.forEach(u => {
+      const pp = EX.pool(W, u, { forPaper: true, rand: EX.seeded('pp|' + u.key) }), by = new Map(pp.map(q => [q.id, q]));
+      nP += pp.length; nE += pools[u.key].length; pp.forEach(q => { cats[q.cat] = (cats[q.cat] || 0) + 1; });
+      ok(pools[u.key].every(q => !('cat' in q) && by.has(q.id) && norm(by.get(q.id), Object.keys(q)) === norm(q, Object.keys(q))), isl + ' ' + u.key + '：出卷模式包含段考的每一題、內容一樣；段考的題沒有 cat');
+      ok(pp.every(q => /^(listen|mc|tf|fill|calc|multi|write|group|match)$/.test(q.cat) && (q.cat !== 'listen' || (q.say && q.parts)) && (q.cat !== 'group' || (q.grp && q.ctx))) && new Set(pp.map(q => q.id)).size === pp.length, isl + ' ' + u.key + '：出卷模式每題有 cat、聽力有 say／parts、題組有 grp／ctx、id 不重複');
+      if (/^(english|math|s7|social|science7)$/.test(u.kind) && u.key.length % 3 === 0) ok(ser(EX.pool(W, u, { forPaper: true, rand: EX.seeded('pp|' + u.key) })) === ser(pp), isl + ' ' + u.key + '：同一個 rand＝同樣的題目和選項順序');
+    });
+    ok(nP > nE, `${isl}：出卷模式 ${nP} 題 > 段考 ${nE} 題 ` + JSON.stringify(cats));
+    ok(typeof EX.loadFor === 'function' && EX.loadBad() === false, 'EX.loadFor 匯出（paper/ 各頁共用）');
+  }
   // 判分＋數學驗算
   const H = W.MG && W.MG.H, VC = {};
   all.forEach(u => pools[u.key].forEach(q => {

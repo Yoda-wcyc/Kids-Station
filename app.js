@@ -1034,7 +1034,10 @@
   // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
   // 先驗家長密碼（parent-pin.js 的 ks_parent_pin，跟勇者島同一組）；沒設過＝先設定。打開後只在這一頁有效：離開 #parent、重新整理、按「鎖上」就鎖回去
   let parentOk = false;
-  const PG_IDS = ['report', 'goals', 'gametime', 'scope', 'photo', 'account'], PG_OPEN = new Set(['report']);
+  // 從別頁按上一頁回來（bfcache 還原整頁，parentOk 還留著 true）＝當成重新整理：鎖回去
+  window.addEventListener('pageshow', e => { if (e.persisted && parentOk) { parentOk = false; if (/^#parent(\/|$)/.test(location.hash)) render(); } });
+  // 12-16：#parent＝8 個圖示；#parent/<id>＝只畫那一類的卡（卡片內容不變，只重新分組）
+  const PG = [['report', '📊', '學習狀況'], ['goals', '🎯', '每日目標'], ['gametime', '🎮', '遊戲時間'], ['paper', '📝', '我要出考卷'], ['scope', '🔧', '範圍與上鎖'], ['account', '⚙️', '帳號與裝置'], ['settings', '🔊', '小設定'], ['photo', '📸', '拍照批改']];
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
   const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
   function pGate() {
@@ -1095,10 +1098,56 @@
     $$('#jcList [data-jcdel]').forEach(b => { b.onclick = () => go(() => P.del(b.dataset.jcdel)); });
     $('#jcAll').onclick = () => go(() => P.delAll());
   }
-  const pg = (id, title, note, body) => `<details class="pg" id="pg-${id}"${PG_OPEN.has(id) ? ' open' : ''}><summary>${title}${note ? ` <small>${esc(note)}</small>` : ''}</summary><div class="pg-b">${body}</div></details>`;
   function pParent(sub) {
     if (!parentOk) return pGate();
-    if (PG_IDS.includes(sub)) PG_OPEN.add(sub);
+    const g = PG.find(x => x[0] === sub), bar = `<div class="row wrap pg-top">${g ? '<a class="btn" id="pgBack" href="#parent">← 回家長區</a>' : ''}<button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
+    if (!g) {
+      app.innerHTML = top('家長專區', '#home') + bar + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name]) => {
+        const st = pgStatus(id);
+        return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${ic}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
+      }).join('')}</nav>`;
+    } else {
+      const [html, bind] = PG_CAT[g[0]]();
+      app.innerHTML = top(`${g[1]} ${g[2]}`, false) + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
+      bind();
+    }
+    $('#pgLock').onclick = () => { parentOk = false; render(); };
+  }
+  // 圖示下面那一行狀態
+  function pgStatus(id) {
+    const KD = window.KidsDaily, KM = window.KidsMistakes, GT = window.KidsGameTime;
+    try {
+      if (id === 'report') {
+        const n = mistakeIds().length + (KM ? KM.SUBJ.reduce((s, k) => s + KM.count(k), 0) : 0);
+        // 「⚠️ 可能卡住了」有列出項目＝報告裡有 <ul id="wkStuck">（kids-daily.js weekBoardHtml）
+        return { t: `錯題本 ${n} 題`, dot: !!KD && /<ul class="wk-st" id="wkStuck">/.test(KD.reportHtml()) };
+      }
+      if (id === 'goals') { const c = KD.today(); return { t: `今天完成 ${c.doneN} / ${c.total} 項` }; }
+      if (id === 'gametime') return { t: (GT && GT.entryText().replace(/^🎮\s*/u, '')) || '看設定' };
+      if (id === 'paper') { const p = load('kids_papers', []); return { t: Array.isArray(p) && p.length ? `已出 ${p.length} 份` : '還沒出過' }; }
+      if (id === 'scope') { const n = window.KidsLock.lockedList().length; return { t: n ? `${n} 個單元上鎖` : '沒有上鎖' }; }
+      if (id === 'account') return { t: window.KESync ? KESync.statusText() : '' };
+      if (id === 'settings') return { t: `語速 ${fmtRate(S.settings.rate)}` };
+      if (id === 'photo') return { t: '即將推出' };
+    } catch (e) { }
+    return { t: '' };
+  }
+  // 每一類：[畫面, 畫出來之後才綁的事件]
+  const PG_CAT = {
+    report: pgReport,
+    goals: () => [`<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${window.KidsDaily ? KidsDaily.goalHtml() : ''}`, () => { if (window.KidsDaily) KidsDaily.bind(app, render); }],
+    gametime: () => [window.KidsGameTime ? KidsGameTime.parentHtml() : '', () => { if (window.KidsGameTime) KidsGameTime.bindParent(app); }],
+    paper: () => [`<section class="card" id="pgPaper"><h2>📝 我要出考卷</h2><p>選科目、單元和題型，題數自動配好、總分 100 分。可以印出考卷和答案卷，也可以讓孩子在網站上作答。</p><p><a class="btn primary big" id="pgMake" href="paper/make.html">📝 開始出考卷</a></p>
+      <p class="muted">段考複習：孩子自己選範圍，在網站上練習。</p><p><a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>`, () => { }],
+    scope: () => [`${window.KidsGrades ? KidsGrades.parentHtml() : ''}${window.KidsVersions ? KidsVersions.parentHtml() : ''}${scopeCard()}${window.KidsLock ? KidsLock.parentHtml() : ''}`, () => {
+      $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
+      if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
+    }],
+    account: pgAccount,
+    settings: () => [voiceCard() + speakCard(), bindVoice],
+    photo: () => ['<section class="card" id="pgSoon"><p>拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p></section>', () => { }]
+  };
+  function pgReport() {
     const days = [];
     for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(ymd(d)); }
     const cnt = {}, per = {};
@@ -1113,39 +1162,32 @@
     const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || (p.k.split(':')[0] === 'textbook' ? '課本' : ''), n: p.n, ok: p.ok, acc: p.ok / p.n }));
     const weak = rows.filter(r => r.n >= 3).sort((a, b) => a.acc - b.acc).slice(0, 5);
     const pct = x => Math.round(x * 100) + '%';
-    const KD = window.KidsDaily, KL = window.KidsLock;
-    let goalNote = '', lockN = 0;
-    try { const c = KD.today(); goalNote = `今天完成 ${c.doneN} / ${c.total} 項`; } catch (e) { }
-    try { lockN = KL.lockedList().length; } catch (e) { }
-    app.innerHTML = top('家長專區', '#home') + `<div class="row wrap pg-top"><button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`
-      + pg('report', '📊 這週報告', '最近 7 天', `${KD ? KidsDaily.reportHtml() : ''}
+    const KD = window.KidsDaily;
+    return [`${KD ? KidsDaily.reportHtml() : ''}
       ${KD && KidsDaily.rangeHtml ? KidsDaily.rangeHtml() : ''}
       ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}
-      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a> <a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>
+      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a></p></section>
       <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
       ${KD ? KidsDaily.html(true) : ''}
       <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
         <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・🏆 ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
       <section class="card"><h2>各主題正確率（點標題排序）</h2><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
-      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`)
-      + pg('goals', '🎯 每日目標', goalNote, `<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${KD ? KidsDaily.goalHtml() : ''}`)
-      + (window.KidsGameTime ? pg('gametime', '🎮 遊戲時間', '', KidsGameTime.parentHtml()) : '')
-      + pg('scope', '🔧 範圍與上鎖', lockN ? `${lockN} 個單元上鎖` : '', `${window.KidsGrades ? KidsGrades.parentHtml() : ''}${window.KidsVersions ? KidsVersions.parentHtml() : ''}${scopeCard()}${KL ? KidsLock.parentHtml() : ''}`)
-      + pg('photo', '📸 批改紀錄與點數', '即將推出', '<p id="pgSoon">拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p>')
-      + pg('account', '⚙️ 帳號', '', `<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div>${shareRow()}</section>
+      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`, () => {
+      $('#pgMk a').onclick = () => { try { sessionStorage.setItem('ks_parent_all', String(Date.now())); } catch (e) { } };   // 錯題本全部：解鎖中才有這顆，給 mistakes.html 一張 1 分鐘、用一次的票（不同步）
+      if (KD) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render);   // 練習範圍熱度圖（rgCard）也有解鎖、這冊重來鈕
+      sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
+      sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
+    }];
+  }
+  function pgAccount() {
+    return [`<section class="card" id="pgLinks"><h2>👤 帳號與訂閱</h2><div class="row wrap"><a class="btn" href="account.html">👤 帳號資料、改登入密碼、登出</a><a class="btn" href="subscribe.html">⭐ 訂閱（年繳會員）</a><a class="btn" href="terms.html">📜 使用條款與隱私權</a><a class="btn" href="support.html">💬 有問題問我們</a></div>${shareRow()}</section>
       ${syncCard()}
       ${window.KSParentPin ? KSParentPin.cardHtml() : ''}
       <section class="card"><h2>備份與重設</h2><div class="row wrap"><button class="btn" id="exp">📤 匯出備份</button><label class="btn">📥 匯入備份<input type="file" id="imp" accept=".json,application/json" hidden></label><button class="btn danger" id="rst">🗑️ 清除全部紀錄</button></div><p class="muted">紀錄只存在這台裝置的瀏覽器裡；換裝置前先匯出備份。</p></section>
-      ${jcCard()}
-      ${voiceCard()}
-      ${speakCard()}`);
-    $$('details.pg').forEach(d => { d.ontoggle = () => { const id = d.id.slice(3); if (d.open) PG_OPEN.add(id); else PG_OPEN.delete(id); }; });
-    $('#pgLock').onclick = () => { parentOk = false; render(); };
-    $('#pgMk a').onclick = () => { try { sessionStorage.setItem('ks_parent_all', String(Date.now())); } catch (e) { } };   // 錯題本全部：解鎖中才有這顆，給 mistakes.html 一張 1 分鐘、用一次的票（不同步）
-    $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
-    bindVoice(); bindSync(); jcBind(); jcLoad(); if (window.KSParentPin) KSParentPin.bindCard(render); if (window.KidsDaily) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGameTime) KidsGameTime.bindParent(app); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
-    sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
-    sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
+      ${jcCard()}`, pgAccountBind];
+  }
+  function pgAccountBind() {
+    bindSync(); jcBind(); jcLoad(); if (window.KSParentPin) KSParentPin.bindCard(render);
     $('#exp').onclick = () => {
       const data = { app: 'kids-english', at: new Date().toISOString() };
       KEYS.forEach(k => { data[k] = load(k, null); });

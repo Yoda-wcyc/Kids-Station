@@ -10,7 +10,14 @@ index.html（頂列：🏠／← 全部科目＋「我」🪙 ⭐ 👋；subject
 ├ #all    📚 全部科目＝學習島（island.js／island3d.js）＋直達列（國語・數學・英文・社會・自然・🧩 探索：世界地理、歷史漫畫）
 ├ #s/<科>/<learn|practice|test|mistakes>   科目頁四分頁 📖學 ✏️練 📝考 📕這科錯題（預設練；目錄在 subjects.js CAT）
 ├ #s/<科>/<活動>[/<模式>]                   活動 iframe；從分頁點進來帶 ?tab=<模式>，活動頁直接開在那個模式
-└ #parent 家長區（先驗家長密碼）
+└ #parent 家長區（先驗家長密碼）：8 個圖示（12-16，app.js PG／PG_CAT），點了進 #parent/<類>，每類頁頂「← 回家長區」
+     ├ #parent/report   📊 學習狀況（每日紀錄、各科範圍、小助理、最弱主題、錯題本 #pgMk；mistakes.html 的「← 回家長區」回這裡）
+     ├ #parent/goals    🎯 每日目標        ├ #parent/gametime 🎮 遊戲時間
+     ├ #parent/paper    📝 我要出考卷 → paper/make.html（狀態行讀 kids_papers 份數）
+     ├ #parent/scope    🔧 範圍與上鎖（年級、教科書版本、單元鎖）
+     ├ #parent/account  ⚙️ 帳號與裝置（帳號連結、裝置同步卡、家長密碼、備份重設、國文課文）；同步連結 #sync= 配對完跳這裡（sync.js）
+     ├ #parent/settings 🔊 小設定（語速、口說）
+     └ #parent/photo    📸 拍照批改（即將推出，灰色）
 舊網址轉址（subjects.js redirect）：#en、#learn、#tb → #s/english/learn；#s/<科> → #s/<科>/practice（歷史 learn）；#s/game → #home；#s/ai → ailab/；#mistakes/go＝英文錯題一鍵開始
 ⭐ 學會了＝答對 2 次的題數（subjects.js stars）
 ```
@@ -321,6 +328,27 @@ ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世�
 - 判分用各科自己的（MG.grade、E.check、選項比對）；答錯照各科原本格式寫進錯題本（數學 mg:、英文 ke_mistakes、社會自然 uid|X|…／uid|q|…、國一社會 s7:、地理、國文 jc:），錯題 id 本來就帶得出島，不加欄位。
 - **不算**每日清單、學習幣、單元完成、做過幾次（不呼叫 KidsDaily／KidsCoins／KidsDone.record／MG.answer）；分數不存，只有錯題進錯題本。交卷畫面寫清楚。
 - 測試：test/exam.test.js（三座島範圍、每個單元題庫 ≥5、每題判分、數學 mg-verify 驗算、抽題 100 次、錯題格式）、test/exam-browser.js（375／1180、鎖、限時、錯題本、kids_daily 沒動；五年級國語：短文題版面、去練連結、錯題本補字、重練到畢業、國中島看不到）。
+
+## 📝 我要出考卷（paper/＋paper-core.js，2026-12-16）
+
+入口：家長區 📝（`#parent/paper`）→ `paper/make.html`。直接打開 make.html 也要先輸入家長密碼（KSParentPin）。題庫、判分、錯題格式全借 exam.js（`KidsExam.loadFor`／`judge`／`mistake`），不另寫一份。
+
+```
+paper-core.js   KidsPaper：make（出卷）、resolve（從題庫重組題目）、score（依配分判分）、encode／decode（卷子→網址 #p=）、listenScript、store（最近 10 份）
+paper/make.html 出卷設定：年級 → 科目（一份卷一科，地理算社會的一冊）→ 範圍（🔒 鎖住的照列、預設不勾；含延伸題預設關）→ 題型 → 弱點卷 → 預覽
+                → [列印考卷] [列印答案卷] [聽力播放頁] [線上作答] [換一份] [複製連結]＋最近 10 份
+paper/print.html#p=…（&answer=1＝答案卷）  A4 直式，班級／座號／姓名／分數欄；@media print 藏按鈕
+paper/listen.html#p=…   英文聽力播放（gept/gept-tts.js）：全部播放／暫停／停止、語速、題間停頓
+paper/take.html#p=…     孩子線上作答：requireLogin＋startActivity，交卷看分數和對錯，答錯進錯題本
+```
+
+- 題數自動配（約 40 分鐘）：英文 40（有聽力時聽力 10）、數學 25、國語、自然、社會各 30；題庫不夠就減題並顯示實際題數。配分整數、各大題加起來剛好 100，餘數補在最後一大題。
+- 大題（cat）：聽力、選擇、是非、填充、計算與應用、多格與複選、句子書寫、閱讀題組、配合與排序。多格與複選、配合與排序、tb-write 只能列印，線上自動略過並註明。
+- 同一個 seed＝同一份卷：考卷、答案卷、聽力、線上作答四邊題目和順序都一樣。卷子只存 `[單元key, 題目id, 選項順序]`。
+- 弱點卷：一半出錯題本裡還沒畢業的原題，一半出同單元新題；錯題不夠就全用新題。
+- 線上作答不給學習幣、不算每日清單、不算單元完成；進度存 sessionStorage `kids_paper_take`（續答、換帳號就丟），同一次作答只記一次錯題（`kids_exam_sent`，pid 加 `pp-`）。
+- 出過的卷存 localStorage `kids_papers`（最近 10 份，只在這台、不同步、不搬家）；換裝置用連結（分享連結有 `data-copy-ok`）。
+- 測試：test/paper-core.test.js（純 Node，smoke.js 會跑）、test/paper-make-browser.js、test/paper-print-browser.js、test/paper-listen-browser.js、test/paper-browser.js（線上作答）。注意 test/paper.test.js 是數學紙本錯題（math/paper.js），跟這裡無關。
 
 ## 🃏 名詞閃卡＋🔁 隔天複習（社會、自然，2026-11-01）
 

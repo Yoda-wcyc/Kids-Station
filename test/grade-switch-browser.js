@@ -126,11 +126,10 @@ async function run() {
   s = await ev(ST);
   assert(GAS_CALLS[GAS_CALLS.length - 1] === 'G5,J1' && s.mt === 'G5,J1' && s.main === 'G5' && s.view === 'J1' && /國一島先修/.test(s.on), '孩子切國一：setTracks G5,J1、主年級還是五年級、頂列顯示「國一島」＋小字「先修」 ' + JSON.stringify({ s, GAS_CALLS }));
   await shot('09-home-prep-ipad-portrait');
-  await hash('#parent'); await sleep(300);
+  await hash('#parent/scope'); await sleep(300);   // 12-16 家長區 8 類：直接開 🔧 範圍與上鎖（先過家長密碼）
   await ev(`pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); return 1`); await sleep(300);
-  await ev(`document.getElementById('pg-scope').open = true; return 1`); await sleep(100);
-  const pc = await ev(`const c = document.getElementById('pg-grade'); return c ? { open: c.closest('details').open, btn: [...c.querySelectorAll('[data-gmain]')].map(b => b.textContent), now: document.getElementById('pg-grade-now').textContent } : null`);
-  assert(pc && pc.btn.length === 2 && /✓ 五年級/.test(pc.btn[0]) && /國一先修/.test(pc.now), '家長區 🔧 範圍與上鎖：🎓 年級卡（主年級五年級、孩子現在看國一先修） ' + JSON.stringify(pc));
+  const pc = await ev(`const c = document.getElementById('pg-grade'); return c ? { cat: (c.closest('.pg-cat') || {}).id, btn: [...c.querySelectorAll('[data-gmain]')].map(b => b.textContent), now: document.getElementById('pg-grade-now').textContent } : null`);
+  assert(pc && pc.cat === 'pg-scope' && pc.btn.length === 2 && /✓ 五年級/.test(pc.btn[0]) && /國一先修/.test(pc.now), '家長區 🔧 範圍與上鎖：🎓 年級卡（主年級五年級、孩子現在看國一先修） ' + JSON.stringify(pc));
   await ev(`document.getElementById('pg-grade').scrollIntoView(); return 1`); await shot('10-parent-grade-ipad-portrait');
   await ev(`document.querySelector('#pg-grade [data-gmain="J1"]').click(); return 1`); await sleep(800);
   s = await ev(ST);

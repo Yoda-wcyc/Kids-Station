@@ -71,7 +71,7 @@ async function run() {
     assert(rg.has && rg.u && rg.u !== KEY && rg.y > 5, `${tag}：本機練習範圍記到這一課（課名「${rg.u}」），先修加分列 ${rg.y} 題（記 y、不算清單）`);
     await shot('g8-02-round1-result-' + tag);
     // 3. 家長頁練習範圍
-    await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
+    await go('/index.html#parent/report'); await ev(PIN_OK); await sleep(400);
     const shown = rg.u.replace(/\bUnit (\d+)\b/, 'U$1');   // 熱度圖顯示「Unit 1」→「U1」、全名不截斷（12-04）
     const pr = await ev(`const c = document.getElementById('rgCard'); return c ? { en: [...c.querySelectorAll('.rg-s')].some(s => /英文/.test(s.querySelector('summary').textContent) && s.textContent.includes(${JSON.stringify(shown)})), cell: !!c.querySelector('.rg-c[aria-label*="${shown.replace(/"/g, '')}"]'), th: !!c.querySelector('th.rg-u[title="${shown.replace(/"/g, '')}"]') } : null`);
     assert(pr && pr.en && pr.cell && pr.th, `${tag}：家長頁「各科練習範圍」英文列出「${shown}」（全名、th 有 title）、有今天的格子`);

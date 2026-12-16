@@ -62,11 +62,10 @@ async function run() {
   assert(r.ok, '沒登入：首頁算清單不寫紀錄 ' + JSON.stringify(r.f));
   // 4 家長頁「這一週」讀紀錄：前天只差測驗、昨天只差漫畫 → 不報（舊的拿現在的「只差漫畫」往回推 → 誤報）；兩天都只差漫畫 → 報
   await go('/index.html'); await ev(HOOK); await ev(BASE + `localStorage.setItem('kids_daily_range', JSON.stringify({ f: { [day(2)]: ${EXAM}, [day(1)]: ${COMIC} } })); return 1`);
-  await go('/index.html#parent'); await UNLOCK(); await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
+  await go('/index.html#parent/report'); await UNLOCK();   // 12-16 家長區 8 類：「這一週」在 📊 學習狀況
   const a = await ev(FIN);
   assert(Array.isArray(a) && a.length === 0, '家長頁：前天只差測驗、昨天只差漫畫 → 財商不報 ' + JSON.stringify(a));
   await ev(`const C = KidsDaily._core, T = KESyncMerge.ddDay(Date.now()); localStorage.setItem('kids_daily_range', JSON.stringify({ f: { [C.shift(T, -2)]: ${COMIC}, [C.shift(T, -1)]: ${COMIC} } })); KEApp.render(); return 1`); await sleep(400);
-  await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
   const b = await ev(FIN);
   // 5 12-11e 單元頁看完漫畫（finance.js finStep 'c'）也記：只差漫畫 → 看完 → 今天換成「測驗…」；測驗及格過（p）再看完漫畫＝完成 → 換成下一個單元的「看完漫畫＋測驗…」（舊版停在舊的）
   const END = `const fr = document.querySelector('.fi-frame'); for (let i = 0; i < 80 && !(fr && fr.contentWindow && fr.contentWindow.document.readyState === 'complete'); i++) await new Promise(r => setTimeout(r, 100));

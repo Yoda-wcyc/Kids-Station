@@ -57,7 +57,7 @@ const NORMAL = BASE + `[6, 5, 4, 3, 2, 1, 0].forEach(k => { full(k); read(k); rg
   localStorage.setItem('kids_done', JSON.stringify({ zh })); ` + SAVE();
 const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; KidsAuth.api = () => Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } return 1`;
 const UNLOCK = async () => { await ev(HOOK); await ev(`KEApp.render(); return 1`); await sleep(300); await ev(`if (document.getElementById('pgPin1')) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700); };
-const CARD = `const c = document.getElementById('wkCard'); if (!c) return null; const pg = c.closest('details.pg'), body = pg && pg.querySelector('.pg-b');
+const CARD = `const c = document.getElementById('wkCard'); if (!c) return null; const pg = c.closest('.pg-cat'), body = pg;
   return { pg: pg && pg.id, first: !!body && body.firstElementChild === c, stuck: [...c.querySelectorAll('#wkStuck li')].map(l => l.dataset.kind + '｜' + l.textContent), none: (c.querySelector('p#wkStuck') || {}).textContent || '',
     cells: [...c.querySelectorAll('#wkDays > div')].map(d => d.className), acc: [...c.querySelectorAll('#wkAcc tbody tr')].map(t => t.textContent), top: [...c.querySelectorAll('ol#wkTop li')].map(l => l.textContent), h3: [...c.querySelectorAll('h3')].map(h => h.textContent),
     fit: c.scrollWidth <= c.clientWidth + 1 && [...c.querySelectorAll('#wkDays > div')].every(d => d.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1), page: document.documentElement.scrollWidth <= innerWidth + 1 }`;
@@ -69,9 +69,12 @@ async function run() {
   await go('/index.html'); await ev(HOOK); await ev(`KEApp.render(); return 1`); await sleep(400);
   assert(await ev(`return !document.getElementById('wkCard') && !/可能卡住/.test(document.body.innerText)`), '孩子端首頁：沒有「這一週」卡、沒有卡關字樣');
   await go('/index.html#parent'); await UNLOCK();
-  await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
+  // 12-16 家長區 8 個圖示：卡住了 → 📊 學習狀況那格有紅點；點進去「這一週」在最上面
+  const dot = await ev(`return { dot: !!document.querySelector('#pgi-report .pgi-dot'), n: document.querySelectorAll('.pgi-dot').length, lab: (document.querySelector('#pgi-report .pgi-dot') || { getAttribute: () => '' }).getAttribute('aria-label') }`);
+  assert(dot.dot && dot.n === 1 && dot.lab === '可能卡住了', '圖示頁：可能卡住了 → 只有 📊 學習狀況有紅點 ' + JSON.stringify(dot));
+  await ev(`document.getElementById('pgi-report').click(); return 1`); await sleep(400);
   const a = await ev(CARD);
-  assert(a && a.pg === 'pg-report' && a.first, '「這一週」卡在 📊 這週報告最上面 ' + JSON.stringify(a && { pg: a.pg, first: a.first }));
+  assert(a && a.pg === 'pg-report' && a.first, '「這一週」卡在 📊 學習狀況最上面 ' + JSON.stringify(a && { pg: a.pg, first: a.first }));
   const has = re => a.stuck.some(s => re.test(s));
   assert(has(/^need｜英文連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*還要：句型 5 題、片語 5 題/) && has(/^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元/) && has(/^need｜財商連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*看完漫畫（最後一格按「看完了 ✓」）/) && has(/^mk｜數學〈線對稱圖形〉錯題本有 1 題，同一題回到錯題本之後又錯了 3 次以上、最近 14 天內還錯過/), '三個案例＋錯題本都列在卡關清單 ' + JSON.stringify(a.stuck));
   assert(a.stuck.every(s => /建議：/.test(s)), '每一項都有給家長的建議動作');
@@ -80,7 +83,6 @@ async function run() {
   assert(a.fit && a.page, '1180 寬：卡片不破版、沒有左右捲動');
   await shotEl('1210a-家長-這一週-1180', '#wkCard');
   await size(375, 812); await ev(`KEApp.render(); return 1`); await sleep(400);
-  await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
   const b = await ev(CARD);
   assert(b && b.fit && b.page && b.stuck.length === a.stuck.length, '375 寬：卡片不破版、7 格塞得下、沒有左右捲動 ' + JSON.stringify(b && { fit: b.fit, page: b.page }));
   await shotEl('1210a-家長-這一週-375', '#wkCard');
@@ -90,14 +92,15 @@ async function run() {
   // 正常的一週：不誤報
   await go('/index.html'); await ev(HOOK); await ev(NORMAL);
   await go('/index.html#parent'); await UNLOCK();
+  assert(await ev(`return document.querySelectorAll('.pgi').length === 8 && !document.querySelector('.pgi-dot')`), '正常的一週：圖示頁沒有紅點');
+  await ev(`location.hash = '#parent/report'; return 1`); await sleep(400);
   const n = await ev(CARD);
   assert(n && !n.stuck.length && /這週沒有看到卡住的跡象/.test(n.none) && n.cells.every(c => c === 'ok') && /7 天完成 7 天/.test(n.h3.join()), '正常的一週：沒有誤報、7 格都 ✓ ' + JSON.stringify(n && { stuck: n.stuck, cells: n.cells, h3: n.h3 }));
   // 12-11a：地理是別台練的（本機練習範圍沒有，只有同步來的 kids_daily_range.s＝du）→ 照樣抓到、追到第 2 組；這台作答 rec 會記進 s
   const GEO_LOCAL = "[4, 3, 2, 1].forEach(k => { add(k, 'g', 10, 7); rg(k, 'geo', 'geo:m2', 10, 7); });";
   assert(CASES.includes(GEO_LOCAL), '（測試資料：地理那段在 CASES 裡）');
   await go('/index.html'); await ev(HOOK); await ev(CASES.replace(GEO_LOCAL, "[4, 3, 2, 1].forEach(k => { add(k, 'g', 10, 7); R.s = SM.duAdd(R.s, day(k), 'geo:m2.p2'); });"));
-  await go('/index.html?r=1'); await ev(HOOK); await go('/index.html?r=1#parent'); await UNLOCK();
-  await ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === 'pg-report'; }); return 1`);
+  await go('/index.html?r=1'); await ev(HOOK); await go('/index.html?r=1#parent/report'); await UNLOCK();
   const x = await ev(CARD);
   assert(x && x.stuck.some(s => /^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元（每天都練了第 2 組）/.test(s)) && x.fit && x.page, '地理只有別台的紀錄（du）：家長頁照樣列〈比例尺〉連 4 天、每天都練了第 2 組 ' + JSON.stringify(x && x.stuck));
   const s1 = await ev(`KidsDaily.rec('geo', false, null, 0, null, { id: 'geo:m2', name: 'm2', q: 'm2-p13' }); KidsDaily.rec('history', true, null, 0, null, { id: 'v1e2' }); const s = JSON.parse(localStorage.getItem('kids_daily_range')).s; return KESyncMerge.duToks(s, KESyncMerge.ddDay(Date.now()))`);

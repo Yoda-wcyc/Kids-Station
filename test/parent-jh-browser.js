@@ -52,7 +52,8 @@ const RECS = `const RN = Date.now, now = RN(), D = 864e5;
   const R = (k, subj, track, id, n) => { for (let i = 0; i < n; i++) { const t = now - k * D - (n - i) * 60000; Date.now = () => t; try { KidsDaily.rec(subj, i % 4 !== 3, undefined, 0, track, { id, name: id }); if (/^jc:/.test(id)) KidsDaily.rec('chinese', true, 'jc', 0, track); } finally { Date.now = RN; } } };
   [0, 1].forEach(k => R(k, 'english', 'J2', 'tb:en-g8a-u1', 5)); R(1, 'chinese', 'J2', 'jc:kh-g8a-u1', 3); R(9, 'math', undefined, 'mg:g5b3', 4); return 1`;
 const UNLOCK = async () => { await ev(HOOK); await ev(`KEApp.render(); return 1`); await sleep(300); await ev(`if (document.getElementById('pgPin1')) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700); };
-const ONLY = id => ev(`document.querySelectorAll('details.pg').forEach(d => { d.open = d.id === ${JSON.stringify(id)}; }); const m = document.getElementById('pgMore'); if (m) m.open = true; return 1`);
+// 12-16 家長區 8 類：點進 #parent/<id>（pg-report → report），只畫那一類
+const ONLY = async id => { await ev(`location.hash = '#parent/' + ${JSON.stringify(id)}.slice(3); return 1`); await sleep(400); await ev(`const m = document.getElementById('pgMore'); if (m) m.open = true; return !!document.getElementById(${JSON.stringify(id)})`) || (() => { throw new Error('沒有 ' + id); })(); };
 
 async function run() {
   await cdp('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: false });
@@ -71,7 +72,7 @@ async function run() {
   const wk6 = await ev(`const h = [...document.querySelectorAll('#pg-report h2')].find(x => /最需要加強/.test(x.textContent)); return { li: [...h.parentNode.querySelectorAll('li')].map(x => x.textContent), mod: [...document.querySelectorAll('#tt tbody tr')].map(r => r.cells[1].textContent) }`);
   assert(wk6.li.length && wk6.li.every(x => !/（）/.test(x)) && wk6.li.some(x => /八上 Unit 1[^（]*（課本）/.test(x)), '6 最需要加強：括號填「課本」、沒有空括號 ' + wk6.li.join(' / '));
   assert(wk6.mod.length && wk6.mod.every(x => x.trim()), '6 各主題正確率：單元欄不空 ' + wk6.mod.join(','));
-  const lk = await ev(`const a = document.querySelector('a[href="mistakes.html?all=1"]'); return a ? a.closest('details.pg').id + '｜' + a.textContent : ''`);
+  const lk = await ev(`const a = document.querySelector('a[href="mistakes.html?all=1"]'); return a ? a.closest('.pg-cat').id + '｜' + a.textContent : ''`);
   assert(/^pg-report｜/.test(lk), '7 家長解鎖後：這週報告有錯題本全部的入口 ' + lk);
   await shotEl('01-國二-這週報告與學習摘要', '#pg-report');
   // 2 每日目標
@@ -97,13 +98,13 @@ async function run() {
   // 12-04 todo7：沒經過解鎖的家長區、直接打網址 ?all=1 → 退回孩子的錯題本（目前的島）＋提示到家長區
   await go('/mistakes.html?all=1'); await ev(HOOK); await sleep(400);
   const m0 = await ev(MV);
-  assert(m0.lock && m0.tabs.join() === 'chinese:2,english:3' && m0.h1 === '📕 我的錯題本' && m0.back !== 'index.html#parent', '7 直接打 mistakes.html?all=1（沒解鎖）：退回目前的島（國文 2、英文 3）＋🔒 提示 ' + JSON.stringify(m0));
+  assert(m0.lock && m0.tabs.join() === 'chinese:2,english:3' && m0.h1 === '📕 我的錯題本' && !/^index\.html#parent/.test(m0.back), '7 直接打 mistakes.html?all=1（沒解鎖）：退回目前的島（國文 2、英文 3）＋🔒 提示 ' + JSON.stringify(m0));
   await shotFull('04a-國二-錯題本全部-沒解鎖');
   // 解鎖的家長區按入口 → 三座島全部；同一頁重新整理 → 票用掉了，退回
   await go('/index.html?s=4#parent'); await UNLOCK(); await ONLY('pg-report');
   await ev(`document.querySelector('#pgMk a').click(); return 1`); await sleep(600); for (let i = 0; i < 80 && (await ev('return location.pathname + document.readyState')) !== '/mistakes.htmlcomplete'; i++) await sleep(100); await sleep(500); await ev(HOOK); await sleep(400);
   const ma = await ev(MV);
-  assert(ma.tabs.join() === 'chinese:3,math:0,english:4,social:0,science:0,explore:0' && !ma.bar && !ma.lock && /家長/.test(ma.h1) && ma.back === 'index.html#parent' && ma.island === 'g8', '7 家長全部（從解鎖的家長區按入口）：三座島的錯題都在（國文 3、英文 4）、沒有換島列、← 回家長區、孩子的島不變 ' + JSON.stringify(ma));
+  assert(ma.tabs.join() === 'chinese:3,math:0,english:4,social:0,science:0,explore:0' && !ma.bar && !ma.lock && /家長/.test(ma.h1) && ma.back === 'index.html#parent/report' && ma.island === 'g8', '7 家長全部（從解鎖的家長區按入口）：三座島的錯題都在（國文 3、英文 4）、沒有換島列、← 回家長區（#parent/report）、孩子的島不變 ' + JSON.stringify(ma));
   await shotFull('04-國二-錯題本家長全部');
   await cdp('Page.reload'); await sleep(450); for (let i = 0; i < 80 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(500);
   const mr = await ev(MV);

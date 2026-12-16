@@ -241,21 +241,25 @@ a.tile{text-decoration:none}
 b.syl[data-syl]{display:inline-block}   /* 字根例字在 .say 裡：inline-block 才不會吃到外層的虛線 */   /* 畫了音節線就拿掉「點了會唸」的虛線，不要疊在一起 */
 .fb .okw{margin:2px 0 10px}   /* 拼字聽寫答對秀的字（2026-11-24）：底線下面留空，不被「聽英文」按鈕蓋住 */
 .sy0{background-image:linear-gradient(#e8590c,#e8590c)}.sy1{background-image:linear-gradient(#1c7ed6,#1c7ed6)}
-/* 家長區 5 組可收合（2026-12-02 新地圖第 4 階段；樣品 _demo/kids-sitemap-v2/demo.css .pg） */
+/* 拍照批改 grading/index.html 的 <main class="pg"> 還吃這條（家長區 12-16 起不用 .pg） */
 .pg{background:#fff;border:2px solid var(--line);border-radius:22px;margin:0 0 12px;box-shadow:var(--shadow)}
-.pg>summary{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;min-height:64px;padding:8px 20px;cursor:pointer;list-style:none;font-size:1.25rem;font-weight:800}
-.pg>summary::-webkit-details-marker{display:none}
-.pg>summary small{font-size:.92rem;font-weight:600;color:var(--muted)}
-.pg>summary::after{content:'▾';margin-left:auto;color:var(--muted)}
-.pg[open]>summary::after{content:'▴'}
-.pg[open]>summary{border-bottom:2px dashed var(--line)}
-.pg-b{padding:14px 16px 6px}
-.pg-b .card{box-shadow:none}
-.pg-b h3{font-size:1.05rem;margin:16px 0 8px}
+/* 家長區 8 個圖示（12-16）：iPad 一排 4 個、手機一排 2 個；點進去＝#parent/<id> 的 .pg-cat */
+.pgi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0 0 14px}
+.pgi{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:150px;padding:14px 8px;background:#fff;border:2px solid var(--line);border-radius:22px;box-shadow:0 4px 0 var(--line);color:var(--ink);text-decoration:none;text-align:center;touch-action:manipulation}
+.pgi:active{transform:translateY(2px);box-shadow:0 2px 0 var(--line)}
+.pgi-ic{font-size:2.6rem;line-height:1.1}
+.pgi b{font-size:1.1rem;line-height:1.3}
+.pgi-st{font-size:.85rem;color:var(--muted);line-height:1.35;overflow-wrap:anywhere}
+.pgi-dot{position:absolute;top:10px;right:10px;width:16px;height:16px;border-radius:50%;background:var(--no);border:2px solid #fff}
+.pgi-soon{background:#f3f3f3;border-color:#e2e2e2;box-shadow:0 4px 0 #e2e2e2;filter:grayscale(1);opacity:.75}
+@media (max-width:560px){.pgi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pgi{min-height:130px}}
+.pg-cat h3{font-size:1.05rem;margin:16px 0 8px}
 .pg-more>summary{cursor:pointer;font-weight:700;margin:4px 0 12px}
 .pg-top{justify-content:flex-end;margin:0 0 10px}
+#pgBack{margin-right:auto}
+#wkCard .wk7 small{font-size:11px}   /* 家長區字不小於 11px（kids-daily.js 的 7 格 .78rem 裡的 small 只有 10px） */
 .pg-gate{max-width:520px;margin:30px auto}
 .pg-gate .code-in{min-width:0;flex:1 1 160px}
 .pg-gate .pg-mail{text-transform:none;letter-spacing:0;font-size:1rem}
-.pg-b select,#wsc{max-width:100%}
+.pg-cat select,#wsc{max-width:100%}
 .wk-line{line-height:1.7}

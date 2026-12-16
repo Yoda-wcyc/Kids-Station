@@ -1,0 +1,142 @@
+/* paper/print.css — 📝 我要出考卷：列印考卷／答案卷（12-16，print.js）。版面照 考卷\期末模擬考第二回_英文五上_20261214（A4 直式；考卷兩欄、答案卷一張表）。
+   螢幕上：灰底＋一張 A4 白紙、上面一條按鈕（窄螢幕紙張改成滿版、單欄）；@media print：只印白紙，按鈕、提示、搬家橫幅都不印。
+   題目、題組（材料＋小題）、表格的列都 break-inside:avoid：不會被切成兩半（一組比一欄還長才會分開）。 */
+@page { size: A4 portrait; margin: 10mm 11mm 11mm; @bottom-center { content: "第 " counter(page) " 頁／共 " counter(pages) " 頁"; font-size: 8.5pt; color: #666; } }
+:root { --ink: #1a1a1a; --line: #333; --box: #e4e4e4; --ans: #b3261e; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { background: #d9d9d9; color: var(--ink); font-family: Arial, "PMingLiU", "MingLiU", "Noto Serif TC", serif; font-size: 10.7pt; line-height: 1.42;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact; -webkit-text-size-adjust: 100%; }
+
+/* 螢幕上的按鈕列 */
+.pbar { position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 16px; background: #fff; border-bottom: 3px solid #c9c9c9;
+  font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; font-size: 17px; }
+.pbar-sp { flex: 1; }
+.pbar a, .pbar button { min-height: 44px; display: inline-flex; align-items: center; padding: 6px 14px; border-radius: 12px; font: inherit; font-weight: bold; text-decoration: none; cursor: pointer; }
+.pbar a { color: #3a6ff7; }
+.pbar a[hidden] { display: none; }
+#pr-sw { border: 2px solid #3a6ff7; }
+#pr-go { background: #e8452c; color: #fff; border: none; }
+#pr-go:disabled { opacity: .4; cursor: default; }
+.pr-msg { font-family: "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif; font-size: 17px; line-height: 1.6; }
+.pr-msg h2 { margin: 0 0 6px; font-size: 22px; color: #b3261e; }
+.pr-msg a, .pr-msg button { display: inline-flex; align-items: center; min-height: 48px; margin-top: 8px; padding: 8px 16px; border: none; border-radius: 12px; background: #3a6ff7; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.pr-msg a.lk { display: inline; min-height: 0; margin: 0; padding: 0; background: none; color: #3a6ff7; text-decoration: underline; }
+.pr-pin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.pr-pin input { flex: 1 1 160px; min-width: 0; min-height: 48px; margin-top: 8px; padding: 6px 12px; border: 2px solid #c9c9c9; border-radius: 12px; font: inherit; font-size: 20px; letter-spacing: .2em; }
+.pr-warn { max-width: 210mm; margin: 8px auto 0; padding: 8px 12px; background: #fff4cc; border: 2px solid #f5d77a; border-radius: 10px; font-family: "Microsoft JhengHei", system-ui, sans-serif; font-size: 16px; }
+
+/* 一張 A4 */
+.sheet { width: 210mm; min-height: 120mm; margin: 8mm auto; padding: 10mm 11mm 11mm; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .25); }
+@media screen and (max-width: 820px) { .sheet { width: auto; margin: 0; padding: 12px; box-shadow: none; } .sheet.exam .cols { columns: 1; column-rule: none; } .head { flex-wrap: wrap; } .head .title { white-space: normal; } }
+@media print {
+  body { background: #fff; }
+  .pbar, .pr-warn, .kmv { display: none !important; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+}
+
+/* ---------- 考卷 ---------- */
+.head { display: flex; align-items: stretch; gap: 6mm; margin-bottom: 2.5mm; }
+.head-main { flex: 1; min-width: 0; }
+.title { font-size: 15pt; font-weight: bold; margin: 0 0 1mm; font-family: "PMingLiU", serif; }
+.info { font-size: 10pt; font-family: "PMingLiU", serif; margin-bottom: 1.5mm; color: #333; }
+.who { font-size: 12pt; display: flex; justify-content: flex-end; gap: 1mm; align-items: baseline; flex-wrap: wrap; font-family: "PMingLiU", serif; }
+.who .blank { display: inline-block; border-bottom: 1px solid var(--line); min-width: 11mm; }
+.who .blank.name { min-width: 34mm; }
+.score { flex: none; width: 28mm; border: 1.5px solid var(--line); display: flex; flex-direction: column; }
+.score .lab { text-align: center; font-weight: bold; border-bottom: 1px solid var(--line); padding: .5mm 0; font-family: "PMingLiU", serif; }
+.score .val { flex: 1; min-height: 15mm; }
+.exam .cols { columns: 2; column-gap: 7mm; column-rule: 1px solid var(--line); border-top: 1px solid var(--line); padding-top: 2.5mm; }
+.sec { margin-bottom: 2.6mm; }
+.exam .sec-h { margin-bottom: 1mm; break-after: avoid; page-break-after: avoid; break-inside: avoid; font-family: "PMingLiU", serif; }
+.exam .sec-h b { font-size: 11.5pt; }
+.pts { font-size: 9.5pt; font-family: "PMingLiU", serif; }
+.note { font-size: 9.5pt; color: #444; margin: .3mm 0 0 2mm; }
+.q, .grp, .ctx { break-inside: avoid; page-break-inside: avoid; }
+.q { margin: 0 0 1.6mm; }
+.grp { margin: 0 0 1.6mm; }
+.stem { display: flex; gap: 1mm; align-items: flex-start; }
+.stem .paren { flex: none; margin-right: -.5mm; }
+.stem .n { flex: none; min-width: 7mm; }
+.stem .st { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.paren { white-space: nowrap; }
+.ex-sub { font-size: 9.5pt; color: #444; }
+.opts { display: flex; flex-wrap: wrap; gap: .6mm 3.5mm; margin: .6mm 0 0 8mm; }
+.opts .o { overflow-wrap: anywhere; }
+.opts.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: .3mm 3mm; }
+.opts.list { flex-direction: column; gap: .3mm; }
+.opts.list .o { padding-left: 6mm; text-indent: -6mm; }
+.opts.list .o * { text-indent: 0; }
+.ansl { margin: 1mm 0 0 8mm; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1mm; }
+.bk { display: inline-block; min-width: 18mm; height: 6mm; border-bottom: 1px solid var(--line); }
+.bk.long { min-width: 34mm; }
+.bk.sm { min-width: 15mm; }
+.nb { white-space: nowrap; }
+.lb { margin-right: 2mm; }
+.work { margin: 1mm 0 0 8mm; height: 24mm; border: 1px dashed #888; padding: .5mm 1.5mm; font-size: 9.5pt; color: #555; }
+.line { border-bottom: 1px solid var(--line); height: 9mm; margin-left: 8mm; }
+.words { display: flex; flex-wrap: wrap; gap: 1.5mm; margin: .8mm 0 .3mm 8mm; }
+.words span { background: var(--box); padding: .2mm 2mm; }
+.mt { display: grid; grid-template-columns: 1fr 1fr; gap: 0 3mm; margin: .8mm 0 0 8mm; }
+.mt ol, .mt ul, .od { list-style: none; margin: 0; padding: 0; }
+.mt li, .od li { margin: 0 0 .6mm; overflow-wrap: anywhere; }
+.mt-l li { display: flex; gap: .5mm; }
+.mt-l .n2 { flex: none; min-width: 4.5mm; }
+.mt-l .paren { flex: none; }
+.mt-r li, .od li { padding-left: 6mm; text-indent: -6mm; }
+.mt-r li *, .od li * { text-indent: 0; }
+.od { margin: .8mm 0 0 8mm; }
+.od-a { align-items: center; }
+.box { display: inline-block; width: 8mm; height: 7mm; border: 1px solid var(--line); }
+.ar { margin: 0 .5mm; }
+/* 數學：分數、圖（照原樣，最寬一欄） */
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.1; margin: 0 .1em; }
+.fr > span { padding: 0 .15em; min-width: .8em; text-align: center; }
+.fr .fr-n { border-bottom: 1px solid currentColor; }
+.ex-fig { margin: 1mm 0; }
+.st svg, .o svg, .ctx svg { max-width: 100%; height: auto; display: block; }
+.o svg { display: inline-block; max-width: 38mm; vertical-align: middle; }
+/* 題組材料（exam.js 的 ex-ctx／ex-tb／ex-tl／ex-src／ex-box） */
+.ctx { margin: 0 0 1.4mm; }
+.ctx-h { font-size: 9.5pt; color: #444; margin-bottom: .5mm; }
+.ex-ctx { border: 1.3px solid var(--line); padding: 1.2mm 2.5mm; margin: 0; line-height: 1.5; }
+.ex-ctx summary { display: block; list-style: none; font-weight: bold; margin-bottom: .5mm; }
+.ex-ctx summary::-webkit-details-marker { display: none; }
+.ex-ctx p { margin: 0 0 .8mm; }
+.grp .ex-ctx p { text-indent: 2em; }
+.grp .ex-ctx p:only-child { text-indent: 0; }
+.s-english .grp .ex-ctx p { text-indent: 0; margin: 0 0 .2mm; }   /* 英文短文一句一行（題庫就是這樣分的），不縮排 */
+.ex-ctx h4 { margin: 1mm 0 .5mm; font-size: 10.5pt; }
+.ex-tb { width: 100%; border-collapse: collapse; margin: .8mm 0; font-size: 9.8pt; }
+.ex-tb caption { font-weight: bold; text-align: left; padding-bottom: .5mm; }
+.ex-tb th, .ex-tb td { border: 1px solid var(--line); padding: .4mm 1.5mm; text-align: left; vertical-align: top; }
+.ex-tb th { background: var(--box); }
+.ex-tl { margin: .8mm 0; }
+.ex-tl ol { margin: .5mm 0 0; padding-left: 5mm; }
+.ex-tl li { margin: 0 0 .3mm; }
+.ex-src { margin: .8mm 0; padding: .8mm 2.5mm; border-left: 3px solid #777; background: #f3f3f3; }
+.ex-src small { display: block; text-align: right; font-size: 9pt; color: #444; }
+.ex-box { border: 1.3px dashed var(--line); padding: 1mm 2.5mm; margin: .8mm 0; }
+.ex-box p { text-indent: 0 !important; }
+.ex-fig figcaption { font-size: 9pt; text-align: center; }
+
+/* ---------- 答案卷 ---------- */
+.key { font-size: 10pt; line-height: 1.4; }
+.key h1 { font-size: 14pt; margin: 0 0 1mm; font-family: "PMingLiU", serif; }
+.key .sub { font-size: 9.5pt; color: #444; margin-bottom: 2.5mm; border-bottom: 1.5px solid var(--line); padding-bottom: 2mm; }
+.pts-t { border-collapse: collapse; margin-top: 1.2mm; }
+.pts-t th, .pts-t td { border: 1px solid #999; padding: .4mm 1.5mm; font-size: 9pt; text-align: center; color: var(--ink); }
+.key .sec-h { font-weight: bold; font-size: 11.5pt; margin: 0 0 1mm; font-family: "PMingLiU", serif; break-after: avoid; page-break-after: avoid; }
+.key table.kt, .script table { width: 100%; border-collapse: collapse; }
+.kt th, .kt td, .script td { border: 1px solid #999; padding: .45mm 2mm; vertical-align: top; text-align: left; }
+.kt th { background: #f0f0f0; font-size: 9pt; }
+.kt tr, .script tr { break-inside: avoid; page-break-inside: avoid; }
+.kt td.n, .script td.n { width: 10mm; text-align: center; white-space: nowrap; }
+.kt td.c1 { width: 62mm; overflow-wrap: anywhere; }
+.kt td.p { width: 8mm; text-align: center; }
+.kt td.chk { color: #444; font-size: 9.5pt; overflow-wrap: anywhere; }
+.a { color: var(--ans); font-weight: bold; }
+.kt svg { max-width: 100%; height: auto; }
+.script { margin: 0 0 1.5mm; }
+.script .sh { font-size: 9.5pt; font-weight: bold; margin-bottom: .5mm; }
+.script td { font-size: 9.8pt; }

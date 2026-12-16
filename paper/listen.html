@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f6f7fb">
+<meta name="color-scheme" content="light">
+<meta name="format-detection" content="telephone=no">
+<title>聽力播放 · 小朋友學習站</title>
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<style>
+/* 📝 我要出考卷：聽力播放頁（12-16，listen.js）。版面照 考卷\期末模擬考第二回 的聽力播放頁：大按鈕、每題一列、正在播的那題標亮 */
+*{box-sizing:border-box}
+body{margin:0;font-family:"Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:20px;background:#f6f7fb;color:#222;-webkit-text-size-adjust:100%}
+.top{background:#fff;border-bottom:3px solid #e3e7f0}
+.top-in{max-width:900px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px}
+.top-in b{flex:1;min-width:0;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-in a{color:#3a6ff7;font-weight:bold;text-decoration:none;min-height:44px;display:inline-flex;align-items:center;white-space:nowrap}
+.wrap{max-width:900px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:6px 0 4px;overflow-wrap:anywhere}
+.sub{color:#555;font-size:17px;margin:0 0 12px}
+.bar{background:#fff;border-radius:14px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px #0001;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button{font:inherit;cursor:pointer;border-radius:12px;border:none;min-height:52px;padding:8px 16px}
+.big{background:#e8452c;color:#fff;font-size:24px;font-weight:bold}
+.ctl{background:#555;color:#fff}
+button:disabled{opacity:.4;cursor:default}
+.grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.grp b{font-weight:normal;color:#555}
+.opt{background:#eef1f8;color:#333;min-width:60px;padding:8px 12px}
+.opt.on{background:#3a6ff7;color:#fff}
+.show{background:#eef1f8;color:#333}
+.show.on{background:#fff3c4}
+#status{width:100%;color:#555;font-size:18px;min-height:1.4em}
+.q{background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;border:4px solid transparent;box-shadow:0 1px 4px #0001}
+.q.now{border-color:#f5a623;background:#fff8e6}
+.num{font-size:26px;font-weight:bold;min-width:52px;text-align:center;flex:none;white-space:nowrap}
+.txt{flex:1;min-width:0;font-size:20px;line-height:1.45;overflow-wrap:anywhere}
+.txt .hid{color:#999;font-size:17px}
+.txt .who{color:#3a6ff7;font-weight:bold}
+.one{background:#2e9e5b;color:#fff;flex:none}
+.msg{background:#fff;border-radius:14px;padding:18px;box-shadow:0 1px 4px #0001;line-height:1.6}
+.msg h2{margin:0 0 6px;font-size:22px}
+.msg a,.msg button{display:inline-flex;align-items:center;margin-top:10px;background:#3a6ff7;color:#fff;text-decoration:none;border-radius:12px;padding:8px 16px;min-height:48px}
+.gate{margin-bottom:12px}.gate p{margin:0 0 6px}.pin{display:flex;gap:8px;flex-wrap:wrap}.pin input{font:inherit;font-size:22px;width:9em;max-width:100%;min-height:52px;border:2px solid #c9d1e3;border-radius:12px;padding:6px 12px}#ls-pin-msg{color:#c0392b;min-height:1.4em;margin-top:6px}
+footer{font-size:14px;color:#777;text-align:center;margin:20px 0 8px}
+@media (max-width:600px){body{font-size:18px}h1{font-size:22px}.big{font-size:21px;flex:1 1 100%}.ctl{flex:1}.q{gap:8px;padding:10px 8px}.one{padding:8px 10px}.num{min-width:34px;font-size:22px}}
+</style>
+<script src="../nocopy.js?v=3339ad6e06"></script>
+</head>
+<body>
+<header class="top"><div class="top-in"><b>🎧 聽力播放</b><a href="make.html">← 回出考卷</a></div></header>
+<main class="wrap" id="ls-app"><p class="sub">載入中…</p></main>
+<script src="../data/words.js?v=26a27b1c6d"></script>
+<script src="../data/words-2.js?v=0f919101d3"></script>
+<script src="../data/words-3.js?v=05a9c66733"></script>
+<script src="../data/words-4.js?v=e250bdba75"></script>
+<script src="../data/words-5.js?v=69b52ab0b8"></script>
+<script src="../data/words-6.js?v=fd9cb63b43"></script>
+<script src="../data/words-7.js?v=6ccd79782a"></script>
+<script src="../data/words-8.js?v=3b653b967f"></script>
+<script src="../data/phrases.js?v=31c3f62e1c"></script>
+<script src="../data/phrases-2.js?v=625311bc44"></script>
+<script src="../data/en-grade-map.js?v=77b4064e03"></script>
+<script src="../data/roots.js?v=745ba139e8"></script>
+<script src="../data/roots-jh.js?v=6e3697a620"></script>
+<script src="../data/grammar.js?v=702e411e84"></script>
+<script src="../data/grammar-g7.js?v=a74fab1bcb"></script>
+<script src="../data/grammar-g8-1.js?v=4df52f884e"></script>
+<script src="../data/grammar-g8-2.js?v=fb34908c5d"></script>
+<script src="../data/grammar-g8-3.js?v=6dfb7ddf31"></script>
+<script src="../data/grammar-g8-4.js?v=b7f8203117"></script>
+<script src="../data/en-grade-map-gr.js?v=288ba4d130"></script>
+<script src="../data/patterns.js?v=1c853f15a5"></script>
+<script src="../data/patterns-2.js?v=0591511aeb"></script>
+<script src="../data/textbook.js?v=dd2845eb03"></script>
+<script src="../data/textbook-g7.js?v=d06ad2859a"></script>
+<script src="../data/textbook-g7-words-a.js?v=613cbe469f"></script>
+<script src="../data/textbook-g7-words-b.js?v=9cb83cc948"></script>
+<script src="../data/textbook-g7-a1.js?v=3e8f33d897"></script>
+<script src="../data/textbook-g7-a2.js?v=cdd770c877"></script>
+<script src="../data/textbook-g7-a3.js?v=bb71347b0d"></script>
+<script src="../data/textbook-g7-b1.js?v=e221dc7a27"></script>
+<script src="../data/textbook-g7-b2.js?v=0bb59f2b23"></script>
+<script src="../data/textbook-g7-b3.js?v=766aba0b6d"></script>
+<script src="../data/textbook-g7-listen.js?v=1f83c28cc7"></script>
+<script src="../data/textbook-g8.js?v=3552959889"></script>
+<script src="../data/textbook-g8-words-a.js?v=cb7a095d63"></script>
+<script src="../data/textbook-g8-words-b.js?v=a62bfccd6e"></script>
+<script src="../data/textbook-g8-a1.js?v=82359740ef"></script>
+<script src="../data/textbook-g8-a2.js?v=5be8d914df"></script>
+<script src="../data/textbook-g8-a3.js?v=588749f3fe"></script>
+<script src="../data/textbook-g8-b1.js?v=f8c8e7be74"></script>
+<script src="../data/textbook-g8-b2.js?v=3c6c34ae8a"></script>
+<script src="../data/textbook-g8-b3.js?v=24af736edf"></script>
+<script src="../data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
+<script src="../data/oral.js?v=0b25183302"></script>
+<script src="../engine.js?v=337a076f95"></script>
+<script src="../kids-auth.js?v=ab09da02e0"></script>
+<script src="../parent-pin.js?v=e41047046a"></script>
+<script src="../exam.js?v=e72096733f"></script>
+<script src="../paper-core.js?v=2d20e5e5b1"></script>
+<script src="../gept/gept-tts.js?v=b72f98ee8d"></script>
+<script src="listen.js?v=4cd1b2c9e6"></script>
+<script src="../migrate/banner.js?v=44e3017036"></script>
+</body>
+</html>

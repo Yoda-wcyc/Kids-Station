@@ -96,7 +96,7 @@ async function run() {
   assert(!re[0] && re[1].n === 2 && re[1].locked, '解鎖後再練 2 次 → 又鎖住');
 
   // ---- 3. 家長頁：已上鎖清單解鎖（要密碼）、這冊重來；熱度圖、這冊解鎖進度 ----
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(400);
+  await go('/index.html#parent/scope'); await ev(PIN_OK); await sleep(400);   // 12-16 家長區 8 類：已上鎖單元在 🔧 範圍與上鎖
   const p1 = await ev(`const s = document.getElementById('kl-parent'); return s ? { h: s.querySelector('h2').textContent, items: [...s.querySelectorAll('li')].map(l => l.textContent), rs: [...s.querySelectorAll('[data-kl-restart]')].map(b => b.textContent) } : null`);
   assert(p1 && /已上鎖單元（1）/.test(p1.h) && /單元一/.test(p1.items[0]) && p1.rs.length === 1 && /這冊重來/.test(p1.rs[0]), '家長頁：已上鎖單元（1）＝五下單元一、這冊重來按鈕 ' + JSON.stringify(p1));
   await ev(`document.querySelector('#kl-parent [data-kl-unlock="mg:g5b1"]').click(); return 1`); await sleep(400);
@@ -210,7 +210,7 @@ async function run() {
     for (let d = 0; d < 14; d++) { if (d % 3 !== 2) add(d, 'math', 'mg:g5b1', '五下 單元一', 6); if (d % 4 === 0) add(d, 'math', 'mg:g5b2', '五下 單元二', 4);
       if (d % 2 === 0) add(d, 'english', 'tb:hanlin-5-u1', 'Unit 1', 8); if (d % 5 === 1) add(d, 'social', 'mm:social:u2', '社會單元二', 5); if (d % 3 === 0) add(d, 'geo', 'geo:m1', '地圖', 3); }
     localStorage.setItem('kids_daily_range', JSON.stringify(R)); let k = JSON.parse(localStorage.getItem('kids_done') || '{}'); k = KidsLock.setV(k, 'mg:g5b1', 2); k = KidsLock.setV(k, 'mg:g5b2', 1); localStorage.setItem('kids_done', JSON.stringify(k)); return 1`);
-  await go('/index.html#parent'); await ev(PIN_OK); await sleep(500);
+  await go('/index.html#parent/report'); await ev(PIN_OK); await sleep(500);   // 12-16 家長區 8 類：練習範圍在 📊 學習狀況
   await ev(`const p = document.querySelector('#g-pick [data-pick]'); if (p) p.click(); return 1`); await sleep(200);   // 首次進站的「你讀幾年級？」（grades.js）先選掉
   const rg = await ev(`const c = document.getElementById('rgCard'); if (!c) return null; const s = [...c.querySelectorAll('.rg-s')].map(x => x.querySelector('summary').textContent);
     return { s, txt: c.textContent, rep: /⚠/.test(c.textContent) && /重複/.test(c.textContent), none: /沒碰/.test(c.textContent), lk: /🔒/.test(c.textContent), mk: /✓✓/.test(c.textContent) && /✓·/.test(c.textContent), bar: !!c.querySelector('.kl-bar'), cells: c.querySelectorAll('.rg-c[aria-label]').length, local: /紀錄在孩子這台/.test(c.textContent), restart: !!c.querySelector('[data-kl-restart]') }`);

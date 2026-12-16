@@ -601,10 +601,10 @@
     const go = h => { location.replace(h); if (app().render) app().render(); };
     const c = SM.normCode(decodeURIComponent(m[1]));
     if (!c) { alert('這個同步連結的同步碼不正確'); go('#home'); }
-    else if (acctId()) { alert('已改用帳號自動同步：同一個帳號登入的 iPad、電腦，紀錄會自動合併，不需要同步連結。'); go('#parent'); setTimeout(() => syncNow('full'), 200); }
-    else if (st.code === c) { go('#parent'); setTimeout(() => syncNow('full'), 200); }
+    else if (acctId()) { alert('已改用帳號自動同步：同一個帳號登入的 iPad、電腦，紀錄會自動合併，不需要同步連結。'); go('#parent/account'); setTimeout(() => syncNow('full'), 200); }
+    else if (st.code === c) { go('#parent/account'); setTimeout(() => syncNow('full'), 200); }
     else if (confirm(`要把這台裝置跟同步碼 ${c} 連在一起嗎？\n兩台的作答紀錄、學會紀錄和錯題會合併在一起（不會刪掉這台的紀錄）。`)) {
-      go('#parent');
+      go('#parent/account');
       pair(c).then(() => app().render && app().render(), e => { alert(e.message || '連線失敗，請稍後再試'); });
     } else go('#home');
   } else if (st.code || acctId()) setTimeout(() => syncNow('full'), 200);   // 開網站：完整同步一次，之後每 20 秒輪詢

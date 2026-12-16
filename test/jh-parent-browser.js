@@ -1,6 +1,6 @@
 // test/jh-parent-browser.js — 家長區 ⚙️ 帳號組「國中國文貼上的課文」卡 headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰線上同步／會員後端）。
 // 用法：node test/jh-parent-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]
-//   1. 家長卡補載 chinese/jh/paste.js＋catalog；空清單；著作權字樣逐字；在 ⚙️ 帳號組、家長區仍 6 組
+//   1. 家長卡補載 chinese/jh/paste.js＋catalog；空清單；著作權字樣逐字；在 ⚙️ 帳號與裝置（#parent/account）、家長區仍 8 個圖示
 //   2. 貼上兩篇（JCPaste.save，哨兵文字）→ 列表顯示單元名、字數、貼上日期
 //   3. 刪單篇／全部刪除要家長密碼：錯的、空的都擋下；對的才刪，全部刪除後 kids_jh_zh* key 整個拿掉
 //   4. 375 寬全部展開不左右捲
@@ -30,20 +30,19 @@ const SEED = `localStorage.clear(); localStorage.setItem('kids_jwt', ${JSON.stri
   add(0, 'e', true, 3); add(0, 'e', false, 1); add(1, 'm', true, 4); add(9, 'e', true, 6);
   localStorage.setItem('kids_daily', JSON.stringify(dd)); localStorage.setItem('ke_learned', JSON.stringify({ 'w:apple': { at: new Date(now).toISOString(), score: '5/5' } })); return 1`;
 const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; } return 1`;
-const OPEN_ALL = `document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`;
 const noScroll = () => ev(`return document.documentElement.scrollWidth <= innerWidth + 1`);
 async function size(w, h) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: w < 768 }); await sleep(250); }
 
 async function run() {
   await size(1180, 820);
   await go('/index.html'); await ev(SEED); await go('/index.html#parent'); await ev(HOOK); await ev(`KEApp.render(); return 1`);
-  await ev(`pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); return 1`); await sleep(800);
-  const OPEN = `document.getElementById('pg-account').open = true; return 1`;
-  await ev(OPEN);
-  const c0 = await ev(`return { note: jcNote.textContent, none: !!document.getElementById('jcNone'), loaded: !!window.JCPaste, cat: !!window.JC_CATALOG, inAcct: jcText.closest('details.pg').id, groups: document.querySelectorAll('details.pg').length }`);
-  assert(c0.loaded && c0.cat && c0.none && c0.note === '課文只存在這台裝置，不上傳；著作權屬原作者與出版社。' && c0.inAcct === 'pg-account' && c0.groups === 6, '家長卡：補載 paste.js＋catalog、空清單、著作權字樣逐字、在 ⚙️ 帳號組、仍 6 組 ' + JSON.stringify(c0));
+  await ev(`pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); return 1`); await sleep(300);
+  const icons = await ev(`return document.querySelectorAll('#pgIcons .pgi').length`);
+  await ev(`document.getElementById('pgi-account').click(); return 1`); await sleep(800);
+  const c0 = await ev(`return { note: jcNote.textContent, none: !!document.getElementById('jcNone'), loaded: !!window.JCPaste, cat: !!window.JC_CATALOG, inAcct: jcText.closest('.pg-cat').id, h: location.hash }`);
+  assert(c0.loaded && c0.cat && c0.none && c0.note === '課文只存在這台裝置，不上傳；著作權屬原作者與出版社。' && c0.inAcct === 'pg-account' && c0.h === '#parent/account' && icons === 8, '家長卡：補載 paste.js＋catalog、空清單、著作權字樣逐字、在 ⚙️ 帳號與裝置、家長區 8 個圖示 ' + JSON.stringify([c0, icons]));
   // 貼上兩篇（哨兵文字，走 JCPaste.save）
-  const sv = await ev(`const S = n => Array.from({ length: n }, (_, i) => '哨兵' + i).join(String.fromCharCode(10)); const a = JCPaste.save('wuxin', S(30)), b = JCPaste.save('xiaoshi', S(10)); KEApp.render(); document.getElementById('pg-account').open = true; return [a, b]`);
+  const sv = await ev(`const S = n => Array.from({ length: n }, (_, i) => '哨兵' + i).join(String.fromCharCode(10)); const a = JCPaste.save('wuxin', S(30)), b = JCPaste.save('xiaoshi', S(10)); KEApp.render(); return [a, b]`);
   assert(sv[0].ok && sv[1].ok, '貼上兩篇 ' + JSON.stringify(sv));
   const rows = () => ev(`return [...document.querySelectorAll('#jcList tbody tr')].map(t => [...t.cells].slice(0, 3).map(c => c.textContent).join('|'))`);
   const today = await ev(`const d = new Date(), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate())`);
@@ -57,16 +56,16 @@ async function run() {
   assert(/不對/.test(w2.msg) && w2.n === 2, '全部刪除：沒輸入密碼 → 擋下 ' + JSON.stringify(w2));
   // 輸對密碼刪單篇
   await ev(`jcPin.value = '2468'; document.querySelector('[data-jcdel="wuxin"]').click(); return 1`);
-  const r2 = await rows(), g2 = await ev(`return { wuxin: JCPaste.get('wuxin'), left: JCPaste.list().map(x => x.tid), open: document.getElementById('pg-account').open, parent: location.hash }`);
-  assert(r2.length === 1 && /^〈小詩選/.test(r2[0]) && g2.wuxin === null && g2.left.join() === 'xiaoshi' && g2.open, '密碼對 → 刪掉那一篇、另一篇還在、帳號組還開著 ' + JSON.stringify([r2, g2]));
+  const r2 = await rows(), g2 = await ev(`return { wuxin: JCPaste.get('wuxin'), left: JCPaste.list().map(x => x.tid), open: !!document.getElementById('pg-account'), parent: location.hash }`);
+  assert(r2.length === 1 && /^〈小詩選/.test(r2[0]) && g2.wuxin === null && g2.left.join() === 'xiaoshi' && g2.open, '密碼對 → 刪掉那一篇、另一篇還在、還在 ⚙️ 帳號與裝置 ' + JSON.stringify([r2, g2]));
   // 輸對密碼全部刪除
   await ev(`jcPin.value = '2468'; jcAll.click(); return 1`);
   const g3 = await ev(`return { none: !!document.getElementById('jcNone'), n: JCPaste.list().length, keys: Object.keys(localStorage).filter(k => /^kids_jh_zh/.test(k)) }`);
   assert(g3.none && g3.n === 0 && !g3.keys.length, '密碼對 → 全部刪除、key 整個拿掉 ' + JSON.stringify(g3));
   // 手機寬不左右捲
-  await ev(`JCPaste.save('wuxin', '哨兵甲' + String.fromCharCode(10) + '哨兵乙'); KEApp.render(); document.querySelectorAll('details.pg').forEach(x => { x.open = true; }); return 1`);
+  await ev(`JCPaste.save('wuxin', '哨兵甲' + String.fromCharCode(10) + '哨兵乙'); KEApp.render(); return 1`);
   await size(375, 812); await sleep(300);
-  assert(await noScroll(), '375 寬全部展開不左右捲');
+  assert(await noScroll(), '375 寬 ⚙️ 帳號與裝置不左右捲');
   await shot('jc-375');
 }
 

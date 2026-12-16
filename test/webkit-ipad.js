@@ -120,9 +120,15 @@ async function prodRun(w, h) {
     await go(p, '/index.html?s=5'); await ev(p, SEED('G5')); await go(p, '/index.html#parent'); await ev(p, unpick);
     await ev(p, `if (window.KSParentPin && !KSParentPin.isSet()) KSParentPin.set('1234', '1234'); if (window.KEApp) KEApp.render(); return 1`); await sleep(300);
     if (await p.$('#pgPin')) { await p.fill('#pgPin', '1234'); await p.tap('#pgGo'); await sleep(700); }
-    const P = await ev(p, `return { goals: !!document.getElementById('pg-goals'), dl: !!document.getElementById('dgL'), report: !!document.getElementById('pg-report'), card: ((document.querySelector('#dailyCard') || {}).innerText || '').slice(0, 60), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    // 12-16 家長區 8 個圖示：先看圖示頁，再點進 🎯 每日目標、📊 學習狀況
+    const I = await ev(p, `return { n: document.querySelectorAll('#pgIcons .pgi').length, hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
     await shot(p, `wk-${tag}-parent`);
-    check('P ' + tag + ' 家長區', P.goals && P.dl && P.report && !P.hs, `每日目標 ${P.goals}、聽力題數選單 ${P.dl}、這週報告 ${P.report}、橫向捲動 ${P.hs}；每日卡「${P.card.replace(/\s+/g, ' ')}」`);
+    await p.tap('#pgi-goals'); await sleep(500);
+    const G = await ev(p, `return { goals: !!document.getElementById('pg-goals'), dl: !!document.getElementById('dgL'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await p.tap('#pgBack'); await sleep(400); await p.tap('#pgi-report'); await sleep(600);
+    const P = await ev(p, `const m = document.getElementById('pgMore'); if (m) m.open = true; return { report: !!document.getElementById('pg-report'), card: ((document.querySelector('#dailyCard') || {}).innerText || '').slice(0, 60), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await shot(p, `wk-${tag}-parent-report`);
+    check('P ' + tag + ' 家長區', I.n === 8 && G.goals && G.dl && P.report && !I.hs && !G.hs && !P.hs, `圖示 ${I.n} 個、每日目標 ${G.goals}、聽力題數選單 ${G.dl}、學習狀況 ${P.report}、橫向捲動 ${I.hs}/${G.hs}/${P.hs}；每日卡「${P.card.replace(/\s+/g, ' ')}」`);
   });
   // G 遊戲島：同一份紀錄，遊戲頁載入的 kids-daily.js 算出的今日清單＝首頁；共用 js 的 ?v＝內容
   await section('G ' + tag, async () => {

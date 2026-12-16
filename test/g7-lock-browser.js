@@ -159,7 +159,7 @@ async function run() {
     localStorage.setItem('kids_jh_sc', JSON.stringify({ u: { g7a3: { n: 2 }, g7a4: { n: 1 } } })); return 1`);
   for (const [w, h, tag] of [[820, 1180, '820'], [375, 812, '375']]) {
     await size(w, h);
-    await go('/index.html#parent'); await ev(`const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`); await sleep(500);
+    await go('/index.html#parent/report'); await ev(`const pi = document.getElementById('pgPin'); if (pi) { pi.value = '1234'; document.getElementById('pgGo').click(); } document.querySelectorAll('details.pg, #pgMore').forEach(x => { x.open = true; }); return 1`); await sleep(500);
     await ev(`const p = document.querySelector('#g-pick [data-pick]'); if (p) p.click(); return 1`); await sleep(200);
     const rg = await ev(`const c = document.getElementById('rgCard'); if (!c) return null; const sec = k => c.querySelector('.rg-s[data-subj="' + k + '"]');
       const one = k => { const s = sec(k); return s ? { lk: /✓✓🔒/.test(s.textContent), mk: /✓·/.test(s.textContent), bar: !!s.querySelector('.kl-bar'), un: s.querySelectorAll('[data-kl-unlock]').length, re: !!s.querySelector('[data-kl-restart]'), name: s.querySelector('summary b').textContent, txt: s.textContent } : null; };

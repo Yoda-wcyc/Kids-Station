@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=e3405bbbe9">
+<link rel="stylesheet" href="style.css?v=240447a991">
 <style>
 /* 📕 我的錯題本（全科合一，2026-12-02）：讀取轉接在 mistakes-hub.js；重練一律接各科現有流程 */
 .mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
@@ -100,7 +100,7 @@
 <script src="kids-mistakes.js?v=45b38c2dcd"></script>
 <script src="syncmerge.js?v=52c7caf06c"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=19645cc7e9"></script>
+<script src="sync.js?v=e4de2f15b1"></script>
 <script src="mistakes-hub.js?v=cdac3d6478"></script>
 <script>
 /* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
@@ -122,7 +122,7 @@
   // 12-04 todo7：家長區解鎖只在那一頁有效（app.js parentOk，不存檔）→ 解鎖中的家長區按入口才放一張 1 分鐘的票（sessionStorage ks_parent_all，不同步），這一頁載入就用掉；
   //   直接打網址、重新整理、票過期＝退回孩子的錯題本（目前的島）＋提示到家長區打開
   if (ALL) { var tk = 0; try { tk = +sessionStorage.getItem('ks_parent_all') || 0; sessionStorage.removeItem('ks_parent_all'); } catch (e) { } if (!(tk <= Date.now() && Date.now() - tk < 60000)) { ALL = false; $('mh-due').insertAdjacentHTML('beforebegin', '<p class="card muted" id="mh-lock">🔒 「錯題本（三座島全部）」要從家長區打開（先輸入家長密碼）。這裡是小朋友目前這座島的錯題。<a href="index.html#parent">到家長區 ›</a></p>'); } }
-  if (ALL) { document.querySelector('.mh-h1').textContent = '📕 錯題本（家長：三座島全部）'; $('back').href = 'index.html#parent'; $('back').textContent = '← 回家長區'; }
+  if (ALL) { document.querySelector('.mh-h1').textContent = '📕 錯題本（家長：三座島全部）'; $('back').href = 'index.html#parent/report'; $('back').textContent = '← 回家長區'; }
   var dots = function (c) { var s = ''; for (var i = 0; i < 3; i++) s += i < c ? '●' : '○'; return s; };
   function group(g) {
     var head = '<h2>' + esc(g.label) + '<small>' + g.n + ' 題</small></h2>';

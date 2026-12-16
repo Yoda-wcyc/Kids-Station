@@ -39,7 +39,7 @@ async function figures(w) {
   await go('/math/fraction.html'); take(w + ' fraction', await ev(FIG + `return { n: 1, bad: fig(document.getElementById('nl')) }`));
 }
 async function steps(w) {
-  for (const id of 'ABCDEFG') { await go('/math/anim.html?id=' + id); take(w + ' 動畫' + id, await ev(FIG + `const bad = []; let n = 0; for (let k = 0; k < 30; k++) { await sleep(40); n++; fig(document.getElementById('svg')).forEach(b => bad.push('第' + (k + 1) + '步 ' + b)); const x = document.getElementById('next'); if (x.hidden || /練習/.test(x.textContent)) break; x.click(); } return { n, bad }`)); }
+  for (const id of 'ABCDEFGHIJK') { await go('/math/anim.html?id=' + id); take(w + ' 動畫' + id, await ev(FIG + `const bad = []; let n = 0; for (let k = 0; k < 30; k++) { await sleep(40); n++; fig(document.getElementById('svg')).forEach(b => bad.push('第' + (k + 1) + '步 ' + b)); const x = document.getElementById('next'); if (x.hidden || /練習/.test(x.textContent)) break; x.click(); } return { n, bad }`)); }
   for (const u of Array.from({ length: 25 }, (_, i) => i < 11 ? 'g7a' + (i + 1) : 'g7b' + (i - 10))) { await go('/math/grade.html?u=' + u);
     take(w + ' ' + u, await ev(FIG + `const bad = []; let n = 0;
       for (const el of document.querySelectorAll('#learn .g7l')) { const chk = t => el.querySelectorAll('svg.g7-svg').forEach(s => { n++; fig(s).forEach(b => bad.push(el.id + ' ' + t + ' ' + b)); }); chk('開始');
