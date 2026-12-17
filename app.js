@@ -24,8 +24,8 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或私密模式 */ }
     if (SYNCED.includes(k) && window.KESync) KESync.touch(); // 有變動 → 3 秒後同步
   }
-  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）：存檔時以磁碟上最新的為準，不要蓋掉
-  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbn', 'tbv'].concat('j1done').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
+  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）、nocopy.js 寫 theme（🎨 畫面風格）：存檔時以磁碟上最新的為準，不要蓋掉
+  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbn', 'tbv'].concat('j1done').concat('theme').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
   const KEYS = ['ke_progress', 'ke_mistakes', 'ke_settings', 'ke_log', 'ke_learned', 'ke_correct', 'ke_agg', 'kids_daily'];
   let S;
   function loadAll() {
@@ -156,7 +156,7 @@
     try { const K = window.KESync; if (K && K.hold) { if (/^#quiz/.test(h) && Q && !Q.result) K.hold('english'); else setTimeout(() => K.release('english'), 0); } } catch (e) { }
     if (/^#s\//.test(h) || (window.KidsRedirect && KidsRedirect(h))) return; // 科目頁、舊網址轉址（#en、#learn、#tb）由 subjects.js 負責
     const [p, sub, sub2] = h.slice(1).split('/');
-    const pages = { home: pHome, all: pHome, learn: pLearn, practice: pPractice, quiz: pQuiz, result: pResult, mistakes: pMistakes, parent: pParent, tb: pTb, listen: pListen };
+    const pages = { home: pHome, all: pHome, learn: pLearn, practice: pPractice, quiz: pQuiz, result: pResult, mistakes: pMistakes, parent: pParent, tb: pTb, listen: pListen, theme: pTheme };
     (pages[p] || pHome)(sub, sub2);
     window.scrollTo(0, 0);
   }
@@ -200,7 +200,8 @@
     if (t) { const p = t.parentNode.querySelector('.speed-pop'); p.hidden = !p.hidden; }
     if (!e.target.closest('.speed')) $$('.speed-pop').forEach(p => { p.hidden = true; });
   });
-  const top = (title, back) => `<header class="top">${back === false ? '' : `<button class="btn icon" data-go="${back || '#s/english/learn'}" aria-label="回上一頁">${back !== '#home' ? '⬅️' : '🏠'}</button>`}<h1>${title}</h1>${window.KESync && KESync.code() ? '<span class="cloud" title="裝置同步已開啟" aria-label="裝置同步已開啟">☁️</span>' : ''}${speedPill()}</header>`;
+  const KI = (k, e) => window.KidsTheme && KidsTheme.icon ? KidsTheme.icon(k, e) : e;   // 🖼️ 介面小圖示（nocopy.js）：emoji 包在 <span class="ki">，主題 CSS 換成圖；沒載到＝原 emoji
+  const top = (title, back) => `<header class="top">${back === false ? '' : `<button class="btn icon" data-go="${back || '#s/english/learn'}" aria-label="回上一頁">${back !== '#home' ? '⬅️' : KI('home', '🏠')}</button>`}<h1>${title}</h1>${window.KESync && KESync.code() ? '<span class="cloud" title="裝置同步已開啟" aria-label="裝置同步已開啟">☁️</span>' : ''}${speedPill()}</header>`;
   const radios = (name, opts, cur) => `<div class="seg">${opts.map(([v, t]) => `<label class="pill"><input type="radio" name="${name}" value="${esc(v)}" ${String(v) === String(cur) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
   const val = name => { const el = $(`input[name="${name}"]:checked`); return el ? el.value : ''; };
   const vals = name => $$(`input[name="${name}"]`).filter(x => x.checked).map(x => x.value);
@@ -209,6 +210,23 @@
     $$('input[name="accent"]').forEach(el => el.onchange = () => { S.settings.accent = val('accent') || 'en-US'; saveSettings(); });
     const t = $('#tryv'); if (t) t.onclick = () => speak('Hello! How are you?');
   }
+  // 🎨 畫面風格（2026-12-17）：家長區小設定＋首頁角落「🎨 換風格」（#theme，小朋友自己換、不用密碼）共用同一張卡；點一下當場換、存 ke_settings.theme（nocopy.js 的 KidsTheme 寫，只在這台）。還沒開放的主題灰色「即將推出」
+  // 色塊＝[底, 卡片, 主色, 答對]，寫死成那個主題的顏色（不跟著目前主題變）
+  const KT = [['clay', 'A 黏土立體（預設）', '粉彩、圓圓胖胖，按下去會陷進去', ['linear-gradient(160deg,#E4DBFF,#FFE2D2)', '#fff', '#6C4CF1', '#2FA36B']],
+    ['paper', 'B 手作文具', '暖白紙張、筆記本和紙膠帶的感覺', ['#F4EEE2', '#FFFCF5', '#B4472B', '#3B7346']],
+    ['bold', 'C 粗線條鮮明', '粗黑框線、顏色鮮明，按鈕會壓下去', ['#FFF6E6', '#fff', '#FF8A3D', '#4FD08A']],
+    ['night', 'D 星空夜讀', '深藍夜空、暖黃燈光，晚上看不刺眼', ['#10162F', '#182042', '#F4C26B', '#7DDBA8']],
+    ['clean', 'E 清爽極簡', '大量留白、細線條，只用一個藍色', ['#F6F7F9', '#fff', '#1F6FE5', '#0F7550']],
+    ['pixel', 'F 像素冒險', '像素遊戲風，羊皮紙視窗、階梯角框', ['#27305C', '#FFF4D6', '#FFC83D', '#3E9E4F']]];
+  function themeCard(kid) {   // kid：小朋友的 #theme 頁（標題已經寫「換風格」，不再重複小標）
+    const T = window.KidsTheme, cur = T ? T.get() : 'clay', ready = T ? T.ready : ['clay'];
+    return `<section class="card" id="ktCard">${kid ? '' : '<h2>🎨 畫面風格</h2>'}<p class="muted">換整個學習站的顏色、字和按鈕樣子；點一下馬上換，只存在這台裝置。</p><div class="kt-grid">${KT.map(([id, name, desc, c]) => {
+      const on = id === cur, ok = ready.includes(id);
+      return `<button type="button" class="kt-tile${on ? ' on' : ''}" data-kt-pick="${id}" aria-pressed="${on}"${ok ? '' : ' disabled'}><span class="kt-sw" style="background:${c[0]}" aria-hidden="true"><i style="background:${c[1]}"></i><i style="background:${c[2]}"></i><i style="background:${c[3]}"></i></span><b>${name}</b><small>${desc}</small>${on ? '<em class="kt-st">✓ 使用中</em>' : ok ? '' : '<em class="kt-st">即將推出</em>'}</button>`;
+    }).join('')}</div></section>`;
+  }
+  function pTheme() { app.innerHTML = top(KI('palette', '🎨') + ' 換風格', '#home') + themeCard(true); bindTheme(); }
+  function bindTheme() { $$('[data-kt-pick]').forEach(b => { b.onclick = () => { if (window.KidsTheme && KidsTheme.set(b.dataset.ktPick)) KEApp.render(); }; }); }
   // ---------- ⭐ 學會了（2026-12-03 第 5 階段全站統一：同一題答對 2 次就學會，不用自己按）----------
   // 一個項目（字、片語、字根、文法、句型）＝「練習這組」的每一題都學會了 → ⭐ 學會了；答題時自動寫進 ke_learned（不帶分數），家長頁學會紀錄、週報、課本單元完成照舊讀它。
   // 以前按「👍 學會了」（過小測驗）標記的 ke_learned 照樣算學會、紀錄不動；家長按「取消」過的（removedAt）不再自動補回
@@ -298,14 +316,14 @@
     let due = 0, mk = islIds().length;   // 🏝️ 首頁＝主年級的島：題數照島算（同錯題本）
     try { if (KM) { due = KM.due('social', '', true).length + KM.due('science', '', true).length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k, '', true), 0); } } catch (e) { }
     const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
-    side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', '📸', '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
-      + big('ht-mistakes', 'c3', 'mistakes.html', '📕', '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
-      + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', '📚', '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
+    side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', KI('camera', '📸'), '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
+      + big('ht-mistakes', 'c3', 'mistakes.html', KI('mistakes', '📕'), '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
+      + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', KI('books', '📚'), '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', !PHOTO_ON);
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
     const park = !window.KidsGrades || KidsGrades.mainIsland() === 'g5';   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口
-    corner.innerHTML = (park ? `<details class="park" id="hc-park"><summary class="btn">🎮 遊樂園</summary><div class="park-in">${games}</div></details>` : '') + `<a class="btn" id="hs-parent" href="#parent">👪 家長區 🔒</a>`;
+    corner.innerHTML = (park ? `<details class="park" id="hc-park"><summary class="btn">${KI('game', '🎮')} 遊樂園</summary><div class="park-in">${games}</div></details>` : '') + `<a class="btn" id="hs-theme" href="#theme">${KI('palette', '🎨')} 換風格</a><a class="btn" id="hs-parent" href="#parent">${KI('parent', '👪')} 家長區 ${KI('lock', '🔒')}</a>`;
     if (window.KidsInstall) KidsInstall.mount(corner);   // 📲 安裝到主畫面（install-app.js；已安裝或用 App 打開就不出現）
   }
 
@@ -1037,7 +1055,7 @@
   // 從別頁按上一頁回來（bfcache 還原整頁，parentOk 還留著 true）＝當成重新整理：鎖回去
   window.addEventListener('pageshow', e => { if (e.persisted && parentOk) { parentOk = false; if (/^#parent(\/|$)/.test(location.hash)) render(); } });
   // 12-16：#parent＝8 個圖示；#parent/<id>＝只畫那一類的卡（卡片內容不變，只重新分組）
-  const PG = [['report', '📊', '學習狀況'], ['goals', '🎯', '每日目標'], ['gametime', '🎮', '遊戲時間'], ['paper', '📝', '我要出考卷'], ['scope', '🔧', '範圍與上鎖'], ['account', '⚙️', '帳號與裝置'], ['settings', '🔊', '小設定'], ['photo', '📸', '拍照批改']];
+  const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['paper', '📝', '我要出考卷', 'memo'], ['scope', '🔧', '範圍與上鎖', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
   const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
   function pGate() {
@@ -1102,13 +1120,13 @@
     if (!parentOk) return pGate();
     const g = PG.find(x => x[0] === sub), bar = `<div class="row wrap pg-top">${g ? '<a class="btn" id="pgBack" href="#parent">← 回家長區</a>' : ''}<button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
     if (!g) {
-      app.innerHTML = top('家長專區', '#home') + bar + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name]) => {
+      app.innerHTML = top('家長專區', '#home') + bar + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
         const st = pgStatus(id);
-        return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${ic}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
+        return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${KI(k, ic)}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
       }).join('')}</nav>`;
     } else {
       const [html, bind] = PG_CAT[g[0]]();
-      app.innerHTML = top(`${g[1]} ${g[2]}`, false) + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
+      app.innerHTML = top(`${KI(g[3], g[1])} ${g[2]}`, false) + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
       bind();
     }
     $('#pgLock').onclick = () => { parentOk = false; render(); };
@@ -1146,7 +1164,7 @@
       if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
     }],
     account: pgAccount,
-    settings: () => [voiceCard() + speakCard(), bindVoice],
+    settings: () => [voiceCard() + speakCard() + themeCard(), () => { bindVoice(); bindTheme(); }],
     photo: () => ['<section class="card" id="pgSoon"><p>拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p></section>', () => { }]
   };
   function pgReport() {

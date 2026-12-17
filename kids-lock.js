@@ -351,20 +351,20 @@
   function css() {
     if (cssDone || !document.head) return; cssDone = true;
     const s = document.createElement('style');
-    s.textContent = '.kl-b{display:inline-block;margin-left:6px;padding:0 .55em;border-radius:999px;background:#d3f2e1;color:#145c38;font-weight:800;font-size:.85em;line-height:1.7;white-space:nowrap;vertical-align:middle}'
-      + '.kl-b.kl-lk{background:#e3e6ea;color:#4a5563}'
+    s.textContent = '.kl-b{display:inline-block;margin-left:6px;padding:0 .55em;border-radius:999px;background:var(--ok-bg,#d3f2e1);color:var(--ok-ink,#145c38);font-weight:800;font-size:.85em;line-height:1.7;white-space:nowrap;vertical-align:middle}'
+      + '.kl-b.kl-lk{background:var(--track,#e3e6ea);color:var(--muted,#4a5563)}'
       + '.kl-off{filter:grayscale(1);opacity:.6}.kl-off .kl-b{opacity:1}'
-      + '.kl-gate{position:fixed;inset:0;z-index:2147483000;background:rgba(240,242,245,.98);display:flex;align-items:flex-start;justify-content:center;padding:16px;box-sizing:border-box;overflow:auto}'
-      + '.kl-card{box-sizing:border-box;width:100%;max-width:540px;margin:auto;background:#fff;border:3px solid #c3c9d2;border-radius:22px;padding:22px 20px;text-align:center;color:#263445;font-size:1.1rem;line-height:1.55;box-shadow:0 8px 30px rgba(0,0,0,.12)}'
-      + '.kl-ic{font-size:3rem;line-height:1.2}.kl-card h2{margin:.2em 0 .35em;font-size:1.5rem;color:#263445}.kl-card p{margin:.45em 0}'
+      + '.kl-gate{position:fixed;inset:0;z-index:2147483000;background:var(--bg,rgba(240,242,245,.98));display:flex;align-items:flex-start;justify-content:center;padding:16px;box-sizing:border-box;overflow:auto}'
+      + '.kl-card{box-sizing:border-box;width:100%;max-width:540px;margin:auto;background:var(--card,#fff);border:3px solid var(--line,#c3c9d2);border-radius:22px;padding:22px 20px;text-align:center;color:var(--ink,#263445);font-size:1.1rem;line-height:1.55;box-shadow:0 8px 30px rgba(0,0,0,.12)}'
+      + '.kl-ic{font-size:3rem;line-height:1.2}.kl-card h2{margin:.2em 0 .35em;font-size:1.5rem;color:var(--ink,#263445)}.kl-card p{margin:.45em 0}'
       + '.kl-what b{font-size:1.15rem}.kl-card .kl-go{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:8px 16px;margin:8px 0;font-size:1.08rem;font-weight:800;border-radius:16px;text-decoration:none;cursor:pointer;text-align:left}'
       + '.kl-todo{list-style:none;margin:6px 0;padding:0}.kl-todo li{margin:0}'
       + '.kl-card .kl-back,.kl-card .kl-alt{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;margin:6px 4px 0;text-decoration:none}'
-      + '.kl-sm{font-size:.92rem;color:#56616f}.kl-inline{margin:16px auto}'
-      + '.kl-bar{display:flex;gap:3px;margin:6px 0 2px;padding:4px;border:2px solid #c3c9d2;border-radius:12px;background:#fff}.kl-bar i{flex:1;height:18px;border-radius:5px;background:#e3e6ea;min-width:4px}.kl-bar i.on{background:#2fb36d}'
-      + '.kl-bl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.95rem;font-weight:800;text-align:left}.kl-bl small{font-weight:400;color:#56616f}'
-      + '.kl-pin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:8px 0}.kl-pin input{font-size:1.1rem;padding:6px 10px;width:9em;border:2px solid #c3c9d2;border-radius:10px}.kl-pmsg{flex-basis:100%;font-size:.92rem;color:#b4232a;min-height:1.2em}'
-      + '.kl-mk{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;color:#145c38;font-weight:800}';
+      + '.kl-sm{font-size:.92rem;color:var(--muted,#56616f)}.kl-inline{margin:16px auto}'
+      + '.kl-bar{display:flex;gap:3px;margin:6px 0 2px;padding:4px;border:2px solid var(--line,#c3c9d2);border-radius:12px;background:var(--card,#fff)}.kl-bar i{flex:1;height:18px;border-radius:5px;background:var(--track,#e3e6ea);min-width:4px}.kl-bar i.on{background:#2fb36d}'
+      + '.kl-bl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.95rem;font-weight:800;text-align:left}.kl-bl small{font-weight:400;color:var(--muted,#56616f)}'
+      + '.kl-pin{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;margin:8px 0}.kl-pin input{font-size:1.1rem;padding:6px 10px;width:9em;border:2px solid var(--line,#c3c9d2);border-radius:10px}.kl-pmsg{flex-basis:100%;font-size:.92rem;color:var(--no-ink,#b4232a);min-height:1.2em}'
+      + '.kl-mk{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.05em;color:var(--ok-ink,#145c38);font-weight:800}';
     (document.head || document.documentElement).appendChild(s);
   }
   // 「這冊解鎖進度」：▕████░░▏ 2/6 章練滿（家長頁、小孩的鎖卡共用；數字＝view() 的 book）

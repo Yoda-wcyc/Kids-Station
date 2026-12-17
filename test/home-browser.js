@@ -1,6 +1,6 @@
 // test/home-browser.js — 新首頁＋科目四分頁（2026-12-02 新地圖第 1、2 階段）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰線上後端）。改自 test/parent-browser.js。
 // 用法：node test/home-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]；環境變數 HB_PS／HB_PD 換 port
-//   1. 首頁 4 個大按鈕：🎯 今天要做的（登入）、📸 拍照批改（PHOTO_ON 關＝藏著）、📕 我的錯題本、📚 全部科目；角落 🎮 遊樂園、👪 家長區；舊 9 張科目卡、9 格分頁列都沒了；右上 ⭐＝答對 2 次的題數
+//   1. 首頁 4 個大按鈕：🎯 今天要做的（登入）、📸 拍照批改（PHOTO_ON 關＝藏著）、📕 我的錯題本、📚 全部科目；角落 🎮 遊樂園、🎨 換風格、👪 家長區；舊 9 張科目卡、9 格分頁列都沒了；右上 ⭐＝答對 2 次的題數
 //   2. 舊網址轉址（MAPPING.md §0 逐條）＋不變的舊路由照樣開
 //   3. 各科四分頁：預設「練」、只列有內容的單元、每日快算在練最上面、總複習在冊層級；📕 這科錯題
 //   4. 從分頁點活動：iframe 帶 ?tab=<模式>、← 回原分頁；#mistakes/go 一鍵開始英文錯題
@@ -48,8 +48,8 @@ async function run() {
   // ---- 1. 首頁 4 個大按鈕＋角落＋「我」 ----
   const h = await ev(`const v = id => { const e = document.getElementById(id); return !!e && !e.hidden && !!e.getBoundingClientRect().height; };
     return { today: v('assist') && !!document.querySelector('#assist .td-title') && !!document.getElementById('td-next'), photoDom: !!document.getElementById('ht-photo'), photo: v('ht-photo'), mk: v('ht-mistakes') && document.getElementById('ht-mistakes').getAttribute('href'), all: v('ht-all') && document.getElementById('ht-all').getAttribute('href'),
-      park: v('hc-park'), parent: v('hs-parent') && document.getElementById('hs-parent').getAttribute('href'), old: document.querySelectorAll('.tile.hs-c, .stabs, .stab').length, star: document.getElementById('me-star').textContent, island: getComputedStyle(document.getElementById('island')).display }`);
-  assert(h.today && h.photoDom && !h.photo && h.mk === 'mistakes.html' && h.all === '#island/g5' && h.park && h.parent === '#parent' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📕 錯題本、📚 全部科目、🎮 遊樂園、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
+      park: v('hc-park'), parent: v('hs-parent') && document.getElementById('hs-parent').getAttribute('href'), theme: v('hs-theme') && document.getElementById('hs-theme').getAttribute('href'), old: document.querySelectorAll('.tile.hs-c, .stabs, .stab').length, star: document.getElementById('me-star').textContent, island: getComputedStyle(document.getElementById('island')).display }`);
+  assert(h.today && h.photoDom && !h.photo && h.mk === 'mistakes.html' && h.all === '#island/g5' && h.park && h.parent === '#parent' && h.theme === '#theme' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📕 錯題本、📚 全部科目、🎮 遊樂園、🎨 換風格、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
   assert(h.star === '⭐ 3', '右上「我」⭐＝答對 2 次的題數 ' + h.star);
   const park = await ev(`document.querySelector('#hc-park summary').click(); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll('#hc-park .park-in a')].map(a => a.getAttribute('href'))`);
   assert(park.includes('game/hero-island/') && park.includes('game/hero-world/') && park.includes('game/kids-town/') && park.includes('#s/game/scratch-td'), '🎮 遊樂園：勇者島、方塊世界、小朋友鎮、Scratch 塔防 ' + JSON.stringify(park));

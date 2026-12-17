@@ -226,17 +226,17 @@
   function css() {
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style');
-    s.textContent = '.gt-pill{position:fixed;z-index:2147482700;right:calc(12px + env(safe-area-inset-right));top:calc(var(--gt-top,8px) + env(safe-area-inset-top));pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(255,248,236,.95);border:2px solid #f0e2c8;color:#263445;font:800 20px/1.2 ' + FONT + ';font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(38,52,69,.2);white-space:nowrap}'
-      + '.gt-pill.gt-low{background:#ffe1d6;border-color:#ff8a3d}'
-      + '.gt-block{position:fixed;inset:0;z-index:2147482800;display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:rgba(38,52,69,.72);font:20px/1.55 ' + FONT + ';color:#263445;box-sizing:border-box}'
-      + '.gt-card{width:min(560px,100%);max-height:100%;overflow:auto;margin:auto;background:#fff;border-radius:24px;border:3px solid #f0e2c8;box-shadow:0 10px 30px rgba(0,0,0,.3);padding:22px 20px;text-align:center;box-sizing:border-box}'
-      + '.gt-i{font-size:56px;line-height:1.1}.gt-t{font-size:26px;font-weight:800;margin:8px 0}.gt-s{font-size:19px;color:#4b5563;margin:6px 0 12px}'
-      + '.gt-info{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 14px}.gt-info b{display:inline-block;padding:6px 14px;border-radius:999px;background:#fff8ec;border:2px solid #f0e2c8;font-size:19px}'
+    s.textContent = '.gt-pill{position:fixed;z-index:2147482700;right:calc(12px + env(safe-area-inset-right));top:calc(var(--gt-top,8px) + env(safe-area-inset-top));pointer-events:none;padding:6px 14px;border-radius:999px;background:var(--card-2,rgba(255,248,236,.95));border:2px solid var(--line,#f0e2c8);color:var(--ink,#263445);font:800 20px/1.2 ' + FONT + ';font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(38,52,69,.2);white-space:nowrap}'
+      + '.gt-pill.gt-low{background:var(--pri-soft,#ffe1d6);border-color:var(--pri,#ff8a3d)}'
+      + '.gt-block{position:fixed;inset:0;z-index:2147482800;display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:rgba(38,52,69,.72);font:20px/1.55 ' + FONT + ';color:var(--ink,#263445);box-sizing:border-box}'
+      + '.gt-card{width:min(560px,100%);max-height:100%;overflow:auto;margin:auto;background:var(--card,#fff);border-radius:24px;border:3px solid var(--line,#f0e2c8);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:22px 20px;text-align:center;box-sizing:border-box}'
+      + '.gt-i{font-size:56px;line-height:1.1}.gt-t{font-size:26px;font-weight:800;margin:8px 0}.gt-s{font-size:19px;color:var(--muted,#4b5563);margin:6px 0 12px}'
+      + '.gt-info{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0 14px}.gt-info b{display:inline-block;padding:6px 14px;border-radius:999px;background:var(--card-2,#fff8ec);border:2px solid var(--line,#f0e2c8);font-size:19px}'
       + '.gt-packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:6px 0 12px}'
-      + '.gt-b{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:8px 16px;border-radius:16px;border:2px solid #f0e2c8;background:#fff;color:#263445;font:700 20px/1.25 ' + FONT + ';text-decoration:none;cursor:pointer;box-shadow:0 3px 0 #f0e2c8;touch-action:manipulation;box-sizing:border-box}'
-      + '.gt-b:active{transform:translateY(2px);box-shadow:none}.gt-b[disabled]{opacity:.45;cursor:default}.gt-b.gt-p{background:#ff8a3d;border-color:#ff8a3d;color:#fff;box-shadow:0 3px 0 #d96a22}'
-      + '.gt-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.gt-row .gt-b{flex:1 1 200px}.gt-ask{margin:6px 0 12px;padding:12px;border-radius:16px;background:#fff8ec;border:2px solid #f0e2c8}.gt-ask p{margin:0 0 10px;font-size:22px;font-weight:800}'
-      + '.gt-msg{min-height:1.5em;margin:6px 0;font-weight:700;color:#b4471f}.gt-msg.gt-ok{color:#1f7a45}'
+      + '.gt-b{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:8px 16px;border-radius:16px;border:2px solid var(--line,#f0e2c8);background:var(--card,#fff);color:var(--ink,#263445);font:700 20px/1.25 ' + FONT + ';text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--line,#f0e2c8);touch-action:manipulation;box-sizing:border-box}'
+      + '.gt-b:active{transform:translateY(2px);box-shadow:none}.gt-b[disabled]{opacity:.45;cursor:default}.gt-b.gt-p{background:var(--pri,#ff8a3d);border-color:var(--pri,#ff8a3d);color:var(--pri-ink,#fff);box-shadow:0 3px 0 var(--pri-edge,#d96a22)}'
+      + '.gt-row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.gt-row .gt-b{flex:1 1 200px}.gt-ask{margin:6px 0 12px;padding:12px;border-radius:16px;background:var(--card-2,#fff8ec);border:2px solid var(--line,#f0e2c8)}.gt-ask p{margin:0 0 10px;font-size:22px;font-weight:800}'
+      + '.gt-msg{min-height:1.5em;margin:6px 0;font-weight:700;color:var(--no-ink,#b4471f)}.gt-msg.gt-ok{color:var(--ok-ink,#1f7a45)}'
       + '.gt-toast{position:fixed;z-index:2147482900;left:50%;transform:translateX(-50%);top:calc(70px + env(safe-area-inset-top));max-width:min(92vw,520px);padding:12px 20px;border-radius:18px;background:#263445;color:#fff;font:800 20px/1.4 ' + FONT + ';box-shadow:0 6px 20px rgba(0,0,0,.3);text-align:center;pointer-events:none}';
     (document.head || document.documentElement).appendChild(s);
   }
@@ -272,7 +272,7 @@
     css();
     if (!pill) { pill = document.createElement('div'); pill.className = 'gt-pill'; pill.setAttribute('aria-hidden', 'true'); pill.hidden = true; document.body.appendChild(pill); if (GAME !== 'hero-island') pill.style.setProperty('--gt-top', '72px'); }
     pill.hidden = s.mode !== 'play';
-    if (s.mode === 'play') { pill.textContent = '🎮 ' + clock(s.left); pill.classList.toggle('gt-low', s.left <= WARN_SEC); }
+    if (s.mode === 'play') { pill.innerHTML = (window.KidsTheme && KidsTheme.icon ? KidsTheme.icon('game', '🎮') : '🎮') + ' ' + clock(s.left); /* 🖼️ 介面小圖示（nocopy.js）；textContent 不變 */ pill.classList.toggle('gt-low', s.left <= WARN_SEC); }
     var on = s.mode === 'login' || s.mode === 'empty' || s.mode === 'cap';
     if (!on) { if (block) { block.remove(); block = null; lastKey = ''; } return; }
     // 只有內容變了才重畫（每秒的 tick 不要把按鈕換掉）
@@ -377,7 +377,7 @@
   }
   function bindParent(root) {
     var box = root && root.querySelector('#gtBody'); if (!box) return;
-    var say = function (t, ok) { var m = box.querySelector('#gtMsg'); if (m) { m.textContent = t; m.style.color = ok ? '#1f7a45' : ''; } };
+    var say = function (t, ok) { var m = box.querySelector('#gtMsg'); if (m) { m.textContent = t; m.style.color = ok ? 'var(--ok-ink,#1f7a45)' : ''; } };
     var paint = function (s) {
       var u = Math.round(s.todayUsedSec / 60), l = Math.floor(left(s, 0) / 60);
       box.innerHTML = (s.enabled ? '<p>今天已玩 <b>' + u + '</b> 分，今天還能玩 <b>' + l + '</b> 分（存著的遊戲時間 ' + fmt(s.balanceSec) + '；每天最多 ' + Math.round(s.dailyCapSec / 60) + ' 分）。</p>'

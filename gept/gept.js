@@ -347,7 +347,7 @@
       var B = M.R[R.bi], qs = []; B.parts.forEach(function (p) { qs = qs.concat(partQs(R.set, p)); });
       var sc = screens(qs), my = R.tok = (R.tok || 0) + 1, h = '';
       B.parts.forEach(function (p) { var P = G.PARTS[lv][p]; h += '<h2>' + esc(P.n0) + '</h2><p class="gp-note">' + esc(P.how) + '</p>'; sc.filter(function (S) { return S.qs[0].part === p; }).forEach(function (S) { h += '<div class="gp-sub">' + screenHTML(S, R.num) + '</div>'; }); });
-      root.innerHTML = '<section class="card" id="gp-rb"><div class="gp-prog" style="position:sticky;top:0;background:#fff;z-index:2;padding:6px 0"><span>閱讀' + (M.R.length > 1 ? ' 第 ' + (R.bi + 1) + ' 段' : '') + '</span><span class="muted" id="gp-rc"></span><span class="gp-timer" id="gp-st"></span></div>' + h +
+      root.innerHTML = '<section class="card" id="gp-rb"><div class="gp-prog" style="position:sticky;top:0;background:var(--card,#fff);z-index:2;padding:6px 0"><span>閱讀' + (M.R.length > 1 ? ' 第 ' + (R.bi + 1) + ' 段' : '') + '</span><span class="muted" id="gp-rc"></span><span class="gp-timer" id="gp-st"></span></div>' + h +
         '<div class="gp-row"><button type="button" class="btn primary big" id="gp-sub">' + (R.bi + 1 < M.R.length ? '交出這一段 ▶' : '交卷 🏁') + '</button></div></section>';
       R.rq = qs; mark(); rcount();
       var t0 = Date.now(), ms = W.__GEPT_FAST && W.__GEPT_FAST.read ? W.__GEPT_FAST.read : fastMs(B.min * 60000), st = $('gp-st');

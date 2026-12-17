@@ -52,7 +52,7 @@ const cat = id => hash('#parent/' + id);
 const EXPECT = {
   report: ['wkCard', 'rgCard', 'kas-parent', '最需要加強的 5 個主題', 'dailyCard', '英文最近 7 天做題數', '各主題正確率', '學會紀錄'],
   goals: ['dgBox'], gametime: ['gtParent'], paper: ['pgPaper'], scope: ['pg-grade', 'pg-tbv', 'wscope', 'kl-parent'],
-  account: ['pgLinks', '☁️ 裝置同步', '🔒 家長密碼', '備份與重設', 'jcText'], settings: ['🔊 語音設定', 'spcard'], photo: ['pgSoon'] };
+  account: ['pgLinks', '☁️ 裝置同步', '🔒 家長密碼', '備份與重設', 'jcText'], settings: ['🔊 語音設定', 'spcard', 'ktCard'], photo: ['pgSoon'] };
 const CARDS = `const c = document.querySelector('.pg-cat'); return [...c.querySelectorAll('section.card, #dgBox, #pgSoon')].map(x => x.id || ((x.querySelector('h2') || {}).textContent || x.className + ':' + x.textContent.slice(0, 30)).split('（')[0])`;
 // 畫面檢查：沒有左右捲動、字 ≥ 11px、圖示不溢出不重疊
 const FIT = `const els = [...document.querySelectorAll('#app *')].filter(e => e.offsetParent && [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()));
@@ -96,7 +96,7 @@ async function run() {
   for (const id of IDS) { await cat(id); await ev(OPEN_ALL); got[id] = await ev(CARDS); }
   const all = [].concat(...Object.values(got)), want = [].concat(...Object.values(EXPECT));
   assert(IDS.every(id => got[id].length === EXPECT[id].length && EXPECT[id].every(k => got[id].some(g => g.startsWith(k)))), '每一類的卡＝對照表 ' + JSON.stringify(got));
-  assert(all.length === want.length && all.length === 23 && new Set(all).size === all.length, '8 類卡片加總 23＝原本 22＋出考卷 1，沒有重複 ' + all.length);
+  assert(all.length === want.length && all.length === 24 && new Set(all).size === all.length, '8 類卡片加總 24＝原本 22＋出考卷 1＋畫面風格 1，沒有重複 ' + all.length);
   const where = {};
   for (const id of IDS) {
     await cat(id); await ev(OPEN_ALL);

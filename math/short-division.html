@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>短除法：最大公因數・最小公倍數</title>
-<link rel="stylesheet" href="../style.css?v=240447a991">
+<link rel="stylesheet" href="../style.css?v=938c2e7e80">
 <style>
 :root{--g:#2477c9;--g-bg:#d6ecff;--l:#d2601a;--l-bg:#ffe1c4;--bfs:clamp(30px,4.2vw + 12px,46px)}
 body{background:var(--bg)}
@@ -13,20 +13,20 @@ body{background:var(--bg)}
 .sd-head p{margin:0 0 10px}
 .sd-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .sd-bar .lab{font-weight:700;color:var(--muted);font-size:.95rem;margin-right:2px}
-.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
+.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff);box-shadow:0 3px 0 #d96a22}
 .btn.sm{min-height:44px;padding:6px 14px;font-size:.95rem}
 .sd-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .sd-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.15rem}
 [hidden]{display:none!important}
 .sd-in-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.num-in{width:5.2em;min-height:56px;font:inherit;font-size:1.5rem;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.num-in{width:5.2em;min-height:56px;font:inherit;font-size:1.5rem;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);font-variant-numeric:tabular-nums}
 .num-in:focus{outline:none;border-color:var(--pri)}
 .sd-err{color:var(--no);font-weight:700;margin:8px 0 0}
 .sd-err:empty{display:none}
 @media (max-width:600px){.sd-head{padding-right:84px}}
 .sd-rule{font-size:1rem;line-height:1.6}
 .sd-rule p{margin:4px 0}
-.sd-rule .on{background:#fff2dd;border-radius:10px;padding:4px 8px}
+.sd-rule .on{background:color-mix(in srgb,#ffa20c 14%,var(--card,#fff));border-radius:10px;padding:4px 8px}
 .sd-stage{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.sd-stage{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
 .sd-boardcard{display:flex;flex-direction:column;align-items:center;overflow-x:auto;min-height:200px;justify-content:center}
@@ -44,17 +44,17 @@ body{background:var(--bg)}
 @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.sd-c.new{animation:none}}
 .sd-stamp{display:inline-block;margin:8px 0 2px;font-weight:800;font-size:1.2rem;color:var(--no);border:3px double var(--no);border-radius:12px;padding:2px 14px;transform:rotate(-4deg)}
-.sd-in{width:2.9em;min-height:44px;font:inherit;font-size:1em;font-weight:700;text-align:center;border:3px dashed var(--pri);border-radius:10px;background:#fffaf2;color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
+.sd-in{width:2.9em;min-height:44px;font:inherit;font-size:1em;font-weight:700;text-align:center;border:3px dashed var(--pri);border-radius:10px;background:color-mix(in srgb,#ffd593 12%,var(--card,#fff));color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
 .sd-in.wide{width:3.8em}
-.sd-in:focus{outline:none;border-style:solid;background:#fff}
+.sd-in:focus{outline:none;border-style:solid;background:var(--card,#fff)}
 .sd-in.bad{border-color:var(--no);background:var(--no-bg)}
 .sd-say{font-size:clamp(1.15rem,1rem + .5vw,1.35rem);line-height:1.6;margin:0 0 8px;font-weight:600}
 .sd-say b{background:linear-gradient(transparent 58%,#ffe36e 58%)}
 .sd-note{margin:6px 0;color:var(--ok);font-weight:700}
 .sd-f{margin:6px 0;font-size:clamp(1.1rem,1rem + .5vw,1.3rem);font-weight:700;padding:6px 10px;border-radius:12px}
 .sd-f.g{background:var(--g-bg);color:var(--g)}
-.sd-f.l{background:var(--l-bg);color:#8a3b0b}
-.sd-f.c{background:var(--ok-bg);color:#1b7a47}
+.sd-f.l{background:var(--l-bg);color:color-mix(in srgb,#bb3e00 67%,var(--ink,#263445))}
+.sd-f.c{background:var(--ok-bg);color:color-mix(in srgb,#07fc4b 35%,var(--ink,#263445))}
 .sd-ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}
 .sd-ctl .info{margin-left:auto;color:var(--muted);font-size:.95rem}
 .sd-chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
@@ -70,31 +70,31 @@ body{background:var(--bg)}
 .sd-end .big{font-size:3rem;margin:0}
 .sd-end .score{font-size:2rem;font-weight:800}
 .sd-end .row{justify-content:center;flex-wrap:wrap}
-.sd-mk{border:3px solid var(--pri);background:#fff6ec}
+.sd-mk{border:3px solid var(--pri);background:color-mix(in srgb,#ffb461 12%,var(--card,#fff))}
 /* 📝 應用題 */
 .w-text{font-size:clamp(1.2rem,1rem + .7vw,1.45rem);line-height:2.15;margin:0}
-.wtok{font:inherit;font-weight:800;min-width:48px;min-height:44px;padding:0 .35em;margin:2px;border:3px dashed var(--pri);border-radius:12px;background:#fffaf2;color:var(--ink);cursor:pointer;vertical-align:middle;line-height:1.15;touch-action:manipulation;font-variant-numeric:tabular-nums}
-.wtok[aria-pressed="true"]{background:var(--pri);border-style:solid;border-color:var(--pri);color:#fff}
+.wtok{font:inherit;font-weight:800;min-width:48px;min-height:44px;padding:0 .35em;margin:2px;border:3px dashed var(--pri);border-radius:12px;background:color-mix(in srgb,#ffd593 12%,var(--card,#fff));color:var(--ink);cursor:pointer;vertical-align:middle;line-height:1.15;touch-action:manipulation;font-variant-numeric:tabular-nums}
+.wtok[aria-pressed="true"]{background:var(--pri);border-style:solid;border-color:var(--pri);color:var(--pri-ink,#fff)}
 .wnum{font-weight:800;padding:0 .12em;font-variant-numeric:tabular-nums}
-.wnum.key{background:#ffe36e;border-radius:8px;padding:0 .3em}
+.wnum.key{background:#ffe36e;color:#263445;border-radius:8px;padding:0 .3em}
 .w-ask{font-weight:800;font-size:clamp(1.15rem,1rem + .6vw,1.4rem);margin:10px 0 0;line-height:1.6}
-.w-ask.sub{color:#8a3b0b}
+.w-ask.sub{color:color-mix(in srgb,#bb3e00 67%,var(--ink,#263445))}
 .w-kind{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0}
 .btn.w-kbtn{min-height:84px;font-size:clamp(1.15rem,1rem + 1vw,1.6rem);font-weight:800}
 .w-kbtn.g{border-color:var(--g);color:var(--g);box-shadow:0 3px 0 var(--g)}
 .w-kbtn.l{border-color:var(--l);color:var(--l);box-shadow:0 3px 0 var(--l)}
 .w-tag{display:inline-block;font-weight:800;border-radius:10px;padding:2px 10px;margin:6px 6px 0 0;font-size:1rem}
 .w-tag.g{background:var(--g-bg);color:var(--g)}
-.w-tag.l{background:var(--l-bg);color:#8a3b0b}
-.w-tag.k{background:#fff2b8;color:#6b5200}
-.w-hint{background:#fff2dd;border-radius:12px;padding:8px 12px;line-height:1.7;font-weight:700;color:#8a3b0b;margin:8px 0 0}
+.w-tag.l{background:var(--l-bg);color:color-mix(in srgb,#bb3e00 67%,var(--ink,#263445))}
+.w-tag.k{background:color-mix(in srgb,#ffd101 28%,var(--card,#fff));color:color-mix(in srgb,#795800 83%,var(--ink,#263445))}
+.w-hint{background:color-mix(in srgb,#ffa20c 14%,var(--card,#fff));border-radius:12px;padding:8px 12px;line-height:1.7;font-weight:700;color:color-mix(in srgb,#bb3e00 67%,var(--ink,#263445));margin:8px 0 0}
 .w-hint:empty{display:none}
-.w-done{margin:4px 0;color:#1b7a47;font-weight:700}
+.w-done{margin:4px 0;color:color-mix(in srgb,#07fc4b 35%,var(--ink,#263445));font-weight:700}
 .num-in.sm{width:3.4em}
 .w-units .btn{min-width:72px}
 @media (max-width:600px){.w-kind{grid-template-columns:1fr}}
 </style>
-<script src="../nocopy.js?v=3339ad6e06"></script><script src="../kids-home.js?v=d1908e5092"></script>
+<script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
 <body>
 <main class="sd">
@@ -976,15 +976,15 @@ if (MK) {
 }
 })();
 </script>
-<script src="../kids-auth.js?v=ab09da02e0"></script>
-<script src="../kids-coins.js?v=e1cc7b7d69"></script>
+<script src="../kids-auth.js?v=b6b959af20"></script>
+<script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=52c7caf06c"></script>
-<script src="../kids-daily.js?v=0d2f1b2461"></script>
+<script src="../kids-daily.js?v=2aecc0eb5a"></script>
 <script src="../completion.js?v=dfcd177a5c"></script>
-<script src="../kids-done.js?v=524e1e8a93"></script>
-<script src="../kids-lock.js?v=21aed39a37"></script>
+<script src="../kids-done.js?v=e2d8bc58bb"></script>
+<script src="../kids-lock.js?v=30f6ee5271"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=e4de2f15b1"></script>
+<script src="../sync.js?v=f400cfe835"></script>
 <script>if (window.SDPage && SDPage.paintDone) SDPage.paintDone();</script>
 </body>
 </html>

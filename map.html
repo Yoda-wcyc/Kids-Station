@@ -13,37 +13,37 @@
 <link rel="stylesheet" href="style.css">
 <style>
 /* 課程地圖（2026-10-20）：每科每單元一格；狀態＝顏色＋符號＋文字（色弱也分得出來），還沒開始的格子是虛線框 */
-.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar{position:sticky;top:0;z-index:50;background:var(--card,#fff);border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
 .mbar-in{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .mbar-in .brand{flex:1;min-width:0;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
 .mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom))}
 .hero{text-align:center;margin:4px 0 12px}.hero h1{font-size:1.6rem}
 .sum{display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px}
 .sum-big{font-size:1.25rem;font-weight:800}.sum-big b{font-size:2.2rem;font-variant-numeric:tabular-nums}
-.pbar{display:block;height:18px;border-radius:999px;background:#f3e6cf;overflow:hidden;border:2px solid var(--line)}
+.pbar{display:block;height:18px;border-radius:999px;background:color-mix(in srgb,#c07b02 19%,var(--card,#fff));overflow:hidden;border:2px solid var(--line)}
 .pbar i{display:block;height:100%;background:linear-gradient(90deg,#69db7c,#2f9e44);border-radius:999px}
 .sum .pbar{flex:1 1 260px}
 .legend{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
 .legend li{border-radius:999px;padding:4px 12px;font-size:.9rem;font-weight:700;border:2px solid}
 .who{margin:12px 0 0;font-size:.95rem}
 .subj h2{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:1.3rem}
-.subj h2 .cnt{font-size:.95rem;font-weight:800;border-radius:999px;padding:2px 12px;background:#fff8ec;border:2px solid var(--line)}
-.subj h2 .cnt.all{background:var(--ok-bg);border-color:#9fe0bd;color:#145c38}
+.subj h2 .cnt{font-size:.95rem;font-weight:800;border-radius:999px;padding:2px 12px;background:color-mix(in srgb,#ffc561 12%,var(--card,#fff));border:2px solid var(--line)}
+.subj h2 .cnt.all{background:var(--ok-bg);border-color:#9fe0bd;color:color-mix(in srgb,#008929 47%,var(--ink,#263445))}
 .book{font-size:1.05rem;margin:14px 0 8px;color:var(--muted)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .mu{display:flex;flex-direction:column;gap:6px;min-height:120px;padding:12px 14px;border-radius:18px;border:3px solid;text-decoration:none;color:var(--ink);box-shadow:0 3px 0 rgba(38,52,69,.08);touch-action:manipulation}
 .mu:active{transform:translateY(2px);box-shadow:none}
 .mu-done{background:var(--ok-bg);border-color:var(--ok)}
-.mu-doing{background:#fff6dc;border-color:#f0b429}
-.mu-todo{background:#fff;border-color:#c3c9d2;border-style:dashed}
+.mu-doing{background:color-mix(in srgb,#ffbf05 14%,var(--card,#fff));border-color:#f0b429}
+.mu-todo{background:var(--card,#fff);border-color:color-mix(in srgb,#374b69 30%,var(--card,#fff));border-style:dashed}
 .mu-st{font-weight:800;font-size:1.05rem}
-.mu-done .mu-st{color:#145c38}.mu-doing .mu-st{color:#5c4300}.mu-todo .mu-st{color:#4a5563}
+.mu-done .mu-st{color:color-mix(in srgb,#008929 47%,var(--ink,#263445))}.mu-doing .mu-st{color:color-mix(in srgb,#674600 83%,var(--ink,#263445))}.mu-todo .mu-st{color:color-mix(in srgb,#010917 31%,var(--muted,#6b7785))}
 .mu-t{font-size:1.05rem;line-height:1.35}
 .mu-s{font-size:.85rem;color:var(--muted)}
 .mu .pbar{height:12px}.mu-doing .pbar i{background:linear-gradient(90deg,#ffd166,#f0a020)}
-.mu-need{font-size:.85rem;color:#5b4a1a;line-height:1.35}
+.mu-need{font-size:.85rem;color:color-mix(in srgb,#7b5700 62%,var(--ink,#263445));line-height:1.35}
 .bank{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
-.bk{display:block;padding:12px 14px;border-radius:18px;border:2px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
+.bk{display:block;padding:12px 14px;border-radius:18px;border:2px solid var(--line);background:var(--card,#fff);color:var(--ink);text-decoration:none}
 .bk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:800;font-size:1.1rem}
 .bk-h small{font-weight:700;color:var(--muted);font-size:.9rem;white-space:nowrap}
 .bk .pbar{margin:6px 0 8px;height:14px}.bk .pbar i{background:linear-gradient(90deg,#8ad3ff,#2b8fd6)}

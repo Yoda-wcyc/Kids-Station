@@ -293,14 +293,14 @@
   function css() {
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style');
-    s.textContent = '.kc-badge{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid #f0e2c8;background:#fff8ec;color:#263445;font:700 1rem/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-decoration:none;white-space:nowrap;box-shadow:0 2px 0 #f0e2c8;touch-action:manipulation;font-variant-numeric:tabular-nums}'
+    s.textContent = '.kc-badge{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:6px 14px;border-radius:999px;border:2px solid var(--line,#f0e2c8);background:var(--card-2,#fff8ec);color:var(--ink,#263445);font:700 1rem/1.2 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);text-decoration:none;white-space:nowrap;box-shadow:0 2px 0 var(--line,#f0e2c8);touch-action:manipulation;font-variant-numeric:tabular-nums}'
       + '#subjects .kc-badge{order:1;flex:0 0 auto}'
       + '.kc-badge.kc-float{position:fixed;top:calc(60px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:2147482000}'
       + '.kc-badge.kc-bump{animation:kc-bump .5s ease-out}'
       + '@keyframes kc-bump{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}'
-      + '.kc-toast{position:fixed;z-index:2147482500;pointer-events:none;padding:6px 14px;border-radius:999px;background:#ffd166;color:#263445;font:800 1.2rem/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;box-shadow:0 4px 14px rgba(38,52,69,.25);white-space:nowrap}'
+      + '.kc-toast{position:fixed;z-index:2147482500;pointer-events:none;padding:6px 14px;border-radius:999px;background:#ffd166;color:#263445;font:800 1.2rem/1.2 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);box-shadow:0 4px 14px rgba(38,52,69,.25);white-space:nowrap}'
       + '.kc-toast.kc-gain{animation:kc-float 1.2s ease-out forwards}'
-      + '.kc-toast.kc-note{background:#fff;border:2px solid #f0e2c8;font-size:1rem;font-weight:700;white-space:normal;max-width:min(320px,90vw);text-align:center}'
+      + '.kc-toast.kc-note{background:var(--card,#fff);border:2px solid var(--line,#f0e2c8);font-size:1rem;font-weight:700;white-space:normal;max-width:min(320px,90vw);text-align:center}'
       + '@keyframes kc-float{0%{opacity:0;transform:translateY(8px) scale(.9)}15%{opacity:1;transform:translateY(0) scale(1.08)}70%{opacity:1;transform:translateY(-18px)}100%{opacity:0;transform:translateY(-34px)}}'
       + '@media (prefers-reduced-motion:reduce){.kc-toast.kc-gain{animation:none}.kc-badge.kc-bump{animation:none}}';
     (document.head || document.documentElement).appendChild(s);
@@ -321,7 +321,7 @@
         else { badge.classList.add('kc-float'); document.body.appendChild(badge); }
       }
       var v = balance();
-      badge.textContent = '🪙 ' + (v == null ? '…' : v);
+      badge.innerHTML = (W.KidsTheme && KidsTheme.icon ? KidsTheme.icon('coin', '🪙') : '🪙') + ' ' + (v == null ? '…' : String(v).replace(/[<>&"']/g, ''));   // 🖼️ 介面小圖示（nocopy.js）；textContent 不變
       badge.href = (A().base || '') + 'account.html';
       badge.setAttribute('aria-label', '我的學習幣：' + (v == null ? '讀取中' : v + ' 枚') + '（看明細）');
       try { W.dispatchEvent(new Event('resize')); } catch (e) { } // 科目列高度可能變了

@@ -34,13 +34,13 @@
 
   const CSS = '#hc-install{font-weight:700}@media (max-width:480px){#hc-install .ia-more{display:none}}'
     + '.ia-card{flex:1 1 100%;order:9;margin:4px 0 0;font-size:1.1rem;line-height:1.6;border-color:var(--pri,#ff8a3d)}'
-    + '.ia-card h3{margin:0 0 10px;font-size:1.3rem}.ia-card p{margin:8px 0}.ia-note{color:#666;font-size:1rem}'
+    + '.ia-card h3{margin:0 0 10px;font-size:1.3rem}.ia-card p{margin:8px 0}.ia-note{color:var(--muted,#666);font-size:1rem}'
     + '.ia-steps{margin:0;padding:0;list-style:none;counter-reset:ia}'
-    + '.ia-steps li{counter-increment:ia;display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed #e5d9c6}.ia-steps li:first-child{border-top:0}'
-    + '.ia-steps li::before{content:counter(ia);flex:0 0 32px;height:32px;border-radius:50%;background:var(--pri,#ff8a3d);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}'
-    + '.ia-svg{flex:0 0 auto;color:#1a73e8}.ia-chip{flex:0 0 auto;padding:2px 10px;border-radius:8px;background:#e8f0fe;color:#1a73e8;font-weight:700}'
-    + '.ia-url{display:flex;flex-wrap:wrap;gap:8px}.ia-url input{flex:1 1 200px;min-width:0;min-height:48px;padding:6px 10px;border:2px solid #ddd;border-radius:12px;font:inherit;font-size:1rem}'
-    + '.ia-msg:empty{display:none}.ia-msg{color:#16784a;font-weight:700}.ia-card [data-ia="close"]{margin-top:10px}';
+    + '.ia-steps li{counter-increment:ia;display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line,#e5d9c6)}.ia-steps li:first-child{border-top:0}'
+    + '.ia-steps li::before{content:counter(ia);flex:0 0 32px;height:32px;border-radius:50%;background:var(--pri,#ff8a3d);color:var(--pri-ink,#fff);font-weight:800;display:flex;align-items:center;justify-content:center}'
+    + '.ia-svg{flex:0 0 auto;color:var(--link,#1a73e8)}.ia-chip{flex:0 0 auto;padding:2px 10px;border-radius:8px;background:var(--link-bg,#e8f0fe);color:var(--link,#1a73e8);font-weight:700}'
+    + '.ia-url{display:flex;flex-wrap:wrap;gap:8px}.ia-url input{flex:1 1 200px;min-width:0;min-height:48px;padding:6px 10px;border:2px solid var(--line,#ddd);border-radius:12px;font:inherit;font-size:1rem}'
+    + '.ia-msg:empty{display:none}.ia-msg{color:var(--ok-ink,#16784a);font-weight:700}.ia-card [data-ia="close"]{margin-top:10px}';
   let host = null;
   function css() { const d = W.document; if (d.getElementById('ia-css')) return; const s = d.createElement('style'); s.id = 'ia-css'; s.textContent = CSS; d.head.appendChild(s); }
   function hide() { if (!host) return; ['hc-install', 'ia-card'].forEach(id => { const e = host.querySelector('#' + id); if (e) e.remove(); }); }

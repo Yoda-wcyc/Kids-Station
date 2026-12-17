@@ -14,10 +14,10 @@
   function style() {
   if (css) return;
   css = document.createElement('style');
-  css.textContent = '.kmv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:#fff4cc;border-bottom:3px solid #f5d77a;color:#263445;font:600 1.02rem/1.45 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;position:relative;z-index:60}' +
+  css.textContent = '.kmv{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));background:var(--pri-soft,#fff4cc);border-bottom:3px solid #f5d77a;color:var(--ink,#263445);font:600 1.02rem/1.45 system-ui,-apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;position:relative;z-index:60}' +
     '.kmv p{flex:1 1 260px;margin:0}.kmv-b{display:flex;gap:8px;flex-wrap:wrap}' +
-    '.kmv a,.kmv button{box-sizing:border-box;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;color:#263445}' +
-    '.kmv a{background:#ffd166;border:2px solid #e8b84a}.kmv button{background:#fff;border:2px solid #f1dfc0}' +
+    '.kmv a,.kmv button{box-sizing:border-box;min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;padding:8px 16px;border-radius:14px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;color:var(--ink,#263445)}' +
+    '.kmv a{background:#ffd166;border:2px solid #e8b84a}.kmv button{background:var(--card,#fff);border:2px solid var(--line,#f1dfc0)}' +
     'body{position:relative}';   // 橫幅放在 body 前面；頁面上 position:absolute 貼頂的（例如 AI 實驗室右上的登入鈕）改以 body 為準，才會在橫幅下面
   document.head.appendChild(css);
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>乘法快算</title>
-<link rel="stylesheet" href="../style.css?v=240447a991">
+<link rel="stylesheet" href="../style.css?v=938c2e7e80">
 <style>
 body{background:var(--bg)}
 [hidden]{display:none!important}
@@ -12,45 +12,45 @@ body{background:var(--bg)}
 .mx-head h1{font-size:clamp(1.35rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
 .mx-head p{margin:0 0 10px}
 @media (max-width:600px){.mx-head{padding-right:84px}}
-.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
+.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff);box-shadow:0 3px 0 #d96a22}
 .btn.sm{min-height:44px;padding:6px 14px;font-size:.95rem}
 .selbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .selbar .lab{font-weight:700;color:var(--muted);font-size:.95rem;margin-right:2px}
 .mx-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .mx-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.1rem}
 .prog{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-weight:700;margin:4px 0 10px}
-.timer{font-variant-numeric:tabular-nums;background:#fff;border:2px solid var(--line);border-radius:12px;padding:2px 10px}
+.timer{font-variant-numeric:tabular-nums;background:var(--card,#fff);border:2px solid var(--line);border-radius:12px;padding:2px 10px}
 .qbig{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;font-size:clamp(2rem,1.4rem + 3vw,3rem);font-weight:900;font-variant-numeric:tabular-nums;margin:10px 0}
-.ans-in{width:4.6em;min-height:64px;font:inherit;font-size:inherit;text-align:center;border:3px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.ans-in{width:4.6em;min-height:64px;font:inherit;font-size:inherit;text-align:center;border:3px solid var(--line);border-radius:16px;background:var(--card,#fff);color:var(--ink);font-variant-numeric:tabular-nums}
 .ans-in:focus{outline:none;border-color:var(--pri)}
 .ans-in.bad{border-color:var(--no);background:var(--no-bg)}
 .msg{min-height:1.6em;margin:10px 0 0;font-size:1.15rem;font-weight:700;line-height:1.55;text-align:center}
 .msg.bad{color:var(--no)}
 .msg.good{color:var(--ok)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:8px 0 0}
-.full{background:var(--ok-bg);color:#145c38;border-radius:12px;padding:8px 12px;font-weight:800;font-size:1.15rem;text-align:center;margin:8px 0}
+.full{background:var(--ok-bg);color:color-mix(in srgb,#008929 47%,var(--ink,#263445));border-radius:12px;padding:8px 12px;font-weight:800;font-size:1.15rem;text-align:center;margin:8px 0}
 /* 直式格子 */
 .vg-wrap{display:flex;justify-content:center;overflow-x:auto;margin:6px 0}
 .vg{display:inline-grid;gap:4px 4px;align-items:center;font-variant-numeric:tabular-nums}
 .vg .lab{font-size:.85rem;color:var(--muted);text-align:right;padding-right:6px;white-space:nowrap}
 .vg .d{width:2.2em;height:2.2em;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:800}
 .vg .line{border-top:3px solid var(--ink);grid-column:1/-1;height:0}
-.vg input{width:2.2em;height:2.2em;font:inherit;font-size:1.5rem;font-weight:800;text-align:center;border:3px dashed var(--pri);border-radius:10px;background:#fffaf2;color:var(--ink);padding:0}
-.vg input:focus{outline:none;border-style:solid;background:#fff}
+.vg input{width:2.2em;height:2.2em;font:inherit;font-size:1.5rem;font-weight:800;text-align:center;border:3px dashed var(--pri);border-radius:10px;background:color-mix(in srgb,#ffd593 12%,var(--card,#fff));color:var(--ink);padding:0}
+.vg input:focus{outline:none;border-style:solid;background:var(--card,#fff)}
 .vg input.bad{border-color:var(--no);background:var(--no-bg);border-style:solid}
 .vg input.ok{border-color:var(--ok);background:var(--ok-bg);border-style:solid}
-.vg input.warn{border-color:#d99a00;background:#fff1bf;border-style:solid}
-.msg .warn-t{display:block;color:#6b4f00;font-size:1.02rem;margin-top:6px}
+.vg input.warn{border-color:#d99a00;background:color-mix(in srgb,#ffc909 26%,var(--card,#fff));border-style:solid}
+.msg .warn-t{display:block;color:color-mix(in srgb,#795500 83%,var(--ink,#263445));font-size:1.02rem;margin-top:6px}
 .end .big{font-size:3rem;margin:0}
 .end .score{font-size:2rem;font-weight:800}
 .stat{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
-.stat span{background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 12px;font-weight:700}
+.stat span{background:var(--card,#fff);border:2px solid var(--line);border-radius:12px;padding:4px 12px;font-weight:700}
 .pass{font-weight:800;border-radius:12px;padding:8px 12px;margin:8px 0}
-.pass.y{background:var(--ok-bg);color:#145c38}.pass.n{background:#fff6dc;color:#4d3800}
+.pass.y{background:var(--ok-bg);color:color-mix(in srgb,#008929 47%,var(--ink,#263445))}.pass.n{background:color-mix(in srgb,#ffbf05 14%,var(--card,#fff));color:color-mix(in srgb,#773c00 48%,var(--ink,#263445))}
 .wl{text-align:left;margin:8px auto;max-width:560px;line-height:1.7}
-.mk-mark{border:3px solid var(--pri);background:#fff6ec}
+.mk-mark{border:3px solid var(--pri);background:color-mix(in srgb,#ffb461 12%,var(--card,#fff))}
 </style>
-<script src="../nocopy.js?v=3339ad6e06"></script><script src="../kids-home.js?v=d1908e5092"></script>
+<script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
 <body>
 <main class="mx">
@@ -387,15 +387,15 @@ if (MK) {
 }
 })();
 </script>
-<script src="../kids-auth.js?v=ab09da02e0"></script>
-<script src="../kids-coins.js?v=e1cc7b7d69"></script>
+<script src="../kids-auth.js?v=b6b959af20"></script>
+<script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=52c7caf06c"></script>
-<script src="../kids-daily.js?v=0d2f1b2461"></script>
+<script src="../kids-daily.js?v=2aecc0eb5a"></script>
 <script src="../completion.js?v=dfcd177a5c"></script>
-<script src="../kids-done.js?v=524e1e8a93"></script>
-<script src="../kids-lock.js?v=21aed39a37"></script>
+<script src="../kids-done.js?v=e2d8bc58bb"></script>
+<script src="../kids-lock.js?v=30f6ee5271"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=e4de2f15b1"></script>
+<script src="../sync.js?v=f400cfe835"></script>
 <script>if (window.MXPage && MXPage.paintDone) MXPage.paintDone();</script>
 </body>
 </html>

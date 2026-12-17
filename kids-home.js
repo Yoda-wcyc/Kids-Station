@@ -7,7 +7,7 @@
     if (document.querySelector('.kh-bar')) return;
     var st = document.createElement('style');
     st.textContent = '.kh-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;max-width:1000px;margin:0 auto;padding:6px 12px;box-sizing:border-box;width:100%}'
-      + '.kh-home{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid #f0e2c8;background:#fff;color:#263445;font:700 1rem/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-decoration:none;box-shadow:0 2px 0 #f0e2c8;touch-action:manipulation}'
+      + '.kh-home{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line,#f0e2c8);background:var(--card,#fff);color:var(--ink,#263445);font:700 1rem/1.2 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);text-decoration:none;box-shadow:0 2px 0 var(--line,#f0e2c8);touch-action:manipulation}'
       + '@media print{.kh-bar{display:none}}';
     document.head.appendChild(st);
     var bar = document.createElement('div'); bar.className = 'kh-bar';

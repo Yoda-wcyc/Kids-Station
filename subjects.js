@@ -204,6 +204,9 @@
   const bookOpen = {};
   const bar = document.getElementById('subjects'), box = document.getElementById('subject'), app = document.getElementById('app'), homeEl = document.getElementById('home');
   if (!bar || !box || !app) return;
+  // 🖼️ 介面小圖示（nocopy.js KidsTheme.icon）：頂列、科目頁標題、直達列；活動卡、題目裡的 emoji 不換
+  const KI_OF = { chinese: 'memo', math: 'numbers', social: 'asia', history: 'puzzle', geo: 'puzzle', science: 'science', english: 'abc', ai: 'robot', game: 'game', finance: 'money' };
+  const KI = (k, e) => window.KidsTheme && KidsTheme.icon && k ? KidsTheme.icon(k, e) : e;
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ldj = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
   const loadS = () => ldj('ke_settings', {}) || {};
@@ -234,7 +237,7 @@
   window.KidsIslandsExtra = [{ k: 'finance', n: '小小巴菲特', i: '💰', home: 'finance/index.html' }];   // 只在學習島出現的島（home＝說明卡「打開…」的整頁連結）
   document.body.classList.add('has-subjects');
   // 頂列：🏠（首頁）或 ←（全部科目／科目頁）＋標題＋「我」（⭐ 這支畫；🪙 kids-coins.js、👋／🔑 kids-auth.js 自己插進 .subj-in）
-  bar.innerHTML = `<div class="subj-in"><a class="brand" id="nb-brand" href="#home" aria-label="回首頁">🏠 <b>小朋友學習站</b></a><a class="btn nb-back" id="nb-back" href="#home" hidden></a><h1 class="nb-t" id="nb-t"></h1><span class="nb-grade" id="nb-grade"></span><span class="me-star" id="me-star" role="img"></span></div>`;
+  bar.innerHTML = `<div class="subj-in"><a class="brand" id="nb-brand" href="#home" aria-label="回首頁">${KI('home', '🏠')} <b>小朋友學習站</b></a><a class="btn nb-back" id="nb-back" href="#home" hidden></a><h1 class="nb-t" id="nb-t"></h1><span class="nb-grade" id="nb-grade"></span><span class="me-star" id="me-star" role="img"></span></div>`;
   const $id = id => document.getElementById(id);
   if (KG) KG.mountBar($id('nb-grade'));   // 🎓 頂列年級切換（孩子直接切，不用家長密碼；12-03 拍板）
   const setH = () => document.documentElement.style.setProperty('--subj-h', bar.offsetHeight + 'px');
@@ -254,13 +257,13 @@
   const stars = () => Object.values(starsBy()).reduce((a, b) => a + b, 0);
   // 科目頁：這一科學會幾題（歷史漫畫只記「一話做過幾次」、沒有每題次數 → 不顯示）
   const starLine = (k, s) => { const n = starsBy()[k]; return n == null ? '' : `<p class="subj-star" id="subj-star" style="margin:.4em 0 .6em;font-weight:700">⭐ ${esc(s.n)}學會了 ${n} 題 <small class="muted" style="font-weight:400">（同一題答對 2 次就算學會，不用自己按）</small></p>`; };
-  function star() { const el = $id('me-star'); if (!el) return; const n = stars(); el.textContent = '⭐ ' + n; el.title = '⭐ 學會了：同一題答對 2 次'; el.setAttribute('aria-label', `學會了 ${n} 題（同一題答對 2 次）`); }
+  function star() { const el = $id('me-star'); if (!el) return; const n = stars(); el.innerHTML = KI('star', '⭐') + ' ' + n; el.title = '⭐ 學會了：同一題答對 2 次'; el.setAttribute('aria-label', `學會了 ${n} 題（同一題答對 2 次）`); }
   function nav(view, s) {
     const isl = KG ? KG.ISLANDS.find(x => x.id === (s && (KG.G5_ONLY || []).indexOf(s.k) >= 0 ? 'g5' : KG.island())) : null, iN = isl ? isl.name : '學習島';   // 12-04：← 回目前所在的島；只在五六年級島的區（地理、歷史漫畫、AI、遊樂園…，KG.G5_ONLY）→ 回五六年級島
     const back = $id('nb-back'), B = view === 'all' ? ['#home', '← 回首頁'] : view === 'subj' ? ['#island/' + (isl ? isl.id : 'g5'), '← 回' + iN] : null;
     $id('nb-brand').hidden = !!B; back.hidden = !B;
     if (B) { back.setAttribute('href', B[0]); back.textContent = B[1]; }
-    $id('nb-t').textContent = view === 'all' ? ((isl && isl.icon) || '🏝️') + ' ' + iN : view === 'subj' && s ? `${s.i} ${s.n}` : '';
+    $id('nb-t').innerHTML = view === 'all' ? (isl && isl.icon && isl.icon !== '🏝️' ? esc(isl.icon) : KI('island', '🏝️')) + ' ' + esc(iN) : view === 'subj' && s ? `${KI(KI_OF[s.k], esc(s.i))} ${esc(s.n)}` : '';
     star();
     if (view === 'all' && isl) allRow(isl.track);
   }
@@ -269,7 +272,7 @@
     const el = $id('all-row'), ex = el && el.querySelector('details'); if (!el) return;
     const has = k => t === 'G5' || KG.ready(k, t);
     el.innerHTML = [['chinese', '📝', t === 'G5' ? '國語' : '國文'], ['math', '🔢', '數學'], ['english', '🔤', '英文'], ['social', '🌏', '社會'], ['science', '🔬', '自然']].filter(x => has(x[0]))
-      .map(([k, i, n]) => `<a href="#s/${k}/practice">${i} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
+      .map(([k, i, n]) => `<a href="#s/${k}/practice">${KI(KI_OF[k], i)} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
   }
 
   // ---------- 科目頁四分頁：內容目錄（只列有內容的單元；照課本走的分冊收合，其他照主題分組） ----------

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>分數比較大小</title>
-<link rel="stylesheet" href="../style.css?v=240447a991">
+<link rel="stylesheet" href="../style.css?v=938c2e7e80">
 <style>
 :root{--a:#2477c9;--a-bg:#d6ecff;--b:#d2601a;--b-bg:#ffe1c4}
 body{background:var(--bg)}
@@ -13,7 +13,7 @@ body{background:var(--bg)}
 .fc-head h1{font-size:clamp(1.35rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
 .fc-head p{margin:0 0 10px}
 @media (max-width:600px){.fc-head{padding-right:84px}}
-.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 3px 0 #d96a22}
+.btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff);box-shadow:0 3px 0 #d96a22}
 .btn.sm{min-height:44px;padding:6px 14px;font-size:.95rem}
 .fc-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .fc-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.15rem}
@@ -33,7 +33,7 @@ body{background:var(--bg)}
 .signs .btn{min-height:78px;font-size:2.4rem;font-weight:900;line-height:1}
 .signs.sm .btn{min-height:60px;font-size:1.9rem}
 .signs.bad .btn[aria-pressed="true"]{outline:3px solid var(--no)}
-.num-in{width:3.2em;min-height:52px;font:inherit;font-size:1.35rem;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font-variant-numeric:tabular-nums}
+.num-in{width:3.2em;min-height:52px;font:inherit;font-size:1.35rem;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);font-variant-numeric:tabular-nums}
 .num-in:focus{outline:none;border-color:var(--pri)}
 .num-in.bad{border-color:var(--no);background:var(--no-bg)}
 .fr.fr-in{gap:4px}
@@ -50,17 +50,17 @@ body{background:var(--bg)}
 .act p{margin:0 0 8px;font-size:1.08rem;line-height:1.6}
 .act .row,.row.w{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 0}
 .log{list-style:none;padding:0;margin:0 0 8px}
-.log li{background:var(--ok-bg);color:#145c38;border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700;line-height:1.9}
+.log li{background:var(--ok-bg);color:color-mix(in srgb,#008929 47%,var(--ink,#263445));border-radius:10px;padding:6px 10px;margin:4px 0;font-weight:700;line-height:1.9}
 .steps{margin:8px 0;padding-left:1.3em;line-height:2.1}
-.mk-mark{border:3px solid var(--pri);background:#fff6ec}
+.mk-mark{border:3px solid var(--pri);background:color-mix(in srgb,#ffb461 12%,var(--card,#fff))}
 .end .big{font-size:3rem;margin:0}
 .end .score{font-size:2rem;font-weight:800}
 .end .row{justify-content:center;flex-wrap:wrap;display:flex;gap:10px}
 /* 📖 教學 */
 .learn h2{font-size:1.25rem;margin:0 0 8px}
 .learn p{line-height:1.9;margin:6px 0}
-.learn .ex{background:#fff8ec;border-left:6px solid var(--pri);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:2.1;font-weight:600}
-.learn .warn{background:var(--no-bg);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.9;font-weight:700;color:#8a1f22}
+.learn .ex{background:color-mix(in srgb,#ffc561 12%,var(--card,#fff));border-left:6px solid var(--pri);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:2.1;font-weight:600}
+.learn .warn{background:var(--no-bg);border-radius:10px;padding:8px 12px;margin:8px 0;line-height:1.9;font-weight:700;color:color-mix(in srgb,#ea0b00 51%,var(--ink,#263445))}
 .bars{display:grid;gap:8px;margin:8px 0}
 .bar-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .bar-row .lbl{min-width:3.6em;font-size:1.3rem;text-align:center}
@@ -80,15 +80,15 @@ body{background:var(--bg)}
 .ex-item .duel{justify-content:flex-start;font-size:2rem}
 .res-tot{font-size:2.6rem;font-weight:900;margin:0}
 .res-sec{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
-.res-sec span{background:#fff;border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700}
+.res-sec span{background:var(--card,#fff);border:2px solid var(--line);border-radius:12px;padding:4px 10px;font-weight:700}
 .ri{border-top:2px dashed var(--line);padding:8px 0;line-height:2.1}
 .ri .mk{font-weight:900;margin-right:6px}
 .ri.ok .mk{color:var(--ok)}.ri.no .mk{color:var(--no)}
 .ri .yours{color:var(--muted)}
-.ri .right{font-weight:800;color:#145c38}
-.ri ol{margin:4px 0;padding-left:1.4em;color:#4d3800}
+.ri .right{font-weight:800;color:color-mix(in srgb,#008929 47%,var(--ink,#263445))}
+.ri ol{margin:4px 0;padding-left:1.4em;color:color-mix(in srgb,#773c00 48%,var(--ink,#263445))}
 </style>
-<script src="../nocopy.js?v=3339ad6e06"></script><script src="../kids-home.js?v=d1908e5092"></script>
+<script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
 <body>
 <main class="fc">
@@ -538,15 +538,15 @@ if (MK) {
 }
 })();
 </script>
-<script src="../kids-auth.js?v=ab09da02e0"></script>
-<script src="../kids-coins.js?v=e1cc7b7d69"></script>
+<script src="../kids-auth.js?v=b6b959af20"></script>
+<script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=52c7caf06c"></script>
-<script src="../kids-daily.js?v=0d2f1b2461"></script>
+<script src="../kids-daily.js?v=2aecc0eb5a"></script>
 <script src="../completion.js?v=dfcd177a5c"></script>
-<script src="../kids-done.js?v=524e1e8a93"></script>
-<script src="../kids-lock.js?v=21aed39a37"></script>
+<script src="../kids-done.js?v=e2d8bc58bb"></script>
+<script src="../kids-lock.js?v=30f6ee5271"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=e4de2f15b1"></script>
+<script src="../sync.js?v=f400cfe835"></script>
 <script>if (window.FRCPage && FRCPage.paintDone) FRCPage.paintDone();</script>
 </body>
 </html>

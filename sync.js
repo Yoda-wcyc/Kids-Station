@@ -478,11 +478,11 @@
   function cloudCss() {
     if (cssDone) return; cssDone = true;
     const s = document.createElement('style');
-    s.textContent = '.ks-cloud{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:4px 12px;margin-left:6px;border-radius:999px;border:2px solid #f0e2c8;background:#fff;color:#263445;font:600 .9rem/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 #f0e2c8;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
-      + '.ks-cloud .ks-t{font-size:.8rem;font-weight:600;color:#6b7785}.ks-cloud.ks-busy .ks-t{color:#d96a22}.ks-cloud.ks-off{background:#f3f4f6}.ks-cloud.ks-err{border-color:#e8a33c;background:#fff6e0}.ks-cloud.ks-err .ks-t{color:#8a4b00}'
+    s.textContent = '.ks-cloud{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:4px 12px;margin-left:6px;border-radius:999px;border:2px solid var(--line,#f0e2c8);background:var(--card,#fff);color:var(--ink,#263445);font:600 .9rem/1.2 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);white-space:nowrap;cursor:pointer;box-shadow:0 2px 0 var(--line,#f0e2c8);touch-action:manipulation;-webkit-tap-highlight-color:transparent}'
+      + '.ks-cloud .ks-t{font-size:.8rem;font-weight:600;color:var(--muted,#6b7785)}.ks-cloud.ks-busy .ks-t{color:var(--pri-text,#d96a22)}.ks-cloud.ks-off{background:var(--card-2,#f3f4f6)}.ks-cloud.ks-err{border-color:var(--pri,#e8a33c);background:var(--pri-soft,#fff6e0)}.ks-cloud.ks-err .ks-t{color:var(--pri-soft-ink,#8a4b00)}'
       + '.ks-cloud.ks-float{position:fixed;top:calc(8px + env(safe-area-inset-top));z-index:2147482000;margin:0}'
       + '#subjects .ks-cloud{order:1;flex:0 0 auto}'
-      + '.ks-bub{position:fixed;z-index:2147482001;max-width:min(280px,calc(100vw - 16px));padding:8px 12px;border-radius:12px;background:#263445;color:#fff;font:500 .9rem/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;box-shadow:0 6px 18px rgba(38,52,69,.25)}'
+      + '.ks-bub{position:fixed;z-index:2147482001;max-width:min(280px,calc(100vw - 16px));padding:8px 12px;border-radius:12px;background:#263445;color:#fff;font:500 .9rem/1.45 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);box-shadow:0 6px 18px rgba(38,52,69,.25)}'
       + '@media (max-width:600px){.ks-cloud .ks-t{display:none}.ks-cloud{padding:4px 10px}}';
     (document.head || document.documentElement).appendChild(s);
   }

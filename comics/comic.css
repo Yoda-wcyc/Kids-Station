@@ -1,5 +1,14 @@
 /* comics/comic.css — 世界史漫畫閱讀器。.btn .opt .chip .fb 等題目元件沿用站上 ../style.css，這裡換成勇者島的紙色。 */
-:root{
+/* 🎨 畫面風格（2026-12-17）：漫畫不跟主題。html[data-kt] 跟 style.css 檔尾主題同一級、這支後載 → 這裡贏；主題會改的變數全部蓋回原樣（test/theme.test.js 會擋漏掉的） */
+:root,html[data-kt]{
+  --font:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;--font-head:var(--font);--font-en:"Avenir Next","Trebuchet MS",-apple-system,sans-serif;
+  --bg-img:none;--bg-size:auto;--bg-att:scroll;--top-bg:var(--bg);--top-r:0;--top-blur:none;--nav-bg:#fff;--card:#ffffff;--card-2:#fff8ec;--card-line:var(--line);--on-bg:var(--ink);
+  --pri-bg:var(--pri);--pri-line:var(--pri);--pri-edge:#d96a22;--pri-text:#c2410c;--pri-soft:#fff2dd;--pri-soft-ink:#b45309;--pri-soft-line:#f1c27d;
+  --ok-ink:#16784a;--ok-line:#9fe0bd;--no-ink:#b4232a;--link:#2477c9;--link-bg:#e8f4ff;--c1:#ffd166;--c2:#8ad3ff;--c3:#ffadad;--c4:#b8e986;--c5:#d5b8ff;--chip-bg:#e8f4ff;--chip-line:#9fd0f5;--chip-ink:#1d5d99;
+  --r:20px;--r-btn:16px;--r-opt:18px;--r-tile:24px;--bw:2px;--bw-opt:3px;--btn-bg:var(--card);--btn-line:var(--line);--today-line:var(--pri);--track:#f3e6cf;--fill:linear-gradient(90deg,#ffb347,var(--pri));
+  --shadow:0 4px 0 rgba(38,52,69,.08),0 8px 20px rgba(38,52,69,.06);--shadow-btn:0 3px 0 var(--line);--shadow-btn-press:none;--press-x:0px;--press-y:2px;--shadow-pri:0 3px 0 var(--pri-edge);--shadow-pri-press:var(--shadow-pri);
+  --shadow-opt:0 4px 0 var(--line);--shadow-ok:var(--shadow-opt);--shadow-no:var(--shadow-opt);--opt-ok-bg:var(--ok-bg);--opt-no-bg:var(--no-bg);--opt-ok-ink:var(--ok-ink);--opt-no-ink:var(--no-ink);--shadow-tile:0 5px 0 rgba(38,52,69,.15);--tile-border:0;
+  color-scheme:light;
   --paper:#EFEBDD;--paper2:#E4DFCC;--paper3:#D3CCB4;--cream:#F7F3E6;--inkc:#151714;--g9:#1F3D2B;--g7:#2F5A40;--g5:#5E8C6A;--g3:#9DB9A0;--red:#E0352B;
   /* 站上元件的變數 */
   --bg:#EFEBDD;--ink:#151714;--muted:#5b6256;--line:#D3CCB4;--pri:#2F5A40;--pri-ink:#fff;--ok:#2F5A40;--ok-bg:#DDE8D6;--no:#E0352B;--no-bg:#F8DDD6;

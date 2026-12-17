@@ -11,16 +11,16 @@
 <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css">
 <style>
-.mbar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
+.mbar{position:sticky;top:0;z-index:50;background:var(--card,#fff);border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
 .mbar-in{max-width:620px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:12px}
 .mbar-in .brand{flex:1;min-height:44px;display:flex;align-items:center;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none}
 .wrapm{max-width:620px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
 .hero{text-align:center;margin:6px 0 14px}.hero .big-i{font-size:3rem;line-height:1.2}.hero h1{font-size:1.45rem}
 .msg{border-radius:14px;padding:12px 14px;margin:0 0 14px;font-weight:600}
-.msg.bad{background:var(--no-bg);color:#a3262a;border:2px solid #f5c2c3}
-.msg.good{background:var(--ok-bg);color:#1d7a48;border:2px solid #b5e8cb}
-.msg.info{background:#fff8ec;border:2px solid var(--line)}
-.msg.warn{background:#fff4cc;color:#7a5a00;border:2px solid #f5d77a}
+.msg.bad{background:var(--no-bg);color:color-mix(in srgb,#fe1c16 58%,var(--ink,#263445));border:2px solid color-mix(in srgb,#de3437 30%,var(--card,#fff))}
+.msg.good{background:var(--ok-bg);color:color-mix(in srgb,#0cfc4e 35%,var(--ink,#263445));border:2px solid color-mix(in srgb,#08b252 30%,var(--card,#fff))}
+.msg.info{background:color-mix(in srgb,#ffc561 12%,var(--card,#fff));border:2px solid var(--line)}
+.msg.warn{background:color-mix(in srgb,#ffc800 20%,var(--card,#fff));color:color-mix(in srgb,#8b6200 83%,var(--ink,#263445));border:2px solid #f5d77a}
 .msg[hidden],[hidden]{display:none!important}
 .mock{margin:0 0 10px;text-align:center;color:var(--muted);font-size:.85rem}
 .grp{margin:0 0 14px}.grp:last-child{margin-bottom:0}

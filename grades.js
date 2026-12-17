@@ -161,7 +161,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
   // ---------- 畫面（瀏覽器才有） ----------
-  var CSS = '.g-sw{display:inline-flex;border:2px solid var(--line,#e8dcc4);border-radius:999px;overflow:hidden;flex:none;background:#fff}'
+  var CSS = '.g-sw{display:inline-flex;border:2px solid var(--line,#e8dcc4);border-radius:999px;overflow:hidden;flex:none;background:var(--card,#fff)}'
     + '.g-sw button{font:inherit;font-size:.9rem;font-weight:700;border:0;background:transparent;color:var(--ink,#263445);padding:6px 12px;min-height:44px;cursor:pointer;touch-action:manipulation;white-space:nowrap}'
     + '.g-sw button[aria-pressed="true"]{background:var(--pri,#ff8c42);color:var(--pri-ink,#fff)}'
     + '.g-sw small{margin-left:3px;font-size:.72em;font-weight:700;opacity:.85}'

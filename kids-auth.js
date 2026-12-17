@@ -148,14 +148,14 @@
   function css() {
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style');
-    s.textContent = '.ka-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(38,52,69,.45);font:20px/1.55 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#263445}'
-      + '.ka-card{width:min(440px,100%);background:#fff;border-radius:24px;border:3px solid #f0e2c8;box-shadow:0 10px 30px rgba(38,52,69,.25);padding:24px 20px 20px;text-align:center}'
-      + '.ka-i{font-size:3.2rem;line-height:1.2}.ka-t{font-size:1.25rem;font-weight:800;margin:8px 0 6px}.ka-s{font-size:.95rem;color:#6b7785;margin:0 0 16px}'
+    s.textContent = '.ka-modal{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(38,52,69,.45);font:20px/1.55 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);color:var(--ink,#263445)}'
+      + '.ka-card{width:min(440px,100%);background:var(--card,#fff);border-radius:24px;border:3px solid var(--line,#f0e2c8);box-shadow:0 10px 30px rgba(38,52,69,.25);padding:24px 20px 20px;text-align:center}'
+      + '.ka-i{font-size:3.2rem;line-height:1.2}.ka-t{font-size:1.25rem;font-weight:800;margin:8px 0 6px}.ka-s{font-size:.95rem;color:var(--muted,#6b7785);margin:0 0 16px}'
       + '.ka-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}'
-      + '.ka-b{flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:10px 18px;border-radius:18px;border:2px solid #f0e2c8;background:#fff;color:#263445;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;text-decoration:none;box-shadow:0 3px 0 #f0e2c8;touch-action:manipulation}'
-      + '.ka-b:active{transform:translateY(2px);box-shadow:none}.ka-b.ka-p{background:#ff8a3d;border-color:#ff8a3d;color:#fff;box-shadow:0 3px 0 #d96a22}'
-      + '.ka-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;max-width:14em;padding:6px 14px;border-radius:999px;border:2px solid #f0e2c8;background:#fff;color:#263445;font:600 1rem/1.2 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 #f0e2c8;touch-action:manipulation}'
-      + '.ka-chip.ka-in{background:#fff8ec}.ka-chip.ka-out{background:#ff8a3d;border-color:#ff8a3d;color:#fff;box-shadow:0 2px 0 #d96a22}'
+      + '.ka-b{flex:1 1 150px;display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:10px 18px;border-radius:18px;border:2px solid var(--line,#f0e2c8);background:var(--card,#fff);color:var(--ink,#263445);font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;text-decoration:none;box-shadow:0 3px 0 var(--line,#f0e2c8);touch-action:manipulation}'
+      + '.ka-b:active{transform:translateY(2px);box-shadow:none}.ka-b.ka-p{background:var(--pri,#ff8a3d);border-color:var(--pri,#ff8a3d);color:var(--pri-ink,#fff);box-shadow:0 3px 0 var(--pri-edge,#d96a22)}'
+      + '.ka-chip{display:inline-flex;align-items:center;gap:4px;min-height:44px;max-width:14em;padding:6px 14px;border-radius:999px;border:2px solid var(--line,#f0e2c8);background:var(--card,#fff);color:var(--ink,#263445);font:600 1rem/1.2 var(--font,-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 var(--line,#f0e2c8);touch-action:manipulation}'
+      + '.ka-chip.ka-in{background:var(--card-2,#fff8ec)}.ka-chip.ka-out{background:var(--pri,#ff8a3d);border-color:var(--pri,#ff8a3d);color:var(--pri-ink,#fff);box-shadow:0 2px 0 var(--pri-edge,#d96a22)}'
       + '.ka-float{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));z-index:2147482000}'
       + '#subjects .ka-chip{order:1;flex:0 0 auto}#subjects .stabs{order:2}'
       + '@media (max-width:700px){#subjects .brand{width:auto;flex:1 1 auto}}';

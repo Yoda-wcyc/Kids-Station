@@ -455,13 +455,13 @@
   const RG_PAL = ['#ff8a3d', '#3d7bd9', '#2fb36d', '#9b59e0', '#d9a400', '#e5484d', '#14a3b0', '#8a6d5a'];
   const rgLv = n => RG_LV.filter(x => n >= x[0]).pop();
   const hmT = t => { const d = new Date(+t + 8 * 36e5); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
-  const RG_CSS = '#rgCard .rg-lg{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.85rem;color:var(--muted);margin:6px 0 10px}#rgCard .rg-lg i{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:3px}#rgCard .rg-lg i.e{border:1px dashed #c9b48e}'
+  const RG_CSS = '#rgCard .rg-lg{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:.85rem;color:var(--muted);margin:6px 0 10px}#rgCard .rg-lg i{display:inline-block;width:18px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:3px}#rgCard .rg-lg i.e{border:1px dashed var(--line,#c9b48e)}'
     + '#rgCard .rg-sum{margin:6px 0 10px;padding-left:1.2em}#rgCard .rg-sum li{margin:2px 0}#rgCard .rg-s{border-top:2px solid var(--line);padding:4px 0}#rgCard .rg-s>summary{cursor:pointer;font-size:1.08rem;min-height:44px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}#rgCard .rg-s>summary small{color:var(--muted)}'
     + '#rgCard .rg-share{display:flex;height:22px;border-radius:8px;overflow:hidden;border:1px solid var(--line);margin:6px 0 2px}#rgCard .rg-share i{display:block;height:100%;min-width:2px}#rgCard .rg-sl{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:.82rem;margin:2px 0 8px;padding:0;list-style:none}#rgCard .rg-sl b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}'
     + '#rgCard .rg-hw{overflow-x:auto;margin:4px 0;-webkit-overflow-scrolling:touch}#rgCard .rg-hm{border-collapse:separate;border-spacing:2px;table-layout:fixed;width:100%;min-width:560px}#rgCard .rg-hm th,#rgCard .rg-hm td{padding:0;text-align:center;font-weight:400}#rgCard .rg-hm thead th{font-size:.72rem;color:var(--muted);line-height:1.15;padding-bottom:2px}'
     + '#rgCard .rg-hm .rg-u{position:sticky;left:0;z-index:1;background:var(--card);width:9.5em;text-align:left;font-size:.82rem;font-weight:700;line-height:1.25;padding:2px 6px 2px 0;overflow-wrap:break-word}#rgCard .rg-hm .rg-u small{display:block;font-weight:400;color:var(--muted);font-size:.7rem}'
-    + '#rgCard .rg-c{display:block;width:100%;height:32px;border:0;border-radius:6px;font:inherit;font-size:.74rem;font-weight:800;padding:0;cursor:pointer}#rgCard .rg-c.on{outline:3px solid var(--ink);outline-offset:-3px}#rgCard .rg-e{display:block;height:32px;border-radius:6px;border:1px dashed #e8d7b6}'
-    + '#rgCard .rg-rep{color:#b8500a}#rgCard .rg-mk{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:#145c38;white-space:nowrap;font-weight:800}#rgCard .rg-none{color:var(--muted);font-size:.88rem;margin:6px 0}#rgCard .rg-tip{font-size:.9rem;margin:4px 0;min-height:1.3em;font-weight:700}'
+    + '#rgCard .rg-c{display:block;width:100%;height:32px;border:0;border-radius:6px;font:inherit;font-size:.74rem;font-weight:800;padding:0;cursor:pointer}#rgCard .rg-c.on{outline:3px solid var(--ink);outline-offset:-3px}#rgCard .rg-e{display:block;height:32px;border-radius:6px;border:1px dashed var(--line,#e8d7b6)}'
+    + '#rgCard .rg-rep{color:var(--pri-soft-ink,#b8500a)}#rgCard .rg-mk{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;color:var(--ok-ink,#145c38);white-space:nowrap;font-weight:800}#rgCard .rg-none{color:var(--muted);font-size:.88rem;margin:6px 0}#rgCard .rg-tip{font-size:.9rem;margin:4px 0;min-height:1.3em;font-weight:700}'
     + '#rgCard .rg-lk{margin:6px 0;font-size:.9rem}#rgCard .rg-lk .btn,#rgCard .rg-bk .btn{min-height:40px;padding:4px 12px;font-size:.88rem}#rgCard .rg-bk{margin:8px 0;max-width:520px}#rgCard .rg-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}';
   // 家長頁卡片：一科一組（可收合）＝一句話＋各章占比長條＋熱度圖（列＝章、欄＝14 天）＋沒碰＋這冊解鎖進度；每天的文字明細收在最後
   function rangeCard(v, today, L) {
@@ -604,7 +604,7 @@
     return { from: shift(o.today, -6), to: o.today, cells, okDays: cells.filter(c => c.st === 'ok').length, subj, stuck: stuckOf(Object.assign({}, o, { days })), top };
   }
   const WK_CSS = '#wkCard .wk7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:6px 0}#wkCard .wk7 div{border:1px solid var(--line);border-radius:8px;text-align:center;padding:4px 0;font-size:.78rem;line-height:1.3;min-width:0}'
-    + '#wkCard .wk7 b{display:block;font-size:1.15rem}#wkCard .wk7 .ok{background:#e6f7ec;border-color:#2fb36d}#wkCard .wk7 .miss{background:#fff1e6;border-color:#ff8a3d}#wkCard .wk7 .today{border-style:dashed}#wkCard .wk-st{margin:6px 0;padding-left:1.2em}#wkCard .wk-st li{margin:6px 0;line-height:1.5}'
+    + '#wkCard .wk7 b{display:block;font-size:1.15rem}#wkCard .wk7 .ok{background:var(--ok-bg,#e6f7ec);border-color:var(--ok,#2fb36d)}#wkCard .wk7 .miss{background:var(--pri-soft,#fff1e6);border-color:var(--pri,#ff8a3d)}#wkCard .wk7 .today{border-style:dashed}#wkCard .wk-st{margin:6px 0;padding-left:1.2em}#wkCard .wk-st li{margin:6px 0;line-height:1.5}'
     + '#wkCard .wk-st small{display:block;color:var(--muted)}#wkCard h3{margin:12px 0 4px}#wkCard .tbl td,#wkCard .tbl th{white-space:normal}';
   const WK_MARK = { ok: ['✓', '完成'], miss: ['✗', '沒完成'], today: ['…', '今天還在做'], off: ['·', '沒練習'], none: ['—', '沒有清單'] };
   function weekBoardHtml(b) {
@@ -717,7 +717,7 @@
   const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   function oldNote(href, text, label) {
     // span＋display:block：放進 <p>（數學頁的 #msg）裡也合法
-    return `<span class="kd-old" style="display:block;margin:.5em 0 0;font-size:.92rem;font-weight:400;line-height:1.5;color:#5b6472">${escH(text || '⭐ 這題學會了（同一題答對 2 次），不算今天的題數，去學新的吧')}${href ? ` <a href="${escH(href)}" target="_top" style="font-weight:700">${escH(label || '去學新的 →')}</a>` : ''}</span>`;
+    return `<span class="kd-old" style="display:block;margin:.5em 0 0;font-size:.92rem;font-weight:400;line-height:1.5;color:var(--muted,#5b6472)">${escH(text || '⭐ 這題學會了（同一題答對 2 次），不算今天的題數，去學新的吧')}${href ? ` <a href="${escH(href)}" target="_top" style="font-weight:700">${escH(label || '去學新的 →')}</a>` : ''}</span>`;
   }
   // 地理每一題答對過幾次（kids_geo_q，跟著同步）：讀、答對 +1（封頂 2）
   const geoQ = () => obj(ld('kids_geo_q', {}));
