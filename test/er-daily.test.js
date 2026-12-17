@@ -81,7 +81,8 @@ ok(rowB('261206') && /english-reading\/index\.html\?daily=1$/.test(rowB('261206'
 ok(!rowB('261206', 0).done && rowB('261206', 1).done, '每日清單：讀完一篇（第一次讀完）＝英文閱讀打勾');
 const rows = KD.checkDay({}, 0, KD.GOAL_DEF || [], {}, '261206', 'G5', 0).rows.map(r => r.key).join('');
 ok(/Lb/.test(rows), '每日清單：英文聽力、英文閱讀排在一起 ' + rows);
-const rd = fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8'), ix = fs.readFileSync(path.join(root, 'english-reading', 'index.html'), 'utf8');
+const readN = f => fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, '');   // 部署夾的檔案有 CRLF、子頁引用加了 ?v=：比對前先正規化（原始夾沒有這兩樣，結果一樣）
+const rd = readN(path.join(root, 'english-reading', 'reading.js')), ix = readN(path.join(root, 'english-reading', 'index.html'));
 ok(/P\.get\('daily'\) === '1'/.test(rd) && /DAILY\.art === a\) st = 'ok'/.test(rd) && /<script src="books\.js"><\/script>/.test(ix) && ix.indexOf('books.js') < ix.indexOf('reading.js"'), 'reading.js 接 ?daily=1、照順序的鎖只對今天這篇放行、index.html 載 books.js');
 
 if (VERBOSE || true) REPORT.forEach(l => console.log(l));

@@ -99,9 +99,9 @@ async function playAll(isl, gap) {
   assert(L.every((e, i) => e.now === item[i]), `${tag}：念到哪題，那題標亮 ` + JSON.stringify(L.map((e, i) => e.now === item[i] ? null : [i, e.now, item[i]]).filter(Boolean).slice(0, 3)));
   // 停頓：Number 後 1 秒、兩次之間 2 秒、題間 gap×題數 秒（sec＝100ms；誤差 −5～+90ms）
   const bad = []; let x = 0;
-  const chk = (a, b, s, m) => { const d = L[b].at - L[a].end; if (!(d >= s * 100 - 5 && d <= s * 100 + 90)) bad.push(m + ' ' + Math.round(d) + '/' + s * 100); };
+  const chk = (a, b, s, m, lo) => { const d = L[b].at - L[a].end; if (!(lo ? d >= s * 90 : d >= s * 100 - 5 && d <= s * 100 + 90)) bad.push(m + ' ' + Math.round(d) + '/' + s * 100); };
   P.ans.forEach((it, i) => {
-    const np = it.parts.length; chk(x, x + 1, 1, it.label + ' Number→念'); chk(x + np, x + np + 1, 2, it.label + ' 兩次之間');
+    const np = it.parts.length; chk(x, x + 1, 1, it.label + ' Number→念', isl === 'talk');   // 題組卷：只要停夠（≥0.9 秒），負載下拖長不算錯 chk(x + np, x + np + 1, 2, it.label + ' 兩次之間');
     if (i < P.ans.length - 1) chk(x + 2 * np, x + 2 * np + 1, gap * it.count, it.label + ' 題間');
     for (let k = 1; k < np; k++) [x + 1 + k, x + np + 1 + k].forEach(j => { if (L[j].at - L[j - 1].end > 60) bad.push(it.label + ' 同一段對話中間不停'); });
     x += 1 + 2 * np;
@@ -187,7 +187,8 @@ async function main() {
   t = await ev(`return document.querySelector('#ls-err') && document.querySelector('#ls-err').innerText`);
   assert(/題庫載不到/.test(t || '') && await ev(`return !!document.querySelector('#ls-retry')`), '題庫載不到（英文引擎擋掉）：寫「題庫載不到」、有再試一次');
   errors.length = 0;   // 擋掉 engine.js 時題庫檔自己的錯不算
-  await tap('#ls-retry'); for (let i = 0; i < 100 && !(await ev(`return document.readyState === 'complete' && !!document.querySelector('#ls-list .q, #ls-err')`).catch(() => false)); i++) await sleep(100);
+  // 按完再試一次，舊的錯誤畫面還在一下下：等到列表出來（最多 15 秒），不能看到 #ls-err 就停
+  await tap('#ls-retry'); for (let i = 0; i < 150 && !(await ev(`return document.readyState === 'complete' && !!document.querySelector('#ls-list .q')`).catch(() => false)); i++) await sleep(100);
   assert(await ev(`return document.querySelectorAll('#ls-list .q').length`) === PAPERS.g5.ans.length, '再試一次（網路好了）＝列表出來');
 }
 

@@ -146,7 +146,7 @@ const C = require(path.join(G, 'core.js')), A = require(path.join(G, 'api.js'));
   ok(C.bytes(JSON.stringify(L)) <= 300 * 1024 && L.length < 30, 'results: ≤300 KB (' + L.length + ' kept)');
 
   // ---- 頁面與安全 ----
-  const html = fs.readFileSync(path.join(G, 'index.html'), 'utf8'), app = fs.readFileSync(path.join(G, 'app.js'), 'utf8'), api = fs.readFileSync(path.join(G, 'api.js'), 'utf8');
+  const html = fs.readFileSync(path.join(G, 'index.html'), 'utf8').replace(/\r\n/g, '\n').replace(/\?v=[0-9a-f]+/g, ''), app = fs.readFileSync(path.join(G, 'app.js'), 'utf8'), api = fs.readFileSync(path.join(G, 'api.js'), 'utf8');
   ok(/<script src="\.\.\/nocopy\.js"><\/script>/.test(html.slice(0, html.indexOf('</head>'))), 'grading/index.html loads ../nocopy.js in <head>');
   ok(html.includes('預覽版（模擬資料）') && /capture="environment"/.test(html) && /accept="image\/\*"/.test(html), 'preview banner; camera input capture');
   ok(html.indexOf('parent-pin.js') < html.indexOf('app.js') && html.indexOf('../kids-auth.js') > 0 && html.indexOf('../kids-auth.js') < html.indexOf('src="api.js"'), 'loads parent-pin.js and kids-auth.js before api.js (real mode still gated by REAL + enabled)');
