@@ -104,7 +104,7 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(names(KG2, 'g8') === 'chinese', '資料決定：國二英文 ready:false → 國二島不畫英文（也不借用） ' + names(KG2, 'g8'));
   ok(I.PORT.every(k => I.isles(KG, 'g5').some(x => x.k === k)) && ['g7', 'g8'].every(g => !I.isles(KG, g).some(x => I.PORT.indexOf(x.k) >= 0)) && I.isles(null, 'g7').length === 10, '港口那幾區（地理、歷史漫畫、AI、遊樂園、小銀行）只在五六年級島；沒載 grades.js → 全部畫');
   ok(I.islTracks('social', KG).join() === 'G5,J1' && I.islTracks('math', KG).join() === 'G5,J1' && I.islTracks('chinese', KG).join() === 'G5,J1,J2' && I.islTracks('english', KG).join() === 'G5,J1,J2' && I.islTracks('geo', KG).join() === 'G5' && I.islTracks('finance', KG).join() === 'G5' && I.islTracks('social', KG2).join() === 'G5,J1' && I.islTracks('english', KG2).join() === 'G5,J1', 'islTracks 只算已開放的冊（ready:false 的國二英文不算）');
-  ok(KG.ISLANDS.every(x => I.THEME[x.id]) && new Set(KG.ISLANDS.map(x => I.THEME[x.id].grass)).size === 3 && new Set(KG.ISLANDS.map(x => I.THEME[x.id].mark)).size === 3, '外觀表：三座島各自的草地色、地標');
+  ok(KG.ISLANDS.every(x => I.THEME[x.id]) && new Set(KG.ISLANDS.map(x => I.THEME[x.id].grass)).size === 4 && new Set(KG.ISLANDS.map(x => I.THEME[x.id].mark)).size === 4, '外觀表：四座島各自的草地色、地標');
   // 進度分島算
   const subs = [{ k: 'math', units: [{ key: 'mg:g5a1', status: 'done' }, { key: 'math:balance', status: 'todo' }, { key: 'mg:g7a1', pct: 40 }, { key: 'mg:g7aR', status: 'todo' }] },
     { k: 'english', units: [{ key: 'tb:hanlin-5-u1', status: 'done' }, { key: 'tb:en-g7a-u1', pct: 60 }] }, { k: 'scratch', units: [{ key: 'scratch:1', status: 'done' }] }, { k: 'chinese', units: [{ key: 'zh:L1', status: 'done' }] }];
@@ -124,13 +124,13 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   ok(/built\._sig !== sig/.test(j3) && /isl\[k\]\.geometry\.dispose\(\); delete isl\[k\]/.test(j3) && !/offName|i3-g/.test(j3 + js), '3D 換島：舊 mesh 全部 dispose 重建；借用小標拿掉（12-04 再追加不借用）');
   const c2 = fs.readFileSync(path.join(root, 'island.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/\.isl-off/.test(c2 + js) && !/\.isl-sw/.test(c2), '舊「五年級」灰標（.isl-off）、島頁 ⛵ 換島鈕的 CSS 都拿掉');
-  ok(new Set(KG.ISLANDS.map(x => x.icon)).size === 3 && KG.ISLANDS.every(x => x.icon) && /x\.icon/.test(js), '頁首／島頁標題圖示照島（grades.js ISLANDS.icon）');
+  ok(new Set(KG.ISLANDS.map(x => x.icon)).size === 4 && KG.ISLANDS.every(x => x.icon) && /x\.icon/.test(js), '頁首／島頁標題圖示照島（grades.js ISLANDS.icon）');
   ok(!TH.THEMES.g5.sn && ['g7', 'g8'].every(g => TH.THEMES[g].sn.chinese.n === '國文') && js.includes('for (const k in S0) SUBJ[k] = Object.assign({}, S0[k], (theme().sn'), '國中島的國文名牌＝「國文」（五六年級島照舊「國語」）');
   ok(/kg\.only\(xs, a => a\.key \|\| a\.id, \{ subject: k \}\)/.test(js) && /G\.KidsIsland = \{[^\n]*actsOf/.test(js), '說明卡、清單、圖釘的活動照島篩（KG.only，跟科目頁同一套）');
   // 三座島的布景（12-04 Yoda：色系、布景要明顯不一樣，不只草地和地標）：island-themes.js，平面、3D 共用
-  const T3 = ['g5', 'g7', 'g8'].map(g => TH.THEMES[g]), uniq = f => new Set(T3.map(f)).size === 3, hex = c => /^#[0-9a-f]{6}$/.test(c);
+  const T3 = ['g5', 'g7', 'g8', 'g9'].map(g => TH.THEMES[g]), uniq = f => new Set(T3.map(f)).size === 4, hex = c => /^#[0-9a-f]{6}$/.test(c);
   ok(I.THEME === TH.THEMES && T3.every(t => typeof t.deco === 'function' && typeof t.deco3d === 'function' && TH.ART.tree[t.tree] && TH.ART.tree3d[t.tree] && TH.ART.mark[t.mark] && Object.keys(t.pal).length >= 15 && Object.keys(t.pal).every(c => hex(c) && hex(t.pal[c])))
-    && ['sea', 'shal', 'grass', 'forest', 'tree', 'mark', 'time'].every(k => uniq(t => t[k])) && ['#c8553d', '#f3e2b0', '#b5835a', '#f4e2c3'].every(c => uniq(t => t.pal[c])) && uniq(t => t.sky.join()), '布景：海、沙、崖、草、樹種、屋頂、牆、地標、天色三座島都不同；每座島都有平面＋3D 布景');
+    && ['sea', 'shal', 'grass', 'forest', 'tree', 'mark'].every(k => uniq(t => t[k])) && new Set(T3.map(t => t.time)).size === 3 && ['#c8553d', '#f3e2b0', '#b5835a', '#f4e2c3'].every(c => uniq(t => t.pal[c])) && uniq(t => t.sky.join()), '布景：海、沙、崖、草、樹種、屋頂、牆、地標四座島都不同（天色只有國三跟五六年級一樣是白天）；每座島都有平面＋3D 布景');
   const BY0 = { a: { x: 100, y: 200, rx: 90, ry: 50 } }, PZ0 = { x: 500, y: 330 };
   ok(/M-8 0q4-5/.test(TH.THEMES.g5.deco(1, PZ0, BY0)) && TH.THEMES.g7.beam && /fill="#1f3a68"/.test(TH.THEMES.g7.deco(0, PZ0, BY0)) && /#fff6a0/.test(TH.THEMES.g8.deco(1, PZ0, BY0)) && /l-46 20/.test(TH.THEMES.g8.deco(0, PZ0, BY0)) && typeof TH.THEMES.g8.glow3d === 'function', '專屬裝飾：五六年級海鷗、國一帆船＋燈塔光、國二螢火蟲＋流星＋3D 月亮');
   ok(T3.every(t => !/NaN|undefined/.test(t.deco(0, PZ0, BY0) + t.deco(1, PZ0, BY0))) && Object.keys(TH.ART.tree).every(k => /^<(rect|path)/.test(TH.ART.tree[k](10, 20, 1)) && !/NaN/.test(TH.ART.tree[k](10, 20, 1))), '布景 SVG 沒有 NaN／undefined');

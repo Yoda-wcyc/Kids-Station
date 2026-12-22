@@ -19,7 +19,7 @@ const ctx = { console, Event, CustomEvent, EventTarget, URLSearchParams, setTime
 ctx.window = ctx; ctx.globalThis = ctx; ctx.self = ctx;
 vm.createContext(ctx);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8'), srcs = [...html.matchAll(/<script src="([^"?]+)/g)].map(m => m[1]);
-const need = f => /^(grades\.js|grades\/|data\/(words|textbook)|social7\/catalog\.js)/.test(f);
+const need = f => /^(grades\.js|grades\/|data\/(words|textbook)|social7\/catalog\.js|math\/anim\/reg-)/.test(f);
 srcs.filter(need).concat('subjects.js').forEach(f => vm.runInContext(fs.readFileSync(path.join(root, f), 'utf8'), ctx, { filename: f }));
 const KG = ctx.KidsGrades, R = (k, t) => KG.ready(k, t);
 ok(typeof KG.only === 'function' && typeof KG.island === 'function', 'grades.js 有 only()／island()（A 包合約）');
@@ -44,9 +44,9 @@ let s = show('g5', 'math');
 ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/每日快算/) && !s.wip, '五六年級島・數學：五上～六下＋每日快算，沒有國中冊 ' + s.list);
 s = show('g7', 'math');
 ok(books(s, /^📗/).join() === '七上,七下' && s.has(/國一段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下＋國一段考模擬，沒有國小冊 ' + s.list);
-// 國二島・數學：12-04 再追加不借國一；12-04e 數學網址直接回國二島（不畫製作中頁）
+// 國二島・數學：12-04 再追加不借國一；12-22 只有動畫 → 練、考的網址都轉到「學」（詳細看 four-islands.test.js）
 store.ke_settings = JSON.stringify({ gtrack: 'J2', gview: 'J2' });
-['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#island/g8', '國二島・數學 ' + tab + '：網址回 #island/g8 ' + ctx.location.hash); });
+['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#s/math/learn', '國二島・數學 ' + tab + '：網址到 #s/math/learn ' + ctx.location.hash); });
 
 // ---- 英文（共用的單字・片語・閱讀・英檢三島都有） ----
 s = show('g5', 'english');
@@ -85,6 +85,14 @@ ok(books(s, /^📙/).map(x => x.replace(/（.*/, '')).join() === '國文 八上,
   const g6 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => at('g6a' + n)).concat([1, 2, 3, 4, 5, 6].map(n => at('g6b' + n))).join();
   ok(g6 === 'u,vw,x,y,z,aa,abac,ad,aeaf,ao,agah,aiaj,ak,alam,an', '六年級單元的動畫 ' + g6);
   const d = ctx.KidsActs.math.find(a => a.id === 'anim').desc(); ok(d === '看完：五上 0／11・五下 0／9・六上 0／12・六下 0／9', '動畫卡小字 ' + d); }
+
+// ---- 國中動畫：登記表（math/anim/reg-g7.js）裡做好的段，掛在自己的單元；兩座島不混 ----
+{ const segs = g => ctx.ANIM_REG.find(R => R.g === g).segs.filter(x => !x[4]), low = L => L.map(x => x[0].toLowerCase()), page = t => { store.ke_settings = JSON.stringify({ gtrack: t, gview: t }); ctx.location.hash = '#s/math/learn'; ctx.dispatchEvent(new Event('hashchange')); return el('tab-body').innerHTML; };
+  const on = h => [...new Set([...h.matchAll(/#s\/math\/anim-([a-z]+)\/learn/g)].map(m => m[1]))].sort().join(), h7 = page('J1');
+  ok(ctx.ANIM_REG.length === 4, 'index.html 在 subjects.js 前面載入 4 張登記表');
+  ok(on(h7) === low(segs(7)).sort().join(), '國一島只列國一的動畫 ' + on(h7)); ok(on(page('G5')) === low(segs(5)).sort().join(), '五六年級島只列五六年級的動畫');
+  segs(7).forEach(([c, un]) => un.split(',').forEach(u => { const i = h7.indexOf(`href="#s/math/${u}/learn"`); ok(i > 0 && h7.slice(i, h7.indexOf('</div></div>', i)).includes(`#s/math/anim-${c.toLowerCase()}/learn`), `${c} 掛在 ${u}`); }));
+  [7, 8, 9].forEach(g => { const a = ctx.KidsActs.math.find(x => x.id === 'anim-g' + g), n = segs(g).length; ok(!!a === n > 0 && (!a || (a.src === 'math/anim.html?g=' + g && ['g5', 'g7', 'g8'].every(i => KG.only([a], x => x.key || x.id, { subject: 'math', island: i }).length === +(i === 'g' + g)) && /^看完：[七八九]上 0／\d+/.test(a.desc()))), `國中動畫卡 g=${g} ` + (a && a.desc())); }); }
 
 // ---- 換島（kids:island）：科目頁原地重畫 ----
 store.ke_settings = JSON.stringify({ gtrack: 'G5', gview: 'G5' });

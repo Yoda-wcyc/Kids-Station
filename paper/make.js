@@ -12,7 +12,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var $ = function (s) { return app.querySelector(s); }, $$ = function (s) { return [].slice.call(app.querySelectorAll(s)); };
   var SUBJ = [['chinese', '國語', '📖'], ['math', '數學', '🔢'], ['english', '英文', '🔤'], ['social', '社會', '🌏'], ['science', '自然', '🔬']];
-  var ISL = (KG && KG.ISLANDS) || [{ id: 'g5', name: '五六年級島', icon: '🌴' }];
+  var ISL = (KG && KG.ISLANDS && KG.ISLANDS.filter(function (x) { return KG.TRACKS.indexOf(x.track) >= 0; })) || [{ id: 'g5', name: '五六年級島', icon: '🌴' }];
   var islName = function (id) { var x = ISL.filter(function (i) { return i.id === id; })[0]; return x ? x.icon + ' ' + x.name : id; };
   var subjName = function (k, isl) { return k === 'chinese' ? (isl === 'g5' ? '國語' : '國文') : (SUBJ.filter(function (s) { return s[0] === k; })[0] || [k, k])[1]; };
   var S = { isl: KG && KG.mainIsland ? KG.mainIsland() : 'g5', subj: null, R: null, sc: [], on: {}, off: {}, ext: false, weak: false, tok: 0, otok: 0, saveFail: false, ready: false, bad: false, paper: null, cfg: null, msg: '' };

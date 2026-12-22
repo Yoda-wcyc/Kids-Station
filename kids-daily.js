@@ -779,7 +779,7 @@
           hide: id => !!(KL.isJh && KL.isJh(KL.alias(id)) && !S.byKey[KL.alias(id)]) };   // 國文、國一社會、自然：登記檔還沒開的冊（KG.bookReady＝課程地圖沒列）不畫
       }
       if (g && g.only) {
-        const isl = rgIsl == null ? g.island() : rgIsl, h0 = L.hide, open = g.ISLANDS.filter(x => g.TRACKS.indexOf(x.track) >= 0);
+        const isl = rgIsl == null ? g.island() : rgIsl, h0 = L.hide, open = g.ISLANDS.filter(x => g.full(x.track));   // 國三島只有動畫、沒有題目可以統計 → 不列
         if (isl) L.hide = (id, sk) => !!(h0 && h0(id)) || !g.only([id], x => x, { subject: sk, island: isl }).length;
         L.isls = open.map(x => ({ id: x.id, name: x.name, on: x.id === isl })).concat({ id: '', name: '全部', on: !isl });
       }

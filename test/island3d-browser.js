@@ -6,7 +6,7 @@
 //   4. iPad 直向 820×1180：3D 照樣起來；分享罐沒滿（done < goal）→ 沒橫幅、沒煙火；手指拖曳 80px（Input.dispatchTouchEvent）→ 鏡頭轉了、說明卡沒開
 //   5. 模擬不支援 WebGL（getContext('webgl*') 回 null）→ 退回平面 SVG 島、點島照樣開卡；分享罐滿 → SVG 煙火
 //   6. 減少動態效果＋分享罐滿 → 只有靜態橫幅、沒有煙火、不自動轉
-//   7. 三座年級島（12-04）：#island/g5；頂列換到國二島 → 名牌只剩國文、英文（12-04 再追加：沒有港口、數學不借國一）；國一島五科；說明卡的國文活動照島篩；來回換 3 次 3D 物件／幾何／燈／標籤數不變多；平面島換島也照畫
+//   7. 四座年級島（12-04、12-22 加國三）：#island/g5；頂列換到國二島 → 名牌只剩國文、數學（只有動畫）、英文；國三島只有數學、沒有課程地圖和段考複習；國一島五科；說明卡的國文活動照島篩；來回換 3 次 3D 物件／幾何／燈／標籤數不變多；平面島換島也照畫
 //   全程 0 個 JS 錯誤
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -42,7 +42,7 @@ const INIT = () => `window.__KIDS_TEST_GAS_URL = '${ORIGIN}/__gas/';
 try { if (!localStorage.getItem('kids_island_ui')) localStorage.setItem('kids_island_ui', '{"tour":1}'); } catch (e) {}
 try { if (!localStorage.getItem('ke_settings')) localStorage.setItem('ke_settings', '{"gtrack":"G5"}'); } catch (e) {}   // 已選過年級：不然首次進站的年級選單（grades.js pick）會蓋住島，拖曳打在選單上
 if (/nogl/.test(location.search)) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; }`;
-const ST = 'const s = document.getElementById("island"); ', TR = { g5: 'G5', g7: 'J1', g8: 'J2' };   // 換島＝頂列（grades.js）的年級鈕
+const ST = 'const s = document.getElementById("island"); ', TR = { g5: 'G5', g7: 'J1', g8: 'J2', g9: 'J3' };   // 換島＝頂列（grades.js）的年級鈕
 const vis = id => `(e => !!e && getComputedStyle(e).display !== 'none' && !e.hidden)(document.getElementById('${id}'))`;
 
 async function ipad(w, h) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false }); }
@@ -102,16 +102,19 @@ async function run() {
   const LB = `[...document.querySelectorAll('.i3-lb')].map(b => b.dataset.k).sort().join()`, srt = a => a.split(',').sort().join();
   const toIsl = async (g, n) => { await ev(`document.querySelector('#nb-grade [data-grade="${TR[g]}"]').click(); return 1`); await until(`return location.hash === '#island/${g}' && KidsIsland.island() === '${g}' && KidsIsland.keys().length === ${n} && document.querySelectorAll('.i3-lb').length === ${n}`, 5000, 'switch to ' + g); await sleep(350); };
   await sleep(300); const c0 = await ev('return KidsIsland3D.counts()');
-  await toIsl('g8', 2);
+  await toIsl('g8', 3);
   const g8 = await ev(`return { lb: ${LB}, math: !!document.querySelector('.i3-lb[data-k="math"]'), h1: document.getElementById('isl-h1').textContent, isl: KidsIsland3D.counts().isl, row: [...document.querySelectorAll('#all-row a[href^="#s/"]')].filter(a => getComputedStyle(a).display !== 'none').map(a => a.getAttribute('href').split('/')[1]).join(), ex: getComputedStyle(document.querySelector('#all-row details')).display === 'none' }`);
-  assert(g8.lb === srt('chinese,english') && g8.isl === g8.lb && !g8.math && /國二島/.test(g8.h1) && !/math|social|science/.test(g8.row) && g8.ex, '國二島：只有國文、英文（12-04 再追加：數學不借國一；地理、歷史漫畫、AI、遊樂園、小銀行只在五六年級島）；3D mesh 也只剩這些；直達列藏數學社會自然、🧩 探索整個藏 ' + JSON.stringify(g8));
+  assert(g8.lb === srt('chinese,math,english') && g8.isl === g8.lb && g8.math && /國二島/.test(g8.h1) && g8.row === 'chinese,math,english' && g8.ex, '國二島：只有國文、數學（動畫）、英文（地理、歷史漫畫、AI、遊樂園、小銀行只在五六年級島）；3D mesh 也只剩這些；直達列沒有社會自然、🧩 探索整個藏 ' + JSON.stringify(g8));
+  await toIsl('g9', 1);
+  const g9 = await ev(`return { lb: ${LB}, isl: KidsIsland3D.counts().isl, h1: document.getElementById('isl-h1').textContent, exam: getComputedStyle(document.getElementById('isl-exam')).display, map: [...document.querySelectorAll('.i3-pl')].map(a => a.textContent).join() }`);
+  assert(g9.lb === 'math' && g9.isl === 'math' && /國三島/.test(g9.h1) && g9.exam === 'none' && g9.map === '🏠 家長屋', '國三島：只有數學，段考複習、課程地圖不出現 ' + JSON.stringify(g9));
   await toIsl('g7', 5);
   assert(await ev(`return ${LB}`) === srt('chinese,math,social,science,english') && !/借用/.test(await ev(`return document.querySelector('.i3-lb[data-k="math"]').textContent`)), '國一島：五科（12-04 再追加：沒有地理、歷史漫畫、AI、遊樂園、小銀行）');
   // 說明卡＋清單的國文活動照島篩（KG.only，跟科目頁一致）：國一島＝國一國文卡（jh）、國二島＝國二國文卡（jh8）、五六年級島＝國語、沒有國中國文
   const zh = async () => { await ev(`KidsIsland.zoom('chinese'); return 1`); await sleep(300); const h = await ev(`return [...document.querySelectorAll('#isl-card .isl-acts a, #isl-items section[data-k="chinese"] a')].map(a => a.getAttribute('href'))`); await ev(`KidsIsland.zoom(null); return 1`); await sleep(300); return h; };
-  const zh7 = await zh(); await toIsl('g8', 2); const zh8 = await zh(); await toIsl('g5', 10); const zh5 = await zh();
+  const zh7 = await zh(); await toIsl('g8', 3); const zh8 = await zh(); await toIsl('g5', 10); const zh5 = await zh();
   assert(zh7.length && zh7.every(h => /#s\/chinese\/jh$/.test(h)) && zh8.length && zh8.every(h => /#s\/chinese\/jh8$/.test(h)) && zh5.length && !zh5.some(h => /\/jh8?$/.test(h)), '島上的國文活動照島篩 ' + JSON.stringify([zh7, zh8, zh5.length]));
-  for (let i = 0; i < 3; i++) { await toIsl('g8', 2); await toIsl('g5', 10); }
+  for (let i = 0; i < 3; i++) { await toIsl('g8', 3); await toIsl('g5', 10); }
   const c1 = await ev('return KidsIsland3D.counts()');
   assert(JSON.stringify(c1) === JSON.stringify(c0), '來回換島 3 次：3D 物件／幾何／燈／標籤數不變多 ' + JSON.stringify([c0, c1]));
   await shot('island3d-g5-after-switch');
@@ -144,12 +147,12 @@ async function run() {
   await ev(`document.querySelector('.isl-lb[data-k="math"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return 1`); await sleep(300);
   assert(await ev(`return KidsIsland.state().cur === 'math' && !document.getElementById('isl-card').hidden`), 'flat island: click still opens card');
   await ev(`document.querySelector('#nb-grade [data-grade="J2"]').click(); return 1`);
-  await until(`return document.querySelectorAll('#isl-svg .isl-i').length === 2 && !document.querySelector('#isl-svg .isl-lb[data-k="math"]') && !document.querySelector('#isl-svg [data-k="social"]')`, 5000, 'flat g8');
-  log.push('ok flat island: ⛵ 國二 → 2 座小島（國文、英文；沒有數學、沒有港口）');
+  await until(`return document.querySelectorAll('#isl-svg .isl-i').length === 3 && !!document.querySelector('#isl-svg .isl-lb[data-k="math"]') && !document.querySelector('#isl-svg [data-k="social"]')`, 5000, 'flat g8');
+  log.push('ok flat island: ⛵ 國二 → 3 座小島（國文、數學、英文；沒有港口）');
   await ev(`document.querySelector('#nb-grade [data-grade="G5"]').click(); return 1`); await until(`return document.querySelectorAll('#isl-svg .isl-i').length === 10`, 5000, 'flat back to g5');
-  // 5b. 平面島手機寬 375／390：名牌字（乘上 SVG 縮放）≥ 11px、三座島名牌兩兩不重疊、沒有左右捲動
+  // 5b. 平面島手機寬 375／390：名牌字（乘上 SVG 縮放）≥ 11px、四座島名牌兩兩不重疊、沒有左右捲動
   for (const w of [375, 390]) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: 812, deviceScaleFactor: 1, mobile: true });
-    for (const [g, n] of [['g5', 10], ['g7', 5], ['g8', 2]]) {
+    for (const [g, n] of [['g5', 10], ['g7', 5], ['g8', 3], ['g9', 1]]) {
       await go(`/index.html?nogl&lb=${g}${w}#island/${g}`);
       if (await ev('return KidsIsland.island()') !== g) await ev(`document.querySelector('#nb-grade [data-grade="${TR[g]}"]').click(); return 1`);
       await until(`return KidsIsland.island() === '${g}' && document.querySelectorAll('#isl-svg .isl-lb').length === ${n}`, 5000, `flat ${g} ${w}`);
@@ -183,10 +186,10 @@ async function run() {
   assert(await ev(`return KidsIsland.state().cur === 'geo' && KidsIsland3D.state().r === 30`), 'reduced motion: camera jumps (no flight)');
   await cdp('Emulation.setEmulatedMedia', { features: [] });
 
-  // ---- 8. 三座島的布景截圖（有給截圖資料夾才跑）：3D＋平面 × 寬 820／375；3D 每座島記 fps ----
+  // ---- 8. 四座島的布景截圖（有給截圖資料夾才跑）：3D＋平面 × 寬 820／375；3D 每座島記 fps ----
   if (SHOTS) { POOL = { done: 1, goal: 1000, title: '測試目標' };
     for (const [w, h] of [[820, 1180], [375, 812]]) { await ipad(w, h);
-      for (const g of ['g5', 'g7', 'g8']) for (const flat of [false, true]) {
+      for (const g of ['g5', 'g7', 'g8', 'g9']) for (const flat of [false, true]) {
         await go(`/index.html?${flat ? 'nogl&' : ''}s8=${g}${w}#island/${g}`);
         if (await ev('return KidsIsland.island()') !== g) await ev(`document.querySelector('#nb-grade [data-grade="${TR[g]}"]').click(); return 1`);
         await until(`return KidsIsland.island() === '${g}'`, 5000, 'shot island ' + g);

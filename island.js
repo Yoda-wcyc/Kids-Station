@@ -2,7 +2,7 @@
    - 任務旗＝KidsDaily.today()（主年級；先修 y 列不插旗），🦉 停在下一個任務旁；成長 0～4 階每次從同步紀錄現算，不新增同步狀態；本機只寫 kids_island_ui。
    - iPad：動畫全用 CSS（隱藏暫停、減少動態關掉），不跑 rAF、不攔捲動、觸控 ≥44px。3D 版＝island3d.js（讀 G.KidsIsland），SVG 一直照畫、3D 失敗就露出來。
    - 全站分享罐（sharePool）集滿 → 煙火＋橫幅。
-   - 2026-12-04 三座年級島（DECISIONS.md）：isles()／actsOf() 用 KidsGrades.only() 篩這座島（12-04 再追加：三座島各自獨立、沒有共用港口，港口那幾區只在五六年級島；國二數學不借用）；布景（配色、樹、地標、裝飾）＝island-themes.js；進度分島算。 */
+   - 2026-12-04 三座年級島（DECISIONS.md）：isles()／actsOf() 用 KidsGrades.only() 篩這座島（12-04 再追加：三座島各自獨立、沒有共用港口，港口那幾區只在五六年級島；國二數學不借用）；布景（配色、樹、地標、裝飾）＝island-themes.js；進度分島算。12-22 加國三島（目前只有數學動畫）。 */
 (function (G) {
   'use strict';
   const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
@@ -39,8 +39,8 @@
   // ---------- 三座年級島（2026-12-04 DECISIONS；KG.island()/only()/islandOfKey()/ISLANDS＝grades.js 合約） ----------
   const GRADED = ['chinese', 'math', 'social', 'science', 'english'], PORT = ['history', 'geo', 'ai', 'game', 'finance'];   // PORT＝港口那幾區（12-04 再追加：只在五六年級島，grades.js G5_ONLY）
   const THEME = G.KidsIslandThemes || { g5: { pal: {}, sea: '#74cbe0', shal: '#b5ebee', grass: '#8fd16a', forest: '#79c25e' } }, ART = G.KidsIslandArt || { tree: {}, mark: {} }, no = () => '';   // 外觀表＋畫法（island-themes.js，要先載入；沒載到＝素色島，不壞）
-  // 這科開放的冊：國小（一律開）＋登記檔 ready 的冊；冊碼交給 only() 認島
-  const openBooks = (k, KG) => ['g5a'].concat(...KG.entries(k).map(e => (e.books || []).filter(b => KG.bookReady(e, b)).map(b => b.id)));
+  // 這科開放的冊：國小（一律開）＋登記檔 ready 的冊＋只有動畫的冊（e.anim：國二、國三數學）；冊碼交給 only() 認島
+  const openBooks = (k, KG) => ['g5a'].concat(...KG.entries(k).map(e => (e.books || []).filter(b => KG.bookReady(e, b) || e.anim).map(b => b.id)));
   // 島有哪些年級的內容（只算已開放的冊）：null＝不分年級（共用港口）
   const islTracks = (k, KG) => (!KG || KG.SHARED.indexOf(k) >= 0 ? null : openBooks(k, KG).map(KG.bookTrack).filter((t, i, a) => a.indexOf(t) === i));
   // 這座島畫哪些小島：[{k}]；這座島沒有開放內容的科不畫（12-04 再追加：三座島各自獨立，港口那幾區只在五六年級島、國二數學不借用國一）
@@ -200,7 +200,7 @@
   const islNow = () => { try { return KG() ? KG().island() : ''; } catch (e) { return ''; } };
   const mainIsl = () => { try { return KG() ? KG().mainIsland() : ''; } catch (e) { return ''; } };
   // 版面：這座島畫哪些小島（isles）；on＝畫的科
-  function layout() { const isl = islNow(), list = isles(KG(), isl); return { isl, main: mainIsl(), list, on: list.map(x => x.k) }; }
+  function layout() { const isl = islNow(), list = isles(KG(), isl); return { isl, main: mainIsl(), list, on: list.map(x => x.k), full: !KG() || KG().full(KG().view()) }; }   // full＝false：國三島只有動畫，段考複習、課程地圖不放
   let D = { logged: false, g: null, Q: { q: {}, next: null, all: false }, T: null, L: layout() }, cur = null, timeMode = ldUI().time || 'auto';
   const drawn = () => ISL.filter(a => D.L.on.indexOf(a[0]) >= 0);
   const theme = () => THEME[D.L.isl] || THEME.g5;
@@ -241,7 +241,8 @@
     const kg = KG(), I = D.L, x = kg && kg.ISLANDS ? kg.ISLANDS.find(i => i.id === I.isl) : null;
     for (const k in S0) SUBJ[k] = Object.assign({}, S0[k], (theme().sn || {})[k]);
     ISL.forEach(a => { const o = (theme().bn || {})[a[0]] || a.slice(6); BY[a[0]].b = o[0]; BY[a[0]].line = o[1]; });   // 建築名＋一句話照島（國一社會、自然≠五六年級）
-    $('isl-h1').textContent = x ? (x.icon || '🏝️') + ' ' + x.name + (I.isl !== I.main ? (kg.ISLANDS.indexOf(x) > kg.ISLANDS.findIndex(i => i.id === I.main) ? '・先修' : '・複習') : '') : '🏝️ 小朋友學習島';
+    $('isl-h1').textContent = x ? (x.icon || '🏝️') + ' ' + x.name + (kg.tag(x.track) ? '・' + kg.tag(x.track) : '') : '🏝️ 小朋友學習島';
+    $('isl-exam').hidden = !I.full;
     const row = document.getElementById('all-row');
     if (row) row.querySelectorAll('a[href^="#s/"]').forEach(a => { a.hidden = I.on.indexOf(a.getAttribute('href').split('/')[1]) < 0; });
     const ex = row && row.querySelector('details'); if (ex) ex.hidden = !ex.querySelector('a:not([hidden])');   // 🧩 探索裡全藏（國中島沒有地理、歷史漫畫）＝整個下拉不出現
@@ -272,8 +273,8 @@
         + (q ? `<g transform="translate(${f1(I.x + I.rx * 0.88)} ${f1(I.y + I.ry * 0.3)})"><g class="isl-flag ${q}"><path d="M0 0v-46" stroke="#1f2a37" stroke-width="3"/><path d="M1 -46h30l-7 11 7 11h-30z" fill="${q === 'done' ? '#2fb36d' : '#ff8a3d'}"/>${txt(14, -29, q === 'done' ? '✓' : '！', 15, '#fff', ' font-weight="900"')}</g></g>` : '')
         + '</g>';
     });
-    top += `<a class="isl-pl" href="map.html" aria-label="課程地圖：哪些單元學完了"><rect x="${PZ.x - 136}" y="${PZ.y - 2}" width="132" height="56" fill="transparent"/><rect x="${PZ.x - 132}" y="${PZ.y + 10}" width="124" height="34" rx="17" fill="#fff" stroke="#3f9a4f" stroke-width="2.5"/>${txt(PZ.x - 70, PZ.y + 33, '🗺️ 課程地圖', 17, '#1f2a37', ' font-weight="700"')}</a>`
-      + `<a class="isl-pl" href="#parent" aria-label="家長屋（家長專區）"><rect x="${PZ.x + 4}" y="${PZ.y - 2}" width="128" height="56" fill="transparent"/><rect x="${PZ.x + 10}" y="${PZ.y + 10}" width="114" height="34" rx="17" fill="#fff" stroke="#e0614f" stroke-width="2.5"/>${txt(PZ.x + 67, PZ.y + 33, '🏠 家長屋', 17, '#1f2a37', ' font-weight="700"')}</a>`;
+    if (D.L.full) top += `<a class="isl-pl" href="map.html" aria-label="課程地圖：哪些單元學完了"><rect x="${PZ.x - 136}" y="${PZ.y - 2}" width="132" height="56" fill="transparent"/><rect x="${PZ.x - 132}" y="${PZ.y + 10}" width="124" height="34" rx="17" fill="#fff" stroke="#3f9a4f" stroke-width="2.5"/>${txt(PZ.x - 70, PZ.y + 33, '🗺️ 課程地圖', 17, '#1f2a37', ' font-weight="700"')}</a>`;
+    top += `<a class="isl-pl" href="#parent" aria-label="家長屋（家長專區）"><rect x="${PZ.x + 4}" y="${PZ.y - 2}" width="128" height="56" fill="transparent"/><rect x="${PZ.x + 10}" y="${PZ.y + 10}" width="114" height="34" rx="17" fill="#fff" stroke="#e0614f" stroke-width="2.5"/>${txt(PZ.x + 67, PZ.y + 33, '🏠 家長屋', 17, '#1f2a37', ' font-weight="700"')}</a>`;
     // 遊樂園三個傳送門（拉近遊樂園時才點得到，整頁開原本網址）
     const Gm = BY.game;
     top += `<g class="isl-portals">` + PORTALS.map((p, i) => { const a = (G.KidsActs.game || []).find(x => x.id === p[0]), px = Gm.x + 4 + i * 26 + 10, py = Gm.y + 6 - i * 6; const lx = px + (i - 1) * 16;   // 牌子左右錯開，不互相蓋住
@@ -366,7 +367,7 @@
   }
 
   // ---------- 導覽（3 步，看過記在本機；按 ？ 可以再看） ----------
-  const TOUR = [['🏝️', '歡迎來到學習島！', '每一座小島是一個科目。點一座島，鏡頭會飛過去，旁邊出現這座島可以玩的活動。最上面的「五六年級島｜國一島｜國二島」可以換島。'],
+  const TOUR = [['🏝️', '歡迎來到學習島！', '每一座小島是一個科目。點一座島，鏡頭會飛過去，旁邊出現這座島可以玩的活動。最上面的「五六年級島｜國一島｜國二島｜國三島」可以換島。'],
     ['🚩', '今天的任務在哪裡？', '島上插著「！」旗的是今天要做的任務，做完會變成「✓」。🦉 貓頭鷹會停在下一個任務旁邊，點牠就出發。'],
     ['☰', '找不到活動？', '按上面的「☰ 清單」可以看全部活動、打字搜尋。學得越多，島會越來越熱鬧喔！按「？」可以再看一次導覽。']];
   function tour(i) {

@@ -1546,6 +1546,8 @@ ok(!fs.existsSync(path.join(root, 'gas')), 'gas folder removed');
   require('./completion.test.js');
   // 三座年級島 WP-I（12-04）：課程地圖分島、catalog() 不篩、國二英文算國二島四區、熱度圖分島、同步 +0 B → test/islands-map.test.js
   require('./islands-map.test.js');
+  // 四座年級島（12-22 國三島）：四島不混、只有動畫的國二／國三數學、舊裝置和國三舊使用者的年級設定 → test/four-islands.test.js
+  { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', 'four-islands.test.js')], { encoding: 'utf8' }); ok(r.status === 0, 'test/four-islands.test.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '')); }
   // 單元做過幾次＋做滿 2 次上鎖（2026-11-16，kids-lock.js）：計數、鎖、安全閥、找下一個、合併、解鎖、回推、網址、頁面接線 → test/kids-lock.test.js
   require('./kids-lock.test.js');
   // 每日清單「學過 2 次就不算」（2026-11-21）：計入／不計入、答錯不算、錯題重練、優先出新題、全部學會、跨裝置、舊日期不重算 → test/norepeat.test.js

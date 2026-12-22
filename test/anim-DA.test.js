@@ -1,0 +1,42 @@
+// anim-DA.test.js — 🎬 DA 連比：列舉找最小的一組、數圖上的珠子、700 顆一份一份發、練習代回去（node 測試/anim-DA.test.js）
+'use strict';
+const path = require('path');
+const A = require(path.join(__dirname, '..', 'math', 'anim.js')), S = require(path.join(__dirname, '..', 'math', 'anim', 'DA.js'));
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL anim-DA:', m); } };
+const k = S.key, C = A.h.C, t = S.steps.map(s => s.t), draw = i => S.draw(A.stateAt(S, i - 1), A.h), txt = i => (draw(i).match(/>[^<>]+<\/text>/g) || []).map(x => x.slice(1, -7));
+const same = (a, b, c, d) => a * d === b * c, R = a => a.join('：');
+// 最小的正整數 a、b、c，a：b 和 b：c 都對（一個一個試）
+const chain = (ab, bc) => { for (let b = 1; b < 200; b++) for (let a = 1; a < 200; a++) if (same(a, b, ...ab)) for (let c = 1; c < 200; c++) if (same(b, c, ...bc)) return [a, b, c]; };
+const all = chain(k.top, k.bot);
+ok(R(all) === '8：12：15' && R(k.all) === R(all) && k.mid === all[1], '最小的連比 ' + all);
+// 700 顆一輪一輪發，每輪照份數給
+const deal = (r, n) => { const o = r.map(() => 0); let left = n; const s = r.reduce((x, y) => x + y); while (left >= s) { r.forEach((x, i) => { o[i] += x; left -= x; }); } return left ? null : o; };
+const good = deal(all, k.total), bad = deal(k.bad, k.total);
+ok(R(good) === '160：240：300' && R(bad) === '140：210：350', '發 700 顆 ' + good + ' / ' + bad);
+ok(same(good[0], good[1], 2, 3) && same(good[1], good[2], 4, 5) && same(bad[0], bad[1], 2, 3) && !same(bad[1], bad[2], 4, 5) && same(bad[1], bad[2], 3, 5), '對的兩個比都合、錯的第二個比不合');
+
+// 圖上的珠子：顏色、位置
+const bead = i => (draw(i).match(/<circle [^>]*>/g) || []).map(c => { const g = a => (new RegExp(` ${a}="([^"]*)"`).exec(c) || [])[1]; return { x: +g('cx'), y: +g('cy'), f: g('fill'), w: g('stroke-width') }; }).filter(c => c.f !== 'none');
+const uniq = b => [...new Set(b.map(c => c.x + ',' + c.y + ',' + c.f))].map(x => { const [a, y, ...f] = x.split(','); return { x: +a, y: +y, f: f.join(',') }; });
+const cnt = (b, f) => b.filter(c => c.f === f).length, rows = b => { const ys = [...new Set(b.map(c => c.y))].sort((x, y) => x - y); return ys.map(y => { const r = b.filter(c => c.y === y); return [cnt(r, C.no), cnt(r, C.paper), cnt(r, C.blue)].join(); }); };
+[1, 2, 3].forEach(i => ok(rows(uniq(bead(i))).join('|') === '2,3,0|0,4,5', `第 ${i} 步：上排 2、3，下排 4、5 ` + rows(uniq(bead(i)))));
+ok(rows(uniq(bead(4))).join('|') === '8,12,0|0,4,5' && rows(uniq(bead(5))).join('|') === '8,12,0|0,12,15', '第 4、5 步 ' + rows(uniq(bead(5))));
+[6, 7].forEach(i => { const u = uniq(bead(i)).sort((a, b) => a.x - b.x); ok(rows(u).join() === all.join() && u.every((c, j) => !j || Math.abs(c.x - u[j - 1].x - k.p2) < 0.11), `第 ${i} 步接成一排 ${rows(u)}，一格一顆`); ok(u.map(c => c.f === C.no ? 'r' : c.f === C.blue ? 'b' : 'w').join('') === 'r'.repeat(8) + 'w'.repeat(12) + 'b'.repeat(15), '同色在一起'); });
+{ const u = uniq(bead(2)), xs = y => u.filter(c => c.f === C.paper && c.y === y).map(c => c.x).sort((a, b) => a - b), [a, b] = [...new Set(u.map(c => c.y))].sort((x, y) => x - y).map(xs); ok(a.every((x, i) => x === b[i]) && b.length === a.length + 1, '第 2 步白珠對齊，下面多 1 顆'); }
+// 7：圖上的數字
+ok(all.every((n, i) => txt(7).includes(`${n}×20`) && txt(7).includes(`＝${good[i]}`)) && txt(7).includes('合起來 700 顆'), '第 7 步圖上 ' + txt(7));
+// 8：一塊 70，2、3、5 塊
+ok(txt(8).filter(x => x === '70').length === 10 && [140, 210, 350].every(x => txt(8).includes(String(x))) && 70 * 10 === k.total, '第 8 步 10 塊 70');
+// 9：兩條一樣長，甲 3 格、乙 2 格
+{ const r = (draw(9).match(/<rect [^>]*>/g) || []).map(x => ({ w: +/ width="([\d.]+)"/.exec(x)[1], y: +/ y="([\d.]+)"/.exec(x)[1], f: / fill="([^"]*)"/.exec(x)[1] })), jia = r.filter(x => x.f === C.priL), yi = r.filter(x => x.f === C.blueL); ok(jia.length === 3 && yi.length === 4 && 2 * jia[0].w === 3 * yi[0].w && same(jia[0].w, yi[0].w, 3, 2), '甲 2 條＝乙 3 條，甲：乙＝3：2'); }
+ok(t[4 - 1].includes('8：12') && t[5 - 1].includes('12：15') && t[6 - 1].includes(R(all)) && t[7 - 1].includes('＝35 份') && t[7 - 1].includes('紅 160、白 240、藍 300') && t[8 - 1].includes('210：350＝3：5') && t[9 - 1].includes('甲：乙＝3：2'), '旁白的數字');
+
+// 練習
+const [P1, P2, P3] = S.prac, r = o => o.split('：').map(Number);
+{ const a = chain(P1.calc.ab, P1.calc.bc), good1 = P1.opts.map(o => { const q = r(o); return same(q[0], q[1], ...P1.calc.ab) && same(q[1], q[2], ...P1.calc.bc); }); ok(good1.filter(Boolean).length === 1 && good1[P1.ans] && P1.opts[P1.ans] === R(a) && P1.opts.every(o => P1.why.includes(o)), '練習 1 只有一個對 ' + a);
+  const [x, y] = P1.calc.ab, [u, w] = P1.calc.bc; ok(P1.opts.includes(R([x, y, w])) && P1.opts.includes(R([x, u, w])) && P1.opts.includes(R([a[0], a[1], w])), '練習 1 的錯法'); }
+{ const { r: q, x } = P2.calc; let z = 0; for (let i = 1; i < 500; i++) if (same(x, i, q[0], q[2])) z = i; ok(z === P2.ans[0] && z !== x + q[2] - q[0] && P2.why.includes(String(x + q[2] - q[0])), '練習 2：' + z); }
+{ const good3 = P3.opts.map(o => { const [x, y] = r(o); return P3.calc.a * x === P3.calc.b * y; }); ok(good3.filter(Boolean).length === 1 && good3[P3.ans] && P3.opts.every(o => P3.why.includes(o)), '練習 3 代回去'); }
+console.log(`anim-DA: ${pass} passed, ${fail} failed`);
+if (fail) process.exitCode = 1;

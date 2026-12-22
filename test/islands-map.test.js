@@ -12,12 +12,13 @@ const SM = require(path.join(root, 'syncmerge.js'));
 // 用新的一份 grades.js（不污染 smoke 同程序裡別的測試），用完還原 require 快取與 global
 {
   const had = global.KidsGrades, gp = require.resolve(path.join(root, 'grades.js')), hadMod = require.cache[gp];
-  const regs = fs.readdirSync(path.join(root, 'grades')).filter(f => f.endsWith('.js')).map(f => require.resolve(path.join(root, 'grades', f)));
+  const regs = fs.readdirSync(path.join(root, 'grades')).filter(f => f.endsWith('.js') && !/^j[23]-math/.test(f)).map(f => require.resolve(path.join(root, 'grades', f)));
   const hadRegs = regs.map(p => require.cache[p]);
   const st = {}, hadLS = global.localStorage; global.localStorage = { getItem: k => (k in st ? st[k] : null), setItem: (k, v) => { st[k] = String(v); } };
   try {
     delete require.cache[gp]; regs.forEach(p => { delete require.cache[p]; });
     const KG = require(gp); global.KidsGrades = KG;
+    // 國二、國三數學（j2-math、j3-math）只有動畫、沒有單元題目，課程地圖也不載 → 這裡不假裝上線
     const R = regs.map(p => require(p)), was = R.map(e => e.ready);
     R.forEach(e => { e.ready = true; KG.add(e); });   // 全部假裝上線：看得到每一科每一冊怎麼分島
     const KC = require(path.join(root, 'completion.js'));

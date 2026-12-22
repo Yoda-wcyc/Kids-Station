@@ -1,4 +1,4 @@
-/* subjects.js — 頂列（🏠／← 全部科目＋「我」）、頁面切換（#home 今天、#island/g5|g7|g8 三座年級島（舊 #all 轉址）、#s/… 科目）、科目頁四分頁（📖學 ✏️練 📝考 📕這科錯題）、舊網址轉址。
+/* subjects.js — 頂列（🏠／← 全部科目＋「我」）、頁面切換（#home 今天、#island/g5|g7|g8|g9 四座年級島（舊 #all 轉址）、#s/… 科目）、科目頁四分頁（📖學 ✏️練 📝考 📕這科錯題）、舊網址轉址。
    2026-12-02 新地圖第 1、2 階段（對照表 _demo/kids-sitemap-v2/MAPPING.md）：拿掉 9 格分頁列；英文的學習頁面還在 app.js（#learn/…、#practice、#tb/…），科目頁由這支畫。
    社會、自然＝心智圖（mindmap/），每單元一張卡（MM_UNITS）。 */
 (function () {
@@ -42,7 +42,7 @@
       { id: 'paper-15', title: '約分通分 15 題', icon: '🧮', src: 'math/paper.html?set=15', hidden: true },
       { id: 'paper-20', title: '期中類題 20 題', icon: '📋', src: 'math/paper.html?set=20', hidden: true },
       { id: 'paper-1517', title: '第15、17題類題 5 題', icon: '📋', src: 'math/paper.html?set=1517', hidden: true },
-      // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K、12-22 加五下 L～T、六年級 U～AO，共 41 段；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
+      // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K、12-22 加五下 L～T、六年級 U～AO；國中在 math/anim/reg-g7／g8／g9.js；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
       { id: 'anim', title: '🎬 動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
@@ -78,10 +78,11 @@
       ['n9', '熱的影響與傳播', '六上 單元一'], ['n10', '多變的天氣', '六上 單元二'], ['n11', '發現大地的奧祕', '六上 單元三'], ['n12', '電磁與生活', '六上 單元四'],
       ['n13', '簡單機械', '六下 單元一'], ['n14', '生活中的聲音', '六下 單元二'], ['n15', '寰宇永續護地球', '六下 單元三']]
   };
-  // 🎬 動畫教學 41 段（A～K 五上；L～T 五下；U～AF 六上；AG～AO 六下；標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字寫每一冊看完幾段
-  const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小'], ['H', '兩步驟連除'], ['I', '多步驟問題：併式和括號'], ['J', '分配律'], ['K', '平均'], ['L', '體積：一層一層堆'], ['M', '體積：切開或補滿'], ['N', '容積：盒子有厚度'], ['O', '水位上升就是體積'], ['P', '表面積：三組對面'], ['Q', '表面積：黏起來、切開、挖一塊'], ['R', '邊長變 10 倍，面積、體積變幾倍'], ['S', '分數乘分數：切兩次'], ['T', '百分率：一百格裡占幾格'], ['U', '短除法：最大公因數和最小公倍數'], ['V', '分數除法：裡面有幾份'], ['W', '為什麼除以分數要乘倒數'], ['X', '數量關係：每多 1 個多幾根'], ['Y', '小數除法：小數點一起移'], ['Z', '比：一起乘，比值不變'], ['AA', '圓周長：滾一圈有多長'], ['AB', '圓面積：切開拼成長方形'], ['AC', '扇形面積和挖掉的圖形'], ['AD', '速率：每 1 分鐘走多遠'], ['AE', '放大圖：邊長 2 倍，面積 4 倍'], ['AF', '比例尺：圖上 1 公分是多遠'], ['AG', '平均速率：總距離÷總時間'], ['AH', '相遇、追趕、流水：加還是減'], ['AI', '柱體體積：底面積×高'], ['AJ', '柱體表面積：側面攤開是長方形'], ['AK', '基準量：誰當作 1'], ['AL', '雞兔問題：先假設全部是雞'], ['AM', '和差問題和年齡問題'], ['AN', '圓形圖：百分率變成圓心角'], ['AO', '小數配分數：先換成同一種']];
-  function animDesc() { let s = {}; try { s = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { } const V = []; ANIM_SEGS.forEach(([c]) => { const n = { A: '五上', L: '五下', U: '六上', AG: '六下' }[c]; if (n) V.push([n, 0, 0]); const v = V[V.length - 1]; v[2]++; if (s[c]) v[1]++; }); return '看完：' + V.map(([n, a, b]) => `${n} ${a}／${b}`).join('・'); }
   const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節
+  // 🎬 動畫教學：段名、單元、標題都在登記表 math/anim/reg-g5／g7／g8／g9.js（index.html 在這支前面載入）；還沒做好的（wip）不列。一座島一張卡，卡片小字寫每一冊看完幾段
+  const ANIM_SEGS = (window.ANIM_REG || []).flatMap(R => (R.segs || []).filter(x => !x[4]).map(([c, un, t]) => ({ c, t, g: R.g, un: un.split(',') })));
+  const animSeen = () => { try { return (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { return {}; } };
+  function animDesc(g) { const s = animSeen(), V = []; ANIM_SEGS.filter(x => x.g === (g || 5)).forEach(x => { const u = x.un[0], n = NUMS[u[1] - 1] + (u[2] === 'a' ? '上' : '下'); let v = V.find(y => y[0] === n); if (!v) V.push(v = [n, 0, 0]); v[2]++; if (s[x.c]) v[1]++; }); return '看完：' + V.map(([n, a, b]) => `${n} ${a}／${b}`).join('・'); }
   const mmLab = (x, i) => x[2] || '單元' + NUMS[i], mmBook = x => x[2] ? x[2].split(' ')[0] : '五上';
   const bkKey = n => { const m = /^([五六七八九])([上下])/.exec(n || ''); return m ? 'g' + (NUMS.indexOf(m[1]) + 1) + (m[2] === '上' ? 'a' : 'b') : ''; };   // 冊別名 → 冊別碼（七上 → g7a；科目頁區塊的 key，給 KG.only 分島）
   // 卡片小字：背架構過了幾關＋複習提醒（kids_mm_progress，key＝'<科>:<單元id>'；最後過關後第 1、3、7 天）
@@ -112,7 +113,8 @@
   // 🗺️ 歷史地圖（2026-11-08，geo/history.html）：世界史漫畫 42 話標在世界地圖上，點了開漫畫；不算單元完成（沒有 dk）
   const GEO_MK_UNITS = GEO_UNITS.map(([id, t, g]) => [id, t, `${g} 單元${NUMS[GEO_UNITS.filter(x => x[2] === g).findIndex(x => x[0] === id)]}`]);
   ACTS.geo.push({ id: 'history', title: '🗺️ 歷史地圖', grp: '世界篇', icon: '🗺️', src: 'geo/history.html', hidden: true });   // 舊網址；入口在歷史漫畫
-  ANIM_SEGS.forEach(([c, t]) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
+  [7, 8, 9].filter(g => ANIM_SEGS.some(x => x.g === g)).forEach(g => ACTS.math.push({ id: 'anim-g' + g, title: '🎬 動畫教學', desc: () => animDesc(g), icon: '🎬', src: `math/anim.html?g=${g}`, grp: NUMS[g - 1] + '上', key: `g${g}a` }));   // key → KG.only：只出現在那座國中島
+  ANIM_SEGS.forEach(({ c, t }) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
   // 數學五下起（2026-11-06，康軒）：每個單元一張卡 → iframe 開 math/grade.html?u=<單元>，每冊最後一張「總複習」（?r=<冊>）。
   // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。2026-12-07 起五上也在這裡（舊頁面卡片照舊寫死在上面）。
   const KG = window.KidsGrades;   // 🎓 年級（grades.js；沒載入＝當五年級，畫面跟以前一樣）
@@ -213,7 +215,8 @@
   const saveSubj = k => { try { const s = loadS(); if (s.subject === k) return; s.subject = k; localStorage.setItem('ke_settings', JSON.stringify(s)); } catch (e) { /* 私密模式 */ } };
   // #s/<科>/<子頁>[/<模式>]：子頁＝learn|practice|test|mistakes（四分頁）或活動 id；模式＝從分頁點進活動時帶給活動頁的 ?tab=
   const parse = () => { const m = (location.hash || '').match(/^#s\/([a-z]+)(?:\/([a-z0-9-]+))?(?:\/([a-z]+))?/); return m ? { k: m[1], sub: m[2] || '', mode: m[3] || '' } : { k: 'english', sub: '', mode: '' }; };
-  const defTab = k => (k === 'history' ? 'learn' : 'practice');
+  const animOnly = k => !!KG && KG.view() !== 'G5' && KG.has(k, KG.view()) && !KG.ready(k, KG.view());   // 這座島這一科只有動畫（國二、國三數學）：只有「學」，不出現練、考、錯題
+  const defTab = k => (k === 'history' || animOnly(k) ? 'learn' : 'practice');
   const TAB4 = ['learn', 'practice', 'test'], NAME = { learn: '學', practice: '練', test: '考', mistakes: '這科錯題' };
 
   // ---------- 舊網址轉址（MAPPING.md §0；app.js 也會先問這裡）：回 null＝不用轉 ----------
@@ -267,12 +270,12 @@
     star();
     if (view === 'all' && isl) allRow(isl.track);
   }
-  // 島上的直達列（index.html #all-row）：只列這座島有的科（五六年級島全列；國中島只列這個年級做好的科，12-04 再追加：國二數學不借用）；🧩 探索（只在五六年級島）由 island.js head() 藏
+  // 島上的直達列（index.html #all-row）：只列這座島有的科（五六年級島全列；國中島只列這個年級做好的科，12-04 再追加：國二數學不借用；只有動畫的科也列）；🧩 探索（只在五六年級島）由 island.js head() 藏
   function allRow(t) {
     const el = $id('all-row'), ex = el && el.querySelector('details'); if (!el) return;
-    const has = k => t === 'G5' || KG.ready(k, t);
+    const has = k => t === 'G5' || KG.has(k, t);
     el.innerHTML = [['chinese', '📝', t === 'G5' ? '國語' : '國文'], ['math', '🔢', '數學'], ['english', '🔤', '英文'], ['social', '🌏', '社會'], ['science', '🔬', '自然']].filter(x => has(x[0]))
-      .map(([k, i, n]) => `<a href="#s/${k}/practice">${KI(KI_OF[k], i)} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
+      .map(([k, i, n]) => `<a href="#s/${k}/${defTab(k)}">${KI(KI_OF[k], i)} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
   }
 
   // ---------- 科目頁四分頁：內容目錄（只列有內容的單元；照課本走的分冊收合，其他照主題分組） ----------
@@ -283,8 +286,8 @@
   const go = (k, id, m) => `#s/${k}/${id}/${m}`;
   const hasPaper = () => { try { return Object.keys((KM() && KM().loadAll().math) || {}).some(id => id.indexOf('pp:') === 0); } catch (e) { return false; } };   // 同 kids-mistakes hasPaper：打開過紙本加入連結的帳號才看得到類題
   function mathCat() {
-    const AN = {}; ANIM_SEGS.forEach(([c, t]) => { AN[c] = t; });
-    let seen = {}; try { seen = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { }   // 看過的動畫打 ✓（kids_anim，跟著同步）
+    const AN = {}, AU = {}, seen = animSeen();   // AU＝單元 → 段（登記表）；看過的動畫打 ✓（kids_anim，跟著同步）
+    ANIM_SEGS.forEach(({ c, t, un }) => { AN[c] = t; un.forEach(u => { (AU[u] = AU[u] || []).push(c); }); });
     const an = c => A('🎬', `動畫 ${c}　${AN[c]}${seen[c] ? ' ✓' : ''}`, go('math', 'anim-' + c.toLowerCase(), 'learn'));
     const m = (id, i, t, md, dk) => A(i, t, go('math', id, md), dk), paper = hasPaper();
     // 五上舊頁面（2026-12-07 起當各單元的「延伸練習」，接在引擎的看重點／練習／測驗後面）：每個活動依頁面裡的分頁拆到學／練／考
@@ -295,14 +298,15 @@
       [{ learn: [an('D'), an('E')] }],
       [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
       null, [{ learn: [an('H'), an('I'), an('J'), an('K')] }]];   // 單元七沒有延伸；單元八 8-1～8-4 動畫（2026-12-16）
-    // 五下、六上、六下動畫（2026-12-22）：單元（0 起算）→ 段
-    const g5b = { 0: ['L', 'M', 'R'], 1: ['S'], 2: ['N', 'O', 'R'], 6: ['P', 'Q'], 7: ['T'], 9: ['R'] };
-    const g6a = { 0: ['U'], 1: ['V', 'W'], 2: ['X'], 3: ['Y'], 4: ['Z'], 5: ['AA'], 6: ['AB', 'AC'], 7: ['AD'], 8: ['AE', 'AF'] };
-    const g6b = { 0: ['AO'], 1: ['AG', 'AH'], 2: ['AI', 'AJ'], 3: ['AK'], 4: ['AL', 'AM'], 5: ['AN'] }, AU = { g5b, g6a, g6b };
-    const ext = (b, i) => { const T = b === 'g5a' ? g5a[i] && g5a[i][0] : AU[b] && AU[b][i] && { learn: AU[b][i].map(an) }, o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
+    const ext = (b, i) => { const T = b === 'g5a' ? g5a[i] && g5a[i][0] : AU[b + (i + 1)] && { learn: AU[b + (i + 1)].map(an) }, o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
     const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },]
       .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
         units: ts.map((t, i) => { const id = b + (i + 1), x = ext(b, i); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')].concat(x.learn || []), practice: [m(id, '📐', '練習 15 題', 'practice')].concat(x.practice || []), test: [m(id, '📐', '單元測驗 20 題', 'test')].concat(x.test || []) }, 'mg:' + id); }) })));
+    // 只有動畫的冊（國二、國三，grades/j2-math.js、j3-math.js）：單元名照登記表；沒有做好的段就不列
+    if (KG) KG.entries('math').filter(e => e.anim && !e.ready).forEach(e => e.books.forEach(b => {
+      const us = ((window.ANIM_REG || []).find(R => (R.units || {})[b.id]) || { units: {} }).units[b.id] || [], cs = ANIM_SEGS.filter(x => bkOf(x) === b.id);
+      if (cs.length) secs.push({ t: '🎬 ' + b.name, key: b.id, fold: 1, sum: `看完 ${cs.filter(x => seen[x.c]).length}／${cs.length} 段`, units: us.map(([no, nm], i) => U(no, nm, { learn: (AU[b.id + (i + 1)] || []).map(an) })) });
+    }));
     MG_MOCK.forEach(x => secs.push({ t: `📝 ${KG.NAMES[x.tr]}段考模擬`, key: (x.bs[0] || {}).id || x.tr, acts: { test: [m(x.id, '📝', `段考模擬（${x.bs.map(b => b.name).join('＋')}）`, 'test')] } }));
     if (KG && KG.isPrep(KG.view())) Object.keys(PREP_UPTO).forEach(b => {
       const i = secs.findIndex(s => s.b === b), s = secs[i], n = PREP_UPTO[b]; if (!s || s.units.length <= n) return;
@@ -311,12 +315,12 @@
     if (paper) secs.push({ t: '📋 期中考類題（紙本）', key: 'g5a', acts: { test: [m('paper-30', '🎯', '類題 30 題', 'test'), m('paper-20', '📋', '期中類題 20 題', 'test'), m('paper-1517', '📋', '第 15、17 題類題 5 題', 'test')] } });
     return byGrade(secs, 'math', '數學');
   }
-  // 🏝️ 三座島不混（12-04 DECISIONS）：區塊 key＝冊別碼（g5a、g7a…），沒 key＝不分年級；KG.only 只留目前這座島的冊＋不分年級的
+  // 🏝️ 年級島不混（12-04 DECISIONS）：區塊 key＝冊別碼（g5a、g7a…），沒 key＝不分年級；KG.only 只留目前這座島的冊＋不分年級的
   //   目前年級還沒做好 → 只放「製作中」占位（不再列別年級的冊；12-04 再追加：國二數學也不借用國一）
   function byGrade(secs, k, nm) {
     if (!KG) return secs;
     const v = KG.view(), out = KG.only ? KG.only(secs, s => s.key, { subject: k }) : secs;   // shortcut: 沒有 only()（舊 grades.js）＝不篩
-    if (v !== 'G5' && !KG.ready(k, v)) out.unshift({ t: `🚧 ${KG.NAMES[v]}${nm}`, note: KG.wipText(nm) });
+    if (v !== 'G5' && !KG.has(k, v)) out.unshift({ t: `🚧 ${KG.NAMES[v]}${nm}`, note: KG.wipText(nm) });
     return out;
   }
   function mmCat(k) {
@@ -408,6 +412,10 @@
       + (more.length ? `<h2 class="gradeh">其他英文錯題</h2><div class="acts">${more.map(actH).join('')}</div>` : '');
   }
   function tabPage(k, s, tab, unit) {
+    if (animOnly(k)) {   // 只有動畫：不放四分頁、學會幾題、錯題（都會是 0），直接列動畫
+      box.innerHTML = `<p class="card center muted" id="anim-only">${esc(KG.NAMES[KG.view()] + s.n)}現在只有動畫，練習題和測驗還沒做。</p><section class="tab-body" id="tab-body" data-tab="learn"></section>`;
+      $id('tab-body').innerHTML = tabHtml(k, 'learn'); return;
+    }
     const nm = esc(s.n), n = mkCount(k);
     box.innerHTML = stripHtml(k, s) + starLine(k, s) + `<nav class="tabs4" role="tablist" aria-label="${nm}的四個分頁">${[['learn', '📖 學', '看懂'], ['practice', '✏️ 練', '做題'], ['test', '📝 考', '測驗'], ['mistakes', '📕 這科錯題', '再練一次']].map(([id, t, sm]) =>
       `<a class="tab4${id === tab ? ' on' : ''}" role="tab" aria-selected="${id === tab}" data-tab4="${id}" href="#s/${k}/${id}"><span>${t}${id === 'mistakes' && n ? `<span class="n">${n}</span>` : ''}</span><small>${sm}</small></a>`).join('')}</nav>`
@@ -423,6 +431,9 @@
     const h = d.querySelector('header.top'); if (h) h.remove();   // 標題、← 回去改由科目頁的頂列和分頁
     el.appendChild(d);
   }
+  // 這個活動是不是目前這座島的（單段動畫 anim-ca 沒有冊別碼，看登記表的單元）
+  const bkOf = x => (x.un[0] || '').slice(0, 3);
+  const mine = (k, id) => { const x = k === 'math' && ANIM_SEGS.find(y => 'anim-' + y.c.toLowerCase() === id), a = (ACTS[k] || []).find(y => y.id === id); return !!a && KG.only([x ? bkOf(x) : a.key || a.id], null, { subject: k }).length > 0; };
   const backTab = m => (/^(learn|read)$/.test(m) ? 'learn' : /^(test|exam)$/.test(m) ? 'test' : m === 'mistakes' ? 'mistakes' : 'practice');
 
   function route() {
@@ -432,9 +443,14 @@
     // 12-04：進 #island/<島> 換到那座島；回首頁自動回主年級的島（只在不同時才寫，免得首次進站的「你讀幾年級？」被當成選過）
     if (KG && view === 'all' && KG.island() !== h0.slice(8)) KG.setIsland(h0.slice(8));
     if (KG && view === 'home' && KG.island() !== KG.mainIsland()) KG.setIsland(KG.mainIsland());
-    const { k, sub, mode } = parse(), s0 = SUBJ.find(x => x.k === k);
-    // 12-04e：國中島的數學還沒做好（國二數學）就直接打網址進來 → 回這座島，不放「製作中」頁（國一、五六年級的數學照舊）
-    if (KG && view === 'subj' && k === 'math' && KG.view() !== 'G5' && !KG.ready('math', KG.view())) { location.replace('#island/' + KG.island()); return; }
+    const { k, sub, mode } = parse();
+    // 國三島（KG.full＝false）只有動畫：開別的頁、別的科、別年級的活動 → 先換回主年級的島，照原本的內容開
+    if (KG && view !== 'all' && !KG.full(KG.view()) && !(view === 'subj' && KG.has(k, KG.view()) && (sub === 'learn' || mine(k, sub)))) KG.setIsland(KG.mainIsland());
+    const s0 = SUBJ.find(x => x.k === k);
+    // 12-04e：國中島的數學什麼都還沒有就直接打網址進來 → 回這座島，不放「製作中」頁（國一、五六年級的數學照舊）
+    //   12-22 國二數學只有動畫：練、考、錯題的網址 → 學；別年級的活動 → 回這座島
+    if (KG && view === 'subj' && k === 'math' && KG.view() !== 'G5' && !KG.has('math', KG.view())) { location.replace('#island/' + KG.island()); return; }
+    if (view === 'subj' && animOnly(k) && sub !== 'learn' && !mine(k, sub)) { location.replace(TAB4.includes(sub) || /^mistakes/.test(sub) ? `#s/${k}/learn` : '#island/' + KG.island()); return; }
     const s = s0 && k === 'chinese' && KG && KG.view() !== 'G5' ? Object.assign({}, s0, { n: '國文' }) : s0;   // 科目名照檢視：國小「國語」、國中「國文」（JH_CHINESE_SPEC §5-2）
     document.body.classList.toggle('home-page', view === 'all');   // island.css：有 home-page 才顯示學習島
     if (homeEl) homeEl.hidden = view !== 'home';
@@ -464,7 +480,7 @@
     }
     if (!a) { location.replace(TABBED.includes(k) ? `#s/${k}/${defTab(k)}` : '#home'); return; }
     // 活動 iframe：從分頁點進來的帶 ?tab=<模式>（活動頁直接開在那個模式；src 自己已經有 tab 的不再加）；← 回到原本那個分頁
-    const bt = backTab(mode), src = a.src + (mode && mode !== 'mistakes' && !/[?&]tab=/.test(a.src) ? (a.src.indexOf('?') >= 0 ? '&' : '?') + 'tab=' + mode : '');
+    const bt = animOnly(k) ? 'learn' : backTab(mode), src = a.src + (mode && mode !== 'mistakes' && !/[?&]tab=/.test(a.src) ? (a.src.indexOf('?') >= 0 ? '&' : '?') + 'tab=' + mode : '');
     const back = TABBED.includes(k) ? [`#s/${k}/${bt}`, `← 回${s.n}・${NAME[bt]}`] : k === 'ai' ? ['ailab/index.html', '← 回 AI 實驗室'] : ['#home', '← 回首頁'];
     box.innerHTML = `<div class="frame-top"><a class="btn" href="${back[0]}">${back[1]}</a><b>${a.icon} ${a.title}</b></div><div class="frame-wrap"><iframe src="${esc(src)}" title="${esc(a.title)}" allow="clipboard-write; web-share"></iframe></div>`;
     window.scrollTo(0, 0); setH();

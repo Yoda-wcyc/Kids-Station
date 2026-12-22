@@ -161,9 +161,10 @@
       LIT = LIT.filter(l => l.k !== '_');
       const before = LIT.length, b = builder(), p = P(PZ.x, PZ.y), K = kit(b, p[0], p[1]);
       body(b, p[0], p[1], PZ.rx * SX, PZ.ry * SZ, 11, '#efe3cf');
-      const mk = TH().mark;   // 廣場地標：噴水池／鐘樓（國一）／天文台（國二）
+      const mk = TH().mark;   // 廣場地標：噴水池／鐘樓（國一）／天文台（國二）／石山（國三）
       if (mk === 'clock') { K.box(0, H, 0.6, 2.2, 6, 2.2, '#f4e2c3'); K.cone(0, H + 6, 0.6, 1.9, 2, 4, '#3d6fb4', Math.PI / 4); K.ball(0, H + 4.6, 1.72, 0.7, '#ffffff', 1); }
       else if (mk === 'dome') { K.cyl(0, H, 0.6, 2.4, 2.4, 1.6, 12, '#e6ecf3'); K.ball(0, H + 1.6, 0.6, 2.3, '#8e6cc8', 0.8); K.box(1.2, H + 2.6, 0.6, 0.5, 0.5, 2.6, '#1f2a37', 0.6); }
+      else if (mk === 'peak') { K.cone(0, H, 0.6, 2.7, 5, 6, '#8d8f94'); K.cone(0, H + 3.4, 0.6, 0.95, 1.7, 6, '#ffffff'); K.cone(1.9, H, 1.2, 1.5, 2.6, 5, '#a7a9ad'); K.cyl(0, H + 4.8, 0.6, 0.06, 0.06, 1.8, 4, '#6b4a32'); K.box(0.6, H + 5.9, 0.6, 1.1, 0.65, 0.1, '#d8432f'); }
       else { K.cyl(0, H, 0.6, 3, 3.1, 0.5, 14, '#d9c3a0'); K.cyl(0, H + 0.05, 0.6, 2.5, 2.5, 0.5, 14, '#bcdff0'); K.cyl(0, H + 0.5, 0.6, 0.25, 0.35, 1.2, 6, '#ffffff'); K.ball(0, H + 1.9, 0.6, 0.45, '#bcdff0', 1); }
       K.box(-7.2, H, -2.4, 0.35, 1.6, 0.35, '#8a6236'); K.box(-7.2, H + 1.6, -2.4, 5.2, 3.4, 0.3, '#fdf6e3'); K.box(-7.2, H + 2.8, -2.2, 3.8, 0.3, 0.12, '#3f9a4f'); K.ball(-6, H + 4.2, -2.22, 0.35, '#e0614f', 0.4);
       K.box(6.1, H, -1.5, 3.8, 2.6, 3.2, '#ffe7c2'); K.roof(6.1, H + 2.6, -1.5, 3.8, 2, 4.4, '#e0614f', Math.PI / 2); K.box(6.1, H, 0.12, 1.1, 1.4, 0.12, '#7a4a2a'); K.win(4.8, H + 1.2, 0.12, 0.7, 0.7);
@@ -240,7 +241,7 @@
         tag(`<button type="button" class="i3-lb${cur && cur !== k ? ' dim' : ''}" data-k="${k}" aria-label="${esc(S.n + '島：' + I.b + gt + (q ? (q === 'done' ? '（今天的任務完成了）' : '（今天有任務）') : ''))}">${esc(S.i + ' ' + S.n)}${S.n.indexOf(I.b) < 0 ? `<span class="i3-b">・${esc(I.b)}</span>` : ''}${gt ? `<span class="i3-b">${esc(gt)}</span>` : ''}</button>`, c.X, H, c.Z + c.rz * 0.7, 't');
         if (q) tag(`<span class="i3-flag ${q}" aria-hidden="true">${q === 'done' ? '✓' : '！'}</span>`, c.X + c.rx * 0.88, H + 3.4, c.Z + c.rz * 0.3, 'l'); });
       const p = P(PZ.x, PZ.y);
-      tag('<a class="i3-pl" href="map.html" aria-label="課程地圖：哪些單元學完了">🗺️ 課程地圖</a>', p[0] - 9.5, H, p[1] + 3.5, 't');   // 廣場左前、正前，錯開不疊（右邊是小銀行的名牌）
+      if (D.L.full) tag('<a class="i3-pl" href="map.html" aria-label="課程地圖：哪些單元學完了">🗺️ 課程地圖</a>', p[0] - 9.5, H, p[1] + 3.5, 't');   // 廣場左前、正前，錯開不疊（右邊是小銀行的名牌）
       tag('<a class="i3-pl i3-pr" href="#parent" aria-label="家長屋（家長專區）">🏠 家長屋</a>', p[0] + 2.5, H, p[1] + 9, 't');
       if (cur === 'game') { const c = C3('game'); PORTALS.forEach((pt, i) => { const a = (G.KidsActs && G.KidsActs.game || []).find(x => x.id === pt[0]); if (a) tag(`<a class="i3-pt" href="${esc(a.href)}" aria-label="傳送門：${esc(pt[1])}" style="border-color:${pt[2]}">${esc(pt[1])}</a>`, c.X + 0.6 + i * 2.3, H + 3.2 + (i % 2) * 1.1, c.Z + 1 - i * 0.5); }); }
       if (cur && BY[cur]) { const c = C3(cur), xs = IS.actsOf(cur).slice(0, 6), n = xs.length;

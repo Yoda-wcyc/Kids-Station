@@ -65,7 +65,7 @@
 | `kids_daily` | kids-daily.js | 每日學習統計（90 天、`DD_MAX` 3,750 B） | 1 KB／約 3.8 KB | 否 |
 | `kids_daily_goal` | kids-daily.js | 每日進度清單目標（最新 3 筆、160 B） | 100 字／160 字 | 否 |
 | `kids_comic` | comics/comic.js | 漫畫看過哪幾話＋下一話（看的時間只在本機，同步後記 1，不影響進度） | 500 字／約 1.2 KB | 否 |
-| `kids_anim` | math/anim.js | 動畫教學看過哪幾段（`rot` 輪替順序只在本機） | 1,000 字／約 1 KB | 否 |
+| `kids_anim` | math/anim.js | 動畫教學看過哪幾段（`rot` 輪替順序只在本機） | 2,500 字／約 2.5 KB | 否 |
 | `kids_mm_cards` | mindmap/mindmap.js | 閃卡看過哪幾張（翻卡時間只在本機，同步後記 1） | 3 KB／估 20 KB | 否 |
 | `kids_word_lv` | math/word-level.js | 應用題各難度答對題數（同步封頂 99，只影響出題順序） | 200 字／約 1 KB | 否 |
 | `kids_geo_q` | kids-daily.js（geoBump） | 地理每題答對幾次（1／2） | 2 KB／約 10 KB | 否 |

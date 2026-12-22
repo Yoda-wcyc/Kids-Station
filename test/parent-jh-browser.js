@@ -1,7 +1,7 @@
 // test/parent-jh-browser.js — 主年級國二帳號的家長頁（12-04e FIXP 七項）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰會員後端）。
 // 用法：node test/parent-jh-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]
 //   1 本週學習摘要只列國文、英文；建議沒有天平、臺灣的位置　2 每日目標沒有歷史漫畫、地理、財商（隱藏值不動）　3 國語→國文
-//   4 國二數學網址導回 #island/g8（國一、五六年級的數學頁不變）　5 單字範圍：同一組字只留第一個；存的值被藏 → 設定不改
+//   4 國二數學（只有動畫）練、錯題的網址轉到 #s/math/learn（國一、五六年級的數學頁不變）　5 單字範圍：同一組字只留第一個；存的值被藏 → 設定不改
 //   6 最需要加強：括號填「課本」、正確率表單元欄不空　7 家長解鎖後才有「錯題本（三座島全部）」入口；孩子的錯題本照舊只有目前的島
 //   另：五六年級主年級的摘要不變；整趟 JS 錯誤 0
 'use strict';
@@ -112,12 +112,12 @@ async function run() {
   await go('/mistakes.html'); await ev(HOOK); await sleep(400);
   const mc = await ev(`return { tabs: [...document.querySelectorAll('.mh-tab')].map(t => t.dataset.tab + ':' + t.querySelector('.c').textContent), bar: !!document.querySelector('#mh-grade:not([hidden])'), h1: document.querySelector('.mh-h1').textContent }`);
   assert(mc.tabs.join() === 'chinese:2,english:3' && mc.bar && mc.h1 === '📕 我的錯題本', '7 孩子的錯題本照舊：只有國二島（國文 2、英文 3）、有換島列 ' + JSON.stringify(mc));
-  // 4 國二數學網址 → 國二島；國一、五六年級的數學頁不變
+  // 4 國二數學只有動畫（12-22）→ 練、錯題的網址轉到「學」；國一、五六年級的數學頁不變
   await go('/index.html#s/math/practice'); await ev(HOOK); await sleep(500);
   const m4 = await ev(`return { h: location.hash, wip: /製作中/.test(document.body.innerText) }`);
-  assert(m4.h === '#island/g8' && !m4.wip, '4 國二直接打數學網址 → 導回 #island/g8、沒有「製作中」 ' + JSON.stringify(m4));
-  await shotFull('05-國二-數學網址導回國二島');
-  for (const h of ['#s/math', '#s/math/mistakes']) { await ev(`location.hash = '#home'; return 1`); await sleep(300); await ev(`location.hash = ${JSON.stringify(h)}; return 1`); await sleep(500); assert((await ev('return location.hash')) === '#island/g8', '4 國二 ' + h + ' 也導回國二島'); }
+  assert(m4.h === '#s/math/learn' && !m4.wip, '4 國二直接打數學練習網址 → 轉到 #s/math/learn、沒有「製作中」 ' + JSON.stringify(m4));
+  await shotFull('05-國二-數學只有動畫');
+  for (const h of ['#s/math', '#s/math/mistakes']) { await ev(`location.hash = '#home'; return 1`); await sleep(300); await ev(`location.hash = ${JSON.stringify(h)}; return 1`); await sleep(500); assert((await ev('return location.hash')) === '#s/math/learn', '4 國二 ' + h + ' 也轉到「學」'); }
   for (const g of ['g7', 'g5']) {
     await ev(`KidsGrades.setIsland('${g}'); location.hash = '#s/math/practice'; return 1`); await sleep(600);
     const r = await ev(`return { h: location.hash, tabs: !!document.querySelector('.tabs4') }`);

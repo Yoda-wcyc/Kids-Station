@@ -18,8 +18,8 @@ const reset = () => { Object.keys(store).forEach(k => delete store[k]); events.l
 const ids = a => a.map(x => x.id).join();
 
 // ISLANDS：合約欄位＋track 對照
-ok(JSON.stringify(G.ISLANDS.map(({ id, name, color }) => ({ id, name, color }))) === JSON.stringify([{ id: 'g5', name: '五六年級島', color: 'green' }, { id: 'g7', name: '國一島', color: 'blue' }, { id: 'g8', name: '國二島', color: 'purple' }]), 'ISLANDS 照合約');
-ok(G.ISLANDS.map(x => x.track).join() === 'G5,J1,J2' && G.TRACKS.join() === 'G5,J1,J2', '島 ↔ track：g5=G5、g7=J1、g8=J2；J2 線已開');
+ok(JSON.stringify(G.ISLANDS.map(({ id, name, color }) => ({ id, name, color }))) === JSON.stringify([{ id: 'g5', name: '五六年級島', color: 'green' }, { id: 'g7', name: '國一島', color: 'blue' }, { id: 'g8', name: '國二島', color: 'purple' }, { id: 'g9', name: '國三島', color: 'orange' }]), 'ISLANDS 照合約');
+ok(G.ISLANDS.map(x => x.track).join() === 'G5,J1,J2,J3' && G.TRACKS.join() === 'G5,J1,J2', '島 ↔ track：g5=G5、g7=J1、g8=J2、g9=J3；J2 線已開（J3 要載 grades/j3-math.js 才開）');
 
 // island()：先 gview、沒有＝主年級
 reset();
@@ -35,7 +35,7 @@ ok(G.setIsland('g5') === true && G.island() === 'g5' && JSON.parse(store.ke_sett
 const isl = events.filter(e => e.type === 'kids:island');
 ok(isl.length === 1 && isl[0].detail.island === 'g5' && events.some(e => e.type === 'kids-grade-changed'), 'setIsland 觸發 kids:island（detail.island=g5）與 kids-grade-changed');
 events.length = 0;
-ok(G.setIsland('g9') === false && G.setIsland('J1') === false && G.island() === 'g5' && !events.length, '不認得的島：回 false、不發事件');
+ok(G.setIsland('g9') === false && G.setIsland('J1') === false && G.island() === 'g5' && !events.length, '不認得、還沒開的島：回 false、不發事件');
 
 // islandOfKey
 ok(G.islandOfKey('mg:g7a3') === 'g7' && G.islandOfKey('tb:en-g8b-u6:x') === 'g8' && G.islandOfKey('g8b-tag') === 'g8' && G.islandOfKey('tb:hanlin-5-u1:fill:2') === 'g5', 'islandOfKey：冊別碼、五年級課本');
@@ -47,7 +47,7 @@ const L = [{ id: 'a', tr: 'G5' }, { id: 'b', tr: 'J1' }, { id: 'c', tr: 'J2' }, 
 reset();
 ok(ids(G.only(L, x => x.tr)) === 'a,d', 'g5 島：G5＋共用');
 ok(ids(G.only(L, x => x.tr, { island: 'g7' })) === 'b,d', 'g7 島（opts.island）：J1＋共用');
-ok(ids(G.only(L, x => x.tr, { island: 'g8' })) === 'c,d', 'g8 島：J2＋共用（J3 哪座島都沒有）');
+ok(ids(G.only(L, x => x.tr, { island: 'g8' })) === 'c,d', 'g8 島：J2＋共用（J3 在國三島）');
 G.setIsland('g7');
 ok(ids(G.only(L, x => x.tr)) === 'b,d' && ids(G.only(L, x => x.tr, { island: 'J2' })) === 'c,d', '不給 opts＝目前的島；opts.island 也收 track 碼');
 const K = ['mg:g7a3', 'tb:hanlin-5-u1:fill:2', 'word:apple', 'g8b-tag', 'tb:en-g8a-u1:x'];

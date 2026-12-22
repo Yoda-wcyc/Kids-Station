@@ -77,7 +77,7 @@ async function run() {
   await go('/index.html'); await ev(`localStorage.clear(); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); return 1`);
   await go('/index.html#home'); await sleep(600);
   let s = await ev(ST);
-  assert(s.pick && s.view === 'G5' && s.sw === 2, '沒登入沒選過：首頁蓋「你讀幾年級？」選擇卡、頂列有兩顆切換鈕 ' + JSON.stringify(s));
+  assert(s.pick && s.view === 'G5' && s.sw === 4, '沒登入沒選過：首頁蓋「你讀幾年級？」選擇卡、頂列有四顆切換鈕（國二、國三有數學動畫） ' + JSON.stringify(s));
   assert((await ev(TOUCH('#g-pick'))).length === 0, '選擇卡按鈕 ≥ 44px');
   await shot('01-pick-ipad-portrait');
   await ev(`document.querySelector('#g-pick [data-pick="J1"]').click(); return 1`); await sleep(300);
@@ -172,7 +172,7 @@ async function run() {
     localStorage.setItem('kids_jh_zh', JSON.stringify({ u: { 'hl-g7a-u1': { ok: 15, best: 90, test: 85, n: 1, at: 1 }, 'hl-g7a-u2': { best: 90, n: 1 } }, m: {} })); return 1`);
   await go('/index.html?zh=1#home'); await sleep(500);
   s = await ev(ST);
-  assert(s.tile === '國文・數學・英文・社會・自然' && s.sw === 3 && s.main === 'J1', '國文 ready：首頁小字加「國文」（國一社會、自然也已 ready）、頂列多出國二（任一科國二 ready 就開線） ' + JSON.stringify(s));
+  assert(s.tile === '國文・數學・英文・社會・自然' && s.sw === 4 && s.main === 'J1', '國文 ready：首頁小字加「國文」（國一社會、自然也已 ready）、頂列多出國二（任一科國二 ready 就開線）、國三（只有數學動畫） ' + JSON.stringify(s));
   await shot('12-home-zh-ipad-portrait');
   await hash('#s/chinese/practice'); let z = await ev(BK);
   assert(z.books[0] === '📙 國文 七上（翰林）完成 1/15' && /^📙 國文 七下（翰林）完成 0\/15/.test(z.books[1]) && z.books.length === 2 && z.open[0] === z.books[0] && !z.wip && !z.tbv.length,
@@ -194,11 +194,11 @@ async function run() {
   await shot('14-zh-j2-ipad-portrait');
   await hash('#s/math/practice'); z = await ev(BK);
   const zh8 = await ev('return location.hash');
-  assert(zh8 === '#island/g8' && !z.books.some(b => /^📗/.test(b)), '國二・數學（12-04 再追加：不借國一；12-04e：網址直接回國二島）：不放製作中頁、不列七上七下 ' + JSON.stringify({ h: zh8, z }));
+  assert(zh8 === '#s/math/learn' && !z.books.some(b => /^📗/.test(b)) && !z.wip, '國二・數學（不借國一；12-22 只有動畫 → 轉到「學」）：不放製作中頁、不列七上七下 ' + JSON.stringify({ h: zh8, z }));
   await hash('#s/english/practice'); z = await ev(BK);
   assert(z.wip === '國二英文內容製作中，做好就會出現在這裡。' && !z.books.some(b => /課本/.test(b)), '國二・英文（國二課本還沒上線）：製作中占位、不借國一課本 ' + JSON.stringify(z));
   await hash('#home'); s = await ev(ST);
-  assert(s.tile === '國文', '國二首頁小字（只列國二做好的科；這支假裝國二英文沒 ready、國二數學沒有） ' + s.tile);
+  assert(s.tile === '國文・數學動畫', '國二首頁小字（只列國二做好的科；這支假裝國二英文沒 ready、國二數學只有動畫） ' + s.tile);
   // 國文錯題：國語錯題庫列出、「📙 練國文錯題」開 jh.html?mistakes=1；錯題本（mistakes.html）國文組照年級
   await go('/index.html'); await ev(`const t = Date.now(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' }));
     localStorage.setItem('kids_mistakes', JSON.stringify({ chinese: { 'jc:hl-g7a-u1:p01': { c: 0, w: 1, t, u: t, p: { s: '夏夜題' } }, 'jc:kh-g8a-u7:p02': { c: 0, w: 1, t: t - 1, u: t - 1, p: { s: '愛蓮說題' } } } })); return 1`);
@@ -216,7 +216,7 @@ async function run() {
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' })); return 1`);
   await go('/index.html?zh=0#s/chinese/practice'); z = await ev(BK); await hash('#home'); s = await ev(ST);
   const ZB = ['七上（翰林）', '七下（翰林）'], zb = z => z.books.filter(b => /📙/.test(b));
-  assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && !z.wip && s.sw === 3 && s.tile === '國文・社會・自然', '國文四冊全開：國一島只列國一兩冊、多國二鈕、首頁小字加國文（國一社會、自然已 ready） ' + JSON.stringify({ z, s }));
+  assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && !z.wip && s.sw === 4 && s.tile === '國文・社會・自然', '國文四冊全開：國一島只列國一兩冊、多國二、國三鈕、首頁小字加國文（國一社會、自然已 ready） ' + JSON.stringify({ z, s }));
   await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1', tbv: 'k0000' })); return 1`);
   await go('/index.html?zh=k#s/chinese/practice'); z = await ev(BK);
   assert(zb(z).length === 2 && ZB.every((x, i) => zb(z)[i].startsWith('📙 國文 ' + x)) && /康軒版國一國文還沒做，先給你翰林版/.test(z.note), '選康軒＋國一：國一沒有康軒冊 → 只列翰林七上七下＋頂端說明 ' + JSON.stringify(z));

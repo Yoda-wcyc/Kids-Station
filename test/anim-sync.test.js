@@ -6,12 +6,16 @@ const SM = require(path.join(root, 'syncmerge.js')), OLD = require(path.join(__d
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL anim-sync:', m); } };
 const J = x => JSON.parse(JSON.stringify(x)), T = 1.8e12, L = ks => ({ anim: { seen: Object.fromEntries(ks.map(k => [k, T])), rot: {} } });
-const ids = (S, pg) => Object.keys((S.pgApply(pg, {}).anim || { seen: {} }).seen), srt = a => [...a].sort().join(), ALL = A.ORDER;
+const ids = (S, pg) => Object.keys((S.pgApply(pg, {}).anim || { seen: {} }).seen), srt = a => [...a].sort().join();
+// ALL＝保留給四座島的每一個段名（A～DZ 130 個，有沒有登記都測）；REAL＝登記表裡的；HOLE＝中間有空號的樣子（每三個拿掉一個、AP～BZ 只到 BP）
+const ALL = Array.from({ length: 130 }, (_, i) => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + i % 26)), REAL = A.ORDER, HOLE = ALL.filter((k, i) => i % 3 !== 1 && !(i > 67 && i < 78));
 
 // 0. 編號：A＝0…Z＝25、AA＝26…；現在用到的每一段來回都一樣
 const bit = k => { const s = SM.pgFromLocal(L([k])).f.slice(2), i = s.length - 1; return i * 5 + Math.log2('0123456789abcdefghijklmnopqrstuv'.indexOf(s[i])); };
 ok(bit('A') === 0 && bit('Z') === 25 && bit('AA') === 26 && bit('AB') === 27 && bit('AZ') === 51 && bit('BA') === 52, 'slots A Z AA AB AZ BA ' + ['A', 'Z', 'AA', 'AB', 'AZ', 'BA'].map(bit));
-ok(ALL.every((k, i) => bit(k) === i) && srt(ids(SM, SM.pgFromLocal(L(ALL)))) === srt(ALL), 'ORDER = slots 0～' + (ALL.length - 1) + ', every id round-trips');
+ok(ALL[129] === 'DZ' && bit('AP') === 41 && bit('CA') === 78 && bit('DA') === 104 && bit('DZ') === 129, '國一 41 起、國二 78 起、國三 104 起');
+ok(ALL.every((k, i) => bit(k) === i) && REAL.every(k => ALL.includes(k)), '每個段名固定一格，登記的都在 A～DZ 裡');
+[ALL, REAL, HOLE, ['DZ'], ['AP', 'CA', 'DA']].forEach(x => ok(srt(ids(SM, SM.pgFromLocal(L(x)))) === srt(x), '來回一樣（含空號）：' + x.length + ' 段'));
 ok(SM.pgFromLocal(L(['aa', 'AAA', 'A1', ''])).f === undefined || SM.pgFromLocal(L(['aa', 'AAA', 'A1', ''])).f === '', 'bad ids are ignored');
 ok(SM.pgFromLocal(L(ALL.slice(0, 26))).f === OLD.pgFromLocal(L(ALL.slice(0, 26))).f, 'A～Z 寫出來跟舊版一模一樣');
 
@@ -58,10 +62,14 @@ const seenOf = d => Object.keys(d.L.anim.seen);
   { const srv = server(), d = device(SM, ['A', 'AA', 'AO'], 'x'); await sync(srv, d); d.S = OLD; work(d); await sync(srv, d); await sync(srv, d);
     ok(srt(seenOf(d)) === 'A,AA,AO' && srt(ids(SM, srv.doc.pg)) === 'A,AA,AO', '同一台換回舊版頁面再同步：' + seenOf(d)); }
 
-  // 3. 大小
-  const f = n => SM.pgFromLocal(L(ALL.slice(0, n))).f.length;
-  console.log(`A 組字數：20 段 ${f(20)}、26 段 ${f(26)}、${ALL.length} 段 ${f(ALL.length)}（含「A=」）；上限 320 格`);
-  ok(f(ALL.length) - f(20) <= 5 && ALL.length <= 320, '3 多 ' + (ALL.length - 20) + ' 段只多 ' + (f(ALL.length) - f(20)) + ' B');
+  // 2b. 國二、國三的紀錄經過舊版那台再回來，也有空號
+  { const srv = server(), N = device(SM, HOLE, 'h'), O = device(OLD, ['B'], 'o'); await sync(srv, N); work(O); await sync(srv, O); await sync(srv, N);
+    ok(srt(ids(SM, srv.doc.pg)) === srt([...HOLE, 'B']) && srt(seenOf(N)) === srt([...HOLE, 'B']), '2b 有空號：舊版寫回後一段都沒少'); }
+
+  // 3. 大小：只看最後一段在第幾格，每 5 格 1 個字
+  const f = x => SM.pgFromLocal(L(x)).f.length;
+  console.log(`A 組字數：到 AO ${f(ALL.slice(0, 41))}、登記的全看完 ${f(REAL)}、A～DZ 全滿 ${f(ALL)}（含「A=」）；上限 320 格`);
+  ok(f(ALL) === 28 && f(ALL) - f(ALL.slice(0, 41)) === 17 && f(['DZ']) === 28 && ALL.length <= 320, '3 四座島全滿 28 字，比現在（到 AO）多 17');
   console.log(`anim-sync: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 })();
