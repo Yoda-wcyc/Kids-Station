@@ -1,7 +1,7 @@
 // anim.test.js — 🎬 動畫教學 math/anim.js＋math/anim/<段>.js 的共用檢查（2026-11-06）
 // 用法：node test/anim.test.js（smoke.js 也會跑）。每段自己的數字驗算在 test/anim-<段>.test.js，這支會一個一個跑（也可單獨跑）
-// - 每段（不是 wip 的）：4～10 步（A～G 4～7 步；H～K 五上單元八 6～10 步，2026-12-16）、每步一兩句、練習 2～3 題、答案自己判得對、每一步和補間中途畫得出來（沒有 NaN／undefined）
-// - 標題跟 subjects.js 的 ANIM_SEGS 一致；anim.html 載入每一段；H～K 掛在五上單元八的「學」；錯題庫對應（paper.js ANIM_F）
+// - 每段（不是 wip 的）：4～10 步（A～G 4～7 步；H～K 五上單元八、L～T 五下 6～10 步）、每步一兩句、練習 2～3 題、答案自己判得對、每一步和補間中途畫得出來（沒有 NaN／undefined）
+// - 標題跟 subjects.js 的 ANIM_SEGS 一致；anim.html 載入每一段；H～K 掛在五上單元八、L～T 掛在五下各單元的「學」；錯題庫對應（paper.js ANIM_F）
 'use strict';
 const path = require('path'), fs = require('fs'), root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
@@ -15,8 +15,14 @@ ok(segs.map(x => x[0]).join() === A.ORDER.join(), 'subjects.js ANIM_SEGS = A.ORD
 segs.forEach(([k, t]) => ok(A.segs[k] && A.segs[k].title === t && A.segs[k].id === k, 'title matches subjects.js: ' + k));
 const html = fs.readFileSync(path.join(root, 'math', 'anim.html'), 'utf8').replace(/\?v=[0-9a-f]+"/g, '"');   // 部署版有 ?v=雜湊
 ok(html.indexOf('src="anim.js"') >= 0 && A.ORDER.every(k => html.indexOf(`src="anim/${k}.js"`) > html.indexOf('src="anim.js"')), 'anim.html loads anim.js then every segment');
-ok(/hidden: true/.test(sj) && sj.includes("src: `math/anim.html?id=${c}`") && sj.includes("src: 'math/anim.html'"), 'subjects.js: 🎬 card + anim-a～k routes');
+ok(/hidden: true/.test(sj) && sj.includes("src: `math/anim.html?id=${c}`") && sj.includes("src: 'math/anim.html'"), 'subjects.js: 🎬 card + anim-a～t routes');
 ok(/\[\{ learn: \[an\('H'\), an\('I'\), an\('J'\), an\('K'\)\] \}\]\];/.test(sj) && /null, \[\{ learn: \[an\('H'\)/.test(sj), 'subjects.js: H～K on g5a unit 8 (index 7) learn tab');
+{ const g = /const g5b = (\{.*?\});/.exec(sj), M = g ? new Function('return ' + g[1])() : {}, hung = new Set(Object.values(M).flat());
+  ok(JSON.stringify(M) === JSON.stringify({ 0: ['L', 'M', 'R'], 1: ['S'], 2: ['N', 'O', 'R'], 6: ['P', 'Q'], 7: ['T'], 9: ['R'] }), 'subjects.js: L～T on g5b units 1 2 3 7 8 10: ' + JSON.stringify(M));
+  ok(A.ORDER.filter(k => k >= 'L').every(k => hung.has(k)) && [...hung].every(k => A.segs[k]), 'every g5b segment is on a unit'); }
+ok(Object.keys(A.VOL).join() === 'A,L' && Object.keys(A.VOL).every(k => A.ORDER.includes(k)), 'list sections 五上 A～K / 五下 L～T');
+// 圖的顏色都走 h.C（--an-* 變數），星空夜讀才看得到；L、M 積木的固定中間色例外
+'NOPQRST'.split('').forEach(k => ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(fs.readFileSync(path.join(root, 'math', 'anim', k + '.js'), 'utf8')), 'seg ' + k + ' no hard-coded colour'));
 
 const BAN = /座號|國小|班級|[一二三四五六]年[一二三四五六七八九十\d]+班/;
 A.ORDER.forEach(k => {

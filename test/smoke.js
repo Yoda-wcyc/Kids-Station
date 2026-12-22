@@ -948,7 +948,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     // 2026-12-02 🤖 機器人實驗室 kids_lab.s：100 關全部 3 星（pg f 旗標 Bs1～Bs3，AI_LAB_SPEC §10）；best、t 只留本機
     for (let i = 1; i <= 100; i++) { L.lab.s[i] = 3; L.lab.best[i] = [9, 30]; L.lab.t[i] = t; }
     Wp.window.COMIC_CATALOG.vols.forEach(v => v.eps.forEach(e => { L.comic.seen[e.id] = t; }));
-    'ABCDEFG'.split('').forEach(c => { L.anim.seen[c] = t; });
+    require(path.join(root, 'math', 'anim.js')).ORDER.forEach(c => { L.anim.seen[c] = t; });
     Wp.window.WR_CAT.topics.forEach(c => { L.writing.t[c.id] = { done: t }; }); Wp.window.WR_CAT.lessons.forEach(c => { L.writing.l[c.id] = { best: 100, n: 99, done: t }; });
     // shortcut: 中高級（u，2026-11-21）的進度不進同步（pg、done.n 最壞約多 200 B，同步預算只剩 799 B、要留 700 B）；syncmerge.js／kids-lock.js 只認 e|i|a，等同步瘦身有空間再加
     const G = Wp.window.GEPT_CATALOG; Object.keys(G).filter(lv => lv !== 'u').forEach(lv => Object.keys(G[lv]).forEach(pt => G[lv][pt].forEach(s => { if (/^[LR]/.test(pt)) L.gept.best[s.id] = { p: 100 }; else if (/^[SW]/.test(pt)) L.gept.task[s.id] = { t }; else for (let i = 0; i < 2; i++) L.gept.mock.push({ id: s.id, t: t + i * 1e6 + s.id.length, lc: 999, ln: 999, rc: 999, rn: 999, L: 120, R: 120, pass: true }); })));
@@ -1401,7 +1401,7 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-11-03：數學 2 個 hidden 入口（紙本錯題 math/paper.html?mistakes=1、類題 30 題 ?set=30；入口在錯題庫的紙本區）→ 14 個 src、hidden 4 個
 // 2026-11-05：再 1 個 hidden 入口（約分通分 15 題 ?set=15）→ 15 個 src、hidden 5 個
 // 2026-11-06：再 1 個 hidden 入口（期中類題 20 題 ?set=20）→ 16 個 src、hidden 6 個
-// 2026-11-06：🎬 動畫教學 1 張卡（math/anim.html）＋anim-a～g hidden 入口（樣板字串，1 處 hidden: true）→ 17 個 src、hidden 7 個
+// 2026-11-06：🎬 動畫教學 1 張卡（math/anim.html）＋anim-a～g（12-22 起 a～t）hidden 入口（樣板字串，1 處 hidden: true）→ 17 個 src、hidden 7 個
 // 2026-11-06：再 1 個 hidden 入口（期中第 15、17 題類題 5 題 ?set=1517）→ 18 個 src、hidden 8 個
 // 2026-11-08：國語第 3 張卡（作文 chinese/writing/writing.html）→ 19 個 src
 // 2026-11-08：地理「世界篇」🗺️ 歷史地圖 1 張卡（geo/history.html）→ 20 個 src

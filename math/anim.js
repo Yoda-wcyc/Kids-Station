@@ -7,7 +7,8 @@
 (function (G) {
   'use strict';
   const A = G.ANIM = G.ANIM || {};
-  A.ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];   // H～K＝五上單元八（2026-12-16）
+  A.ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T'];   // H～K＝五上單元八（2026-12-16）；L～T＝五下（2026-12-22）
+  A.VOL = { A: '五上', L: '五下' };   // 每一冊從哪一段開始（清單分區；「下一段」不跨冊）
   A.segs = A.segs || {};
 
   // ================= SVG 小工具（各段 draw 用）=================
@@ -78,7 +79,7 @@
       const seen = load().seen;
       $('lede').textContent = '按「下一步」一步一步看，最後有 1 題練習，答對就打 ✓。';
       $('list').hidden = false;
-      $('list').innerHTML = A.ORDER.filter(k => A.segs[k]).map(k => { const s = A.segs[k]; return `<a class="card seg${seen[k] ? ' seen' : ''}" href="anim.html?id=${k}" data-seg="${k}"><span class="seg-i">${s.icon}</span><b>${k}　${esc(s.title)}</b><small>${s.wip ? '製作中' : seen[k] ? '✓ 看完了' : s.steps.length + ' 步＋1 題練習'}</small></a>`; }).join('');
+      $('list').innerHTML = A.ORDER.filter(k => A.segs[k]).map(k => { const s = A.segs[k]; return (A.VOL[k] ? `<h2 class="seg-h">📗 ${A.VOL[k]}</h2>` : '') + `<a class="card seg${seen[k] ? ' seen' : ''}" href="anim.html?id=${k}" data-seg="${k}"><span class="seg-i">${s.icon}</span><b>${k}　${esc(s.title)}</b><small>${s.wip ? '製作中' : seen[k] ? '✓ 看完了' : s.steps.length + ' 步＋1 題練習'}</small></a>`; }).join('');
       return;
     }
     document.title = S.title;
@@ -137,7 +138,7 @@
         $('prac').querySelectorAll('input,.opt').forEach(x => { x.disabled = true; });
         $('psub').hidden = true;
         const nx = A.ORDER[A.ORDER.indexOf(id) + 1];
-        $('pfb').innerHTML = `<div class="fb ok" id="pdone"><div class="fbh">看完了 ✓</div><p>${fmt(pr.why)}</p></div><div class="acts"><a class="btn" href="anim.html">🎬 動畫清單</a>${nx && A.segs[nx] ? `<a class="btn primary" href="anim.html?id=${nx}">下一段：${esc(A.segs[nx].title)} ▶</a>` : ''}</div>`;
+        $('pfb').innerHTML = `<div class="fb ok" id="pdone"><div class="fbh">看完了 ✓</div><p>${fmt(pr.why)}</p></div><div class="acts"><a class="btn" href="anim.html">🎬 動畫清單</a>${nx && A.segs[nx] && !A.VOL[nx] ? `<a class="btn primary" href="anim.html?id=${nx}">下一段：${esc(A.segs[nx].title)} ▶</a>` : ''}</div>`;
       } else {
         $('pfb').innerHTML = `<div class="fb no" id="pwrong"><div class="fbh">再想想 👀</div>${r.near ? '<p>數值一樣，但要寫到題目要的位數。</p>' : ''}<p>${fmt(pr.why)}</p><p class="muted">改好答案再按一次「確定」。</p></div>`;
       }

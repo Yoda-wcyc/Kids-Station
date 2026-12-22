@@ -311,7 +311,7 @@ function probes(D) {
   return {
     '課程地圖 整體': M.done + '/' + M.total, '課程地圖 各科': M.subjects.map(s => s.k + s.done + '/' + s.total).join(' '),
     '課程地圖 單元狀態': M.subjects.map(s => s.units.filter(u => u.status !== 'todo').map(u => u.key + '=' + u.status + u.pct).join(',')).join('|'),
-    '科目卡 動畫教學 ✓': ['A', 'B', 'C', 'D', 'E', 'F', 'G'].map(x => (obj(g('kids_anim', {}).seen)[x] ? '✓' : '・') + x).join(''),
+    '科目卡 動畫教學 ✓': R('math/anim.js').ORDER.map(x => (obj(g('kids_anim', {}).seen)[x] ? '✓' : '・') + x).join(''),
     '科目卡 閱讀 已完成 n 篇': new Set(Object.keys(sd.zh).concat(Object.keys(zr).filter(k => zr[k] && zr[k].done))).size,
     '科目卡 成語 已完成 n 個': new Set(Object.keys(sd.cy).concat(Object.keys(zi).filter(k => zi[k] && zi[k].done)).filter(k => /^cy\d{3}$/.test(k))).size,
     '科目卡 作文 已完成 n 題': Object.keys(obj(wr.t)).filter(k => wr.t[k] && wr.t[k].done).length,

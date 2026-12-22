@@ -39,7 +39,8 @@ async function figures(w) {
   await go('/math/fraction.html'); take(w + ' fraction', await ev(FIG + `return { n: 1, bad: fig(document.getElementById('nl')) }`));
 }
 async function steps(w) {
-  for (const id of 'ABCDEFGHIJK') { await go('/math/anim.html?id=' + id); take(w + ' 動畫' + id, await ev(FIG + `const bad = []; let n = 0; for (let k = 0; k < 30; k++) { await sleep(40); n++; fig(document.getElementById('svg')).forEach(b => bad.push('第' + (k + 1) + '步 ' + b)); const x = document.getElementById('next'); if (x.hidden || /練習/.test(x.textContent)) break; x.click(); } return { n, bad }`)); }
+  for (const id of require('../math/anim.js').ORDER) { await go('/math/anim.html?id=' + id); take(w + ' 動畫' + id, await ev(FIG + `const bad = []; let n = 0; for (let k = 0; k < 30; k++) { await sleep(40); n++; fig(document.getElementById('svg')).forEach(b => bad.push('第' + (k + 1) + '步 ' + b)); const x = document.getElementById('next'); if (x.hidden || /練習/.test(x.textContent)) break; x.click(); } return { n, bad }`)); }
+  if (w !== 375) return;   // 動畫三種寬都看；國一元件只看 375
   for (const u of Array.from({ length: 25 }, (_, i) => i < 11 ? 'g7a' + (i + 1) : 'g7b' + (i - 10))) { await go('/math/grade.html?u=' + u);
     take(w + ' ' + u, await ev(FIG + `const bad = []; let n = 0;
       for (const el of document.querySelectorAll('#learn .g7l')) { const chk = t => el.querySelectorAll('svg.g7-svg').forEach(s => { n++; fig(s).forEach(b => bad.push(el.id + ' ' + t + ' ' + b)); }); chk('開始');
@@ -72,7 +73,7 @@ async function ext() {
     ws = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => { ws.onopen = r; });
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.x(new Error(d.error.message)) : p.y(d.result); } else if (d.method === 'Runtime.exceptionThrown') errors.push(JSON.stringify(d.params.exceptionDetails).slice(0, 300)); };
     await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    for (const w of [375, 820, 1180]) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: w < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: w < 600 }); await figures(w); if (w === 375) { await steps(w); await ext(); } }
+    for (const w of [375, 820, 1180]) { await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: w < 600 ? 812 : 900, deviceScaleFactor: 1, mobile: w < 600 }); await figures(w); await steps(w); if (w === 375) await ext(); }
     ok(!errors.length, 'JS 錯誤 ' + errors.join(' | '));
   } catch (e) { fails.push('中斷 ' + (e.stack || e)); }
   try { await cdp('Browser.close'); } catch (e) { } ch.kill(); srv.close(); await sleep(600); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { }
