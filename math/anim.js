@@ -15,7 +15,8 @@
   const vis = op => op == null || op > 0.01;
   const opa = op => op == null || op >= 0.99 ? '' : ` opacity="${r1(Math.max(0, op) * 100) / 100}"`;
   const h = {
-    C: { ink: '#263445', mute: '#9aa5b1', pri: '#ff8a3d', priL: '#ffe3cc', ok: '#2fb36d', okL: '#d7f3e3', no: '#e5484d', noL: '#fde0e0', blue: '#3f74d6', blueL: '#dbe7fb', pur: '#8a5cd6', purL: '#ece3fa', paper: '#fff' },
+    // 顏色走變數：預設值＝淺色風格的原色；星空夜讀在 anim.html 換掉（不然深色字疊深色底）
+    C: { ink: 'var(--an-ink,#263445)', mute: 'var(--an-mute,#9aa5b1)', pri: 'var(--an-pri,#ff8a3d)', priL: 'var(--an-priL,#ffe3cc)', ok: 'var(--an-ok,#2fb36d)', okL: 'var(--an-okL,#d7f3e3)', no: 'var(--an-no,#e5484d)', noL: 'var(--an-noL,#fde0e0)', blue: 'var(--an-blue,#3f74d6)', blueL: 'var(--an-blueL,#dbe7fb)', pur: 'var(--an-pur,#8a5cd6)', purL: 'var(--an-purL,#ece3fa)', paper: 'var(--an-paper,#fff)' },
     line: (x1, y1, x2, y2, o = {}) => vis(o.op) ? `<line x1="${r1(x1)}" y1="${r1(y1)}" x2="${r1(x2)}" y2="${r1(y2)}" stroke="${o.c || h.C.ink}" stroke-width="${o.w || 2}" stroke-linecap="round"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${opa(o.op)}/>` : '',
     rect: (x, y, w, ht, o = {}) => vis(o.op) && w > 0 && ht > 0 ? `<rect x="${r1(x)}" y="${r1(y)}" width="${r1(w)}" height="${r1(ht)}" rx="${o.rx || 0}" fill="${o.fill || 'none'}" stroke="${o.c || 'none'}" stroke-width="${o.w || 2}"${o.dash ? ` stroke-dasharray="${o.dash}"` : ''}${opa(o.op)}/>` : '',
     circ: (cx, cy, r, o = {}) => vis(o.op) ? `<circle cx="${r1(cx)}" cy="${r1(cy)}" r="${r1(r)}" fill="${o.fill || h.C.ink}" stroke="${o.c || 'none'}" stroke-width="${o.w || 2}"${opa(o.op)}/>` : '',
