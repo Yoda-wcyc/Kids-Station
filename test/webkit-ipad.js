@@ -96,6 +96,16 @@ async function prodRun(w, h) {
     await shot(p, `wk-${tag}-reading-result`);
     check('R ' + tag + ' 英文閱讀一篇', a && R.res && new RegExp('/ ' + a.n + '$').test(R.score.trim()), `每日一篇 ${a && a.id}（${a && a.n} 題）→ 結果 ${R.score}（過關 ${R.pass}）`);
   });
+  // RJ 12-22 L-025 加長文章 j100、iPad 直放：文章框約 60% 高（max-height 60vh）、最後一個選項點得到（沒被文章蓋住）、不能左右捲
+  if (w < h) await section('RJ ' + tag, async () => {
+    await go(p, '/index.html?s=3j'); await ev(p, SEED('G5')); await go(p, '/english-reading/index.html?a=j100&preview=1', 1200);
+    await p.tap('#er-start'); await sleep(300);
+    const A = await ev(p, `const a = document.getElementById('er-art'); return a && { r: Math.round(a.getBoundingClientRect().height / innerHeight * 100) / 100, sc: a.scrollHeight > a.clientHeight + 1, hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await p.locator('.er-q [data-qk]:not([disabled])').last().tap({ timeout: 3000 }); await sleep(200);
+    const B = await ev(p, `return { ans: !!document.getElementById('er-nx') || !document.querySelector('.er-q [data-qk]:not([disabled])'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
+    await shot(p, `wk-${tag}-reading-j100`);
+    check('RJ ' + tag + ' 長文 j100 直放', A && A.r >= 0.5 && A.r <= 0.62 && A.sc && B.ans && !A.hs && !B.hs, `文章框 ${A && A.r} 個畫面高（框內可捲 ${A && A.sc}）、最後選項點得到 ${B.ans}、橫向捲動 ${A && A.hs}/${B.hs}`);
+  });
   // M 數學練習一輪（五上第 1 單元，照正解作答，同 prodcheck M4）
   await section('M ' + tag, async () => {
     await go(p, '/index.html?s=4'); await ev(p, SEED('G5')); await go(p, '/math/grade.html?u=g5a1', 1200);
@@ -125,7 +135,9 @@ async function prodRun(w, h) {
     await shot(p, `wk-${tag}-parent`);
     await p.tap('#pgi-goals'); await sleep(500);
     const G = await ev(p, `return { goals: !!document.getElementById('pg-goals'), dl: !!document.getElementById('dgL'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
-    await p.tap('#pgBack'); await sleep(400); await p.tap('#pgi-report'); await sleep(600);
+    // 等圖示頁真的回來再點（固定 0.4 秒偶爾不夠，P 820x1180 會點空）
+    await p.tap('#pgBack'); await p.waitForSelector('#pgi-report', { state: 'visible', timeout: 3000 }); await p.tap('#pgi-report');
+    await p.waitForSelector('#pg-report', { timeout: 3000 }).catch(() => { }); await sleep(600);
     const P = await ev(p, `const m = document.getElementById('pgMore'); if (m) m.open = true; return { report: !!document.getElementById('pg-report'), card: ((document.querySelector('#dailyCard') || {}).innerText || '').slice(0, 60), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
     await shot(p, `wk-${tag}-parent-report`);
     check('P ' + tag + ' 家長區', I.n === 8 && G.goals && G.dl && P.report && !I.hs && !G.hs && !P.hs, `圖示 ${I.n} 個、每日目標 ${G.goals}、聽力題數選單 ${G.dl}、學習狀況 ${P.report}、橫向捲動 ${I.hs}/${G.hs}/${P.hs}；每日卡「${P.card.replace(/\s+/g, ' ')}」`);
