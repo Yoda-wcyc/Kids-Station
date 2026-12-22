@@ -1,14 +1,16 @@
-/* english-reading/data/j4.js — 國二作者 1（E8-J1）：j061～j080（八上前半：u1 天氣／給予／所有格代名詞、u2 社團／時間子句／whose、u3 過去進行式／when／while），全部原創。2026-12-03。
+/* english-reading/data/j4.js — 國二作者 1（E8-J1）：j061～j080（八上前半：u1 天氣／給予／所有格代名詞、u2 社團／時間子句／whose、u3 過去進行式／when／while），全部原創。2026-12-03；2026-12-22（L-025）文章加長一倍（八上 320～480 字），題目不變。
    規則見 english-reading/SPEC.md §8-2 與 kids-member docs/G8_ENGLISH_SPEC.md §8；改完跑 node english-reading/check.js j4 */
 window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j061', lv: 4, genre: 'info', topic: 'weather', title: 'The Plum Rain Season', zh: '梅雨季',
     gloss: { plum: '梅子', dehumidifier: '除濕機' },
     body: [
-      ['In Taiwan, May and June are often wet months.', 'It rains almost every day, and the sky stays gray for a long time.', 'Farmers pick plums in these weeks, so people give the rain a nice name: the plum rain.'],
-      ['During the plum rain, the air feels wet and heavy.', 'Clothes do not dry easily, and shoes often smell bad.', 'Many families turn on a dehumidifier at home.', 'This machine takes water out of the air and keeps the rooms dry.'],
-      ['The plum rain is not all bad.', 'Farmers need the water for their rice fields.', 'The rain also fills the lakes and rivers, so people have enough water in the hot summer.', 'Without it, the summer can be hard for farms and cities.'],
-      ['Here are some tips for rainy days.', 'Always carry an umbrella in your bag.', 'Wear rain shoes on very wet mornings, and keep your raincoat by the door.', 'On sunny afternoons, open the windows and let fresh air into your home.'],
-      ['After the plum rain, summer comes, and the sun shines brightly again.']
+      ['In Taiwan, May and June are often wet months.', 'It rains almost every day, and the sky stays gray for a long time.', 'Farmers pick plums in these weeks, so people give the rain a nice name: the plum rain.',
+        'Why does this rain come back every year?', 'In late spring, warm and wet air from the sea moves toward Taiwan.', 'At the same time, cool air from the north is still over the island.', 'When the two kinds of air meet, they make long lines of clouds.', 'These clouds can stay for many days and bring rain again and again.'],
+      ['During the plum rain, the air feels wet and heavy.', 'Clothes do not dry easily, and shoes often smell bad.', 'Many families turn on a dehumidifier at home.', 'This machine takes water out of the air and keeps the rooms dry.', 'Bread and cake can go bad quickly in these weeks, so many moms put them in the fridge.'],
+      ['The plum rain is not all bad.', 'Farmers need the water for their rice fields.', 'The rain also fills the lakes and rivers, so people have enough water in the hot summer.', 'Without it, the summer can be hard for farms and cities.', 'In some years, the plum rain is very short.', 'Then the water in the lakes goes down, and some cities ask people to save water at home.'],
+      ['Here are some tips for rainy days.', 'Always carry an umbrella in your bag.', 'Wear rain shoes on very wet mornings, and keep your raincoat by the door.', 'Walk slowly on wet roads, because it is easy to fall on the wet ground.', 'If you ride a bike, wear bright clothes so drivers can see you in the rain.', 'On sunny afternoons, open the windows and let fresh air into your home.'],
+      ['Kevin is a junior high student in Taichung.', '"My socks get wet on the way to school every morning," he says.', '"But my grandpa is a farmer, so I know the rain is important."', 'His grandpa often tells him, "No rain, no rice."', 'Now Kevin keeps a pair of dry socks in his desk at school.'],
+      ['After the plum rain, summer comes, and the sun shines brightly again.', 'People put away their rain shoes for a while, and the long hot days begin.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['The rainy weeks of May and June in Taiwan', 'How farmers grow rice in the hot summer', 'Why plums taste sweet in the early summer', 'Fun places for sunny afternoons'], a: 0,
@@ -27,10 +29,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { hike: '健行、登山' },
     body: [
       ['Last Friday, Ms. Chen and her class needed a good day for their hike on Yangmingshan.', 'Eric, the class leader, found this weather report for the next week on the Internet.'],
+      ['The class wanted to study mountain plants and birds for their science report.', 'For that, they needed a dry and clear day.', 'Wet roads on the mountain can be dangerous, and in fog, nobody can see the birds well.', 'Eric wrote the report on the blackboard, and everyone looked at it carefully.'],
       { h: 'Weather on the Mountain Next Week' },
       { table: [['Day', 'Weather', 'Temperature'], ['Monday', 'Heavy rain all day', '17 to 21 degrees'], ['Tuesday', 'Cloudy with a little rain', '19 to 23 degrees'], ['Wednesday', 'Sunny and warm', '20 to 26 degrees'], ['Thursday', 'Sunny with strong wind', '12 to 16 degrees'], ['Friday', 'Cloudy and foggy', '18 to 24 degrees']] },
       ['Eric liked Thursday because it was sunny.', 'But Ms. Chen said, "The wind on the mountain is very strong, and twelve degrees feels really cold up there."', 'Kelly said no to Monday because of the heavy rain.', 'Friday was not a good day either, because thick fog covers the mountain roads.'],
-      ['In the end, the class chose Wednesday.', 'Ms. Chen gave each student a paper with three tips: bring two bottles of water, wear a hat, and take a light jacket.', 'Mountain weather can change fast, so a jacket is always a good idea.']
+      ['Then Tom raised his hand.', '"What about Tuesday?" he asked.', '"The temperature looks nice for walking."', 'Ms. Chen shook her head.', '"Even a little rain makes the stone steps wet, and someone can fall," she said.'],
+      ['In the end, the class chose Wednesday.', 'Ms. Chen gave each student a paper with three tips: bring two bottles of water, wear a hat, and take a light jacket.', 'Mountain weather can change fast, so a jacket is always a good idea.', 'She also asked Eric to check the report again on Tuesday night.', 'It still showed sun for Wednesday, so the plan did not change.',
+        'On Wednesday morning, the class met at the school gate at seven thirty.', 'The sky was blue, and the air on the mountain felt fresh.', 'The students saw many birds and some pretty flowers on the way up.', 'In the afternoon, the wind got a little cold, and everyone put on a jacket.', 'On the bus back, Eric said, "Good weather really makes a good hike."']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the reading mainly about?', opts: ['How a class chose a day for a hike', 'Why Eric likes windy weather a lot', 'How students can make a weather report', 'What Ms. Chen eats on the mountain'], a: 0,
@@ -50,15 +55,25 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { who: 'Amy', s: ["Ben, it's raining hard outside.", 'Did you bring your umbrella today?'] },
       { who: 'Ben', s: ['Yes, I did.', "It's in the box by the classroom door."] },
+      { who: 'Amy', s: ['Good.', 'My dad listened to the radio this morning.', 'The rain does not stop until late tonight, and the wind is strong too.'] },
+      { who: 'Ben', s: ['Then we need our umbrellas.', 'Can you help me find mine?', 'The box is full today.'] },
       { who: 'Amy', s: ['There are six umbrellas in the box.', 'Which one is yours?'] },
       { who: 'Ben', s: ['Mine is the green one with white stars.', 'My uncle gave it to me last year.'] },
       { who: 'Amy', s: ['Hmm, I see two green umbrellas here.', 'Look at this one.', 'Is it yours?'] },
       { who: 'Ben', s: ["No, that one is Leo's.", 'His has a yellow handle.', 'Mine has a black handle.'] },
+      { who: 'Amy', s: ['What about this pink one with a cat on it?'] },
+      { who: 'Ben', s: ["That's Kate's.", 'She always puts it at the top of the box.'] },
+      { who: 'Amy', s: ['And whose is this big blue one?'] },
+      { who: 'Ben', s: ["I'm not sure.", "Maybe it's our teacher's.", 'Mr. Wu often leaves his umbrella in our box after class.'] },
       { who: 'Amy', s: ['Then where is your umbrella?', "It isn't in the box."] },
-      { who: 'Ben', s: ['Oh no, I remember now!', 'My sister borrowed it this morning.', 'Her umbrella has a big hole in it, and she has a club meeting after school today.'] },
+      { who: 'Ben', s: ['Wait, let me look in my bag.', "Hmm, it isn't in my bag either.", 'Oh no, I remember now!', 'My sister borrowed it this morning.', 'Her umbrella has a big hole in it, and she has a club meeting after school today.'] },
+      { who: 'Amy', s: ['How did her umbrella get a hole?'] },
+      { who: 'Ben', s: ['Our cat played with it on the balcony last week.', 'Now my sister keeps her new things in her room.'] },
+      { who: 'Amy', s: ['Your cat sounds funny.', 'Last month, my dog took one of my shoes into the yard and played with it all day.'] },
+      { who: 'Ben', s: ['Pets can make a lot of trouble, but we still love them.'] },
       { who: 'Amy', s: ["Don't worry.", 'We can share mine.', "It's big enough for two people, and your home is near mine."] },
-      { who: 'Ben', s: ['Thanks, Amy!', 'You are a good friend.', 'Let me buy you a hot drink at the store by the bus stop.'] },
-      { who: 'Amy', s: ['Deal!', "But let's walk slowly.", 'The road is wet, and the wind is very strong today.'] }
+      { who: 'Ben', s: ['Thanks, Amy!', 'You are a good friend.', 'Let me buy you a hot drink at the store by the bus stop.', 'I can carry your heavy books for you, too.'] },
+      { who: 'Amy', s: ['Hot chocolate sounds great.', 'Deal!', "But let's walk slowly.", 'The road is wet, and the wind is very strong today.'] }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What are Amy and Ben mainly talking about?', opts: ["Ben's umbrella on a rainy day", 'Buying a new umbrella at a store', "Leo's club meeting after school", 'Why the bus is late on rainy days'], a: 0,
@@ -78,10 +93,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Dear Grandma,' },
       ['Thank you for the warm scarf!', 'Mom gave it to me last night, and I wore it to school this morning.', 'The color is my favorite, and it feels very soft.'],
-      ['This week, it is very cold in Taipei.', 'On Tuesday, the temperature went down to ten degrees.', 'It rained all day, and the wind was strong.', 'Many of my classmates had cold hands in class, but my neck stayed warm all day.'],
+      ['This week, it is very cold in Taipei.', 'On Tuesday, the temperature went down to ten degrees.', 'It rained all day, and the wind was strong.', 'Many of my classmates had cold hands in class, but my neck stayed warm all day.', 'On Wednesday, the sun came out for an hour, but the wind was still cold.', 'At lunch, our class ate hot noodle soup, and the windows of our classroom turned all white.'],
       ['My friend Lucy saw my scarf and said, "Wow, it is beautiful!"', 'Then she asked me, "Where did you buy it?"', 'I told her, "My grandma made it for me."', 'Lucy showed me her new gloves.', 'Hers are pink, and her aunt sent them to her from Japan.', 'We took a photo of our warm things together.'],
-      ['How is the weather in Hualien now?', 'Mom says the mountains there look very beautiful in winter.', 'Please send me some photos of your garden and your cats.'],
-      ['We can visit you during the winter vacation.', 'I can wear your scarf on the train!'],
+      ['Grandma, I still remember the winter afternoons at your house.', 'You often sat by the window and made warm things for all of us.', 'I watched your hands for hours, and you told me stories about your school days.', 'Now I can wear one of your stories around my neck!'],
+      ['How is the weather in Hualien now?', 'Mom says the mountains there look very beautiful in winter.', 'Dad says your back hurts on cold mornings.', 'Please wear warm clothes, drink hot tea, and be careful in your garden.', 'Please send me some photos of your garden and your cats.'],
+      ['We can visit you during the winter vacation.', 'Dad bought the train tickets yesterday.', 'Our train leaves early in the morning, and we can see the sea from the window on the way.', 'I can wear your scarf on the train!', 'When we get there, I want to walk by the sea with you.', 'Can you teach me how to make a scarf, too?', 'Then I can make one for Mom.'],
+      ['Please say hello to your two cats for me.', 'I miss you and your warm kitchen very much.', 'See you in a few weeks!'],
       { h: 'Love, Mia' }
     ],
     qs: [
@@ -102,10 +119,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'From the School Health Room' },
       ['Summer is coming, and the weather is getting very hot.', 'On some days, it is over 33 degrees at noon.', 'Hot weather can make you sick, so our school nurse, Ms. Liu, gives all students these rules.'],
-      { table: [['When', 'Rule'], ['Before PE class', 'Drink a cup of water and put on your hat.'], ['During PE class', 'Stay in the shade and rest for five minutes every twenty minutes.'], ['After PE class', 'Wash your face with cool water and drink water again.'], ['At lunch', 'Eat some fruit, like watermelon or oranges.']] },
-      ['On days over 35 degrees, all PE classes move into the school gym.', 'Your PE teacher tells you about this in the morning.'],
-      ['Do you feel dizzy or weak?', 'Tell your teacher right away and go to the health room on the first floor.', 'Ms. Liu is in the health room every school day, from 8:00 a.m. until 4:30 p.m.'],
-      ['Please bring your own water bottle every day.', 'There are water machines on every floor, so you can fill your bottle at any time.', 'Let\'s have a safe and happy summer!']
+      { table: [['When', 'Rule'], ['Before PE class', 'Drink a cup of water and put on your hat.'], ['During PE class', 'Stay in the shade and rest for five minutes every twenty minutes.'], ['After PE class', 'Wash your face with cool water and drink water again.'], ['At lunch', 'Eat some fruit, like watermelon or oranges.'], ['At break time', 'Play under the trees or inside the building.'], ['After school', 'Drink some water before you leave, and walk home with your hat on.']] },
+      ['On days over 35 degrees, all PE classes move into the school gym.', 'Your PE teacher tells you about this in the morning.', 'On those days, sports team practice starts at 7:00 a.m., before the sun gets too strong.'],
+      { h: 'What to Wear' },
+      ['Light colors like white and light blue help your body stay cool.', 'Dark clothes get hot quickly in the sun.', 'On very hot days, you can wear your sports clothes all day.', 'Some students also bring a small towel for their faces and necks.', 'Please wear a hat or use an umbrella on your way to school and on your way home.'],
+      { h: 'Is Your Body OK?' },
+      ['Heat can hurt your body before you know it.', 'Watch for these signs: a red and hot face, a headache, or a very dry mouth.', 'Do you feel dizzy or weak?', 'Tell your teacher right away and go to the health room on the first floor.', 'Ms. Liu is in the health room every school day, from 8:00 a.m. until 4:30 p.m.'],
+      ['Is a classmate sick in the heat?', 'Take him or her to a cool place and give some water.', 'Then ask a teacher for help.', 'Do not leave your classmate alone.'],
+      ['Please bring your own water bottle every day.', 'There are water machines on every floor, so you can fill your bottle at any time.', 'Do not wait until you feel thirsty, because your body needs water all day.', 'Let\'s have a safe and happy summer!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the notice mainly about?', opts: ['How students can stay safe in hot weather', 'Fun summer trips for the PE class', 'New water machines in the school gym', 'What the school serves for lunch'], a: 0,
@@ -124,10 +145,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { snowman: '雪人', rare: '少見的' },
     body: [
       { h: 'Saturday, January 20, Very Cold' },
-      ['Last night, Dad heard some good news on TV.', 'It snowed on a high mountain in Nantou!', 'Early this morning, he drove us up the mountain.', 'The road was long, and the car went around and around.', 'I felt a little sick, but I didn\'t say anything.'],
-      ['At ten o\'clock, we got to the top.', 'Everything was white!', 'The trees, the cars, and the roofs all had snow on them.', 'My little brother Sam ran into the snow and fell down.', 'He laughed and threw snow at me.', 'Then we made a small snowman with two rocks for eyes and a leaf for a mouth.'],
-      ['It was very cold, about zero degrees.', 'My hands turned red, so Mom gave me her gloves.', 'I asked, "Are these yours?"', '"Yes, but you need them now," she said with a smile.'],
-      ['There were many cars on the road, so we left at noon.', 'On the way home, Sam slept in the car, and I looked at my photos.', 'Snow is rare in Taiwan, so I felt very lucky today.']
+      ['Last night, Dad heard some good news on TV.', 'It snowed on a high mountain in Nantou!', 'He woke my brother and me up at four o\'clock.', 'Mom made hot tea for the trip, and we put on two sweaters, thick socks, and our winter jackets.', 'Then Dad got the car ready.', 'Early this morning, he drove us up the mountain.', 'The road was long, and the car went around and around.', 'I felt a little sick, but I didn\'t say anything.', 'Outside the window, the trees were getting white little by little.', 'My brother put his face on the window and shouted, "Snow!"'],
+      ['At ten o\'clock, we got to the top.', 'Everything was white!', 'The trees, the cars, and the roofs all had snow on them.', 'My little brother Sam ran into the snow and fell down.', 'He laughed and threw snow at me.', 'Then we made a small snowman with two rocks for eyes and a leaf for a mouth.', 'Sam named him "Mr. White" and put his own hat on his head.'],
+      ['It was very cold, about zero degrees.', 'The snow felt soft and light, like cold cotton.', 'When I held some in my hand, it turned into water very quickly.', 'My hands turned red, so Mom gave me her gloves.', 'I asked, "Are these yours?"', '"Yes, but you need them now," she said with a smile.',
+        'Many other families were there too, and children were playing everywhere.', 'A man was selling hot sweet potatoes by the road, so Dad bought three for us.', 'We ate them in the car, and our cold fingers felt warm again.'],
+      ['There were many cars on the road, so we left at noon.', 'Before we left, Sam took his hat back and said goodbye to Mr. White.', 'On the way home, Sam slept in the car, and I looked at my photos.', 'At night, I showed the photos to Grandma.', '"I am seventy years old, and I saw snow only two times in my life," she said.', 'Snow is rare in Taiwan, so I felt very lucky today.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the diary mainly about?', opts: ['A family trip up a snowy mountain', 'How Dad heard the news on TV', 'Why Sam fell down in the yard', 'A cold day at school in Nantou'], a: 0,
@@ -145,11 +167,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j067', lv: 4, genre: 'story', topic: 'friend', title: 'The Cat Cup', zh: '貓咪杯子',
     gloss: { exchange: '交換', mug: '馬克杯' },
     body: [
-      ['Every December, Mr. Wang\'s class has a gift exchange.', 'Each student brings a small gift and puts it in a big box.', 'Every gift costs under NT$200.'],
-      ['This year, Nina did not buy her gift at a store.', 'She bought a plain white mug and drew little cats on it with special pens.', 'It took her three evenings.', 'Then she put it in red paper with a gold ribbon.'],
-      ['On the day of the class party, each student took a gift from the box.', 'Nina got a book about the stars.', 'She loved it.', 'But she looked around the classroom, and she did not see her mug.', '"Who got mine?" she thought.'],
+      ['Every December, Mr. Wang\'s class has a gift exchange.', 'Each student brings a small gift and puts it in a big box.', 'Every gift costs under NT$200.', 'Nina did not have much pocket money, but she wanted her gift to be special.', 'Her sister said, "A gift from your hands is a gift from your heart."', 'That gave Nina an idea.'],
+      ['This year, Nina did not buy her gift at a store.', 'She bought a plain white mug and drew little cats on it with special pens.', 'Drawing on a mug was not easy.', 'Nina practiced on paper first, but her first cats looked like potatoes.', 'She laughed at them and tried again.', 'Little by little, the cats got cute round faces and long tails.', 'It took her three evenings.', 'The mug cost NT$80, and the pens cost NT$60, so her gift was still under NT$200.', 'Then she put it in red paper with a gold ribbon.'],
+      ['On the day of the class party, each student took a gift from the box.', 'Nina got a book about the stars.', 'She loved it.', 'Around her, her classmates were opening their gifts and laughing.', 'One boy got a toy car, and a girl got a box of cookies.', 'But Nina looked around the classroom, and she did not see her mug.', '"Who got mine?" she thought.'],
       ['At the end of the party, Jason came to her desk.', 'He held the cat mug in his hands.', '"Is this gift yours?" he asked.', '"Yes, it\'s mine," Nina said.', '"How did you know?"'],
-      ['"The cats look like the cats in your notebook," Jason said with a smile.', '"I really like it.', 'I can drink hot milk from it every morning."', 'Nina felt warm inside.', 'Her gift had a good home now.']
+      ['"The cats look like the cats in your notebook," Jason said with a smile.', '"I really like it.', 'I can drink hot milk from it every morning."', 'Nina told him about her potato cats, and they both laughed.', 'Nina felt warm inside.', 'Her gift had a good home now.'],
+      ['The next morning, Jason brought the mug to school with hot milk in it.', 'He put it on his desk, and three classmates came to Nina.', '"Can you draw cats on my cup, too?" they asked.', 'Nina smiled.', 'Maybe next December, she can teach the whole class.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ["Nina's cat mug and its new home", 'A book about the stars in the night sky', 'Good gifts for under NT$200', "Mr. Wang's favorite cup and his notebook"], a: 0,
@@ -168,11 +191,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'The Photo Club Needs New Members!' },
       ['Do you love photos of people, animals, and the sky?', 'Come and join the Photo Club!', 'You do not need a camera.', 'Before you buy one, you can use the club\'s cameras.', 'Many of our members start with their phones.'],
-      { table: [['Activity', 'Day and Time', 'Place'], ['Club meeting', 'Every Wednesday, 3:30 to 5:00 p.m.', 'Art Room 2'], ['Photo walk', 'The second Saturday of each month', 'Parks and old streets'], ['Photo show', 'The last week of June', 'The school library']] },
-      ['In our meetings, Mr. Yeh teaches us about light and colors.', 'On photo walks, we visit a new place each month.', 'After you take some good photos, we put them in the photo show.', 'When the show opens, your family can come and see your work.'],
+      { table: [['Activity', 'Day and Time', 'Place'], ['Club meeting', 'Every Wednesday, 3:30 to 5:00 p.m.', 'Art Room 2'], ['Photo walk', 'The second Saturday of each month', 'Parks and old streets'], ['Photo show', 'The last week of June', 'The school library'], ['Phone photo class', 'The first Tuesday of each month, 12:30 to 1:00 p.m.', 'Computer Room']] },
+      ['In our meetings, Mr. Yeh teaches us about light and colors.', 'On photo walks, we visit a new place each month.', 'Last year, we went to a fishing village, a night market, and a tea farm in the mountains.', 'After you take some good photos, we put them in the photo show.', 'When the show opens, your family can come and see your work.'],
+      ['In the phone photo class, our Grade 9 members help new members at lunch time.', 'You can learn how to hold your phone well and how to take photos at night.'],
       ['Whose photo is on this poster?', 'It is our club leader\'s photo of a white bird in Tainan.', 'She took it with her phone in her first year!'],
+      { h: 'What Our Members Say' },
+      ['Kevin in Grade 8 says, "I was shy before, but on photo walks, I talk to shop owners and old people on the street."', 'Amy in Grade 7 says, "Now I see beautiful colors everywhere, even on rainy days."'],
+      { h: 'Costs' },
+      ['The club is free.', 'On photo walks, you only need money for the bus and your lunch.', 'Each walk takes about three hours, and two teachers always go with us.', 'Do you want to buy a camera later?', 'Mr. Yeh can give you some ideas about prices and kinds.', 'Please bring a small bag for your phone or camera, and wear good walking shoes.'],
       { h: 'Sign Up' },
-      ['Do you want a place in the club?', 'Sign up before September 20.', 'Just put your name and class on the paper outside Art Room 2.']
+      ['Do you want a place in the club?', 'Sign up before September 20.', 'Just put your name and class on the paper outside Art Room 2.', 'We have only twenty places this year, so do not wait!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When does the Photo Club meet every week?', opts: ['On Wednesday afternoon', 'On Saturday morning', 'On Monday afternoon', 'On Friday evening'], a: 0,
@@ -190,12 +218,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j069', lv: 4, genre: 'schedule', topic: 'club', title: 'Club Fair Day', zh: '社團博覽日',
     gloss: { booth: '攤位' },
     body: [
-      ['Every September, Green Hill Junior High has a Club Fair Day for all new students.', 'On that day, students visit club booths, watch shows, and choose a club for the school year.'],
+      ['Every September, Green Hill Junior High has a Club Fair Day for all new students.', 'On that day, students visit club booths, watch shows, and choose a club for the school year.', 'This year, there are twenty clubs at the fair.', 'Some are sports clubs, like the Basketball Club and the Table Tennis Club.', 'Others are about art, music, science, or cooking.', 'There are also two new clubs this year: the Board Game Club and the Robot Club.'],
       { h: 'Club Fair Day: Friday, September 6' },
-      { table: [['Time', 'Event', 'Place'], ['9:00 a.m.', 'Welcome talk by the principal', 'Sports field'], ['9:30 a.m.', 'Club booths open', 'First floor hall'], ['10:30 a.m.', 'Dance Club show', 'Sports field'], ['11:00 a.m.', 'Science Club magic show', 'Room 105'], ['12:00 p.m.', 'Lunch', 'Classrooms'], ['1:00 p.m.', 'Band show', 'School hall'], ['2:30 p.m.', 'Sign-up time ends', 'First floor hall']] },
-      ['Before you sign up, visit three or four booths and talk to the members.', 'Ask them about the meeting days and the costs.', 'Some clubs need special shoes or tools.'],
-      ['After you choose a club, write its name on your sign-up card.', 'Then give the card to the club leader at the booth.', 'Each student can join only one club.'],
-      ['When the band show ends, please go back to your classroom quickly.', 'Your teacher checks your card there.', 'Do not forget your card!']
+      { table: [['Time', 'Event', 'Place'], ['9:00 a.m.', 'Welcome talk by the principal', 'Sports field'], ['9:30 a.m.', 'Club booths open', 'First floor hall'], ['10:00 a.m.', 'Art Club drawing corner opens', 'Room 203'], ['10:30 a.m.', 'Dance Club show', 'Sports field'], ['11:00 a.m.', 'Science Club magic show', 'Room 105'], ['11:30 a.m.', 'Robot Club shows its robots', 'Room 204'], ['12:00 p.m.', 'Lunch', 'Classrooms'], ['1:00 p.m.', 'Band show', 'School hall'], ['2:30 p.m.', 'Sign-up time ends', 'First floor hall']] },
+      ['Before you sign up, visit three or four booths and talk to the members.', 'Ask them about the meeting days and the costs.', 'Some clubs need special shoes or tools.', 'For example, the Table Tennis Club members need their own sports shoes, and Art Club members need a box of colors.'],
+      ['After you choose a club, write its name on your sign-up card.', 'Then give the card to the club leader at the booth.', 'Each student can join only one club.', 'Some clubs have only twenty or thirty places, so popular clubs can get full quickly.'],
+      { h: 'Some Tips for the Day' },
+      ['Wear your school sports clothes, because two shows are on the sports field.', 'If it rains, those shows move into the school hall.', 'Bring your lunch box and a water bottle, because lunch is in your classroom.', 'Keep your sign-up card in your pocket all day.', 'Do you have questions?', 'Teachers in blue T-shirts are in the hall all day, and they are happy to help you.'],
+      ['When the band show ends, please go back to your classroom quickly.', 'Your teacher checks your card there.', 'Do not forget your card!', 'Club classes start on Wednesday, September 18.', 'Enjoy the fair, and find a club you love!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the reading mainly about?', opts: ['The plan for a day of choosing school clubs', 'A dance show for parents on a Friday night', 'A sign-up card for the Art Club', 'The rules for school lunch in the classrooms'], a: 0,
@@ -215,15 +245,24 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { who: 'Grace', s: ['Kevin, the club fair is almost over.', 'Whose booth did you like?'] },
       { who: 'Kevin', s: ["I liked the Cooking Club's booth.", 'Their cookies were great.'] },
-      { who: 'Grace', s: ['But the Cooking Club meets on Thursday from four to six.', 'You often get home late on Thursday.'] },
+      { who: 'Grace', s: ['Did you make any cookies there?'] },
+      { who: 'Kevin', s: ['Yes, the members showed me how.', 'In the club, they also make dumplings, fried rice, and cakes.', 'I want to cook dinner for my family some day.', 'Last year, my mom was sick for a week, and I could not cook anything for her.'] },
+      { who: 'Grace', s: ['That sounds great.', 'But the Cooking Club meets on Thursday from four to six.', 'You often get home late on Thursday.'] },
       { who: 'Kevin', s: ["That's OK.", 'When I get home late, my mom keeps my dinner warm for me.', 'What about you?'] },
       { who: 'Grace', s: ["I can't decide.", 'The Chess Club and the Dance Club both look fun.', 'The Chess Club meets on Monday, and the Dance Club meets on Friday.'] },
+      { who: 'Kevin', s: ['Do you play chess?'] },
+      { who: 'Grace', s: ['A little.', 'I play with my brother at home on Sunday afternoons.', 'But I lose to him every time, and after an hour, my head hurts!'] },
       { who: 'Kevin', s: ['Whose idea is the Chess Club?', "Your brother's?"] },
       { who: 'Grace', s: ['Yes.', 'He was in it last year, and he loves it.', 'But I love music, and I dance in my room every night.'] },
-      { who: 'Kevin', s: ['Then choose the Dance Club.', 'Your brother can teach you chess at home on weekends.'] },
+      { who: 'Kevin', s: ['Is the Dance Club hard?'] },
+      { who: 'Grace', s: ['Yes, it is not easy.', 'The members practice a lot, and they have a big show in December.', 'I feel afraid when many people look at me.'] },
+      { who: 'Kevin', s: ['But you dance every night, so the practice is not a problem for you.', 'And your friends can sit in the front row at the show.', 'Then choose the Dance Club.', 'Your brother can teach you chess at home on weekends.'] },
       { who: 'Grace', s: ['Good idea!', 'Before I sign up, I can ask Ms. Lin about the practice days.'] },
+      { who: 'Kevin', s: ['Ms. Lin, our PE teacher?'] },
+      { who: 'Grace', s: ['Yes.', 'She teaches the Dance Club, too.', 'She was a dancer when she was young.'] },
       { who: 'Kevin', s: ['Hurry up.', 'Sign-up time ends at 2:30, and it is already two o\'clock.'] },
-      { who: 'Grace', s: ['Oh no!', 'Thanks, Kevin.', 'I can find Ms. Lin at the Dance Club booth right now.', 'See you in class!'] }
+      { who: 'Grace', s: ['Oh no!', 'Thanks, Kevin.', 'I can find Ms. Lin at the Dance Club booth right now.', 'See you in class!'] },
+      { who: 'Kevin', s: ['Good luck!', 'I need to go and sign up for the Cooking Club, too.'] }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What are Grace and Kevin mainly talking about?', opts: ['Their choices of school clubs', 'Cookies from the Cooking Club', "Grace's brother's chess games", 'Their dinner on Thursday'], a: 0,
@@ -242,10 +281,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { chords: '和弦' },
     body: [
       { h: 'Wednesday, September 25, Sunny' },
-      ['Today was my first day at the Guitar Club.', 'When the bell rang at 3:30, I ran to the music room with my bag.', 'There were twelve students and one teacher, Ms. Hsu.'],
-      ['Before we played anything, Ms. Hsu showed us the parts of a guitar.', 'Then we learned two easy chords.', 'After ten minutes, my fingers hurt.', 'The strings felt hard and thin under my fingers.', 'Ms. Hsu smiled and said, "Everyone feels this in the first week."'],
-      ['A girl next to me had a beautiful blue guitar.', 'I asked her, "Whose guitar is that?"', '"It\'s my cousin\'s.', 'She gave it to me last summer," she answered.', 'Her name is Zoe, and she lives on my street.'],
-      ['After the club ended, Zoe and I walked to the bus stop together.', 'We played our new chords in the air with our fingers and laughed.', 'When the bus came, we sat together and talked about music all the way home.'],
+      ['Today was my first day at the Guitar Club.', 'All morning, I was a little nervous, because I did not have a guitar of my own.', 'But the club lends guitars to new members, so I did not need to worry.', 'At lunch, I told my friends about the club, and they wished me good luck.', 'When the bell rang at 3:30, I ran to the music room with my bag.', 'There were twelve students and one teacher, Ms. Hsu.'],
+      ['Before we played anything, Ms. Hsu showed us the parts of a guitar.', 'She also taught us how to sit and how to hold the guitar on our legs.', 'Then we learned two easy chords.', 'After ten minutes, my fingers hurt.', 'The strings felt hard and thin under my fingers.', 'Ms. Hsu smiled and said, "Everyone feels this in the first week."', 'At the end, we played the two chords together, and it sounded like a real song!'],
+      ['A girl next to me had a beautiful blue guitar.', 'I asked her, "Whose guitar is that?"', '"It\'s my cousin\'s.', 'She gave it to me last summer," she answered.', 'Her name is Zoe, and she lives on my street.', 'Zoe can already play five songs.', 'When my fingers were in the wrong place, she showed me the right way.'],
+      ['After the club ended, Zoe and I walked to the bus stop together.', 'We played our new chords in the air with our fingers and laughed.', 'When the bus came, we sat together and talked about music all the way home.', 'She told me about her favorite singers, and I told her about my old piano lessons.', 'Zoe gets off one stop after me, so we can take the bus together every Wednesday.'],
+      ['After dinner, I practiced the chords on my desk with my fingers for fifteen minutes.', 'I also wrote the names of the two chords on a small card, and now it is on my wall.', 'Mom watched me and laughed, "Are you playing a guitar or a desk?"', 'Dad says he can buy me a guitar in December if I still love it then.'],
       ['My fingers still hurt now, but I am very happy.', 'I have a new hobby and a new friend.', 'I can\'t wait for next Wednesday!']
     ],
     qs: [
@@ -264,11 +304,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j072', lv: 4, genre: 'info', topic: 'plant', title: 'A Year in the School Garden', zh: '校園菜園的一年',
     gloss: { soil: '泥土' },
     body: [
-      ['The Garden Club at our school has twenty members.', 'They take care of a small garden behind the library.', 'Their teacher, Mr. Huang, grew up on a farm in Yunlin.'],
-      ['In late September, the members get the garden ready.', 'Before they plant the seeds, they clean the ground and put old leaves into the soil.', 'The old leaves help the soil stay soft.', 'When the weather turns cool, they plant cabbage, carrots, and green onions.'],
-      ['After the seeds come up, the members water them every morning before class.', 'Each member waters the garden on one day of the week.', 'When bugs eat the leaves, the members do not use anything bad for the earth.', 'They pick the bugs off by hand.'],
-      ['In December, the vegetables are ready.', 'The club gives some of them to the school kitchen, and the cooks make vegetable soup for lunch.', 'The members take the rest home to their families.'],
-      ['Club leader Rose says, "Our garden teaches us a lot.', 'Good food needs time and care."', 'In spring, the club plants sunflowers, and the garden turns yellow.']
+      ['The Garden Club at our school has twenty members.', 'They take care of a small garden behind the library.', 'Their teacher, Mr. Huang, grew up on a farm in Yunlin.', 'The members come from all three grades, and they meet every Tuesday after school.', 'But a garden needs people on other days, too.'],
+      ['In late September, the members get the garden ready.', 'Before they plant the seeds, they clean the ground and put old leaves into the soil.', 'The old leaves help the soil stay soft.', 'When the weather turns cool, they plant cabbage, carrots, and green onions.', 'Carrot seeds are very small, so the members plant them in long, straight lines.', 'Mr. Huang shows them how deep each kind of seed needs to go.'],
+      ['After the seeds come up, the members water them every morning before class.', 'Each member waters the garden on one day of the week.', 'When bugs eat the leaves, the members do not use anything bad for the earth.', 'They pick the bugs off by hand.', 'They also put a net over the young cabbages, so birds cannot eat the soft leaves.', 'On rainy days, nobody needs to bring water, and everyone is happy about that.'],
+      ['In December, the vegetables are ready.', 'The cabbages are big and heavy, and the carrots come out of the soil orange and sweet.', 'The club gives some of them to the school kitchen, and the cooks make vegetable soup for lunch.', 'The members take the rest home to their families.'],
+      ['The club also keeps a garden diary.', 'Every week, one member writes about the weather, the plants, and the bugs in it.', 'When something goes wrong, the members can look back and learn from it.', 'Next year, new members can read it, too.'],
+      ['Club leader Rose says, "Our garden teaches us a lot.', 'Good food needs time and care."', 'In spring, the club plants sunflowers, and the garden turns yellow.', 'Many students come to take photos there after lunch.', 'Then, in late summer, the members start a new year in the garden again.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['What the Garden Club does in its garden', 'How the school cooks make soup', "Mr. Huang's life on a farm", 'Why sunflowers turn yellow'], a: 0,
@@ -288,10 +329,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Lost and Found: Club Building' },
       ['After club time last Friday, our cleaning team found these things in the club building.', 'They are in the school office now.'],
-      { table: [['Thing', 'Where we found it', 'Note'], ['A black water bottle', 'Music room', 'The name "Ray" is on it.'], ['A pair of white sports shoes', 'Dance room', 'Size 24, no name'], ['A blue pencil box', 'Science room', 'Three red pens inside'], ['A brown jacket', 'Art room', 'A key in the pocket']] },
-      ['Is one of these things yours?', 'Please come to the school office and get it.', 'You can visit the office from 7:40 in the morning until 4:50 in the afternoon on school days.', 'When you come, tell us the color of your thing and one other thing about it.'],
+      { table: [['Thing', 'Where we found it', 'Note'], ['A black water bottle', 'Music room', 'The name "Ray" is on it.'], ['A pair of white sports shoes', 'Dance room', 'Size 24, no name'], ['A blue pencil box', 'Science room', 'Three red pens inside'], ['A brown jacket', 'Art room', 'A key in the pocket'], ['A yellow umbrella', 'Chess room', 'The name "Mia Lin" is on the handle.'], ['A pair of glasses in a gray box', 'Computer room', 'A phone number is inside the box.']] },
+      ['Is one of these things yours?', 'Please come to the school office and get it.', 'You can visit the office from 7:40 in the morning until 4:50 in the afternoon on school days.', 'When you come, tell us the color of your thing and one other thing about it.', 'The office is next to the stairs on the first floor.', 'Please also bring your student card with you.', 'Only the owner can take a thing home, so you cannot get things for your friends.'],
       ['The shoes and the jacket have no names, so we need your help.', 'Please ask your club members about them.'],
-      ['After two weeks, we give the things with no owner to a second-hand shop for children.', 'A name on each thing helps it come back to you quickly.']
+      ['We called the phone number in the glasses box, but nobody answered.', 'If the glasses are yours, please come soon.', 'You probably need them in class every day!'],
+      { h: 'Tips from the Cleaning Team' },
+      ['Every week, we find many lost things in the club rooms after club time.', 'Before you leave a room, look around your chair and under your desk.', 'Put your things into your bag before club time ends, not after.', 'Then you do not need to run back to the club building the next morning.'],
+      ['After two weeks, we give the things with no owner to a second-hand shop for children.', 'Last month, we gave the shop thirty things, like caps, bottles, and even a small guitar.', 'Please do not let your things go there!', 'A name on each thing helps it come back to you quickly.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the notice mainly about?', opts: ['Lost things from the club building', 'New rules for the club rooms', 'A sale at a second-hand shop', 'Cleaning tips for the music room'], a: 0,
@@ -308,10 +352,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
 
   { id: 'j074', lv: 4, genre: 'story', topic: 'family', title: 'The Surprise at Seven', zh: '七點的驚喜',
     body: [
-      ['Last Sunday was Mom\'s birthday.', 'At seven in the evening, she came home from the supermarket with two heavy bags.', 'She opened the door and called, "Hello!"', '"Where is everybody?"', 'No one answered.', 'The living room was dark and quiet.'],
-      ['What was her family doing at that moment?', 'Dad was hiding in the kitchen with a big chocolate cake.', 'My sister Lily was standing behind the sofa with a camera.', 'I was holding a long card under the table.', 'Our dog, Lucky, was sleeping by the door.'],
-      ['While Mom was taking off her shoes, Lucky woke up and barked.', 'Lily laughed, and we all jumped out.', '"Happy birthday!" we shouted.', 'Dad turned on the lights, and Lily took a photo.', 'In the photo, Mom was smiling and crying at the same time.'],
-      ['After dinner, Mom read my card.', 'On it, I wrote ten things about her, like her funny songs and her warm hands.', 'She gave me a big hug and put the card on the fridge.', 'It is still there today.']
+      ['Last Sunday was Mom\'s birthday.', 'For a whole week, Dad, my sister, and I planned a surprise for her.', 'Dad ordered the cake, my sister got the camera ready, and I wrote a long card.', 'On Sunday afternoon, Dad asked Mom to buy some things for dinner, so she went out.', 'While she was out, we got everything ready and turned off all the lights.', 'At seven in the evening, she came home from the supermarket with two heavy bags.', 'She opened the door and called, "Hello!"', '"Where is everybody?"', 'No one answered.', 'The living room was dark and quiet.'],
+      ['What was her family doing at that moment?', 'Dad was hiding in the kitchen with a big chocolate cake.', 'My sister Lily was standing behind the sofa with a camera.', 'I was holding a long card under the table.', 'Our dog, Lucky, was sleeping by the door.', 'We were all trying hard not to laugh.', 'My heart was beating fast, and my hands were a little wet.'],
+      ['While Mom was taking off her shoes, Lucky woke up and barked.', 'Lily laughed, and we all jumped out.', '"Happy birthday!" we shouted.', 'Dad turned on the lights, and Lily took a photo.', 'In the photo, Mom was smiling and crying at the same time.', 'She put down her heavy bags and said, "You really got me!"', 'Lucky ran around us and barked again, so everyone laughed.'],
+      ['That night, Dad cooked Mom\'s favorite fish soup, and Lily helped him with the rice.', 'We sang "Happy Birthday" together, and Mom made a wish before she cut the cake.', 'She said, "I do not need any gifts.', 'You three are my gifts."', 'After dinner, Mom read my card.', 'On it, I wrote ten things about her, like her funny songs and her warm hands.', 'She read it out to everyone at the table.', 'When she got to the part about her funny songs, we all laughed.', 'Then Mom started to sing one of those songs for us.', 'She gave me a big hug and put the card on the fridge.', 'It is still there today.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ["A birthday surprise for Mom", "A trip to the supermarket", "Lucky's birthday party", "How Dad made a cake"], a: 0,
@@ -328,11 +372,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
 
   { id: 'j075', lv: 4, genre: 'table', topic: 'family', title: 'Saturday Morning at Nine', zh: '星期六早上九點',
     body: [
-      ['Last Saturday, our English teacher, Mr. Lee, gave us some fun homework.', 'We asked our family one question: "What were you doing at nine o\'clock this morning?"', 'Then we wrote the answers in a table.', 'Here is my table.'],
+      ['Last Saturday, our English teacher, Mr. Lee, gave us some fun homework.', 'We asked our family one question: "What were you doing at nine o\'clock this morning?"', 'Then we wrote the answers in a table.', 'I asked my family the question at dinner on Saturday night.', 'Everyone answered, and some answers made us laugh.', 'Here is my table.'],
       { table: [['Family member', 'What he or she was doing at 9:00 a.m.'], ['Grandpa', 'Taking a walk by the river with his friends'], ['Grandma', 'Watering the flowers on the balcony'], ['Dad', 'Washing the car in front of the house'], ['Mom', 'Making breakfast for everyone'], ['My brother Andy', 'Sleeping in bed'], ['Me', 'Reading comics in my room']] },
-      ['While Mom was cooking, the rest of us were busy too.', 'Only Andy was still in bed.', 'When Mom called us for breakfast at 9:30, he finally got up.', 'His hair looked like a bird\'s nest, and we all laughed.'],
-      ['At the table, Grandpa told us about his walk.', 'He saw a big white bird by the river.', 'It was standing on one leg in the water.', 'Grandma gave Grandpa a cup of hot tea and said, "Next Saturday, I can go with you."'],
-      ['From this homework, I learned one thing.', 'My family is busy on Saturday mornings, but we always eat breakfast together.']
+      ['While Mom was cooking, the rest of us were busy too.', 'She was making eggs and sweet soy milk, and the whole house smelled great.', 'Only Andy was still in bed.', 'When Mom called us for breakfast at 9:30, he finally got up.', 'His hair looked like a bird\'s nest, and we all laughed.', 'Dad came in at the same time with wet shoes, and Mom told him to take them off at the door.'],
+      ['At the table, Grandpa told us about his walk.', 'He saw a big white bird by the river.', 'It was standing on one leg in the water.', 'Grandpa and his friends watched it quietly for ten minutes, and then it flew away over the water.', 'Grandpa walks by the river every Saturday, and he always comes home with a story.', 'Grandma gave Grandpa a cup of hot tea and said, "Next Saturday, I can go with you."'],
+      ['On Monday, Mr. Lee read some of our tables in class.', 'In Tom\'s family, everyone was sleeping at nine o\'clock, even the dog!', 'In Kate\'s family, everyone was getting ready for a long trip to Kaohsiung.', 'My table was not very exciting, but Mr. Lee liked the part about the bird.', 'Then he asked us, "What do these tables tell you?"', 'Lucy answered, "Every family has a different Saturday morning."'],
+      ['From this homework, I learned one thing.', 'My family is busy on Saturday mornings, but we always eat breakfast together.', 'Next Saturday, I want to get up early and walk by the river with Grandpa and Grandma.', 'Maybe I can see the white bird, too.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What was Dad doing at nine o\'clock?', opts: ['Washing the car', 'Making breakfast', 'Taking a walk', 'Reading comics'], a: 0,
@@ -350,11 +395,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j076', lv: 4, genre: 'diary', topic: 'trip', title: 'Rain on Our Farm Trip', zh: '農場校外教學遇到雨',
     body: [
       { h: 'Thursday, October 17, Cloudy and Rainy' },
-      ['Today our class visited a farm in Yilan.', 'In the morning, the sky was gray, but there was no rain.'],
-      ['At ten o\'clock, we were walking through the rice fields with the farmer, Mr. Kao.', 'While he was telling us about the ducks in the fields, big drops of rain fell on our heads.', 'Everyone ran to an old house near the fields.', 'When we got inside, my shoes were full of water.'],
-      ['Mr. Kao\'s wife was cooking in the kitchen.', 'She gave us hot tea and sweet potatoes.', 'We sat on the floor and listened to the rain on the roof.', 'While we were eating, Mr. Kao showed us some old farm tools.', 'Some of them were very heavy, and Ben could not lift one.'],
-      ['After lunch, the rain stopped, and soon the sun was shining over the fields.', 'We went back to the fields and saw the ducks.', 'They were swimming happily in the water.', 'Mr. Kao said, "Ducks love rainy days!"'],
-      ['On the bus home, my socks were still wet, but I was smiling.', 'The rain did not stop our fun.']
+      ['Today our class visited a farm in Yilan.', 'We left school at seven thirty, and the bus ride took about an hour and a half.', 'On the way, we saw green mountains with white clouds on top.', 'Our teacher, Ms. Chang, told us to bring hats and water bottles.', 'In the morning, the sky was gray, but there was no rain.'],
+      ['At ten o\'clock, we were walking through the rice fields with the farmer, Mr. Kao.', 'While he was telling us about the ducks in the fields, big drops of rain fell on our heads.', 'Everyone ran to an old house near the fields.', 'When we got inside, my shoes were full of water.', 'We took off our shoes and socks and put them by the door.', 'Mr. Kao laughed and said, "Welcome to Yilan weather!"'],
+      ['Mr. Kao\'s wife was cooking in the kitchen.', 'She gave us hot tea and sweet potatoes.', 'She cooked the sweet potatoes in a big black pot over a fire.', 'The house was about one hundred years old, and the wood floor felt cool and smooth.', 'We sat on the floor and listened to the rain on the roof.', 'While we were eating, Mr. Kao showed us some old farm tools.', 'Some of them were very heavy, and Ben could not lift one.', 'Mr. Kao said, "Long ago, farmers did all the work by hand."'],
+      ['After lunch, the rain stopped, and soon the sun was shining over the fields.', 'We went back to the fields and saw the ducks.', 'They were swimming happily in the water.', 'Some of us tried to catch a duck, but they were too fast for us.', 'Mr. Kao said, "Ducks love rainy days!"', '"They also eat the bugs in my fields, so I do not need anything bad for my rice."', 'Before we left, Mrs. Kao gave each of us a small bag of rice from the farm.'],
+      ['On the bus home, my socks were still wet, but I was smiling.', 'Next to me, Amy was sleeping with her bag of rice in her arms.', 'At dinner, Mom cooked the farm rice for us, and it tasted really sweet.', 'The rain did not stop our fun.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the diary mainly about?', opts: ['A rainy but fun day at a farm', 'Sweet potatoes from a farm kitchen', 'Why ducks love rainy days', 'A bus ride home from Yilan'], a: 0,
@@ -372,18 +417,20 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j077', lv: 4, genre: 'dialogue', topic: 'friend', title: 'Three Missed Calls', zh: '三通未接來電',
     gloss: { headphones: '耳機' },
     body: [
-      { who: 'Sam', s: ['Hi, Judy.', 'I called you three times last night, but you never answered.'] },
+      { who: 'Sam', s: ['Hi, Judy.', 'I called you three times last night, but you never answered.', 'I was a little worried about you.'] },
       { who: 'Judy', s: ['Sorry, Sam.', 'My phone was on my desk all night.', 'What time did you call?'] },
-      { who: 'Sam', s: ['The first time was at eight.', 'Then I called at eight thirty and again at nine.'] },
-      { who: 'Judy', s: ['At eight, I was taking a shower.'] },
+      { who: 'Sam', s: ['The first time was at eight.', 'Then I called at eight thirty and again at nine.', 'I also sent you a message after my last call.'] },
+      { who: 'Judy', s: ['At eight, I was taking a shower.', 'I always take a shower right after dinner.'] },
       { who: 'Sam', s: ['And at eight thirty?'] },
-      { who: 'Judy', s: ['I was helping my dad in the kitchen.', 'We were washing the dishes, and the water was really loud.'] },
+      { who: 'Judy', s: ['I was helping my dad in the kitchen.', 'My mom was working late, so Dad and I cleaned up after dinner.', 'We were washing the dishes, and the water was really loud.'] },
       { who: 'Sam', s: ['What about nine?', 'That was my last call.'] },
-      { who: 'Judy', s: ['Oh, at nine I was doing my math homework with my headphones on.', 'Why did you call?', 'Was something wrong?'] },
+      { who: 'Judy', s: ['Oh, at nine I was doing my math homework with my headphones on.', 'I always listen to music when I do math.', 'At ten, I saw your missed calls, but it was too late to call you back.', 'I did not read your message, because I went to bed right away.', 'Why did you call?', 'Was something wrong?'] },
       { who: 'Sam', s: ['No, it was good news.', 'Mr. Lin gave us a new date for our science report.', 'It is due next Tuesday, not this Friday.'] },
-      { who: 'Judy', s: ['Great!', 'Now we have the whole weekend for it.'] },
-      { who: 'Sam', s: ['Yes.', 'While you were washing dishes, I was finishing my part of the report.', "Let's meet at the library on Saturday morning."] },
-      { who: 'Judy', s: ['OK.', 'I can bring my notes and some snacks.', 'See you there at ten!'] }
+      { who: 'Judy', s: ['Great!', 'Now we have the whole weekend for it.', 'But why did Mr. Lin change the date?'] },
+      { who: 'Sam', s: ['Many students have a big English test on Friday, so he gave us a few extra days.', 'While you were washing dishes, I was finishing my part of the report.', "Let's meet at the library on Saturday morning."] },
+      { who: 'Judy', s: ['OK.', 'I can bring my notes and some snacks.', 'My part about the moon is almost done, too.', 'See you there at ten!'] },
+      { who: 'Sam', s: ['We cannot eat in the library, so let\'s eat the snacks in the park after we finish.', 'And next time, I can call your home phone first!'] },
+      { who: 'Judy', s: ['Good idea.', 'Our home phone is in the living room, so somebody always hears it.', 'Or you can just ask for my dad.', 'After eight, he is always in the kitchen!'] }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What are Sam and Judy mainly talking about?', opts: ["Why Judy did not answer Sam's calls", 'How to wash dishes quickly', "Judy's math homework last night", 'A new library near their school'], a: 0,
@@ -402,11 +449,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { collar: '項圈' },
     body: [
       { h: 'FOUND: A Little Brown Cat' },
-      ['Last Monday evening, I was walking home from my piano lesson.', 'When I was passing the park on Lake Road, I heard a soft sound.', 'A little brown cat was sitting under a bench.', 'It was shaking in the rain.'],
-      ['The cat had a red collar, but there was no name on it.', 'I took the cat home and gave it some warm milk.', 'Now it is safe with my family.', 'It is eating well and sleeping a lot on our sofa.'],
-      { table: [['About the cat', 'Information'], ['Color', 'Brown, with a white tail'], ['Collar', 'Red, with a small bell'], ['Where I found it', 'Under a bench in the park on Lake Road'], ['When I found it', 'Monday, May 6, about 6:30 p.m.']] },
-      ['Is this cat yours?', 'Please tell me its name and show me a photo of it.', 'You can find me at the school office at lunch time.', 'My name is Ted, and I am in Class 8-2.'],
-      ['My little sister loves the cat and calls it "Cookie."', 'But its real family is probably looking for it.', 'Please help Cookie go home!']
+      ['Last Monday evening, I was walking home from my piano lesson.', 'When I was passing the park on Lake Road, I heard a soft sound.', 'A little brown cat was sitting under a bench.', 'It was shaking in the rain.', 'It was about 6:30, and the sky was getting dark.', 'Its body was all wet, and it looked very hungry.', 'I waited there with my umbrella for twenty minutes, but nobody came for it.'],
+      ['The cat had a red collar, but there was no name on it.', 'I took the cat home and gave it some warm milk.', 'Now it is safe with my family.', 'It is eating well and sleeping a lot on our sofa.', 'The next day, Mom took it to an animal doctor near our home.', 'The doctor checked it and said, "This cat is about one year old, and it is healthy."'],
+      { table: [['About the cat', 'Information'], ['Color', 'Brown, with a white tail'], ['Eyes', 'Yellow'], ['Age', 'About one year old'], ['Collar', 'Red, with a small bell'], ['Where I found it', 'Under a bench in the park on Lake Road'], ['When I found it', 'Monday, May 6, about 6:30 p.m.']] },
+      ['Is this cat yours?', 'Please tell me its name and show me a photo of it.', 'You can find me at the school office at lunch time.', 'My name is Ted, and I am in Class 8-2.', 'You can also leave a note for me with Ms. Wu, my class teacher.'],
+      ['I also put this notice on the board at the park gate and at the pet shop on Lake Road.', 'Please tell your friends and neighbors about it, too.', 'If nobody comes for the cat by the end of May, my family can give it a home.'],
+      ['The cat is very friendly.', 'It likes fish, and it plays with a little ball every evening.', 'When I come home from school, it runs to the door to meet me.', 'My sister made a small bed for it from an old box and a towel.', 'At night, it sleeps at the end of my sister\'s bed.', 'My little sister loves the cat and calls it "Cookie."', 'But its real family is probably looking for it.', 'Please help Cookie go home!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the notice mainly about?', opts: ["Finding a lost cat's family", 'Selling a little brown cat', "Ted's piano lessons", 'A new park on Lake Road'], a: 0,
@@ -425,11 +473,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { crab: '螃蟹', cap: '瓶蓋' },
     body: [
       { h: 'School News: The Nature Club Cleans a Beach' },
-      ['Last Saturday morning, forty students from the Nature Club went to a beach in Keelung.', 'When they arrived at eight, the beach looked clean from far away.', 'But up close, the students saw a lot of small trash in the sand.'],
-      ['While some students were picking up plastic bottles, others were looking for bottle caps and bags.', 'Two teachers were writing down every kind of trash on a big chart.'],
-      ['At eleven o\'clock, the students stopped and counted the bags.', 'They filled thirty bags with trash.', 'Over half of the trash was plastic.'],
-      ['One student, Tina, was cleaning near the rocks when she saw a small crab.', 'The crab was carrying a bottle cap on its back like a little house.', 'Tina gently took the cap off and put the crab back near the water.', 'Everyone clapped for her.'],
-      ['The club leader said, "Plastic stays in the sea for many years.', 'Please bring your own bottle and bag every day."', 'The Nature Club plans another beach day in spring, and all students can join.']
+      ['Last Saturday morning, forty students from the Nature Club went to a beach in Keelung.', 'When they arrived at eight, the beach looked clean from far away.', 'But up close, the students saw a lot of small trash in the sand.', 'Before they started, the club leader gave everyone a pair of gloves.', '"Do not touch glass with your hands," she said.'],
+      ['While some students were picking up plastic bottles, others were looking for bottle caps and bags.', 'Two teachers were writing down every kind of trash on a big chart.', 'The sun was hot, so every student wore a hat and drank a lot of water.', 'Some pieces of plastic were very small, like rice, so the students needed to look carefully.'],
+      ['At eleven o\'clock, the students stopped and counted the bags.', 'They filled thirty bags with trash.', 'Over half of the trash was plastic.', 'They also found old fishing nets, a few shoes, and even a broken chair.', 'Some people on the beach came over and thanked the students for their work.', 'In the afternoon, a city truck came and took all the trash away.'],
+      ['One student, Tina, was cleaning near the rocks when she saw a small crab.', 'The crab was carrying a bottle cap on its back like a little house.', 'Tina gently took the cap off and put the crab back near the water.', 'Everyone clapped for her.', 'Later, Tina said, "A crab needs a real shell, not a piece of our trash."'],
+      ['After the work, the students ate lunch under the trees near the beach.', 'They talked about the trash and about ways to use plastic only when they really need it.', 'Some students wanted to stop buying drinks in plastic bottles.', 'Others wanted to tell their families about the beach.', 'Tina wanted to draw a poster about the crab for the school hall.'],
+      ['The club leader said, "Plastic stays in the sea for many years.', 'Please bring your own bottle and bag every day."', 'Next time, the club wants to invite parents and little brothers and sisters, too.', 'The Nature Club plans another beach day in spring, and all students can join.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['Students cleaning up a beach', 'How crabs find their homes', 'A swimming class in Keelung', 'Where plastic bottles come from'], a: 0,
@@ -448,10 +497,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { shiny: '閃亮的', detective: '偵探' },
     names: ['Mochi'],
     body: [
-      ['On Sunday afternoon, Grandpa could not find his watch.', '"I had it this morning," he said.', 'Everyone in the family looked in the living room and the bedrooms, but the watch was not there.'],
-      ['Then Lily had an idea.', '"Grandpa, what were you doing this morning?" she asked.', '"At eight, I was reading the newspaper on the balcony," he said.', '"At ten, I was washing Mochi in the yard.', 'At eleven, I was cooking noodles in the kitchen."'],
-      ['Lily checked the balcony first, but she found only the newspaper.', 'Then she went to the kitchen and looked next to the stove.', 'Nothing.', 'At last, she went out to the yard.', 'Mochi, the family dog, was lying under a tree.', 'Next to his feet, Lily saw something shiny.', "It was Grandpa's watch!"],
-      ['"Grandpa, you took off your watch while you were washing Mochi," Lily said.', '"Then Mochi carried it to his tree."', 'Grandpa laughed and put the watch on.', '"Thank you, my little detective," he said.', 'He gave Lily a big hug and a bowl of his noodles.', 'Mochi got a new toy, so he did not take the watch again.']
+      ['On Sunday afternoon, Grandpa could not find his watch.', 'It was an old silver watch, and Grandma gave it to him many years ago.', 'He wears it every day, and he never goes out without it.', '"I had it this morning," he said.', 'Everyone in the family looked in the living room and the bedrooms, but the watch was not there.', 'Dad even looked under the sofa, and Mom checked every coat pocket.', 'Grandpa sat down and looked very sad.'],
+      ['Then Lily had an idea.', 'She took out a small notebook and a pen.', '"Grandpa, what were you doing this morning?" she asked.', '"At eight, I was reading the newspaper on the balcony," he said.', '"At ten, I was washing Mochi in the yard.', 'At eleven, I was cooking noodles in the kitchen."', 'Lily wrote down the three times and the three places.', 'She looked at her notes for a minute.', '"Now we know where to look," she said.'],
+      ['Lily checked the balcony first, but she found only the newspaper.', 'Then she went to the kitchen and looked next to the stove.', 'She also looked in the noodle pot and under the plates.', 'Nothing.', 'Grandpa was following her from place to place, and he was getting worried.', 'At last, she went out to the yard.', 'Mochi, the family dog, was lying under a tree.', 'He looked up at Lily and moved his tail happily.', 'Next to his feet, Lily saw something shiny.', "It was Grandpa's watch!", 'It was a little dirty, but it was still working.'],
+      ['"Grandpa, you took off your watch while you were washing Mochi," Lily said.', '"Then Mochi carried it to his tree."', 'Lily cleaned the watch with a soft cloth and gave it back to Grandpa.', 'Grandpa laughed and put the watch on.', '"Thank you, my little detective," he said.', 'He gave Lily a big hug and a bowl of his noodles.', 'At dinner, Grandpa told the story to the whole family, and everyone laughed.', 'Dad said, "Mochi loves shiny things.', 'Last month, he took my car keys, too!"', 'The next day, Grandpa went to the pet shop with his little detective.', 'Mochi got a new toy, so he did not take the watch again.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ["How Lily found Grandpa's lost watch", 'Why Grandpa likes noodles', 'How to wash a dog in the yard', "Mochi's new toy and his tree"], a: 0,

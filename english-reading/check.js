@@ -2,7 +2,7 @@
 /* english-reading/check.js — 英文閱讀測驗的題目檢查工具（CONTRACT.md §7）。
    用法（在網站根目錄或任何地方）：
      node english-reading/check.js            檢查 english-reading/data/ 全部檔案；有錯列出來、exit 1
-     node english-reading/check.js a3         只看作者 3 的檔（data/a3.js）；撞文仍然跟全部的篇比
+     node english-reading/check.js a3         只看作者 3 的檔（data/a3.js）；撞文仍然跟全部的篇比（別的檔還沒改寫、字數不對也不影響這個結果；j1～j6 一樣）
      node english-reading/check.js --final    交稿檢查：另外要求每位作者 38 篇都到齊、每種文體至少 3 篇、全部 200 篇
      node english-reading/check.js --words    另外列出每篇的表外字（含已註解的），給作者自己看
      node english-reading/check.js j1 j2 j3   國一 j 級（2026-12-03）：j1～j3 還沒交的檔只列「即將推出」，不算錯
@@ -10,9 +10,9 @@
    檢查：格式、id 唯一、id 在作者自己的篇號範圍、主題在作者自己的主題範圍、字數、句長、一個字串一句、表外字 ≤ 3 而且都有中文註解、
          專有名詞要在名單裡、每題四個不重複的選項、正解索引、解說（中文）、答案依據 ev 找得到而且只對到一句、題型規則與配比、篇與篇撞文／過度相似。
    字表：易＝站上 lv1～lv2 單字＋基本功能詞；中＝再加 lv3；難＝再加教育部 2000 字＋CEFR-J A1～A2（最高 A2，不收 B1 以上）。變化形（複數、時態、比較級、-ly）自動認。
-   國一 j 級（SPEC §8）：字表以教育部 2000 字為準（＋CEFR-J A1～A2＋基本功能詞，不看站上 lv）、表外字 ≤ 4、字數依學期（七上 100～160、七下 140～220）、每句 ≤ 22 字、4～5 題、
+   國一 j 級（SPEC §8）：字表以教育部 2000 字為準（＋CEFR-J A1～A2＋基本功能詞，不看站上 lv）、表外字 ≤ 4、字數依學期（七上 200～320、七下 280～440；2026-12-22 加長一倍）、每句 ≤ 22 字、4～5 題、
          j001～j045 不能用過去式、題型配比 JMIX、圖表類文體（notice／schedule／table／letter／ad）≥ 1/4。
-   國二 j 級（G8_ENGLISH_SPEC §8，j061～j120）：字表同國一、表外字 ≤ 5、字數八上 160～240／八下 180～280、每句 ≤ 25 字、每篇 5 題、題型配比 JMIX8、
+   國二 j 級（G8_ENGLISH_SPEC §8，j061～j120）：字表同國一、表外字 ≤ 5、字數八上 320～480／八下 360～560、每句 ≤ 25 字、每篇 5 題、題型配比 JMIX8、
          圖表類（notice／schedule／table／ad）≥ 1/3；不准完成式、被動（不規則過去分詞擋、-ed 只提醒）；八上 j061～j090 另外不准附加問句、比較級、最高級。 */
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');

@@ -22,6 +22,14 @@ fs.readdirSync(path.join(root, 'english-reading')).concat(fs.readdirSync(path.jo
 const base = S0.find(a => a.id === 'e001');
 const bad = (label, mut, want, own) => { const a = clone(base); mut(a); const e = CK.checkArt(a, own || 's0').E.join(' | '); ok(want.test(e), 'check catches ' + label + ' → ' + (e || '（沒抓到）')); };
 bad('word count', a => { a.body = [['Ben is in the classroom.']]; a.qs.forEach(q => { q.ev = ['Ben is in the classroom.']; }); }, /字數/);
+// 字數 2026-12-22（L-025）加長一倍；padTo＝在文章後面補一段同一句到 ≥ n 字；fitTo＝整篇換成那一段（只看字數，不管內容）→ 不靠樣本現在多長
+const FILL = 'We like to read books in the school library after lunch.';
+const padTo = (a, n) => { const k = Math.max(0, Math.ceil((n - ER.wordCount(a)) / ER.wordsOf(FILL))); if (k) a.body.push(Array(k).fill(FILL)); return a; };
+const fitTo = (a, n) => { a.body = []; return padTo(a, n); };
+const wcErr = (a, own) => CK.checkArt(a, own).E.filter(e => /字數/.test(e)).join(' | ');
+ok([1, 2, 3].map(lv => ER.LV[lv].min + '-' + ER.LV[lv].max).join() === '80-140,120-200,180-280' && ER.JT.map(t => t.min + '-' + t.max).join() === '200-320,280-440,320-480,360-560' && ER.LV[4].min === 200 && ER.LV[4].max === 560, 'limits: doubled (e 80～140、m 120～200、h 180～280；七上 200～320 … 八下 360～560)');
+['e001', 'm001', 'h001'].forEach(id => { const a = S0.find(x => x.id === id), L = ER.LV[a.lv], want = new RegExp(L.name + '要 ' + L.min + '～' + L.max + ' 字');
+  ok(want.test(wcErr(fitTo(clone(a), L.min - 12), 's0')) && !wcErr(fitTo(clone(a), (L.min + L.max) / 2), 's0') && want.test(wcErr(fitTo(clone(a), L.max + 1), 's0')), 'check word count ' + L.name + ' ' + L.min + '～' + L.max + ': short ✗ / middle ✓ / long ✗'); });
 bad('off-list word', a => { a.body[0][0] = 'Ben is in the laboratory.'; }, /字表外/);
 bad('> 3 off-list words', a => { a.gloss = { laboratory: '實驗室', microscope: '顯微鏡', scientist: '科學家', telescope: '望遠鏡' }; a.body[0] = ['Ben sees a laboratory, a microscope, a scientist, and a telescope.']; }, /最多 3 個/);
 bad('answer index', a => { a.qs[0].a = 4; }, /正解/);
@@ -54,7 +62,15 @@ ok(!ER.grade([{ done: true, right: true }, { done: false, right: false }, { done
 // 4. 出題順序：易 → 中 → 難，同級照字數；完成才往下；沒過關不往下；全部完成＝null
 const O = ER.order(S0);
 ok(O.map(a => a.lv).join('') === '1111222333', 'order: 易 → 中 → 難');
-ok(O.every((a, i) => !i || a.lv !== O[i - 1].lv || ER.wordCount(a) >= ER.wordCount(O[i - 1])), 'order: same level by word count');
+// 順序凍結（2026-12-22，L-025）：e／m／h 照 FIXED 名單，不再照字數 → 文章加長一倍、p 仍對到同一批篇
+ok(O.map(a => a.id).join() === ER.FIXED.filter(id => S0.some(a => a.id === id)).join(), 'order: frozen list');
+const REAL = ['s0', 'a1', 'a2', 'a3', 'a4', 'a5'].flatMap(k => CK.loadFile(path.join(root, 'english-reading', 'data', k + '.js')));
+ok(ER.FIXED.length === 200 && new Set(ER.FIXED).size === 200 && ER.order(REAL).map(a => a.id).join() === ER.FIXED.join(), 'order: all 200 e/m/h articles = FIXED, in order');
+const LONG = REAL.map((a, i) => Object.assign(clone(a), { body: i % 3 ? a.body.concat(a.body) : a.body }));   // 有的加倍、有的不動 → 舊規則（照字數）會整個洗牌
+ok(ER.order(LONG).map(a => a.id).join() === ER.FIXED.join(), 'order: unchanged after articles get longer');
+ok([0, 1, 37, 80, 150, 199, 200].every(p => { const st = ER.syncIn(LONG, { p }) || { p }; return ER.upTo(LONG, st) === p && ER.order(LONG).slice(0, p).every(a => ER.isDone(st, a.id)) && ER.order(LONG).slice(0, p).map(a => a.id).join() === ER.FIXED.slice(0, p).join(); }), 'order: p = first p ids of FIXED (unchanged mapping)');
+const NEW = Object.assign(clone(base), { id: 'e081', title: 'New One' });
+ok(ER.order(REAL.concat(NEW)).map(a => a.id).indexOf('e081') === 80, 'order: an article not in FIXED goes after its level (e081 → after e, before m)');
 let st = {}; const t0 = Date.UTC(2026, 10, 24, 2);   // 台北 11/24 上午 10 點
 ok(ER.next(S0, st).id === O[0].id, 'next: first article');
 let f = ER.finish(st, O[0], ER.grade(it(1, 0, 0)), t0); st = f.st;
@@ -111,8 +127,8 @@ const jr = CK.run(['j1', 'j2', 'j3']);
 ok(jr.errors.length === 0 && ['j1', 'j2', 'j3'].every(k => jr.info.some(x => x.indexOf('data/' + k + '.js 還沒有') === 0) || fs.existsSync(path.join(root, 'english-reading', 'data', k + '.js'))), 'j: missing j1～j3 → no error, info 即將推出');
 ok(CK.run(['--final']).errors.length === 0, 'check --final still passes with j0 and without j1～j3');
 const jbad = (label, mut, want) => { const a = clone(jb); mut(a); const e = CK.checkArt(a, 'j0').E.join(' | '); ok(want.test(e), 'j check catches ' + label + ' → ' + (e || '（沒抓到）')); };
-jbad('七上 word count', a => { a.body[5] = a.body[5].concat(['Please come and see us at Club Day this Friday.', 'We are very happy to see you there.', 'Have fun with your new friends!']); }, /國一七上要 100～160/);
-ok(/國一七下要 140～220/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j040', body: jb.body.filter(b => !b.table) }), 'j2').E.join(' ')) && !/字數/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j040' }), 'j2').E.join(' ')), 'j check: 七下 needs 140～220 words');
+ok(/國一七上要 200～320/.test(wcErr(fitTo(clone(jb), 188), 'j0')) && !wcErr(fitTo(clone(jb), 260), 'j0') && /國一七上要 200～320/.test(wcErr(fitTo(clone(jb), 321), 'j0')), 'j check: 七上 needs 200～320 words');
+ok(/國一七下要 280～440/.test(wcErr(fitTo(Object.assign(clone(jb), { id: 'j040' }), 268), 'j2')) && !wcErr(fitTo(Object.assign(clone(jb), { id: 'j040' }), 360), 'j2') && /國一七下要 280～440/.test(wcErr(fitTo(Object.assign(clone(jb), { id: 'j040' }), 441), 'j2')), 'j check: 七下 needs 280～440 words');
 jbad('past tense in 七上', a => { a.body[1][2] = 'Club Day was last Friday afternoon.'; }, /過去式/);
 jbad('did-question in 七上', a => { a.qs[1].q = 'Where did students make a robot?'; }, /過去式/);
 ok(!/過去式/.test(CK.checkArt(Object.assign(clone(jb), { id: 'j046', body: jb.body.map((b, i) => i === 1 ? ['Club Day was last Friday afternoon.'].concat(b.slice(1)) : b) }), 'j3').E.join(' ')), 'j check: j046 may use past tense');
@@ -143,11 +159,11 @@ ok(ER.LV[4].n === 120 && ER.jTerm('j060').name === '七下' && ER.jTerm('j061').
 ok(['j4', 'j5', 'j6'].map(k => CK.OWN[k].j.join('-')).join() === '61-80,81-100,101-120', 'j8: j4～j6 own j061～j120, 20 each');
 const jr8 = CK.run(['j4', 'j5', 'j6']);
 ok(jr8.errors.length === 0 && ['j4', 'j5', 'j6'].every(k => jr8.info.some(x => x.indexOf('data/' + k + '.js 還沒有') === 0) || fs.existsSync(path.join(root, 'english-reading', 'data', k + '.js'))), 'j8: missing j4～j6 → no error, info 即將推出 (' + jr8.errors.join(' / ') + ')');
-const PAD = ['Many students came to the club fair in the school hall after lunch on Friday.', 'Each club had a small table with pictures and a box of cards.'];
-const j8 = (id, mut) => { const a = clone(jb); a.id = id; a.body[5] = a.body[5].concat(PAD); a.qs = a.qs.concat([Object.assign(clone(a.qs[1]), { id: 'q5', why: '第五題的中文解說寫在這裡。' })]).slice(0, 5); if (mut) mut(a); return CK.checkArt(a, +id.slice(1) <= 80 ? 'j4' : 'j5'); };
+// 樣本 j000 是七上（≤ 320 字）→ 補到 ≥ 400 字＝八上 320～480、八下 360～560 都在範圍內
+const j8 = (id, mut) => { const a = padTo(clone(jb), 400); a.id = id; a.qs = a.qs.concat([Object.assign(clone(a.qs[1]), { id: 'q5', why: '第五題的中文解說寫在這裡。' })]).slice(0, 5); if (mut) mut(a); return CK.checkArt(a, +id.slice(1) <= 80 ? 'j4' : 'j5'); };
 const e8 = (id, mut) => j8(id, mut).E.join(' | ');
-ok(!/字數|題數|句子太長/.test(e8('j061')), 'j8: padded sample fits 八上 160～240 / 5 題 (' + e8('j061') + ')');
-ok(/國二八上要 160～240/.test(e8('j061', a => { a.body[5] = a.body[5].slice(0, -2); })) && /國二八下要 180～280/.test(e8('j091', a => { a.body[5] = a.body[5].slice(0, -2); })), 'j8: 字數 八上 160～240、八下 180～280');
+ok(!/字數|題數|句子太長/.test(e8('j061')) && !/字數/.test(e8('j091')), 'j8: padded sample fits 八上 320～480 / 八下 360～560 / 5 題 (' + e8('j061') + ')');
+ok(/國二八上要 320～480/.test(e8('j061', a => fitTo(a, 309))) && /國二八上要 320～480/.test(e8('j061', a => fitTo(a, 481))) && /國二八下要 360～560/.test(e8('j091', a => fitTo(a, 349))) && /國二八下要 360～560/.test(e8('j091', a => fitTo(a, 561))), 'j8: 字數 八上 320～480、八下 360～560');
 ok(/題數 4，國二八上要 5 題/.test(e8('j061', a => { a.qs = a.qs.slice(0, 4); })), 'j8: 每篇 5 題');
 const S24 = 'Are you a new student here and do you want to find a good club with your new friends at Club Day this year?';
 ok(!/句子太長/.test(e8('j061', a => { a.body[1][0] = S24; })) && /句子太長/.test(CK.checkArt(Object.assign(clone(jb), { body: jb.body.map((b, i) => i === 1 ? [S24].concat(b.slice(1)) : b) }), 'j0').E.join(' ')), 'j8: 句長 ≤ 25（國一照舊 22）');

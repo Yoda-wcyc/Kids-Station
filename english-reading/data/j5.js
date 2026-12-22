@@ -6,11 +6,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j081', lv: 4, genre: 'story', topic: 'school', title: 'Half a Day at the Bakery', zh: '麵包店的半天',
     gloss: { dough: '麵團' },
     body: [
-      ['Last month, our school had a Job Experience Day.', 'Each student in Grade 8 chose a job and worked for half a day.', 'Lily chose the bakery near her home.'],
-      ['Lily loves eating bread, so she wanted to see the bakers at work.', 'The bakery opens at six in the morning, but the bakers start working at four.', 'Lily arrived at five, and the kitchen was already warm.'],
-      ['Mr. Wang, the owner, gave her a white hat and an apron.', 'First, he taught her to mix flour, water, and salt.', 'Mixing the dough by hand was hard work.', 'After ten minutes, her arms felt very tired.', 'Then they put the bread into the big oven.'],
-      ['At seven, the first customers came in.', 'It was fun to watch their happy faces.', 'An old man bought two bags of milk bread and smiled at Lily.', 'He said, "Thank you, young baker!"'],
-      ['Before she went home, Mr. Wang told her one thing.', '"Being a baker means getting up early every day."', '"But making people happy with food is a great job."', 'Now Lily wants to be a baker in the future.', 'She practices making bread with her mom on weekends.']
+      ['Last month, our school had a Job Experience Day.', 'Each student in Grade 8 chose a job and worked for half a day.', 'Some students went to a hospital, and some went to a bookstore or a police station.', 'Lily chose the bakery near her home.'],
+      ['Lily loves eating bread, so she wanted to see the bakers at work.', 'The bakery opens at six in the morning, but the bakers start working at four.', 'Lily arrived at five, and the kitchen was already warm.', 'It smelled of butter and sugar, and two bakers were busy at a long table.', 'Lily felt a little nervous, because she did not know anyone there.'],
+      ['Mr. Wang, the owner, gave her a white hat and an apron.', 'First, he taught her to mix flour, water, and salt.', 'Mixing the dough by hand was hard work.', 'After ten minutes, her arms felt very tired.', 'Mr. Wang laughed and said, "Everyone feels that way on the first day."', 'Next, they cut the dough into small pieces and made each piece round.', 'The pieces needed to rest for half an hour.', 'While they waited, Mr. Wang told her about his first year as a baker.', 'Then they put the bread into the big oven.'],
+      ['At seven, the first customers came in.', 'It was fun to watch their happy faces.', 'A young mother bought some cream bread for her two children.', 'A student in a school uniform asked for a sandwich and ran to catch his bus.', 'An old man bought two bags of milk bread and smiled at Lily.', 'He said, "Thank you, young baker!"', 'Lily felt proud, because she helped make that bread.'],
+      ['At ten, it was time to make cookies.', 'Mr. Wang let Lily put a little chocolate on top of each cookie.', 'Some of her cookies looked a little funny, but they still tasted good.', 'She put six of them in a small bag for her family.'],
+      ['Before she went home, Mr. Wang told her one thing.', '"Being a baker means getting up early every day."', '"But making people happy with food is a great job."', 'Now Lily wants to be a baker in the future.', 'She practices making bread with her mom on weekends.', 'Her first bread at home was too hard, but her mom ate all of it with a smile.', 'Lily plans to visit Mr. Wang again next summer.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['Lily\'s half day of work at a bakery', 'How Lily opened her own bakery', 'Lily\'s trip to a kitchen in another city', 'A cooking class for all the Grade 8 students'], a: 0,
@@ -27,11 +28,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j082', lv: 4, genre: 'ad', topic: 'school', title: 'Try a Job for a Day', zh: '當一天小職人',
     body: [
       { h: 'Winter Job Camp for Junior High Students' },
-      ['Do you want to be a cook, a nurse, or a reporter?', 'It is not easy to choose a dream job at fourteen.', 'Trying a job for a day can help you!'],
-      { table: [['Day', 'Job', 'Place'], ['Monday, January 25', 'Cook', 'Ocean Hotel kitchen'], ['Tuesday, January 26', 'Nurse', 'Green Hill Hospital'], ['Wednesday, January 27', 'Reporter', 'Sun News office'], ['Thursday, January 28', 'Farmer', 'Happy Cow Farm']] },
+      ['Do you want to be a cook, a nurse, or a reporter?', 'It is not easy to choose a dream job at fourteen.', 'Many students only know a job from TV or the internet.', 'Trying a job for a day can help you!'],
+      { table: [['Day', 'Job', 'Place', 'What You Will Do'], ['Monday, January 25', 'Cook', 'Ocean Hotel kitchen', 'Cut vegetables and make soup for lunch'], ['Tuesday, January 26', 'Nurse', 'Green Hill Hospital', 'Help the nurses and visit sick children'], ['Wednesday, January 27', 'Reporter', 'Sun News office', 'Interview people and write a short news story'], ['Thursday, January 28', 'Farmer', 'Happy Cow Farm', 'Feed the cows and pick fresh vegetables']] },
       ['Each day begins at nine in the morning and ends at three in the afternoon.', 'You can work next to real workers and ask about their jobs.', 'Lunch is free, and you can take home the photos from your day.', 'You can join one day or all four days.', 'Each day costs NT$200.'],
+      { h: 'What Students Say' },
+      ['"Last winter, I tried the cook day at the hotel," says Jenny, a Grade 9 student.', '"The kitchen was hot and busy, but the cooks were very kind to me."', '"Now I know I really want to be a cook."'],
+      ['"I joined the farm day just for fun," says Ray.', '"I learned that farmers work hard from early morning to night."', '"Now I never leave any rice in my lunch box."'],
+      ['"My favorite day was the nurse day," says Amy.', '"The nurses showed me how to take care of a small cut."', '"I also sang a song for the sick children, and they all smiled at me."'],
       { h: 'How to Join' },
-      ['Fill out the form at the City Youth Center before January 15.', 'Each day takes only twenty students.', 'Wear comfortable shoes, because some jobs need a lot of walking.', 'Please bring a pen, a notebook, and a smile.', 'Every student gets a small gift at the end of the day.', 'Learning from real workers is a great way to understand the world of work.'],
+      ['Fill out the form at the City Youth Center before January 15.', 'Each day takes only twenty students.', 'Students from Grade 7 to Grade 9 can join.', 'Parents are welcome to come and watch at the end of each day.', 'Wear comfortable shoes, because some jobs need a lot of walking.', 'Please bring a pen, a notebook, and a smile.', 'Every student gets a small gift at the end of the day.', 'Learning from real workers is a great way to understand the world of work.'],
+      ['Do you have any questions?', 'Call us at 2345-6789 from Monday to Friday, or visit us on the second floor of the center.'],
       { h: 'City Youth Center' }
     ],
     qs: [
@@ -48,17 +54,21 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'j083', lv: 4, genre: 'letter', topic: 'animal', title: 'A Letter to an Animal Doctor', zh: '寫給動物醫生阿姨的信',
     gloss: { shelter: '收容所' },
+    names: ['Coco'],
     body: [
       { h: 'Dear Aunt Grace,' },
-      ['How are you?', 'I am writing to ask you about your job.', 'Our teacher asked us to interview a person with an interesting job.', 'I chose you, because I hope to become an animal doctor like you someday.'],
+      ['How are you?', 'I am writing to ask you about your job.', 'Our teacher asked us to interview a person with an interesting job.', 'I chose you, because I hope to become an animal doctor like you someday.', 'Each of us needs to give a short report in class next month.'],
+      ['At home, I take care of our cat, Coco.', 'Coco is ten years old now, and she sleeps most of the day.', 'When she does not eat her food, I always worry about her.', 'I want to understand animals and help them feel well.'],
       ['I have three questions for you.', 'First, why did you decide to become an animal doctor?', 'Second, is it hard to work with sick animals every day?', 'Third, what do I need to do now to get ready for this job?'],
       ['Please write back soon.'],
       { h: 'Love, Mia' },
       { h: 'Dear Mia,' },
-      ['Thank you for your email.', 'I am happy to answer your questions.'],
-      ['When I was a child, my little dog Lucky got sick.', 'An animal doctor helped him, and I wanted to do the same thing.'],
-      ['Working with sick animals is not always easy.', 'Some animals feel scared, and they sometimes bite.', 'But seeing them get well makes me very happy.'],
+      ['Thank you for your email.', 'I am happy to answer your questions.', 'It is nice to know that you love animals, too.'],
+      ['When I was a child, my little dog Lucky got sick.', 'An animal doctor helped him, and I wanted to do the same thing.', 'I studied hard at school for many years.', 'Now I work at a small animal hospital near the river.', 'There are two other doctors and three nurses in our hospital.'],
+      ['My day starts at eight in the morning.', 'I check dogs, cats, rabbits, and sometimes birds.', 'Some of them need medicine, and some only need a short visit.', 'In the afternoon, I often help animals with broken legs.', 'On busy days, I work until seven in the evening.'],
+      ['Working with sick animals is not always easy.', 'Some animals feel scared, and they sometimes bite.', 'Last week, a small cat bit my finger, and it hurt a lot.', 'But seeing them get well makes me very happy.', 'Their owners often thank me with a big smile.'],
       ['Here is my answer to your last question.', 'Learn science well, and read about animals.', 'It is also a good idea to help at an animal shelter on weekends.', 'Being kind to animals is the first step.'],
+      ['If you want, come to my hospital on a Saturday morning.', 'You can watch me work and take some photos for your report.', 'Good luck with your report!'],
       { h: 'Love, Aunt Grace' }
     ],
     qs: [
@@ -75,15 +85,21 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'j084', lv: 4, genre: 'dialogue', topic: 'travel', title: 'Finding the Science Museum', zh: '找科學博物館',
     body: [
-      ['On Saturday morning, Tom and his little brother Leo took the train to Tainan.', 'They wanted to visit the science museum, but they got lost near the train station.', 'They had only a paper map, and it was hard to read.'],
+      ['On Saturday morning, Tom and his little brother Leo took the train to Tainan.', 'They wanted to visit the science museum, but they got lost near the train station.', 'They had only a paper map, and it was hard to read.', 'Tom\'s phone had no power, because he played games on it all the way on the train.', 'Then Tom saw a woman with a shopping bag, and he walked up to her.'],
       { who: 'Tom', s: ['Excuse me.', 'Can you help us?', 'We want to go to the science museum.', 'How can we get there?'] },
       { who: 'Mrs. Lin', s: ['Sure.', 'It is not far from here.', 'Go straight on this street and turn right at the second corner.', 'Then walk past the post office.', 'The museum is across from a big park.'] },
+      { who: 'Tom', s: ['Let me say it again.', 'We go straight, turn right at the second corner, and walk past the post office.', 'Is that right?'] },
+      { who: 'Mrs. Lin', s: ['Yes, that\'s right.', 'Look for a tall white building with a big clock on it.', 'That is the museum.'] },
       { who: 'Tom', s: ['Is it OK to walk there?', 'My brother is only seven.'] },
       { who: 'Mrs. Lin', s: ['It takes about fifteen minutes on foot.', 'Or you can take Bus 25 at the bus stop on your left.', 'Get off at the third stop.'] },
       { who: 'Leo', s: ['Let\'s walk!', 'I want to see the big park.'] },
+      { who: 'Tom', s: ['OK, but you need to hold my hand on the street.'] },
+      { who: 'Mrs. Lin', s: ['Good idea.', 'The streets here are busy on weekends.', 'And the museum closes at five, so you have a lot of time.'] },
+      { who: 'Leo', s: ['Can we see dinosaurs in the museum?'] },
+      { who: 'Mrs. Lin', s: ['Yes!', 'There is a very big dinosaur on the first floor.', 'My son loves it, and he visits it almost every month.', 'Children under twelve can get in for free on weekends.'] },
       { who: 'Tom', s: ['Thank you very much!'] },
       { who: 'Mrs. Lin', s: ['You\'re welcome.', 'Have fun at the museum!'] },
-      ['Twenty minutes later, the boys were standing in front of the museum.', 'Leo said, "Walking was a good idea, because we saw a lot of dogs in the park!"']
+      ['Twenty minutes later, the boys were standing in front of the museum.', 'Leo said, "Walking was a good idea, because we saw a lot of dogs in the park!"', 'Tom laughed and said, "And we did not get lost again."', 'The boys spent three hours in the museum and took many photos of the dinosaur.', 'Next time, he will bring a map that is easy to read and a phone with full power.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the dialogue mainly about?', opts: ['Two boys asking the way to a museum', 'Two boys buying bus tickets', 'A woman looking for her lost dog', 'A trip to a big park in Tainan'], a: 0,
@@ -100,15 +116,19 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j085', lv: 4, genre: 'notice', topic: 'library', title: 'Our New City Library', zh: '新的市立圖書館',
     body: [
       { h: 'The New City Library Opens on March 1!' },
-      ['The city library is moving to a new building on Park Road.', 'The new library has five floors, a reading garden, and a big room for children.', 'Here are three easy ways to get there.'],
+      ['The city library is moving to a new building on Park Road.', 'The old library on Station Street is going to close on February 20.', 'The new library has five floors, a reading garden, and a big room for children.', 'Here are three easy ways to get there.'],
       { h: 'By MRT' },
-      ['Take the MRT to Park Road Station and leave from Exit 2.', 'Turn left and walk along Park Road for about three minutes.', 'You can see the library on your right, next to a flower shop.'],
+      ['Take the MRT to Park Road Station and leave from Exit 2.', 'Turn left and walk along Park Road for about three minutes.', 'You can see the library on your right, next to a flower shop.', 'The walk is short and easy, even with small children.'],
       { h: 'By Bus' },
-      ['Take Bus 18 or Bus 66 and get off at City Library Stop.', 'The library is just across the street.'],
+      ['Take Bus 18 or Bus 66 and get off at City Library Stop.', 'The library is just across the street.', 'Please wait for the green light before you cross the street.'],
       { h: 'By Bike' },
-      ['There is a bike parking area behind the library.', 'Please do not park your bike in front of the main door.'],
+      ['There is a bike parking area behind the library.', 'It has space for about one hundred bikes.', 'Please do not park your bike in front of the main door.'],
       { table: [['Floor', 'What You Can Find'], ['1F', 'New books and a coffee corner'], ['2F', 'Children\'s books and story time'], ['3F', 'Study rooms for students'], ['4F', 'Computers and a meeting room'], ['5F', 'A reading garden on the roof']] },
-      ['The library opens at 9:00 a.m. and closes at 8:30 p.m., Tuesday to Sunday.', 'It does not open on Mondays.']
+      ['The library opens at 9:00 a.m. and closes at 8:30 p.m., Tuesday to Sunday.', 'It does not open on Mondays.'],
+      { h: 'Opening Week Fun' },
+      ['From March 1 to March 7, every visitor can get a free pencil at the front desk.', 'On March 1, the first one hundred visitors will also get a free cloth bag.', 'On March 2, a writer of children\'s books will talk about her new book in the meeting room.', 'Story time for children is at 10:00 a.m. on Saturdays and Sundays.', 'You can also get a new library card in only five minutes.', 'Children under twelve need to come with a parent.'],
+      { h: 'Please Remember' },
+      ['Do not eat in the reading areas.', 'You can have drinks and snacks in the coffee corner on 1F.', 'Please keep your voice down on every floor.', 'With a library card, you can borrow ten books at a time for three weeks.', 'We hope to see you at the new library soon!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the notice mainly about?', opts: ['How to get to the new library and what is in it', 'Why the city library needs new books', 'How to rent a bike near Park Road', 'A story time for children on Mondays'], a: 0,
@@ -126,9 +146,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { alley: '弄', odd: '單數的（奇數）' },
     body: [
       ['Your friend sends you an address, and you want to visit her home.', 'In many cities in Taiwan, an address can look long and hard to understand.', 'But it is easy to read after you learn a few rules.'],
+      ['In Chinese, people write an address from the big parts to the small parts.', 'They start with the city, then the road, and then the house number.', 'In English, it goes the other way.', 'The house number comes first, and the city comes last.', 'So the same address can look very different in the two languages.'],
       ['Let\'s look at this address: No. 8, Alley 3, Lane 25, Flower Road.', 'First, find the big road.', 'Here, it is Flower Road.', 'Next, find Lane 25.', 'A lane is a small street, and it starts from a big road.', 'An alley is a very small street, and it starts from a lane.', 'At last, look for the house with the number 8.'],
-      ['Here is another useful tip.', 'Houses with odd numbers, like 1, 3, and 5, are usually on one side of the street.', 'Houses with even numbers, like 2, 4, and 6, are usually on the other side.', 'So you do not need to walk up and down both sides.'],
-      ['Still lost?', 'Ask a person in a shop near you, or look at a map on your phone.', 'Many people in Taiwan are happy to help.']
+      ['Here is another useful tip.', 'Houses with odd numbers, like 1, 3, and 5, are usually on one side of the street.', 'Houses with even numbers, like 2, 4, and 6, are usually on the other side.', 'So you do not need to walk up and down both sides.', 'The numbers also go up as you walk away from the big road.', 'If you are at No. 2 and you need No. 40, just keep walking.'],
+      ['Many people in cities live in tall buildings.', 'So an address may also have a floor number at the end, like 5F.', 'For this address, you need to go up to the fifth floor.', 'Find the building number first, and then take the elevator or the stairs.', 'Some buildings have a guard at the front door, and you can ask him for help.'],
+      ['Still lost?', 'Ask a person in a shop near you, or look at a map on your phone.', 'Many people in Taiwan are happy to help.', 'With these rules, you can find almost any home in the city.', 'Next time, you can even help a visitor from another country!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the passage mainly about?', opts: ['How to find a place from its address', 'Why roads in Taiwan are so long', 'How to draw a map of a city', 'Where to buy a map for your phone'], a: 0,
@@ -147,9 +169,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Our Plan for the Spring Market' },
       ['This Saturday, our class is going to sell things at the school spring market.', 'We will give all the money to an animal shelter in our town.', 'The market will start at 8:30 a.m. and end at noon.', 'Below is our plan for Saturday.'],
-      { table: [['Time', 'Job', 'Students'], ['7:30 a.m.', 'Set up the tables', 'Ben, Leo, Sam'], ['8:30 a.m.', 'Sell drinks and cookies', 'Amy, Mia, Lily'], ['10:00 a.m.', 'Sell old books and toys', 'Tom, Kate, Nick'], ['12:00 p.m.', 'Clean up', 'Everyone']] },
-      ['Each student will spend about two hours at the table.', 'Amy is going to bring her mom\'s lemon tea.', 'Leo and Ben are going to make a big sign tonight.', 'We are going to sell each drink for NT$30 and each cookie for NT$15.', 'Old books will cost NT$20 each.'],
-      ['Please bring your old books and toys to Room 802 by Friday.', 'Don\'t bring anything broken.', 'Remember to wear our class T-shirt on Saturday!', 'Let\'s work together and help the animals.']
+      { table: [['Time', 'Job', 'Students'], ['7:30 a.m.', 'Set up the tables', 'Ben, Leo, Sam'], ['8:30 a.m.', 'Sell drinks and cookies', 'Amy, Mia, Lily'], ['9:00 a.m.', 'Take photos for our class page', 'Ivy, Ted'], ['10:00 a.m.', 'Sell old books and toys', 'Tom, Kate, Nick'], ['11:00 a.m.', 'Count the money', 'Ms. Chen, Ray'], ['12:00 p.m.', 'Clean up', 'Everyone']] },
+      ['Each student will spend about two hours at the table.', 'Amy is going to bring her mom\'s lemon tea.', 'Leo and Ben are going to make a big sign tonight.', 'We are going to sell each drink for NT$30 and each cookie for NT$15.', 'Old books will cost NT$20 each.', 'Toys will cost NT$10 to NT$50.'],
+      { h: 'About the Shelter' },
+      ['The shelter is on River Road, about ten minutes from our school.', 'It takes care of about forty dogs and cats.', 'Many of them came from the streets, and some are old or sick.', 'The shelter needs money for food, medicine, and warm blankets.', 'Ms. Chen, our class teacher, visited the shelter last month.', 'She said, "The workers there are tired, but they love every animal."'],
+      { h: 'Selling Tips' },
+      ['Smile and say hello to every visitor.', 'Tell people about the shelter and the animals there.', 'Keep the coins in the small box, and always give the right change.', 'If you are not sure about a price, ask Ms. Chen.', 'Take turns, and take a short rest when you feel tired.'],
+      { h: 'Things to Remember' },
+      ['Please bring your old books and toys to Room 802 by Friday.', 'Don\'t bring anything broken.', 'Remember to wear our class T-shirt on Saturday!', 'If it rains, the market will move into the school hall.', 'Our goal is to raise NT$3,000 for the animals.', 'Let\'s work together and help the animals.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the schedule mainly about?', opts: ['A class plan for selling things at a market', 'A list of things to buy at a market', 'A plan for a class trip on Saturday', 'A notice about a new animal shelter'], a: 0,
@@ -166,10 +193,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j088', lv: 4, genre: 'diary', topic: 'family', title: 'A Surprise for Grandpa', zh: '給爺爺的驚喜',
     body: [
       { h: 'Thursday Night' },
-      ['Grandpa is going to turn seventy this Sunday.', 'My family is planning a surprise for him.', 'Grandpa does not know anything about it.', 'Tonight we talked about the plan at dinner.'],
-      ['On Saturday, Dad and I are going to clean Grandpa\'s garden.', 'He loves his garden, but his back hurts these days.', 'Mom is going to bake a cake with fresh mangoes.', 'My little sister Amy will make a card with seventy small hearts on it.'],
-      ['On Sunday morning, we will take Grandpa to the beach in Kenting.', 'He grew up near the sea, but he does not go there often now.', 'We are going to eat lunch at a fish restaurant there.', 'In the evening, all my aunts, uncles, and cousins will come to our house.', 'We are going to spend the whole day with him.'],
-      ['I am going to give Grandpa a special present.', 'I will play his favorite song on the guitar.', 'I practiced it for two weeks.', 'I hope he will like it.', 'I can\'t wait for Sunday!']
+      ['Grandpa is going to turn seventy this Sunday.', 'My family is planning a surprise for him.', 'Grandpa does not know anything about it.', 'Tonight we talked about the plan at dinner.', 'Grandpa was at his friend\'s house, so we did not need to talk quietly.'],
+      ['Grandpa lives with us, and he takes care of us every day.', 'He walks my sister to school every morning.', 'He also tells us funny stories about his life as a young fisherman.', 'This year, we want to do something special for him.'],
+      ['On Saturday, Dad and I are going to clean Grandpa\'s garden.', 'He loves his garden, but his back hurts these days.', 'We will cut the grass and plant some new flowers for him.', 'Grandpa is going to visit his old friend in the next town that day, so he will not see us.', 'Mom is going to bake a cake with fresh mangoes.', 'My little sister Amy will make a card with seventy small hearts on it.'],
+      ['On Sunday morning, we will take Grandpa to the beach in Kenting.', 'He grew up near the sea, but he does not go there often now.', 'We are going to eat lunch at a fish restaurant there.', 'After lunch, we will walk along the beach together and watch the boats.', 'In the evening, all my aunts, uncles, and cousins will come to our house.', 'Aunt Jenny is going to take the train from Hualien for the party.', 'We are going to spend the whole day with him.'],
+      ['Keeping a secret is not easy.', 'At breakfast this morning, Amy almost said, "Grandpa, we are going to Kenting!"', 'Mom quickly gave her a big piece of bread.', 'Grandpa just smiled and did not ask anything.'],
+      ['I am going to give Grandpa a special present.', 'I will play his favorite song on the guitar.', 'It is an old song about the sea and the boats.', 'I practiced it for two weeks.', 'My fingers hurt a little, but I can play it well now.', 'I hope he will like it.', 'Maybe he will even sing with me.', 'I can\'t wait for Sunday!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the diary mainly about?', opts: ['A family\'s plan for Grandpa\'s birthday', 'A trip to Kenting last Sunday', 'How to bake a mango cake', 'A guitar class after school'], a: 0,
@@ -185,15 +214,17 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'j089', lv: 4, genre: 'howto', topic: 'routine', title: 'Plan a Good Weekend', zh: '規劃一個好週末',
     body: [
-      ['Weekends go by fast.', 'Many students spend their whole weekend on the phone and feel sorry on Sunday night.', 'A simple plan can help.', 'Here are four steps.'],
+      ['Weekends go by fast.', 'Many students spend their whole weekend on the phone and feel sorry on Sunday night.', 'Their homework is not finished, and they feel tired on Monday morning.', 'Some students start their homework at ten on Sunday night, and then they cannot sleep well.', 'A simple plan can help.', 'Here are four steps.'],
       { h: 'Step 1: Write down your homework' },
-      ['Start with your homework, tests, and jobs at home.', 'Give each one a time, like "Saturday, 10:00 a.m. to noon, math homework."'],
+      ['Start with your homework, tests, and jobs at home.', 'Give each one a time, like "Saturday, 10:00 a.m. to noon, math homework."', 'Do the hard work in the morning, because your mind is fresh then.', 'Don\'t forget small jobs, like cleaning your room or walking the dog.', 'Write the plan on a piece of paper, and put it on your desk.'],
       { h: 'Step 2: Plan your fun time' },
-      ['Next, choose one or two fun things.', 'Maybe you will ride a bike with friends or visit a museum.', 'Having fun is part of a good weekend, too.'],
+      ['Next, choose one or two fun things.', 'Maybe you will ride a bike with friends or visit a museum.', 'Having fun is part of a good weekend, too.', 'Time with your family is also important.', 'You can cook dinner together or play a card game on Saturday night.', 'But don\'t put too many fun things in one weekend, or you will have no time to rest.'],
       { h: 'Step 3: Plan your money' },
-      ['Write down your money plan.', 'For example, you have NT$500 for this weekend.', 'You are going to see a movie for NT$250 and buy a snack for NT$50.', 'Then you will spend NT$300 and save NT$200.'],
+      ['Write down your money plan.', 'For example, you have NT$500 for this weekend.', 'You are going to see a movie for NT$250 and buy a snack for NT$50.', 'Then you will spend NT$300 and save NT$200.', 'Put your savings in a box, and watch them grow week by week.'],
       { h: 'Step 4: Check your plan on Sunday' },
-      ['On Sunday night, look at your plan again.', 'Put a check next to each finished job.', 'Next weekend, you will know your own time well.', 'Planning takes only ten minutes, but it can give you a happy weekend.']
+      ['On Sunday night, look at your plan again.', 'Put a check next to each finished job.', 'Each check is a small win, so feel good about it.', 'Did you finish everything?', 'If not, think about the reason.', 'Maybe you played games for too long, or maybe your plan had too many jobs.', 'Next weekend, you will know your own time well.'],
+      { h: 'A Few More Tips' },
+      ['Put your phone in another room when you study.', 'Get enough sleep on Friday and Saturday nights.', 'Leave some free time in your plan, because things do not always go as you plan.', 'Planning takes only ten minutes, but it can give you a happy weekend.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the passage mainly about?', opts: ['How to plan a good weekend', 'How to save money for a movie', 'Why homework is important', 'Where to go for a bike ride'], a: 0,
@@ -214,8 +245,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       ['Next Saturday, the Green Team is going to clean the beach near our school.', 'Twenty students and five teachers will join us.', 'We will work in four groups.'],
       { table: [['Group', 'Leader', 'Job', 'Place'], ['A', 'Ms. Wu', 'Pick up plastic bottles', 'North beach'], ['B', 'Mr. Lee', 'Pick up plastic bags', 'South beach'], ['C', 'Ms. Chen', 'Count and sort the trash', 'Big tent'], ['D', 'Mr. Huang', 'Give out water and gloves', 'Big tent']] },
       ['Everyone will meet in front of the school gate at 8:00 a.m. and take a bus to the beach.', 'The clean-up will end at 11:30 a.m.', 'After the work, everyone will have lunch together under the trees.', 'Each person will get a free T-shirt from the Green Team.'],
-      ['Wear a hat and long pants, and bring your own water bottle.', 'Remember to bring sunscreen, because the sun is strong by the sea.', 'Please do not touch broken glass with your hands.', 'Tell a teacher right away.'],
-      ['Last year, we picked up about 300 kilograms of trash in one morning.', 'We hope to see a clean beach this time.']
+      { h: 'Our Morning' },
+      { table: [['Time', 'Plan'], ['8:00 a.m.', 'Meet and take the bus'], ['8:30 a.m.', 'Get gloves and bags at the big tent'], ['8:45 a.m.', 'Start the clean-up'], ['10:00 a.m.', 'Take a short break and drink some water'], ['11:30 a.m.', 'Finish and wash our hands'], ['12:00 p.m.', 'Have lunch under the trees']] },
+      { h: 'Why We Clean the Beach' },
+      ['Every year, the sea carries a lot of trash to our beach.', 'Some of it comes from people on the beach, and some comes down the rivers.', 'Plastic bags look like food to sea turtles, and some turtles eat them.', 'Old fishing lines can also hurt birds and fish.', 'Small pieces of plastic stay in the sand for many years.', 'When we clean the beach, we help these animals.'],
+      { h: 'Please Remember' },
+      ['Wear a hat and long pants, and bring your own water bottle.', 'Remember to bring sunscreen, because the sun is strong by the sea.', 'Please do not touch broken glass with your hands.', 'Tell a teacher right away.', 'You do not need to bring your own gloves or bags, because Group D will give them out.'],
+      ['Last year, we picked up about 300 kilograms of trash in one morning.', 'A lot of it was plastic bottles and bags.', 'We hope to see a clean beach this time.', 'After the clean-up, we will make a poster about our trash and put it up in the school hall.', 'Come and join us, and let\'s make our beach beautiful again!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the passage mainly about?', opts: ['A plan for cleaning a beach', 'A trip to swim in the sea', 'A class about plastic', 'A lunch party at school'], a: 0,
@@ -231,10 +267,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'j091', lv: 4, genre: 'table', topic: 'trip', title: 'Choosing Our Class Trip', zh: '選校外教學的地點',
     body: [
-      ['Every spring, Grade 8 students at our school go on a one-day trip.', 'This year, students can choose between two places.', 'Mr. Kao, our class teacher, made this table to help us.'],
-      { table: [['Item', 'Sun Moon Lake', 'Happy Hill Farm'], ['Bus time', '3 hours', '2 hours'], ['Cost', 'NT$900', 'NT$750'], ['Things to do', 'Boat ride and bike ride', 'Feed cows and make cheese'], ['Walking', 'About 6 kilometers', 'About 2 kilometers']] },
+      ['Every spring, Grade 8 students at our school go on a one-day trip.', 'This year, students can choose between two places.', 'Mr. Kao, our class teacher, made this table to help us.', 'He asked us to read it carefully before the vote.'],
+      { table: [['Item', 'Sun Moon Lake', 'Happy Hill Farm'], ['Bus time', '3 hours', '2 hours'], ['Cost', 'NT$900', 'NT$750'], ['Things to do', 'Boat ride and bike ride', 'Feed cows and make cheese'], ['Walking', 'About 6 kilometers', 'About 2 kilometers'], ['Lunch', 'Fish and rice by the lake', 'Fresh milk and bread on the farm']] },
       ['The trip to the farm is cheaper, and the bus ride is shorter.', 'But Sun Moon Lake is more famous, and the view of the lake is as beautiful as a painting.', 'For some students, biking around the lake is more exciting than feeding cows.', 'For other students, the farm sounds more fun.'],
-      ['Our class had a vote on Friday.', 'Seventeen students chose the lake, and thirteen chose the farm.', 'Jason said, "I want to ride a bike next to the water."', 'Wendy said, "My legs are weaker than yours, so I like the short walk better."', 'In the end, the whole class is going to Sun Moon Lake.', 'Mr. Kao said, "The bus leaves earlier than usual, so don\'t be late!"']
+      ['Before the vote, we talked about the two places in class.', 'Some students worried about the long bus ride.', 'For others, three hours on a bus with friends was not a problem at all.', 'Many of us also wanted to take photos of the lake for our art class.', 'A few students love cheese, so the farm was their first choice.'],
+      ['Our class had a vote on Friday.', 'Seventeen students chose the lake, and thirteen chose the farm.', 'Jason said, "I want to ride a bike next to the water."', 'Wendy said, "My legs are weaker than yours, so I like the short walk better."', 'In the end, the whole class is going to Sun Moon Lake.', 'Mr. Kao said, "The bus leaves earlier than usual, so don\'t be late!"'],
+      ['After class, Wendy still looked worried.', 'Mr. Kao told her, "You don\'t need to join the long bike ride."', '"You can stay on the boat with me and rest."', 'Wendy smiled and said, "Then I can enjoy the lake, too."', 'Mr. Kao also gave us a list of things to bring.', 'We need a hat, a water bottle, and a light jacket, because the wind by the lake can be cold.', 'He asked us to bring our own chopsticks for lunch, too.', 'Jason is going to bring his camera and take a photo of the whole class.', 'Now everyone in our class is looking forward to the trip.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['How a class chose a place for its trip', 'Why Sun Moon Lake is famous', 'How to make cheese on a farm', 'A bike race around a lake'], a: 0,
@@ -251,10 +289,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j092', lv: 4, genre: 'story', topic: 'family', title: 'Grandma\'s Chicken Soup', zh: '奶奶的雞湯',
     gloss: { ginger: '薑', sip: '啜一小口' },
     body: [
-      ['Every winter, Grandma makes chicken soup for the family.', 'Her soup always smells wonderful and tastes even better.', 'This year, Grandma hurt her hand, so Mei decided to cook the soup for her.', 'Mei wanted to give Grandma a nice surprise.'],
-      ['Mei looked at Grandma\'s old notebook.', 'The words looked small and hard to read, but she found the soup page.', 'She put chicken, ginger, and water into a big pot.', 'After an hour, she tasted it.', 'It tasted like hot water with a little salt!', '"Grandma\'s soup tastes much richer than this," she said quietly.'],
+      ['Every winter, Grandma makes chicken soup for the family.', 'Her soup always smells wonderful and tastes even better.', 'When someone in the family catches a cold, a bowl of her soup always helps.', 'This year, Grandma hurt her hand, so Mei decided to cook the soup for her.', 'Mei wanted to give Grandma a nice surprise.'],
+      ['Grandma fell in the garden on a rainy morning.', 'The doctor told her to rest her hand for a month.', 'She could not cut vegetables or carry a heavy pot.', 'For the first few days, Dad cooked dinner, but nobody really enjoyed his noodles.', 'Mei saw her sitting quietly by the window, and she felt sorry for her.'],
+      ['On Saturday, Mei went to the market with Dad.', 'She bought a whole chicken and a big piece of ginger.', 'Dad also bought a bag of rice and some green vegetables for dinner.', 'Dad asked, "Are you sure you can do this?"', '"Of course," Mei said, but she did not really feel sure.'],
+      ['Mei looked at Grandma\'s old notebook.', 'The words looked small and hard to read, but she found the soup page.', 'She put chicken, ginger, and water into a big pot.', 'After an hour, she tasted it.', 'It tasted like hot water with a little salt!', '"Grandma\'s soup tastes much richer than this," she said quietly.', 'She felt like crying, and she almost gave up.'],
       ['Mei went to Grandma\'s room.', 'Grandma smiled and said, "The notebook does not tell you everything."', '"Cook the soup slowly, and add the ginger later."', '"Slow fire makes the soup sweeter than fast fire."', '"And one more thing: always cook with a happy heart."'],
-      ['Mei tried again.', 'This time, she waited for three hours.', 'The kitchen smelled sweet, and the soup looked golden.', 'At dinner, Dad took a sip and said, "This soup is as good as Grandma\'s!"', 'Grandma laughed.', '"No, it is better," she said.', 'Mei felt warm and proud.']
+      ['Mei tried again.', 'This time, she waited for three hours.', 'She did her homework at the kitchen table and checked the pot every twenty minutes.', 'The kitchen smelled sweet, and the soup looked golden.', 'At dinner, Dad took a sip and said, "This soup is as good as Grandma\'s!"', 'Grandma laughed.', '"No, it is better," she said.', 'Mei felt warm and proud.'],
+      ['After dinner, Grandma gave Mei the old notebook.', '"Now you can keep our family soup alive," she said.', 'She also promised to teach Mei two more family dishes next winter.', 'That night, Mei wrote a new line on the soup page: "Cook slowly, and cook with love."']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['Mei learning to make Grandma\'s soup', 'Grandma teaching a cooking class', 'Dad buying soup at a restaurant', 'Mei writing a notebook for Grandma'], a: 0,
@@ -270,10 +311,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'j093', lv: 4, genre: 'dialogue', topic: 'shopping', title: 'Blue Shoes or White Shoes?', zh: '藍鞋還是白鞋？',
     body: [
-      ['Nick needs new shoes for the school running team.', 'He and his dad went to a sports shop on Saturday afternoon.'],
+      ['Nick needs new shoes for the school running team.', 'His old shoes are two years old, and there is a hole in the right one.', 'His coach told him, "Good shoes can keep your feet safe."', 'The team has a race at the end of next month, and Nick wants to do his best.', 'So he and his dad went to a sports shop on Saturday afternoon.'],
       { who: 'Clerk', s: ['Hi!', 'Can I help you?'] },
       { who: 'Nick', s: ['Yes, please.', 'I\'m looking for running shoes.', 'I run five kilometers every morning.'] },
-      { who: 'Clerk', s: ['How about these two pairs?', 'The blue ones are NT$1,800, and the white ones are NT$2,600.'] },
+      { who: 'Clerk', s: ['What size do you wear?'] },
+      { who: 'Nick', s: ['Size 26, I think.', 'But my feet grew a lot this year.'] },
+      { who: 'Clerk', s: ['Do you run on the road or on the school field?'] },
+      { who: 'Nick', s: ['Mostly on the road near my home.'] },
+      { who: 'Clerk', s: ['Then you need shoes with a strong bottom.', 'Let me check your feet first.', 'You need size 26.5 now.', 'How about these two pairs?', 'The blue ones are NT$1,800, and the white ones are NT$2,600.'] },
       { who: 'Dad', s: ['Why are the white ones more expensive?'] },
       { who: 'Clerk', s: ['They are lighter than the blue ones, and they feel softer.', 'Many runners like them.'] },
       { who: 'Nick', s: ['Can I try both pairs?'] },
@@ -281,8 +326,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { who: 'Nick', s: ['The white ones feel really nice, but the blue ones fit my feet better.', 'My toes feel a little tight in the white ones.'] },
       { who: 'Dad', s: ['Then the blue ones are the right choice.', 'Feeling good in your shoes is as important as the price.'] },
       { who: 'Clerk', s: ['That\'s true.', 'And the blue ones are just as strong as the white ones.', 'You can also get a pair of socks for free today.'] },
-      { who: 'Nick', s: ['Great!', 'I\'ll take the blue ones.'] },
-      ['On the way home, Nick said, "Now I can run faster than last year!"', 'Dad laughed and said, "Shoes can\'t run for you, but they can help."']
+      { who: 'Nick', s: ['Great!', 'I\'ll take the blue ones.', 'Can I wear them home?'] },
+      { who: 'Clerk', s: ['Sure.', 'I will put your old shoes in a bag.', 'Wear the new ones for short runs first.', 'New shoes need a few days to get soft.'] },
+      { who: 'Clerk', s: ['That will be NT$1,800, please.'] },
+      { who: 'Dad', s: ['Here you are.', 'Thank you for your help.'] },
+      ['On the way home, Nick said, "Now I can run faster than last year!"', 'Dad laughed and said, "Shoes can\'t run for you, but they can help."', 'The next morning, Nick got up at six and ran around the park in his new blue shoes.', 'His feet felt good, and he finished his run in twenty-eight minutes, his best time this year.', 'He smiled all the way home.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the dialogue mainly about?', opts: ['Nick choosing running shoes', 'Nick joining a running team', 'Dad buying socks for Nick', 'A big sale at a sports shop'], a: 0,
@@ -299,11 +347,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j094', lv: 4, genre: 'info', topic: 'travel', title: 'Bike, Bus, or MRT?', zh: '腳踏車、公車還是捷運？',
     gloss: { helmet: '安全帽' },
     body: [
-      ['Ted, Ivy, and Ray live on the same street, but they go to school in different ways.', 'Their school is about four kilometers away.'],
-      ['Ted rides his bike.', 'It takes him about fifteen minutes.', 'Biking is cheaper than taking the bus, and it is good exercise.', 'But on rainy days, the road is wet, and riding feels less safe.', 'On rainy days, Ted sometimes takes the MRT with Ray.', 'Ted says, "Riding with a helmet makes me feel safer."'],
-      ['Ivy takes the bus.', 'The bus is slower than a bike in the morning, because there are many cars on the road.', 'It costs NT$15 each way.', 'Ivy reads a book on the bus, so the ride never feels boring.'],
-      ['Ray takes the MRT.', 'The MRT is faster than the bus, and it is as comfortable as a car.', 'But Ray needs to walk ten minutes to the station first.', 'The ticket costs a little more than the bus.'],
-      ['Which way is right for you?', 'It depends on your time, your money, and the weather.', 'Any way is fine, but leave home early and be safe on the road.']
+      ['Ted, Ivy, and Ray live on the same street, but they go to school in different ways.', 'Their school is about four kilometers away.', 'Each way has good points and bad points.'],
+      ['Ted rides his bike.', 'It takes him about fifteen minutes.', 'Biking is cheaper than taking the bus, and it is good exercise.', 'Riding in the fresh air also helps him wake up before class.', 'Ted is one of the strongest boys in his class, and he thinks biking helps.', 'But on rainy days, the road is wet, and riding feels less safe.', 'On rainy days, Ted sometimes takes the MRT with Ray.', 'Ted says, "Riding with a helmet makes me feel safer."', 'He also wears a bright yellow jacket, so drivers can see him easily.'],
+      ['Ivy takes the bus.', 'The bus stop is right in front of her home, so she never needs to walk far.', 'The bus is slower than a bike in the morning, because there are many cars on the road.', 'It costs NT$15 each way.', 'Ivy reads a book on the bus, so the ride never feels boring.', 'Last month, she finished six books on the bus!', 'But when the bus is full, she has to stand, and reading becomes harder.'],
+      ['Ray takes the MRT.', 'The MRT is faster than the bus, and it is as comfortable as a car.', 'But Ray needs to walk ten minutes to the station first.', 'The ticket costs a little more than the bus.', 'Ray does not mind the walk, because he buys breakfast on the way.', 'On the train, he often listens to music or studies his English words.', 'The trains come every few minutes, so he is almost never late.'],
+      ['The three friends often meet at the school gate in the morning.', 'On sunny days, Ted usually gets there first, and he waits for the others with a big smile.', 'Then they walk to class together.'],
+      ['Which way is right for you?', 'It depends on your time, your money, and the weather.', 'Is your school far from home?', 'Do you have a lot of time in the morning?', 'Do you want to save money or get some exercise?', 'Talk with your parents and choose the best way for you.', 'Any way is fine, but leave home early and be safe on the road.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['Three ways to get to school', 'Why the MRT is better than the bus', 'How to ride a bike in the rain', 'Three friends and their favorite books'], a: 0,
@@ -318,12 +367,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
         why: '艾薇在公車上看書，所以車程從來不會 boring → 有書看就不會「無聊」。', ev: ['so the ride never feels boring.'] }
     ] },
   { id: 'j095', lv: 4, genre: 'letter', topic: 'weather', title: 'Winter in Two Places', zh: '兩個地方的冬天',
+    gloss: { tangyuan: '湯圓', ginger: '薑' },
     body: [
       { h: 'Dear Kate,' },
-      ['Thank you for your letter and the photos of your snowman.', 'Your winter in Canada looks much colder than mine!', 'Here in Taichung, it is about 16 degrees in January.', 'I usually wear a sweater and a light jacket.'],
-      ['It almost never snows in our city.', 'Snow only falls on very high mountains in Taiwan, and only on a few cold days.', 'Last year, my family drove up a mountain to see snow.', 'The road was full of cars, and the trip took six hours!', 'The snow there was not as deep as yours, but my sister and I still made a tiny snowman.'],
-      ['Our winter is warmer, but the north of Taiwan is often wetter.', 'Sometimes it rains for a whole week, and my clothes feel wet all the time.', 'My classmates and I love hot pot on cold days.', 'Which do you like better, snow or rain?', 'In Canada, do you go to school on very snowy days?'],
-      ['Next month is Chinese New Year.', 'I am going to send you a red envelope with a card in it.', 'Please send me more photos of your winter, too.'],
+      ['Thank you for your letter and the photos of your snowman.', 'Your winter in Canada looks much colder than mine!', 'Here in Taichung, it is about 16 degrees in January.', 'I usually wear a sweater and a light jacket.', 'In the early morning and at night, it can feel quite cold, so I always take my jacket.', 'Some days are warm and sunny, and I can even wear a T-shirt at noon.'],
+      ['It almost never snows in our city.', 'Snow only falls on very high mountains in Taiwan, and only on a few cold days.', 'Last year, my family drove up a mountain to see snow.', 'The road was full of cars, and the trip took six hours!', 'The snow there was not as deep as yours, but my sister and I still made a tiny snowman.', 'It was only as tall as my hand, but we loved it.', 'We stayed there for only one hour, because it was too cold for us.'],
+      ['Our winter is warmer, but the north of Taiwan is often wetter.', 'Sometimes it rains for a whole week, and my clothes feel wet all the time.', 'Most houses here do not have heaters, so it can feel colder inside than outside.', 'My classmates and I love hot pot on cold days.', 'My mom also makes hot ginger tea for us after school.', 'In December, we also eat tangyuan, small sweet rice balls in hot soup.', 'Which do you like better, snow or rain?', 'In Canada, do you go to school on very snowy days?'],
+      ['Next month is Chinese New Year.', 'It is the biggest holiday of the year in Taiwan.', 'Before the holiday, every family cleans the whole house.', 'We also put red paper with lucky words on our doors.', 'Children love this holiday, because there is no school for about two weeks.', 'On New Year\'s Eve, we eat a big dinner with my grandparents.', 'After dinner, the parents and grandparents give the children red envelopes with money in them.', 'I am going to send you a red envelope with a card in it.', 'Please send me more photos of your winter, too.'],
+      ['Do you have a big holiday in winter, too?', 'What do you eat on that day?', 'Write back soon and tell me about your holidays.'],
       { h: 'Your friend, Ting' }
     ],
     qs: [
@@ -342,10 +393,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { sunrise: '日出' },
     names: ['Yushan', 'Jade'],
     body: [
-      ['Yushan, or Jade Mountain, is the highest mountain in Taiwan.', 'It is almost 4,000 meters tall.', 'It is also one of the highest mountains in East Asia.', 'On cold winter days, its top is sometimes white with snow.'],
-      ['Every year, many people climb Yushan.', 'Many hikers take two days.', 'On the first day, they walk for about seven hours and sleep in a small house on the mountain.', 'On the second day, they get up at around 2:00 a.m.', 'They want to reach the top before the sun comes up.', 'Watching the sunrise there is the most wonderful part of the trip.'],
-      ['Climbing Yushan is not easy, so hikers need to prepare.', 'The air on the mountain is thinner, and some people feel sick.', 'Walk slowly and drink a lot of water.', 'Bring warm clothes, because the top is the coldest place on the trip.', 'Even in summer, it can feel as cold as winter at night.', 'Hikers also need to ask the park for permission before they go.'],
-      ['Do you want to try it someday?', 'Get your body ready first, and enjoy the best view in Taiwan!']
+      ['Yushan, or Jade Mountain, is the highest mountain in Taiwan.', 'It is almost 4,000 meters tall.', 'It is also one of the highest mountains in East Asia.', 'On cold winter days, its top is sometimes white with snow.', 'From the top, you can see many other mountains and a sea of clouds below you.', 'Many people in Taiwan dream of standing on its top one day.'],
+      ['Every year, many people climb Yushan.', 'Many hikers take two days.', 'They carry food, water, and warm clothes in their bags.', 'On the first day, they walk for about seven hours and sleep in a small house on the mountain.', 'On the second day, they get up at around 2:00 a.m.', 'They want to reach the top before the sun comes up.', 'Watching the sunrise there is the most wonderful part of the trip.', 'When the first light comes over the clouds, everyone becomes quiet.', 'Some people even cry, because the view is so beautiful.'],
+      ['Climbing Yushan is not easy, so hikers need to prepare.', 'The air on the mountain is thinner, and some people feel sick.', 'Walk slowly and drink a lot of water.', 'Bring warm clothes, because the top is the coldest place on the trip.', 'Good shoes are important, too, because the path is long and full of stones.', 'Even in summer, it can feel as cold as winter at night.', 'The weather on the mountain can change very quickly, so check it before you leave.', 'Hikers also need to ask the park for permission before they go.'],
+      ['Yushan is part of a large national park.', 'Many kinds of trees, flowers, birds, and animals live there.', 'If you are lucky, you may see monkeys in the forest.', 'Please do not feed them, and take all your trash down the mountain with you.'],
+      ['Only a small number of hikers can stay in the mountain house each night.', 'So many people ask for permission a few months before their trip.', 'Some of them wait for a long time, but nobody feels sorry after the trip.'],
+      ['Do you want to try it someday?', 'Remember to stay with your group, and never leave the path.', 'Get your body ready first, and enjoy the best view in Taiwan!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['Climbing the highest mountain in Taiwan', 'The weather in East Asia', 'How to sleep on a mountain', 'Why snow falls in winter'], a: 0,
@@ -364,9 +417,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { h: 'Fun Records Day: The Winners' },
       ['Thank you to everyone in Grade 8 for joining Fun Records Day last Friday!', 'All twelve classes did their best, and we had a great time.', 'Here are the winners.'],
       { table: [['Game', 'Winner', 'Record'], ['Tallest paper tower', 'Class 803', '192 centimeters'], ['Longest jump rope', 'Class 810', '215 jumps without a stop'], ['Fastest egg and spoon race', 'Class 806', '1 minute 48 seconds'], ['Biggest paper boat', 'Class 801', '90 centimeters long']] },
-      ['The paper tower game was the hardest one.', 'Students had only thirty sheets of paper and one roll of tape.', 'The tower from Class 803 was taller than Mr. Lin, our tallest teacher!'],
+      ['The paper tower game was the hardest one.', 'Students had only thirty sheets of paper and one roll of tape.', 'Many towers fell down after a few minutes.', 'The tower from Class 803 was taller than Mr. Lin, our tallest teacher!'],
+      ['Class 810 did a great job in the jump rope game.', 'Ten students jumped together, and two other students turned the long rope.', 'Everyone in the hall counted out loud with them.', 'Their record is the highest in the history of Fun Records Day.'],
       ['Class 806 won the egg and spoon race, but it was not easy for them.', 'Their first egg fell and broke, and they had to start again.', 'They did not give up, and they still finished in the shortest time.'],
-      ['Each winning class will get a box of cookies and a bottle of juice for each student.', 'Please come to the school office at lunch time on Wednesday.', 'Next year, let\'s break more records together!'],
+      ['The paper boat from Class 801 looked like a real fishing boat.', 'It even had a small paper flag on the top.', 'The students put it in a big tub of water, and it stayed up for twenty minutes.'],
+      { h: 'Special Prizes' },
+      ['The teachers also chose two classes for special prizes.', 'Class 808 got the Best Team Spirit Prize, because they cheered for every class all day.', 'Class 812 got the Most Beautiful Tower Prize for their paper tower in the shape of a dragon.'],
+      ['Each winning class will get a box of cookies and a bottle of juice for each student.', 'Please come to the school office at lunch time on Wednesday.', 'Every Grade 8 student will also get a small card with a photo of the day.', 'You can see photos of the day on the board outside the library.', 'Do you have an idea for a new game?', 'Please tell your class teacher before the end of this month.', 'Thank you, Class 811, for helping us set up the hall.', 'Next year, let\'s break more records together!'],
       { h: 'Grade 8 Teachers' }
     ],
     qs: [
@@ -385,11 +442,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     names: ['Mimi'],
     body: [
       { h: 'Sunday Night' },
-      ['Today Mom and Dad went to my cousin\'s wedding in Kaohsiung.', 'I stayed home by myself, because I have a big test on Tuesday.', 'It was my first time to be home alone all day.'],
-      ['In the morning, I studied math for three hours.', 'Then I made myself a ham and cheese sandwich for lunch.', 'It was the best sandwich in the world, or maybe I was just very hungry!'],
-      ['After lunch, I cleaned the kitchen and washed the dishes.', 'I also fed our cat, Mimi, two times.', 'In the afternoon, I taught myself a new song on the guitar with a video.'],
-      ['Around six, the house was very quiet.', 'I felt a little lonely, so I called Grandma.', 'She said, "You are the bravest girl in the family!"', 'I laughed and told her about my busy day.'],
-      ['Mom and Dad came home at nine.', 'They brought me a big box of wedding cookies.', 'Mom looked around and said, "The kitchen is cleaner than this morning!"', 'Today I learned one thing.', 'I can take care of myself, and it feels great.']
+      ['Today Mom and Dad went to my cousin\'s wedding in Kaohsiung.', 'I stayed home by myself, because I have a big test on Tuesday.', 'It was my first time to be home alone all day.', 'Before they left, Mom wrote a long list of rules and put it on the refrigerator.', 'There were ten rules, and the first one was about the door.'],
+      ['In the morning, I studied math for three hours.', 'One question was very hard, and I almost gave up.', 'I read my notes again, and at last I found the answer on my own.', 'At eleven, I took a short break and drank some water.', 'Then I made myself a ham and cheese sandwich for lunch.', 'It was the best sandwich in the world, or maybe I was just very hungry!'],
+      ['After lunch, I cleaned the kitchen and washed the dishes.', 'I also fed our cat, Mimi, two times.', 'In the afternoon, I taught myself a new song on the guitar with a video.', 'The teacher in the video played very fast, so I watched each part many times.', 'Around four, someone knocked on the door.', 'I did not open it, because Mom\'s first rule was "Never open the door to strangers."', 'From the window, I saw a man with a box for the family next door.'],
+      ['Around six, the house was very quiet.', 'I felt a little lonely, so I called Grandma.', 'She said, "You are the bravest girl in the family!"', 'I laughed and told her about my busy day.', 'She asked me to call her again before bed.', 'After the call, I cooked some noodles with an egg for dinner.', 'Mimi sat next to me the whole time.'],
+      ['Mom and Dad came home at nine.', 'They brought me a big box of wedding cookies.', 'Mom looked around and said, "The kitchen is cleaner than this morning!"', 'Dad checked my math book and gave me a high five.', 'Mom picked up Mimi and gave her a big hug, too.', 'Today I learned one thing.', 'I can take care of myself, and it feels great.', 'But I am also glad to have my family home again.', 'Now I am very tired, so I am going to bed early tonight.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the diary mainly about?', opts: ['The writer\'s day at home on her own', 'A wedding in Kaohsiung', 'How to make a ham and cheese sandwich', 'A guitar lesson with Grandma'], a: 0,
@@ -406,12 +463,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j099', lv: 4, genre: 'ad', topic: 'shopping', title: 'Sunny Fruit Shop', zh: '陽光水果店',
     body: [
       { h: 'Sunny Fruit Shop' },
-      ['We have the freshest fruit in town!', 'Our fruit comes from farms in Chiayi and Pingtung every morning.'],
-      { table: [['Fruit', 'Price', 'This Week Only'], ['Bananas', 'NT$40 a kilo', 'Buy 2 kilos, get 1 more kilo free'], ['Mangoes', 'NT$120 a box', 'The sweetest mangoes of the year'], ['Watermelons', 'NT$90 each', 'Free cutting service'], ['Orange juice', 'NT$50 a bottle', 'Fresh every day']] },
+      ['We have the freshest fruit in town!', 'Our fruit comes from farms in Chiayi and Pingtung every morning.', 'Our family started this shop thirty years ago, and we know every farmer by name.', 'Come in and taste the sweet summer!'],
+      { table: [['Fruit', 'Price', 'This Week Only'], ['Bananas', 'NT$40 a kilo', 'Buy 2 kilos, get 1 more kilo free'], ['Mangoes', 'NT$120 a box', 'The sweetest mangoes of the year'], ['Watermelons', 'NT$90 each', 'Free cutting service'], ['Pineapples', 'NT$70 each', 'Sweet and fresh from Pingtung'], ['Guavas', 'NT$60 a bag', 'Five guavas in each bag'], ['Orange juice', 'NT$50 a bottle', 'Fresh every day']] },
       ['This week, our mangoes are the cheapest in the city.', 'Each box has six big mangoes.', 'Mangoes taste the best when they are cold.', 'Our largest watermelon weighs about 8 kilos.', 'We can cut it for you, and you can take it home in a bag.', 'Watermelon is the most popular fruit on hot summer days.', 'Bananas are great for a quick snack before sports.'],
+      { h: 'Fruit Gift Boxes' },
+      ['Do you need a gift for a friend or a teacher?', 'Our fruit gift boxes come in three sizes, from NT$600 to NT$1,500.', 'We can write a short message on a card for you.', 'Many people buy them for Chinese New Year and other holidays.', 'Please order your gift box one day before you need it.'],
+      { h: 'Fruit Tips' },
+      ['Keep bananas out of the refrigerator, or they will turn black.', 'Wash your fruit just before you eat it, not before you put it away.', 'Keep cut watermelon in the refrigerator, and eat it within one day.', 'Don\'t know what to buy today?', 'Just ask us, and we will help you choose.'],
       { h: 'Our Promise' },
-      ['We pick the best fruit ourselves.', 'Not happy with your fruit?', 'Bring it back within three days, and we will give you new fruit.'],
-      ['We are open every day from 8:00 a.m. to 8:00 p.m.', 'Spend NT$500 or more, and you get a free bottle of orange juice.', 'Children under six get a free banana on every visit.'],
+      ['We pick the best fruit ourselves.', 'We never sell old or bad fruit.', 'Not happy with your fruit?', 'Bring it back within three days, and we will give you new fruit.'],
+      ['We are open every day from 8:00 a.m. to 8:00 p.m.', 'Spend NT$500 or more, and you get a free bottle of orange juice.', 'Spend NT$1,000 or more, and we will bring your fruit to your home for free.', 'Children under six get a free banana on every visit.', 'On rainy days, you can call us and order by phone.', 'You can park in front of the shop for free for thirty minutes.'],
       { h: 'No. 66, Station Road, Chiayi' }
     ],
     qs: [
@@ -427,13 +488,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
         why: 'weighs 後面接「大約 8 公斤」，公斤是量重量的單位 → weighs 是「重量是…」。', ev: ['weighs about 8 kilos.'] }
     ] },
   { id: 'j100', lv: 4, genre: 'story', topic: 'plant', title: 'The Oldest Tree in Green Park', zh: '綠園裡最老的樹',
-    gloss: { banyan: '榕樹' },
+    gloss: { banyan: '榕樹', trunk: '樹幹' },
     body: [
-      ['In the middle of Green Park, there is a big banyan tree.', 'It is the oldest tree in our town, and it is about one hundred years old.', 'Its branches are the widest in the park, so it gives the best shade on hot days.'],
-      ['Last summer, the tree looked sick.', 'Its leaves turned yellow, and some of its branches died.', 'Grandpa Chen, the oldest man on our street, felt very sad.', 'He played under the tree as a boy, and he still sits there every afternoon.'],
-      ['My classmates and I wanted to help.', 'We asked a tree doctor for advice.', 'She checked the tree for a long time.', '"The ground around it is too hard," she said.', '"Its roots cannot get enough water and air."'],
-      ['So we did the job ourselves.', 'Every Saturday morning, we brought small tools and made the ground softer.', 'We put a short fence around the tree, so people could not stand on its roots.', 'We also gave it water on the driest days of the summer.'],
-      ['Now it is spring, and the old tree is green again.', 'New leaves are coming out on every branch.', 'Grandpa Chen sits under it again with his friends.', 'He told us, "You are the youngest tree doctors in Taiwan!"']
+      ['In the middle of Green Park, there is a big banyan tree.', 'It is the oldest tree in our town, and it is about one hundred years old.', 'Its branches are the widest in the park, so it gives the best shade on hot days.', 'Old people play chess under it, and children run around it after school.'],
+      ['Last summer, the tree looked sick.', 'Its leaves turned yellow, and some of its branches died.', 'Grandpa Chen, the oldest man on our street, felt very sad.', 'He played under the tree as a boy, and he still sits there every afternoon.', 'One day, he said to us, "This tree is my old friend, and I want it to get well."'],
+      ['My classmates and I wanted to help.', 'Our science teacher, Mr. Lin, knew a tree doctor in the next town.', 'We asked the tree doctor for advice.', 'She checked the tree for a long time.', '"The ground around it is too hard," she said.', '"Its roots cannot get enough water and air," she added.', 'Many people walked and stood near the tree every day, so the ground got hard.'],
+      ['The tree doctor also taught us about banyan trees.', 'Their roots can grow down from the branches like long hair.', 'When these roots reach the ground, each one can become a new trunk.', 'That is why an old banyan tree can look like a small forest.'],
+      ['So we did the job ourselves.', 'Every Saturday morning, we brought small tools and made the ground softer.', 'It was hard work, and our hands got dirty and tired.', 'On some Saturdays it rained, but we still went to the park in our raincoats.', 'We put a short fence around the tree, so people could not stand on its roots.', 'We also gave it water on the driest days of the summer.', 'Some neighbors saw us and came to help with big pots of water.'],
+      ['Now it is spring, and the old tree is green again.', 'New leaves are coming out on every branch.', 'Grandpa Chen sits under it again with his friends.', 'He told us, "You are the youngest tree doctors in Taiwan!"', 'We made a small sign for the fence: "Please let the old tree rest its feet."', 'The tree doctor says the tree still needs our help for a few more years.', 'So every Saturday, we still visit the tree and check its leaves.', 'Taking care of a tree is like taking care of a friend.', 'We hope the tree will stand in Green Park for another hundred years.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['Students helping an old tree get well again', 'A tree doctor\'s busy summer', 'Why banyan trees grow so fast', 'Grandpa Chen\'s life as a boy'], a: 0,

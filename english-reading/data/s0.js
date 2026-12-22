@@ -2,9 +2,10 @@
 window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e001', lv: 1, genre: 'story', topic: 'school', title: 'The Lost Eraser', zh: '不見的橡皮擦',
     body: [
-      ['Ben is in the classroom.', 'He wants to draw a cat.', 'But he cannot find his eraser.'],
-      ['He looks in his bag.', 'It is not there.', 'He looks under his desk, but it is not there.'],
-      ['Then Mia smiles at him.', 'She says, "Look at your ear!"', 'The small eraser is on his ear!', 'Ben laughs.', 'Now he can draw his cat.']
+      ['Ben is in the classroom.', 'He wants to draw a cat.', 'His cat at home is fat and orange.', 'But he cannot find his eraser.'],
+      ['He looks in his bag.', 'It is not there.', 'He looks under his desk, but it is not there.', 'He looks in his pencil box, too.', 'Where is it?', 'It is a little blue eraser from his mom.', 'Ben feels sad.'],
+      ['Then Mia smiles at him.', 'She says, "Look at your ear!"', 'The small eraser is on his ear!', 'Ben laughs.', 'Now he can draw his cat.'],
+      ['Ben draws a fat orange cat with a long tail.', 'He gives the picture to Mia.', 'She says, "Thank you, Ben!"', 'Now he puts his eraser in his pencil box.', 'He does not want to lose it again.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Where is the eraser?', opts: ["On Ben's ear", "In Ben's bag", 'Under the desk', "In Mia's hand"], a: 0, why: '文章最後說：小橡皮擦就在班的耳朵上。', ev: ['The small eraser is on his ear!'] },
@@ -14,7 +15,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e002', lv: 1, genre: 'notice', topic: 'school', title: 'Class Picnic', zh: '班級野餐', gloss: { picnic: '野餐' },
     body: [
       { h: 'Class Picnic' },
-      ['Class 5A will have a picnic on Friday.', 'We will meet at the school door at nine.', 'We will walk to the park together.', 'Please bring water, a hat, and your lunch.', 'Do not bring toys or money.', 'If it rains, we will watch a movie in the classroom.', 'Have fun!']
+      ['Class 5A will have a picnic on Friday.', 'We will meet at the school door at nine.', 'We will walk to the park together.', 'It is about twenty minutes from our school.', 'Please wear your sports shoes.'],
+      ['Please bring water, a hat, and your lunch.', 'Do not bring toys or money.', 'You can bring a small bag for your trash.'],
+      ['At the park, we will play games on the grass.', 'Then we will eat lunch under the big trees.', 'After lunch, our teacher will tell a funny story.', 'We will come back to school at one.'],
+      ['If it rains, we will watch a movie in the classroom.', 'Have fun!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When will the class meet?', opts: ['At nine on Friday', 'At ten on Friday', 'At nine on Monday', 'At noon on Sunday'], a: 0, why: '告示寫星期五野餐，九點在學校門口集合。', ev: ['picnic on Friday', 'at the school door at nine'] },
@@ -26,9 +30,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { who: 'Amy', s: ['Dad, can we get a pet?'] },
       { who: 'Dad', s: ['What kind of pet do you want?'] },
       { who: 'Amy', s: ['I want a rabbit.', 'It is soft and quiet.'] },
+      { who: 'Dad', s: ['What about a dog?', 'Dogs are fun, too.'] },
+      { who: 'Amy', s: ['A dog is too big for our home.', 'And it is very loud at night.'] },
       { who: 'Dad', s: ['A rabbit needs food and water every day.', 'Can you take care of it?'] },
-      { who: 'Amy', s: ['Yes!', 'I can give it food after school.'] },
-      { who: 'Dad', s: ['OK.', "Let's go to the pet shop on Sunday."] }
+      { who: 'Amy', s: ['Yes!', 'I can give it food after school.', 'I can clean its home on Saturday, too.'] },
+      { who: 'Dad', s: ['Where can it sleep?'] },
+      { who: 'Amy', s: ['It can sleep in a big box in my room.', 'I can put some soft paper in it.'] },
+      { who: 'Dad', s: ['OK.', "Let's go to the pet shop on Sunday."] },
+      { who: 'Amy', s: ['Thank you, Dad!', 'I am so happy!'] }
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What pet does Amy want?', opts: ['A rabbit', 'A dog', 'A cat', 'A bird'], a: 0, why: '艾美說她想要一隻兔子，因為兔子又軟又安靜。', ev: ['I want a rabbit.'] },
@@ -38,8 +47,9 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e004', lv: 1, genre: 'diary', topic: 'festival', title: 'Moon Festival Night', zh: '中秋節的晚上',
     body: [
       { h: 'Sunday, September 21' },
-      ['Today is the Moon Festival.', 'My family eats dinner outside.', 'Grandpa cooks fish and meat.', 'My little brother eats three moon cakes.', 'Then he feels sick!'],
-      ['The moon is big and round.', 'We sit together and look at it.', 'I am happy tonight.']
+      ['Today is the Moon Festival.', 'Grandma and Grandpa come to our house.', 'My family eats dinner outside.', 'Grandpa cooks fish and meat.', 'My little brother eats three moon cakes.', 'Then he feels sick!', 'Mom gives him some hot tea.'],
+      ['The moon is big and round.', 'We sit together and look at it.', 'Grandma tells us a story about the moon.', 'A woman and a white rabbit live there.', 'I look for the rabbit, but I cannot see it.', 'I am happy tonight.'],
+      ['I want to see the moon with my family every year.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Who cooks the food?', opts: ['Grandpa', 'The writer', 'Little brother', 'Mom'], a: 0, why: '日記寫：爺爺煮魚和肉。', ev: ['Grandpa cooks fish and meat.'] },
@@ -49,9 +59,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'm001', lv: 2, genre: 'letter', topic: 'family', title: 'A Letter to Grandma', zh: '寫給奶奶的信', names: ['Mimi'],
     body: [
       { h: 'Dear Grandma,' },
-      ['How are you?', 'I miss you and your cat, Mimi.', 'School is busy this month, but I am fine.'],
-      ['Next Saturday, Mom and I will take the train to Tainan.', 'We will arrive at your house at about two in the afternoon.', 'Mom wants to cook dinner for you.', 'I want to make a card for you, too.'],
-      ['Can we visit the old street after dinner?', 'I want to buy some sweet snacks there.', 'Please tell Mimi that I am coming!'],
+      ['How are you?', 'I miss you and your cat, Mimi.', 'Does she still sleep on the sofa all day?', 'School is busy this month, but I am fine.', 'I am learning a new song on the piano.'],
+      ['Next Saturday, Mom and I will take the train to Tainan.', 'We will arrive at your house at about two in the afternoon.', 'Mom wants to cook dinner for you.', 'She will make your favorite fish soup.', 'I want to make a card for you, too.', 'I will draw you and Mimi on it.'],
+      ['Can we visit the old street after dinner?', 'I want to buy some sweet snacks there.', 'Last time, we ate ice cream and walked for a long time.', 'I still remember the red lights on that street.'],
+      ['On Sunday morning, can you teach me to make dumplings?', 'Your dumplings are the best in the world.', 'I will play my new song for you before we go home.', 'Please tell Mimi that I am coming!'],
       { h: 'Love, Lily' }
     ],
     qs: [
@@ -62,10 +73,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm002', lv: 2, genre: 'schedule', topic: 'travel', title: 'The Free Zoo Bus', zh: '動物園免費公車',
     body: [
-      ['The Sunny Zoo has a free bus for visitors.', 'The bus leaves from Green Park Station.'],
+      ['The Sunny Zoo has a free bus for visitors.', 'The bus leaves from Green Park Station.', 'It takes about thirty minutes to get to the zoo.', 'You do not need a ticket for the bus.'],
       { h: 'Free Zoo Bus' },
       { table: [['Bus', 'Leaves the station', 'Gets to the zoo'], ['No. 1', '8:30 a.m.', '9:00 a.m.'], ['No. 2', '10:00 a.m.', '10:30 a.m.'], ['No. 3', '1:00 p.m.', '1:30 p.m.']] },
-      ['The last bus back to the station leaves the zoo at 5:00 p.m.', 'There is no bus on Mondays because the zoo is closed.', 'Each bus has forty seats, so please come early.']
+      ['The last bus back to the station leaves the zoo at 5:00 p.m.', 'There is no bus on Mondays because the zoo is closed.', 'Each bus has forty seats, so please come early.'],
+      { h: 'On the Bus' },
+      ['Please wait in line at the bus stop.', 'Do not eat or drink on the bus.', 'Young children must sit with a parent.', 'Dogs and cats cannot ride the bus.'],
+      { h: 'At the Zoo' },
+      ['The zoo opens at 9:00 a.m. and closes at 5:30 p.m.', 'Tickets are NT$100 for each person and NT$50 for students.', 'Children under six can go in for free.', 'You can buy tickets at the zoo gate.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When does the No. 2 bus get to the zoo?', opts: ['10:30 a.m.', '10:00 a.m.', '9:00 a.m.', '1:30 p.m.'], a: 0, why: '表上 2 號車上午 10:00 從車站出發，10:30 到動物園。', ev: ['No. 2'] },
@@ -74,9 +89,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm003', lv: 2, genre: 'info', topic: 'science', title: 'Rainbows', zh: '彩虹', gloss: { spray: '噴' },
     body: [
-      ['Have you ever seen a rainbow?', 'A rainbow often comes after rain, when the sun comes out again.'],
-      ['Light from the sun looks white, but it has many colors in it.', 'When the light goes into small drops of water, the drops break it into colors.', 'That is how we get red, orange, yellow, green, blue, and purple.'],
-      ['You can make a rainbow at home, too.', 'Stand with your back to the sun on a sunny morning.', 'Then spray water into the air and look carefully.']
+      ['Have you ever seen a rainbow?', 'A rainbow often comes after rain, when the sun comes out again.', 'It looks like a long road of colors in the sky.'],
+      ['Light from the sun looks white, but it has many colors in it.', 'When the light goes into small drops of water, the drops break it into colors.', 'That is how we get red, orange, yellow, green, blue, and purple.', 'Red is always on the top, and purple is at the bottom.'],
+      ['You can only see a rainbow when the sun is behind you.', 'So in the morning, you should look to the west.', 'In the late afternoon, you should look to the east.', 'Sometimes you can even see two rainbows at the same time!', 'The second one is lighter, and its colors are in the other order.'],
+      ['You can make a rainbow at home, too.', 'Stand with your back to the sun on a sunny morning.', 'Then spray water into the air and look carefully.', 'You may see a small rainbow in front of you.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['How rainbows are made', 'Why the sun is hot', 'How to draw a picture', 'What rain tastes like'], a: 0, why: '文章說明彩虹怎麼出現，最後還教你在家做彩虹。', ev: ['A rainbow often comes after rain, when the sun comes out again.'] },
@@ -86,10 +102,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h001', lv: 3, genre: 'story', topic: 'sport', title: 'The Last Runner', zh: '最後一棒', gloss: { relay: '接力', baton: '接力棒' },
     body: [
-      ["On Sports Day, Kevin's class was in the relay race.", 'Kevin was the last runner, so everyone was watching him.'],
-      ['When Kevin got the baton, his team was in second place.', 'He ran as fast as he could.', 'In the middle of the race, he fell down and hurt his knee.'],
-      ['For a moment, Kevin wanted to cry.', 'Then he heard his friends shouting his name.', 'He stood up and kept running.', 'His team finished last, but the whole class cheered for him.'],
-      ['After the race, Kevin felt sad at first.', 'His teacher said, "Winning is nice, but not giving up is better."', 'Kevin smiled and decided to practice every morning.']
+      ["On Sports Day, Kevin's class was in the relay race.", 'The playground was full of students and parents.', 'Kevin was the last runner, so everyone was watching him.', 'His hands were cold, and his heart was beating fast.'],
+      ['When Kevin got the baton, his team was in second place.', 'He ran as fast as he could.', 'Soon he was very close to the runner in first place.', 'In the middle of the race, he fell down and hurt his knee.'],
+      ['For a moment, Kevin wanted to cry.', 'Other runners passed him one by one.', 'Then he heard his friends shouting his name.', 'He stood up and kept running.', 'His knee hurt a lot, but he did not stop.', 'His team finished last, but the whole class cheered for him.'],
+      ['After the race, Kevin felt sad at first.', 'He sat alone under a tree and looked at his knee.', 'His teacher came over and helped him wash it.', 'His teacher said, "Winning is nice, but not giving up is better."', 'Kevin smiled and decided to practice every morning.'],
+      ['The next day, Kevin got up at six.', 'He ran around the park near his home before school.', 'A few days later, two classmates saw him and joined him.', 'Soon, five friends were running together every morning.'],
+      ['One year later, Kevin was the last runner again.', 'This time, he did not fall, and his team came in second.', 'Kevin was proud, because he never gave up.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['A boy who does not give up in a race', 'A boy who easily wins first place for his team', 'A class that cleans the school after a race', 'A teacher who runs very fast'], a: 0, why: '故事的重點是凱文跌倒後還是站起來跑完，而且決定繼續練習。', ev: ['He stood up and kept running.'] },
@@ -99,10 +117,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h002', lv: 3, genre: 'info', topic: 'animal', title: 'A Winter Bird in Tainan', zh: '冬天來台南的鳥', gloss: { spoonbill: '琵鷺', shallow: '淺的' },
     body: [
-      ['Every winter, a special bird comes to Tainan.', 'It is the black-faced spoonbill.', 'Its long black mouth looks like a big spoon, so people gave it this name.'],
-      ['Spoonbills live in the north, in places like Korea, during the summer.', 'When the weather gets cold, they fly south to warmer places.', 'Tainan is one of their favorite homes because it has a lot of fish and shallow water.', 'Many of them stay from October to April.'],
-      ['Long ago, there were only a few hundred of these birds in the world.', 'People in Taiwan and other countries worked hard to protect them.', 'Today there are more than six thousand.'],
-      ['If you visit Tainan in winter, you may see them looking for food in the water.']
+      ['Every winter, a special bird comes to Tainan.', 'It is the black-faced spoonbill.', 'Its long black mouth looks like a big spoon, so people gave it this name.', 'Its face and legs are black, but its body is white.', 'In spring, it grows some yellow feathers on its head.'],
+      ['Spoonbills live in the north, in places like Korea, during the summer.', 'When the weather gets cold, they fly south to warmer places.', 'Tainan is one of their favorite homes because it has a lot of fish and shallow water.', 'Many of them stay from October to April.', 'Some also spend the winter in other parts of Asia.'],
+      ['Long ago, there were only a few hundred of these birds in the world.', 'People in Taiwan and other countries worked hard to protect them.', 'They kept the water clean and made safe places for the birds to rest.', 'Today there are more than six thousand.'],
+      ['Spoonbills have a special way to find food.', 'They walk slowly in the water and move their mouths from side to side.', 'When they feel a small fish, they close their mouths very quickly.', 'During the day, they often sleep and stand on one leg.'],
+      ['If you visit Tainan in winter, you may see them looking for food in the water.', 'Please watch them from far away and keep quiet.', 'Loud sounds can make them fly away, and they need a lot of rest before the long trip back north.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When do many of the birds stay in Tainan?', opts: ['From October to April', 'From April to October', 'Only in summer', 'All year'], a: 0, why: '文章說很多黑面琵鷺十月來、四月走，也就是冬天待在台南。', ev: ['Many of them stay from October to April.'] },
@@ -112,12 +131,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h003', lv: 3, genre: 'howto', topic: 'food', title: 'Make Your Own Bubble Tea', zh: '自己做珍珠奶茶', gloss: { tapioca: '粉圓', bubble: '泡泡（珍奶）' },
     body: [
-      ['Bubble tea is a famous drink from Taiwan.', 'You can buy it in many shops, but you can also make it at home.'],
+      ['Bubble tea is a famous drink from Taiwan.', 'The "bubbles" are the small, soft tapioca balls at the bottom of the cup.', 'You can buy it in many shops, but you can also make it at home.', 'It is easy and fun, and it takes less than an hour.'],
       { h: 'What you need' },
-      { table: [['Thing', 'How much'], ['Black tea', '1 cup'], ['Milk', 'half a cup'], ['Tapioca balls', '3 spoons'], ['Ice', 'some']] },
+      { table: [['Thing', 'How much'], ['Black tea', '1 cup'], ['Milk', 'half a cup'], ['Tapioca balls', '3 spoons'], ['Sugar', '1 spoon'], ['Ice', 'some']] },
       { h: 'Steps' },
       ['First, cook the tapioca balls in hot water for about twenty minutes.', 'Next, put them into a glass and add a little sugar.', 'Then pour in the cold tea and the milk.', 'Finally, add some ice and mix everything with a big straw.'],
-      ['Be careful with the hot water, and ask an adult to help you.', 'Now enjoy your drink!']
+      ['Be careful with the hot water, and ask an adult to help you.', 'Now enjoy your drink!'],
+      { h: 'Tips' },
+      ['Make the tea early and put it in the fridge, so it is cold.', 'If you like it sweeter, add more sugar, but not too much.', 'You can also use green tea or fruit juice in place of black tea.', 'Drink it soon, because the tapioca balls get hard when they stay cold for a long time.', 'You can make a different drink every weekend and share it with your family.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'How long do you cook the tapioca balls?', opts: ['About twenty minutes', 'About two minutes', 'About one hour', 'About ten seconds'], a: 0, why: '步驟第一步說：粉圓要在熱水裡煮大約二十分鐘。', ev: ['for about twenty minutes'] },

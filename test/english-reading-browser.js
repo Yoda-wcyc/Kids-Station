@@ -56,7 +56,7 @@ async function run() {
   // 第一篇：答錯第 1 題、其他答對
   await press('#er-go'); for (let i = 0; i < 50 && (await ev('return location.search')) === ''; i++) await sleep(100); for (let i = 0; i < 50 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(250); await ev(HOOK);
   assert(await ev(`return location.search === '?a=${order[0]}' && !!document.getElementById('er-art')`), 'article page opened from the big card');
-  assert(await ev(`const p = document.getElementById('er-art'); return getComputedStyle(p).position === 'sticky' && p.getBoundingClientRect().height <= innerHeight * 0.5`), 'article panel is sticky and ≤ half the screen');
+  assert(await ev(`const p = document.getElementById('er-art'); return getComputedStyle(p).position === 'sticky' && p.getBoundingClientRect().height <= innerHeight * 0.62`), 'article panel is sticky and ≤ ~60% of the screen');
   await press('#er-start');
   await answerCur(false);
   assert(await ev(`const c = document.getElementById('erq0'); return c.querySelector('.fb.no') && /答案在這句/.test(c.textContent) && c.querySelector('.fb').textContent.length > 20`), 'wrong answer: shows 中文解說 + evidence quote');

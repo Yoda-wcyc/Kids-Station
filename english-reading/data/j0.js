@@ -4,11 +4,15 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j000', lv: 4, genre: 'notice', topic: 'club', title: 'Club Day Is Coming!', zh: '社團博覽會要來了！',
     body: [
       { h: 'Club Day at Green Hill Junior High' },
-      ['Are you a new student at our school?', 'Come to Club Day and find a good club for you!', 'Club Day is this Friday afternoon.', 'It is in the school gym from 1:30 to 4:00 p.m.'],
+      ['Are you a new student at our school?', 'Come to Club Day and find a good club for you!', 'Club Day is this Friday afternoon.', 'It is in the school gym from 1:30 to 4:00 p.m.', 'At Club Day, you can meet the club teachers and members.', 'You can watch their shows and try some fun things, too.'],
       ['There are eight clubs at our school this year.', 'Here are four of them.'],
       { table: [['Club', 'Place', 'What can you do there?'], ['Art Club', 'Room 201', 'Draw and paint pictures.'], ['Dance Club', 'The gym', 'Learn hip-hop dance.'], ['Science Club', 'Room 305', 'Make a small robot.'], ['English Club', 'The library', 'Sing songs and act in short plays.']] },
+      ['The other four are the Music Club, the Cooking Club, the Reading Club, and the Computer Club.', 'You can visit all eight clubs in the gym on Club Day.'],
+      { h: 'Club Day Schedule' },
+      { table: [['Time', 'What is happening?'], ['1:30 p.m.', 'Welcome talk from the club teachers'], ['1:50 p.m.', 'Club shows on the stage'], ['2:40 p.m.', 'Visit the clubs and ask questions'], ['4:00 p.m.', 'Go back to your classroom']] },
       ['Each student can join one or two clubs.', 'Please write your name and class on the club list at the door.', 'There are only twenty places in the Dance Club, so please come early.'],
-      ['Do not run in the gym, and please keep it clean.', 'Any questions?', 'Please talk to Ms. Wang in the school office.']
+      ['Club classes are on Wednesday afternoons from 3:10 to 4:00 p.m.', 'They begin in the third week of September.', 'Do you need anything for your club, like paint or dance shoes?', 'Please ask the club teachers on Club Day.'],
+      ['Do not run in the gym, and please keep it clean.', 'Any questions?', 'Please talk to Ms. Wang in the school office.', 'Have a great time at Club Day, and see you on Friday!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is this notice mainly about?', opts: ['A school day for joining clubs', 'A new dance class in the city', 'A test for new students', 'A basketball game on Friday'], a: 0,

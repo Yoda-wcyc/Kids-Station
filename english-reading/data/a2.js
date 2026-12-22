@@ -3,8 +3,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e021', lv: 1, genre: 'story', topic: 'animal', title: 'Lucky at the School Door', zh: '校門口的小狗', names: ['Lucky'],
     body: [
       ['Every morning, a little brown dog sits at the school door.', 'He has no home.', 'The children call him Lucky.'],
-      ['Ben gives him water.', 'Amy gives him some bread.', 'Lucky is very happy, and he jumps up and down.'],
-      ['One day, Lucky is not at the door.', 'The children are sad.', 'Then Mr. Lin comes to school with Lucky.', '"He lives with me now," Mr. Lin says.', 'Everyone claps.']
+      ['Ben gives him water.', 'Amy gives him some bread.', 'Lucky is very happy, and he jumps up and down.', 'After school, he walks with the children to the bus stop.'],
+      ['At night, Lucky sleeps under a big tree near the door.', 'When it rains, he is cold and wet.', 'The children worry about him.'],
+      ['One day, Lucky is not at the door.', 'The children are sad.', 'They look for him in the park and on the street.', 'Where is Lucky?'],
+      ['Then Mr. Lin comes to school with Lucky.', '"He lives with me now," Mr. Lin says.', 'Everyone claps.', 'Now Lucky comes to school with Mr. Lin every day.', 'He still waits at the door for his friends.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does Amy give Lucky?', opts: ['Some bread', 'Some water', 'A new home', 'Some milk'], a: 0, why: '第二段說：艾美給小狗一些麵包；給水的是班。', ev: ['Amy gives him some bread.'] },
@@ -13,9 +15,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e022', lv: 1, genre: 'info', topic: 'animal', title: 'Birds at Our School', zh: '校園裡的小鳥',
     body: [
-      ['Many birds live at our school.', 'You can see them in the trees and on the grass.'],
-      ['Some birds are small and brown.', 'They often look for bugs on the grass.', 'Some birds are black and white.', 'They sing in the morning.'],
-      ['Birds are our friends.', 'Please do not run after them.', 'Just watch them quietly and listen to their songs.']
+      ['Many birds live at our school.', 'You can see them in the trees and on the grass.', 'Some of them sit on the windows of our classroom.'],
+      ['Some birds are small and brown.', 'They often look for bugs on the grass.', 'They move with quick little jumps.', 'Some birds are black and white.', 'They sing in the morning.', 'Their songs are loud and happy.'],
+      ['Some birds are green.', 'They like the fruit in the tall trees.', 'It is hard to see them in the green leaves.'],
+      ['In spring, some birds make homes in the trees.', 'Soon you can hear the baby birds.', 'They are always hungry!'],
+      ['Birds are our friends.', 'Please do not run after them.', 'Please do not climb the trees to see the babies.', 'Just watch them quietly and listen to their songs.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When do the black and white birds sing?', opts: ['In the morning', 'At night', 'At noon', 'In the evening'], a: 0, why: '第二段說：黑白色的鳥會在早上唱歌。', ev: ['They sing in the morning.'] },
@@ -26,10 +30,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { who: 'Tom', s: ['Mom, is there school today?'] },
       { who: 'Mom', s: ['No, there is no school.', 'A typhoon is coming.'] },
+      { who: 'Tom', s: ['When will it get here?'] },
+      { who: 'Mom', s: ['It will be here tonight.', 'Look at the trees outside.', 'They are moving in the wind.'] },
       { who: 'Tom', s: ['Can I play in the park?'] },
-      { who: 'Mom', s: ['No, it is not safe outside.', 'The wind is too strong.'] },
-      { who: 'Tom', s: ['OK.', 'Then can we make a cake at home?'] },
-      { who: 'Mom', s: ['Good idea!', 'We have eggs and milk.'] }
+      { who: 'Mom', s: ['No, it is not safe outside.', 'The wind is too strong.', 'Please help me close the windows.'] },
+      { who: 'Tom', s: ['OK, Mom.', 'Now what can I do at home?'] },
+      { who: 'Mom', s: ['You can read a book or draw a picture.'] },
+      { who: 'Tom', s: ['I want to do something fun with you.', 'Then can we make a cake at home?'] },
+      { who: 'Mom', s: ['Good idea!', 'We have eggs and milk.', 'Go and wash your hands first.'] }
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Why is there no school today?', opts: ['A typhoon is coming.', 'It is Sunday.', 'Tom is sick.', 'The school is closed for a party.'], a: 0, why: '媽媽說今天不用上學，因為颱風要來了。', ev: ['A typhoon is coming.'] },
@@ -39,9 +47,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e024', lv: 1, genre: 'diary', topic: 'plant', title: 'My Bean Plant', zh: '我的豆子', gloss: { soil: '泥土' },
     body: [
       { h: 'Monday, March 3' },
-      ['Today our teacher gives us some beans.', 'I put three beans in a cup of soil.', 'I give them a little water.'],
+      ['Today our teacher gives us some beans.', 'I put three beans in a cup of soil.', 'I give them a little water.', 'I write my name on the cup.', 'Then I put it by the window.'],
+      { h: 'Wednesday, March 5' },
+      ['I look at my cup after lunch.', 'Nothing is there.', 'My friend Ben says, "Wait and see."', 'I give the beans some water again.'],
       { h: 'Friday, March 7' },
-      ['I see something green in my cup!', 'It is a very small plant.', 'I am so happy.', 'I want to see it grow every day.']
+      ['I see something green in my cup!', 'It is a very small plant.', 'I am so happy.', 'I want to see it grow every day.'],
+      { h: 'Monday, March 10' },
+      ['My plant is taller now.', 'It has two little leaves.', 'I take it home and show it to Mom.', 'She says I am a good farmer.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'How many beans does the writer put in the cup?', opts: ['Three', 'Two', 'Four', 'Seven'], a: 0, why: '星期一的日記寫：我把三顆豆子放進一杯土裡。', ev: ['I put three beans in a cup of soil.'] },
@@ -52,7 +64,9 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Beach Clean-Up Day' },
       ['Come and help clean our beach!'],
-      ['We will meet at Blue Sky Beach on Saturday at eight.', 'Please wear a hat and bring water.', 'We will give you a big bag.', 'Pick up bottles, paper, and other trash.', 'Do not touch glass with your hands.', 'Tell us about it.'],
+      ['Every week, the sea brings bottles and bags to our beach.', 'Fish and birds sometimes eat them and get sick.', 'We need your help!'],
+      ['We will meet at Blue Sky Beach on Saturday at eight.', 'Please wear a hat and bring water.', 'Old shoes are good because the beach gets hot.', 'We will give you a big bag.', 'Pick up bottles, paper, and other trash.', 'Do not touch glass with your hands.', 'Tell us about it.'],
+      ['Children must come with a mom or dad.', 'At noon, we will stop and eat lunch under the trees.'],
       ["Let's keep the sea clean for the fish!"]
     ],
     qs: [
@@ -62,10 +76,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e026', lv: 1, genre: 'schedule', topic: 'animal', title: 'Lunch Time for Zoo Animals', zh: '動物園餵食時間', names: ['Happy Zoo'],
     body: [
-      ['Come and watch the animals eat at Happy Zoo!'],
+      ['Come and watch the animals eat at Happy Zoo!', 'It is fun to see them at lunch time.'],
       { h: 'Animal Lunch Time' },
       { table: [['Animal', 'Time'], ['Monkeys', '9:30 a.m.'], ['Elephants', '11:00 a.m.'], ['Bears', '2:00 p.m.'], ['Lions', '4:00 p.m.']] },
-      ['The bears eat fish.', 'The monkeys eat bananas and apples.', 'The elephants eat a lot of grass.', 'Please do not give your food to the animals.']
+      ['The bears eat fish.', 'They like to eat by the water.', 'The monkeys eat bananas and apples.', 'They sit in the trees and eat with their hands.', 'The elephants eat a lot of grass.', 'They pick it up with their long noses.', 'The lions eat meat.', 'They eat very fast!'],
+      ['Please do not give your food to the animals.', 'Our food can make them sick.', 'Please be quiet, too.', 'The animals do not like loud noises.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When do the elephants eat?', opts: ['11:00 a.m.', '9:30 a.m.', '2:00 p.m.', '4:00 p.m.'], a: 0, why: '表上大象（Elephants）的時間是上午 11:00。', ev: ['11:00 a.m.'] },
@@ -75,9 +90,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e027', lv: 1, genre: 'letter', topic: 'weather', title: 'Rain Every Day', zh: '天天下雨',
     body: [
       { h: 'Dear Jenny,' },
-      ['It rains every day in Taipei this month.', 'My shoes are always wet.', 'I cannot ride my bike to the park.'],
-      ['But I like the rain, too.', 'I wear my yellow coat and jump in the water.', 'My little sister watches me.', 'She laughs and says, "You look like a duck!"'],
-      ['Is it rainy in your city, too?', 'Please write back soon.'],
+      ['It rains every day in Taipei this month.', 'The sky is gray all day long.', 'My shoes are always wet.', 'I cannot ride my bike to the park.', 'After school, I just read books at home.'],
+      ['But I like the rain, too.', 'I wear my yellow coat and jump in the water.', 'My little sister watches me.', 'She laughs and says, "You look like a duck!"', 'Then we go inside and drink hot milk.'],
+      ['Mom says the rain is good for the trees and the farms.', 'After the rain, our garden looks very green.', 'The birds come out and sing again.'],
+      ['Is it rainy in your city, too?', 'What do you do on rainy days?', 'Please write back soon.'],
       { h: 'Your friend, Amy' }
     ],
     qs: [
@@ -87,9 +103,9 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e028', lv: 1, genre: 'howto', topic: 'plant', title: 'Grow Green Onions in Water', zh: '用水種蔥', gloss: { onions: '蔥' },
     body: [
-      ['You can grow green onions at home.'],
-      ['First, cut the green onions.', 'Ask Mom or Dad to help you cut.', 'Keep the white end.', 'Next, put the white end in a cup of water.', 'Then put the cup near a window.', 'Change the water every two days.'],
-      ['Soon you will see new leaves.', 'Now you can cut them and eat them!']
+      ['You can grow green onions at home.', 'It is easy and fun.', 'You only need some green onions, a cup, and water.'],
+      ['First, cut the green onions.', 'Ask Mom or Dad to help you cut.', 'Keep the white end.', 'It is about as long as your finger.', 'Next, put the white end in a cup of water.', 'Do not put in too much water.', 'Then put the cup near a window.', 'Green onions like the sun.', 'Change the water every two days.'],
+      ['Soon you will see new leaves.', 'They grow a little every day.', 'In about one week, they are tall and green.', 'Now you can cut them and eat them!', 'They are good in soup and in eggs.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'How often should you change the water?', opts: ['Every two days', 'Every day', 'Every week', 'Every two weeks'], a: 0, why: '步驟最後一句說：每兩天換一次水。', ev: ['Change the water every two days.'] },
@@ -98,9 +114,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e029', lv: 1, genre: 'story', topic: 'ocean', title: 'The Little Turtle', zh: '小海龜', gloss: { plastic: '塑膠' },
     body: [
-      ['Ben and his dad walk on the beach.', 'They see a little turtle near the water.', 'It cannot move well.'],
-      ['A plastic bag is on its leg.', 'Dad takes the bag off slowly.'],
-      ['Then the turtle walks to the sea.', 'It swims away in the blue water.', 'Ben waves and says, "Bye, little friend!"', 'He puts the bag in a trash can.']
+      ['It is a sunny morning.', 'Ben and his dad walk on the beach.', 'They want to watch the sea birds.', 'They see a little turtle near the water.', 'It cannot move well.'],
+      ['Ben runs to it.', 'A plastic bag is on its leg.', 'The turtle looks tired.', '"Do not be afraid," Ben says softly.', 'Dad takes the bag off slowly.'],
+      ['Then the turtle walks to the sea.', 'It swims away in the blue water.', 'Ben waves and says, "Bye, little friend!"', 'He puts the bag in a trash can.'],
+      ['On the way home, Ben sees more bags and bottles.', 'He and Dad pick them up, too.', '"Now the beach is a little cleaner," Dad says.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: "What is on the turtle's leg?", opts: ['A plastic bag', 'A piece of paper', 'Some fish', 'A trash can'], a: 0, why: '第二段說：一個塑膠袋卡在海龜的腳上。', ev: ['A plastic bag is on its leg.'] },
@@ -110,7 +127,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e030', lv: 1, genre: 'notice', topic: 'animal', title: 'Lost Cat', zh: '找貓', names: ['Coco'],
     body: [
       { h: 'Lost Cat' },
-      ['Have you seen our cat, Coco?', 'She is small and white.', 'She has one black ear and blue eyes.', 'She is very shy.', 'We lost her near Park Street on Sunday night.', 'If you see her, please tell Mr. Chen at the fruit shop.', 'Thank you!']
+      ['Have you seen our cat, Coco?', 'She is small and white.', 'She has one black ear and blue eyes.', 'She wears a red bell on her neck.'],
+      ['She is very shy.', 'She may hide under cars or in small boxes.', 'Please do not run after her.', 'Just call her name softly.', 'She likes fish, so you can give her some.'],
+      ['We lost her near Park Street on Sunday night.', 'She is only two years old.', 'Our children miss her very much.', 'They cannot sleep well at night.'],
+      ['If you see her, please tell Mr. Chen at the fruit shop.', 'Thank you!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does Coco look like?', opts: ['White with one black ear', 'Black with one white ear', 'White with brown eyes', 'Small and gray'], a: 0, why: '告示寫：可可又小又白，有一隻黑色的耳朵和藍眼睛。', ev: ['She has one black ear and blue eyes.'] },
@@ -119,9 +139,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e031', lv: 1, genre: 'info', topic: 'weather', title: 'Four Seasons in Taiwan', zh: '台灣的四季', gloss: { season: '季節' },
     body: [
-      ['Taiwan has four seasons.', 'Each season has its own weather.'],
-      ['Spring is warm, and many flowers come out.', 'Summer is very hot.', 'People like to swim and eat ice cream.', 'Fall is cool and windy.', 'It is a good time to fly a kite.', 'Winter is cold and often rainy in Taipei.', 'People drink hot soup to stay warm.'],
-      ['Which season do you like best?']
+      ['Taiwan has four seasons.', 'Each season has its own weather.', 'You can have fun in every season.'],
+      ['Spring is warm, and many flowers come out.', 'Sometimes it rains a little, too.', 'Families go to the mountains to see the flowers.'],
+      ['Summer is very hot.', 'People like to swim and eat ice cream.', 'Sometimes a typhoon comes in summer.', 'Then people stay at home.'],
+      ['Fall is cool and windy.', 'It is a good time to fly a kite.', 'Many people also like to ride bikes in the fall.'],
+      ['Winter is cold and often rainy in Taipei.', 'People drink hot soup to stay warm.', 'On very cold days, there is snow on some high mountains.'],
+      ['Which season do you like best?', 'Why do you like it?']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Which season is a good time to fly a kite?', opts: ['Fall', 'Spring', 'Summer', 'Winter'], a: 0, why: '文章說秋天涼涼的、風很大，是放風箏的好時候。', ev: ['It is a good time to fly a kite.'] },
@@ -132,10 +155,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { who: 'Mia', s: ['Mr. Lin, what are these small green plants?'] },
       { who: 'Mr. Lin', s: ['They are tomato plants.', 'Soon they will have red tomatoes.'] },
-      { who: 'Mia', s: ['Wow!', 'Can I help you?'] },
-      { who: 'Mr. Lin', s: ['Sure.', 'Please give them some water.', 'They need water every day.'] },
-      { who: 'Mia', s: ['OK!', 'Can we eat the tomatoes later?'] },
-      { who: 'Mr. Lin', s: ['Yes.', 'We can eat them together at lunch.'] }
+      { who: 'Mia', s: ['Wow!', 'When will the tomatoes be red?'] },
+      { who: 'Mr. Lin', s: ['In about two months.', 'First they will have small yellow flowers.', 'Then the flowers will turn into green tomatoes.'] },
+      { who: 'Mia', s: ['Can I help you?'] },
+      { who: 'Mr. Lin', s: ['Sure.', 'Please give them some water.', 'They need water every day.', 'But do not give them too much.'] },
+      { who: 'Mia', s: ['OK!', 'I can come here every morning before class.', 'Can we eat the tomatoes later?'] },
+      { who: 'Mr. Lin', s: ['Yes.', 'We can eat them together at lunch.', 'Thank you for your help, Mia.'] }
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What plants are in the garden?', opts: ['Tomato plants', 'Flowers', 'Green beans', 'Small banana trees'], a: 0, why: '林老師說：這些是番茄的植物，很快就會長出紅番茄。', ev: ['They are tomato plants.'] },
@@ -145,10 +170,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'e033', lv: 1, genre: 'diary', topic: 'ocean', title: 'A Day at the Aquarium', zh: '參觀水族館', gloss: { aquarium: '水族館', jellyfish: '水母', shark: '鯊魚' },
     body: [
       { h: 'Saturday, July 12' },
-      ['Today I go to the aquarium with my family.', 'There are many kinds of fish.'],
-      ['I like the jellyfish best.', 'They are pink and look like small umbrellas.', 'They move slowly in the water.'],
-      ['I also see a big shark.', 'It has many big teeth!', 'My brother hides behind Dad.'],
-      ['I want to come back again.']
+      ['Today I go to the aquarium with my family.', 'There are many kinds of fish.', 'Some are as big as me, and some are very small.', 'Some are red, yellow, or blue.'],
+      ['I like the jellyfish best.', 'They are pink and look like small umbrellas.', 'They move slowly in the water.', 'I watch them for a long time.'],
+      ['I also see a big shark.', 'It has many big teeth!', 'My brother hides behind Dad.', 'Dad laughs and says, "It cannot get out of the water."'],
+      ['At the end, we go to a small shop.', 'Mom buys me a pink jellyfish toy.', 'I put it on my bed.'],
+      ['I want to come back again.', 'Next time, I want to see the sea turtles.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does the writer like best?', opts: ['The jellyfish', 'The shark', 'The big fish', 'The small umbrellas'], a: 0, why: '第二段第一句就說：我最喜歡水母。', ev: ['I like the jellyfish best.'] },
@@ -157,9 +183,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e034', lv: 1, genre: 'schedule', topic: 'weather', title: 'Weather This Week', zh: '這星期的天氣',
     body: [
-      ['Here is the weather for this week in Taichung.'],
+      ['Here is the weather for this week in Taichung.', 'It is a little cold in the morning and at night.'],
       { table: [['Day', 'Weather'], ['Monday', 'Sunny'], ['Tuesday', 'Sunny'], ['Wednesday', 'Cloudy'], ['Thursday', 'Rainy'], ['Friday', 'Rainy and windy']] },
-      ['Please bring an umbrella on Thursday and Friday.', 'Our sports day is on Tuesday.', 'The weather will be good for running.']
+      ['Please bring an umbrella on Thursday and Friday.', 'Our sports day is on Tuesday.', 'The weather will be good for running.', 'Wear a hat and bring a bottle of water.'],
+      ['On Friday, the wind will be very strong.', 'Please close your windows before you go to bed.', 'Have a nice week!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What will the weather be on Wednesday?', opts: ['Cloudy', 'Sunny', 'Rainy', 'Rainy and windy'], a: 0, why: '表上星期三（Wednesday）寫的是 Cloudy，多雲。', ev: ['Wednesday'] },
@@ -168,9 +195,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'e035', lv: 1, genre: 'story', topic: 'plant', title: "Grandpa's Mango Tree", zh: '爺爺的芒果樹', gloss: { mango: '芒果' },
     body: [
-      ["There is a big mango tree in front of Grandpa's house.", 'It is older than Dad!'],
-      ['Every summer, the tree has many sweet mangoes.', 'Lily and Grandpa pick them together.', 'They eat some and give some to their friends.'],
-      ['On hot days, Lily reads under the tree.', 'It is cool there.', 'Birds sing above her.', "She loves Grandpa's tree."]
+      ["There is a big mango tree in front of Grandpa's house.", 'It is older than Dad!', 'Grandpa takes good care of it.', 'In spring, the tree has many small flowers.', 'Then little green mangoes come out.'],
+      ['Every summer, the tree has many sweet mangoes.', 'Lily and Grandpa pick them together.', 'They eat some and give some to their friends.', 'Mom makes mango juice with the rest.'],
+      ['On hot days, Lily reads under the tree.', 'It is cool there.', 'Birds sing above her.', 'Sometimes Grandpa tells her stories about the old days.'],
+      ["She loves Grandpa's tree.", '"When I grow up, I want a mango tree, too," she says.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does Lily do under the tree?', opts: ['She reads.', 'She sleeps.', 'She sings.', 'She eats ice cream.'], a: 0, why: '第三段說：天氣熱的時候，莉莉在樹下看書。', ev: ['On hot days, Lily reads under the tree.'] },
@@ -179,10 +207,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm017', lv: 2, genre: 'story', topic: 'animal', title: 'The Bird with a Hurt Wing', zh: '受傷的小鳥',
     body: [
-      ['After school, Jack saw a small bird under a tree.', 'It could not fly because one of its wings was hurt.'],
-      ['He put the bird in a small box and took it home.', 'His mom said, "Let\'s take it to the animal doctor."'],
-      ['The doctor looked at the bird carefully.', 'She said, "Keep it warm and quiet for a week."', 'Jack gave the bird water and some seeds every day.'],
-      ['A week later, the bird could fly again.', 'Jack opened the box, and the bird flew into the sky.', 'He waved to it with a big smile.']
+      ['After school, Jack saw a small bird under a tree.', 'It could not fly because one of its wings was hurt.', 'A big cat was sitting near the tree, and Jack was worried.'],
+      ['He put the bird in a small box and took it home.', 'His mom said, "Let\'s take it to the animal doctor."', 'They went to the animal hospital by bus.', 'On the bus, Jack held the box with both hands.'],
+      ['The doctor looked at the bird carefully.', 'She said, "Keep it warm and quiet for a week."', 'She also told Jack not to touch the hurt wing.', 'Jack gave the bird water and some seeds every day.'],
+      ['He put the box in a quiet corner of his room.', 'Every morning, he looked at the bird before school.', 'In the evening, he told it about his day.', 'Little by little, the bird began to eat more and sing a little.'],
+      ['A week later, the bird could fly again.', 'Jack opened the box, and the bird flew into the sky.', 'He waved to it with a big smile.', 'He felt a little sad, but he was also very proud.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What did the doctor tell Jack to do?', opts: ['Keep the bird warm and quiet', 'Let the bird fly right away', 'Give the bird a bath', 'Take the bird back to the tree'], a: 0, why: '第三段醫生說：讓小鳥保暖、安靜地休息一個星期。', ev: ['Keep it warm and quiet for a week.'] },
@@ -192,10 +221,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm018', lv: 2, genre: 'info', topic: 'ocean', title: 'Sea Turtle Babies', zh: '海龜寶寶', gloss: { sand: '沙子' },
     body: [
-      ['Sea turtles live in the sea for most of their lives.', 'But mother turtles come back to the beach to lay their eggs.'],
-      ['In summer, a mother turtle comes out of the sea at night.', 'She digs in the sand with her back legs.', 'Then she lays many eggs and covers them with sand.'],
-      ['About two months later, baby turtles come out of the eggs.', 'They walk to the sea at night.'],
-      ['Bright lights and trash on the beach can hurt them.', 'In Penghu, people keep some beaches dark and clean for the turtles.']
+      ['Sea turtles live in the sea for most of their lives.', 'They swim a long way to find food.', 'But mother turtles come back to the beach to lay their eggs.', 'Many of them go back to the same beach where they were born.'],
+      ['In summer, a mother turtle comes out of the sea at night.', 'She moves slowly because her body is heavy on land.', 'She digs in the sand with her back legs.', 'Then she lays many eggs and covers them with sand.', 'After that, she swims back to the sea.'],
+      ['The warm sand keeps the eggs safe.', 'About two months later, baby turtles come out of the eggs.', 'Each baby is about as small as your hand.', 'They walk to the sea at night.', 'They follow the soft light over the water.'],
+      ['Bright lights and trash on the beach can hurt them.', 'Lights from houses and roads can make the babies walk the wrong way.', 'In Penghu, people keep some beaches dark and clean for the turtles.', 'You can help, too, if you never leave trash on the beach.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When does a mother turtle come out of the sea?', opts: ['At night in summer', 'In the morning in winter', 'At noon in summer', 'In the evening in spring'], a: 0, why: '第二段說：夏天的晚上，海龜媽媽會從海裡爬上岸。', ev: ['In summer, a mother turtle comes out of the sea at night.'] },
@@ -209,8 +238,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { who: 'Grandma', s: ['It is May.', 'In Taiwan, we often get a lot of rain in May and June.', 'People call it the plum rain.'] },
       { who: 'Kevin', s: ['Why is it called that?'] },
       { who: 'Grandma', s: ['Because plums get ripe at this time of year.'] },
-      { who: 'Kevin', s: ['I see.', 'But I want to play soccer outside.'] },
-      { who: 'Grandma', s: ["Let's make plum juice together.", 'When the rain stops, you can play again.'] }
+      { who: 'Kevin', s: ['I see.', 'But I want to play soccer outside.', 'Our team has a big game next week.'] },
+      { who: 'Grandma', s: ['Do not worry too much.', 'The rain is very important for Taiwan.', 'The farmers need a lot of water for their rice fields.', 'The rain also fills the lakes, so we have water to drink in summer.'] },
+      { who: 'Kevin', s: ['Maybe, but my clothes on the balcony never get dry!', 'And my room smells wet.'] },
+      { who: 'Grandma', s: ["Let's make plum juice together.", 'You can help me wash the plums.', 'When the rain stops, you can play again.'] }
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When does Taiwan often get a lot of rain, according to Grandma?', opts: ['In May and June', 'In July and August', 'In December', 'In March and April'], a: 0, why: '奶奶說：台灣五月、六月常常下很多雨。', ev: ['we often get a lot of rain in May and June'] },
@@ -220,11 +251,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'm020', lv: 2, genre: 'diary', topic: 'plant', title: 'My Sunflower', zh: '我的向日葵', gloss: { sunflower: '向日葵' },
     body: [
       { h: 'April 2' },
-      ['Today I planted a sunflower seed in a big pot.', 'Mom said it needs a lot of sun, so I put it by the window.'],
+      ['Today I planted a sunflower seed in a big pot.', 'Mom said it needs a lot of sun, so I put it by the window.', 'I gave it a little water and said, "Please grow big!"'],
       { h: 'April 20' },
-      ['A little green plant came out!', 'It has two small leaves.', 'I gave it water every morning before school.'],
+      ['A little green plant came out!', 'It has two small leaves.', 'I gave it water every morning before school.', 'I was so excited that I told all my friends about it.'],
+      { h: 'May 12' },
+      ['My sunflower is growing very fast.', 'It is as tall as my desk now.', 'One hot day, I forgot to water it.', 'When I came home, its leaves looked very tired.', 'I gave it some water, and soon it stood up again.'],
       { h: 'June 15' },
-      ['My sunflower is taller than me now!', 'It has a big yellow flower.', 'Bees come to visit it every day.', 'I took a photo of it and showed it to my class.']
+      ['My sunflower is taller than me now!', 'It has a big yellow flower.', 'Bees come to visit it every day.', 'I took a photo of it and showed it to my class.', 'Mom says the flower will give us many new seeds.', 'Next year, I will plant them with my little brother.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Where did the writer put the pot?', opts: ['By the window', 'In the classroom', 'Under the bed', 'In the garden'], a: 0, why: '四月二日寫：媽媽說它需要很多陽光，所以放在窗戶旁邊。', ev: ['so I put it by the window'] },
@@ -235,10 +268,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'm021', lv: 2, genre: 'letter', topic: 'animal', title: 'Thank You for the Zoo Talk', zh: '謝謝你來講動物園',
     body: [
       { h: 'Dear Ms. Chen,' },
-      ['Thank you for coming to our class last Friday.', 'We loved your talk about the animals at the zoo.'],
-      ['I did not know that an elephant can eat grass for many hours a day!', 'I also liked the photos of the baby giraffe.'],
-      ['I have one question.', 'What do you do when an animal is sick?', 'I want to be a zoo keeper like you one day.'],
-      ['Thank you again!'],
+      ['Thank you for coming to our class last Friday.', 'We loved your talk about the animals at the zoo.', 'Everyone in my class listened to every word.'],
+      ['I did not know that an elephant can eat grass for many hours a day!', 'I also liked the photos of the baby giraffe.', 'It looked so cute with its long legs.', 'My friend Amy liked your story about the old lion.', 'She laughed when you told us that he sleeps most of the day.'],
+      ['After your talk, I read two books about zoo animals.', 'Now I know a lot about bears and monkeys, too.'],
+      ['I have one question.', 'What do you do when an animal is sick?', 'Do you call a doctor, or can you help it by yourself?', 'I want to be a zoo keeper like you one day.', 'I want to take care of animals and keep them happy.'],
+      ['Thank you again!', 'I hope you can visit our school again next year.'],
       { h: 'Best wishes, Ben' }
     ],
     qs: [
@@ -249,9 +283,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm022', lv: 2, genre: 'schedule', topic: 'animal', title: 'A Day with a Zoo Keeper', zh: '飼育員的一天',
     body: [
-      ['Mr. Lee is a keeper at the City Zoo.', 'He takes care of the bears.', 'Here is his day.'],
-      { table: [['Time', 'Work'], ['7:30 a.m.', 'Clean the bear house'], ['9:00 a.m.', 'Give the bears fruit and fish'], ['12:00 p.m.', 'Eat lunch'], ['2:00 p.m.', 'Check if the bears are healthy'], ['4:30 p.m.', 'Talk to visitors about bears']] },
-      ['Mr. Lee says the hardest part is cleaning in the hot summer.', 'But he loves his job because every bear is different.']
+      ['Mr. Lee is a keeper at the City Zoo.', 'He takes care of the bears.', 'There are five bears, and he knows each one by name.', 'Here is his day.'],
+      { table: [['Time', 'Work'], ['7:30 a.m.', 'Clean the bear house'], ['9:00 a.m.', 'Give the bears fruit and fish'], ['12:00 p.m.', 'Eat lunch'], ['2:00 p.m.', 'Check if the bears are healthy'], ['3:30 p.m.', 'Write notes about each bear'], ['4:30 p.m.', 'Talk to visitors about bears']] },
+      ['Mr. Lee says the hardest part is cleaning in the hot summer.', 'The bear house gets very dirty, and it smells bad.', 'But he loves his job because every bear is different.', 'One bear likes to swim all day, and another likes to sleep in the sun.'],
+      ['Sometimes Mr. Lee hides fruit in boxes.', 'The bears have fun when they look for it.', 'His favorite bear is an old one that always waits for him at the door.', 'He says the bears are like his family.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does Mr. Lee do at 9:00 a.m.?', opts: ['He gives the bears food.', 'He cleans the bear house.', 'He eats lunch.', 'He talks to visitors.'], a: 0, why: '表上 9:00 a.m. 那一列寫：給熊吃水果和魚。', ev: ['Give the bears fruit and fish'] },
@@ -261,12 +296,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm023', lv: 2, genre: 'howto', topic: 'plant', title: 'An Egg Shell Garden', zh: '蛋殼小花園', gloss: { shell: '殼', soil: '泥土' },
     body: [
-      ['Do not throw away your egg shells!', 'You can use them to grow small plants.'],
+      ['Do not throw away your egg shells!', 'You can use them to grow small plants.', 'It is a fun way to use old things again.'],
       { h: 'What you need' },
-      ['You need six clean egg shells, an egg box, some soil, and some seeds.'],
+      ['You need six clean egg shells, an egg box, some soil, and some seeds.', 'Small beans or flower seeds are good for this.', 'Wash the shells with water and let them dry first.'],
       { h: 'What to do' },
-      ['First, put the egg shells in the egg box.', 'Next, fill each shell with soil.', 'Then put two seeds in each one and give them a little water.', 'Put the box in a sunny place.'],
-      ['In about a week, you will see little green plants.', 'When they get bigger, you can put each shell into the ground.']
+      ['First, put the egg shells in the egg box.', 'Next, fill each shell with soil.', 'Then put two seeds in each one and give them a little water.', 'Put the box in a sunny place.', 'Give the seeds a little water every day, but not too much.', 'You can draw a funny face on each shell, too.'],
+      ['In about a week, you will see little green plants.', 'Now the shells look like eggs with green hair!', 'When they get bigger, you can put each shell into the ground.', 'The shell will break, and the plant can keep on growing.', 'The old shell is even good for the soil.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'How many seeds do you put in each shell?', opts: ['Two', 'Six', 'One', 'Twelve'], a: 0, why: '步驟第三句說：每個蛋殼放兩顆種子。', ev: ['Then put two seeds in each one'] },
@@ -277,7 +312,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'm024', lv: 2, genre: 'notice', topic: 'ocean', title: 'Beach Rules', zh: '海灘守則', gloss: { lifeguard: '救生員', flag: '旗子' }, names: ['Sunny Beach'],
     body: [
       { h: 'Welcome to Sunny Beach!' },
-      ['Please read these rules before you swim.', 'Swim only from 9:00 a.m. to 5:00 p.m.', 'A lifeguard watches the water at these times.', 'Always swim with a friend or your family.', 'When you see a red flag, do not go into the water.', 'It means the waves are too big.', 'Put your trash in the trash cans.', 'Have fun and stay safe!']
+      ['Please read these rules before you swim.', 'Swim only from 9:00 a.m. to 5:00 p.m.', 'A lifeguard watches the water at these times.', 'Always swim with a friend or your family.', 'Small children must stay near their parents.'],
+      ['When you see a red flag, do not go into the water.', 'It means the waves are too big.', 'A yellow flag means you must be careful.', 'Stay close to the beach and do not swim far.'],
+      ['Drink water often, and wear a hat in the sun.', 'Please do not take small sea animals home.', 'Do not feed the birds on the beach.', 'Put your trash in the trash cans.'],
+      ['If you need help, wave your hands and call the lifeguard.', 'Have fun and stay safe!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When can people swim at this beach?', opts: ['From 9:00 a.m. to 5:00 p.m.', 'From 5:00 a.m. to 9:00 p.m.', 'From 9:00 p.m. to 5:00 a.m.', 'All day and all night'], a: 0, why: '告示寫：只能在早上九點到下午五點游泳。', ev: ['Swim only from 9:00 a.m. to 5:00 p.m.'] },
@@ -286,9 +324,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm025', lv: 2, genre: 'story', topic: 'weather', title: 'The Night the Lights Went Out', zh: '颱風夜停電', gloss: { flashlight: '手電筒', shadow: '影子' },
     body: [
-      ['One night, a strong typhoon came to Hualien.', 'The wind was loud, and the rain hit the windows.'],
-      ['Then all the lights went out.', 'Amy was scared because it was very dark.', 'Dad found a flashlight and turned it on.'],
-      ['"Let\'s play a game," Dad said.', 'He made shadow animals on the wall with his hands.', 'Amy laughed at the shadow dog and the shadow bird.', 'Then she tried it, too.'],
+      ['One night, a strong typhoon came to Hualien.', 'The wind was loud, and the rain hit the windows.', 'The trees outside moved like big arms.', 'Mom was working at the hospital that night, so Amy was at home with Dad.'],
+      ['Then all the lights went out.', 'Amy was scared because it was very dark.', 'She could not see her hands at all.', 'Dad found a flashlight and turned it on.', 'He sat next to Amy and held her hand.'],
+      ['"Let\'s play a game," Dad said.', 'He made shadow animals on the wall with his hands.', 'Amy laughed at the shadow dog and the shadow bird.', 'Then she tried it, too.', 'Her rabbit had long ears, but it looked more like a cat.', 'They both laughed.'],
+      ['Next, they told stories about each animal on the wall.', 'The bird flew over the mountains, and the dog looked for its home.', 'Soon Amy forgot about the wind and the rain.'],
       ['The lights came back two hours later.', 'But Amy said, "Can we turn them off and play again?"']
     ],
     qs: [
@@ -299,10 +338,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm026', lv: 2, genre: 'info', topic: 'animal', title: 'From Egg to Frog', zh: '從卵到青蛙', gloss: { tadpole: '蝌蚪' },
     body: [
-      ['Did you know that a young frog does not look like a frog?'],
-      ['A mother frog lays many eggs in the water.', 'After a few days, tadpoles come out of the eggs.', 'A tadpole has a long tail and no legs.', 'It lives in the water like a fish.'],
-      ['A few weeks later, the tadpole grows back legs.', 'Then it grows front legs, and its tail gets shorter.', 'At last, it becomes a little frog and jumps out of the water.'],
-      ['Next time you see a pond in spring, look for these babies!']
+      ['Did you know that a young frog does not look like a frog?', 'Its body changes many times before it grows up.'],
+      ['A mother frog lays many eggs in the water.', 'The eggs are small and black, and they stay together.', 'After a few days, tadpoles come out of the eggs.', 'A tadpole has a long tail and no legs.', 'It lives in the water like a fish.', 'It eats small green plants in the water.'],
+      ['A few weeks later, the tadpole grows back legs.', 'Then it grows front legs, and its tail gets shorter.', 'At last, it becomes a little frog and jumps out of the water.', 'Now it can live on land and in the water.'],
+      ['A grown frog eats bugs.', 'It sits very still and waits for a bug to fly by.', 'Then it catches the bug very quickly.', 'Frogs help people because they eat a lot of bugs.'],
+      ['Next time you see a pond in spring, look for these babies!', 'Please just watch them and do not take them home.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What does a tadpole look like?', opts: ['It has a long tail and no legs.', 'It has four legs and no tail.', 'It has two front legs and a short tail.', 'It looks just like its mother.'], a: 0, why: '第二段說：蝌蚪有一條長尾巴，沒有腳。', ev: ['A tadpole has a long tail and no legs.'] },
@@ -312,12 +352,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm027', lv: 2, genre: 'dialogue', topic: 'ocean', title: 'Leave the Shells', zh: '把貝殼留下來', gloss: { shell: '貝殼', hermit: '寄居（蟹）', crab: '螃蟹' },
     body: [
-      { who: 'Lisa', s: ['Look, Dad!', 'I found five pretty shells.', 'Can I take them home?'] },
+      { who: 'Lisa', s: ['Look, Dad!', 'I found five pretty shells.', 'This one is pink, and that one has white lines.', 'Can I take them home?'] },
       { who: 'Dad', s: ['They are pretty, but please leave them on the beach.'] },
       { who: 'Lisa', s: ['Why?', 'Nobody is using them.'] },
-      { who: 'Dad', s: ['Hermit crabs use old shells as their homes.', 'When a crab grows bigger, it looks for a bigger shell.', 'If people take all the shells, the crabs cannot find new homes.'] },
-      { who: 'Lisa', s: ['Oh, I did not know that.', 'I will put them back.'] },
-      { who: 'Dad', s: ['Good girl.', 'We can take photos of them.'] }
+      { who: 'Dad', s: ['Are you sure?', 'Look at that small shell over there.', 'It is walking!'] },
+      { who: 'Lisa', s: ['Wow, it has little legs!', 'What is that?'] },
+      { who: 'Dad', s: ['That is a hermit crab.', 'The back part of its body is soft, so it needs a shell.'] },
+      { who: 'Lisa', s: ['So the shell keeps it safe.'] },
+      { who: 'Dad', s: ['Yes.', 'Hermit crabs use old shells as their homes.', 'When a crab grows bigger, it looks for a bigger shell.', 'If people take all the shells, the crabs cannot find new homes.'] },
+      { who: 'Lisa', s: ['Oh, I did not know that.', 'I will put them back.', 'I can draw them in my notebook, too.'] },
+      { who: 'Dad', s: ['Good girl.', 'We can take photos of them.', 'Then the shells can stay here for the crabs.'] }
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What do hermit crabs use old shells for?', opts: ['For their homes', 'For their food', 'For their games', 'For their babies'], a: 0, why: '爸爸說：寄居蟹把舊貝殼當成自己的家。', ev: ['Hermit crabs use old shells as their homes.'] },
@@ -327,9 +371,9 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'm028', lv: 2, genre: 'letter', topic: 'plant', title: 'The Little Lemon Tree', zh: '小檸檬樹',
     body: [
       { h: 'Dear Grandpa,' },
-      ['Thank you for the little lemon tree you gave me last month.', 'I put it on our balcony, and I water it every evening.'],
-      ['Last week, I saw some small white flowers on it.', 'They smell very sweet!', 'Mom says the flowers will turn into lemons.'],
-      ['When the lemons are ready, I will make lemon tea for you.', 'Please come and visit us this winter.'],
+      ['Thank you for the little lemon tree you gave me last month.', 'I put it on our balcony, and I water it every evening.', 'It gets a lot of sun there in the morning.', 'My cat likes to sit next to it, too.'],
+      ['Last week, I saw some small white flowers on it.', 'They smell very sweet!', 'Mom says the flowers will turn into lemons.', 'Yesterday, two bees came to visit the flowers.', 'I was a little afraid, but I did not move.', 'Soon the bees flew away.'],
+      ['When the lemons are ready, I will make lemon tea for you.', 'Mom and I will make a lemon cake, too.', 'Please come and visit us this winter.', 'I miss you and your funny stories.'],
       { h: 'Love, Mia' }
     ],
     qs: [
@@ -340,10 +384,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm029', lv: 2, genre: 'howto', topic: 'weather', title: 'Make a Rain Cup', zh: '做一個雨量杯', gloss: { plastic: '塑膠' },
     body: [
-      ['How much rain falls on a rainy day?', 'You can find out with a rain cup.'],
+      ['How much rain falls on a rainy day?', 'You can find out with a rain cup.', 'People at weather stations use something like this, too.'],
+      { h: 'What you need' },
+      ['You need a plastic bottle, a ruler, a pen, and a notebook.'],
       { h: 'What to do' },
-      ['Ask Mom or Dad to cut off the top of a plastic bottle.', 'Turn the top over and put it into the bottle.', 'Put a ruler next to the bottle.', 'Put the bottle outside in an open place.'],
-      ['After the rain stops, look at the water in the bottle.', 'Write down how high it is.', 'Do this every day for a week.', 'You will learn a lot about the weather!']
+      ['Ask Mom or Dad to cut off the top of a plastic bottle.', 'Turn the top over and put it into the bottle.', 'Now the top can catch the rain like a big mouth.', 'Put a ruler next to the bottle.', 'Put the bottle outside in an open place.', 'Do not put it under a tree or next to a wall.'],
+      ['After the rain stops, look at the water in the bottle.', 'Write down how high it is.', 'Then give the water to your plants.', 'If there is no rain, just write "0" in your notebook.', 'Do this every day for a week.', 'Which day had the most rain?', 'Show your notes to your class and talk about them.', 'You will learn a lot about the weather!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'Who should cut the bottle?', opts: ['Mom or Dad', 'You by yourself', 'Your little brother', 'Your classmate'], a: 0, why: '第一步說：請爸爸或媽媽幫忙把瓶子上面切掉。', ev: ['Ask Mom or Dad to cut off the top of a plastic bottle.'] },
@@ -353,10 +399,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'm030', lv: 2, genre: 'story', topic: 'plant', title: 'The Ugly Plant', zh: '醜醜的仙人掌', gloss: { cactus: '仙人掌' },
     body: [
-      ["Kevin's aunt gave him a small cactus for his birthday.", 'Kevin did not like it.', '"It is ugly, and it has no flowers," he said.'],
-      ['He put the cactus by the window and forgot about it.', 'He gave it water only once or twice a month.'],
-      ['One morning in May, Kevin saw something pink on top of the cactus.', 'It was a beautiful flower!', 'He could not believe his eyes.'],
-      ['Kevin took a photo and sent it to his aunt.', 'She wrote back, "Some plants need time to show how beautiful they are."']
+      ["Kevin's aunt gave him a small cactus for his birthday.", 'Kevin did not like it.', '"It is ugly, and it has no flowers," he said.', 'He wanted a new toy car, not a plant.'],
+      ['He put the cactus by the window and forgot about it.', 'He gave it water only once or twice a month.', 'His sister had a pot of pretty flowers, and everyone looked at them.', 'Nobody looked at the cactus.', 'But the cactus stayed green and strong.'],
+      ['One morning in May, Kevin saw something pink on top of the cactus.', 'It was a beautiful flower!', 'He could not believe his eyes.', 'He called his sister, and she ran over to see it.'],
+      ['The flower stayed open for only a few days.', 'Kevin looked at it many times every day.', 'He did not want to miss a minute.'],
+      ['Kevin took a photo and sent it to his aunt.', 'She wrote back, "Some plants need time to show how beautiful they are."', 'Now Kevin waters the cactus carefully and talks to it every day.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What did Kevin see on the cactus in May?', opts: ['A pink flower', 'A white bird', 'A small bug', 'A yellow fruit'], a: 0, why: '第三段說：五月的一個早上，凱文看到仙人掌上面有粉紅色的東西，是一朵花。', ev: ['It was a beautiful flower!'] },
@@ -366,10 +413,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h013', lv: 3, genre: 'story', topic: 'animal', title: 'Guests over the Front Door', zh: '門口的客人',
     body: [
-      ['One spring morning, Lily noticed two small birds flying around her front door.', 'They were swallows, and they were building a nest out of mud.'],
-      ['At first, Dad said, "They will make the floor dirty."', 'But Grandma smiled and told them that swallows bring good luck to a home.', 'In the end, Dad put a small board under the nest to catch the mess.'],
-      ['A few weeks later, Lily heard tiny voices.', 'Four baby birds were in the nest with their mouths wide open.', 'The parents flew in and out all day to feed them.'],
-      ['By early summer, the young birds learned to fly, and the nest was empty.', 'Lily felt a little lonely.', 'Grandma said they often come back to the same nest the next year.']
+      ['One spring morning, Lily noticed two small birds flying around her front door.', 'They were swallows, and they were building a nest out of mud.', 'They flew away and came back again and again with tiny bits of mud in their mouths.', 'Little by little, a round nest appeared above the door.'],
+      ['At first, Dad said, "They will make the floor dirty."', 'He was also worried that visitors would step in the mess.', 'But Grandma smiled and told them that swallows bring good luck to a home.', 'She also said that swallows eat a lot of flying bugs.', 'In the end, Dad put a small board under the nest to catch the mess.'],
+      ['A few weeks later, Lily heard tiny voices.', 'Four baby birds were in the nest with their mouths wide open.', 'The parents flew in and out all day to feed them.', 'One afternoon, Lily counted their trips for an hour, and there were more than twenty!', 'She always sat quietly on the steps so the birds would not be afraid.'],
+      ['By early summer, the young birds learned to fly, and the nest was empty.', 'Lily felt a little lonely.', 'Every morning, she still looked up at the quiet nest.', 'Grandma said they often come back to the same nest the next year.'],
+      ['So Lily wrote "Welcome back!" on a small card and put it next to the door.', 'Now she cannot wait for spring to come again.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What did Dad put under the nest?', opts: ['A small board', 'A box of food', 'A bowl of water', 'Some mud'], a: 0, why: '第二段最後說：爸爸在鳥巢下面放了一塊小木板，用來接髒東西。', ev: ['Dad put a small board under the nest'] },
@@ -379,10 +427,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h014', lv: 3, genre: 'info', topic: 'ocean', title: 'Coral: An Animal, Not a Rock', zh: '珊瑚是動物', gloss: { coral: '珊瑚' },
     body: [
-      ['When people see coral in the sea, many of them think it is a rock or a plant.', 'In fact, coral is made of many tiny animals.'],
-      ['These animals build hard homes around their soft bodies.', 'Over many years, millions of them grow together and become huge coral areas.', 'Many kinds of fish, crabs, and sea turtles live there or come there to find food.'],
-      ['Coral needs clean, warm water and plenty of sunlight.', 'If the sea gets too hot, coral can lose its colors and turn white.', 'If it stays white for too long, it may die.'],
-      ['In Kenting, people check the coral every year.', 'You can help, too.', 'When you visit the beach, take your trash home and never step on coral.']
+      ['When people see coral in the sea, many of them think it is a rock or a plant.', 'It does not move, and some kinds look like trees or flowers.', 'In fact, coral is made of many tiny animals.', 'Each animal is very small, often smaller than a bean.'],
+      ['These animals build hard homes around their soft bodies.', 'Over many years, millions of them grow together and become huge coral areas.', 'Many kinds of fish, crabs, and sea turtles live there or come there to find food.', 'Small fish hide between the pieces of coral when bigger fish come near.', 'Some people say coral areas are like busy cities under the sea.'],
+      ['Coral needs clean, warm water and plenty of sunlight.', 'It also needs the help of very small plants that live inside it.', 'These tiny plants give coral food and its beautiful colors.', 'If the sea gets too hot, coral can lose its colors and turn white.', 'If it stays white for too long, it may die.'],
+      ['In Kenting, people check the coral every year.', 'Some of them swim down and take photos to see how the coral is doing.', 'You can help, too.', 'When you visit the beach, take your trash home and never step on coral.', 'If you swim near coral, look with your eyes but do not touch it.', 'A healthy coral area can stay alive for a very long time.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What can happen when the sea gets too hot?', opts: ['Coral can turn white.', 'Coral can turn into rock.', 'Fish can grow bigger.', 'The water can get clean.'], a: 0, why: '第三段說：海水太熱的時候，珊瑚會失去顏色、變成白色。', ev: ['If the sea gets too hot, coral can lose its colors and turn white.'] },
@@ -393,9 +441,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'h015', lv: 3, genre: 'dialogue', topic: 'weather', title: 'Snow on the Mountain', zh: '山上下雪了', names: ['Hehuan Mountain'],
     body: [
       { who: 'Eric', s: ['Dad, the TV news says it is snowing on Hehuan Mountain!', 'Can we go there this weekend?'] },
-      { who: 'Dad', s: ['I know you really want to see snow.', 'But when it snows, the mountain roads get covered with ice and become dangerous.', 'Many cars also go up there, so the traffic is terrible.'] },
-      { who: 'Eric', s: ['But it never snows in our city.', 'This may be my only chance!'] },
+      { who: 'Dad', s: ['I know you really want to see snow.', 'But when it snows, the mountain roads get covered with ice and become dangerous.', 'Many cars also go up there, so the traffic is terrible.', 'Last year, our neighbors sat in their car for five hours and never got to the top.'] },
+      { who: 'Eric', s: ['But it never snows in our city.', 'This may be my only chance!', 'Some of my classmates saw snow last winter, and they talked about it for weeks.'] },
       { who: 'Dad', s: ['How about this?', 'We can check the weather report on Friday.', 'If the roads are safe, we will leave very early on Sunday morning.', 'We must bring warm jackets, gloves, and hot water.'] },
+      { who: 'Eric', s: ['Why do we need to leave so early?'] },
+      { who: 'Dad', s: ['If we leave early, there will be fewer cars on the road.', 'Also, the snow on the ground is often gone by the afternoon.', 'And we must come down before dark, because the roads get even colder at night.'] },
+      { who: 'Eric', s: ['That sounds like a good plan.', 'And if we cannot go this time, I can wait for the next cold day.'] },
+      { who: 'Dad', s: ['That is the right way to think.'] },
       { who: 'Eric', s: ['Deal!', 'I will get my jacket ready tonight.'] }
     ],
     qs: [
@@ -407,10 +459,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'h016', lv: 3, genre: 'letter', topic: 'plant', title: 'Please Save the Old Tree', zh: '請留下老榕樹', gloss: { banyan: '榕樹' },
     body: [
       { h: 'Dear Principal,' },
-      ['My name is Emma, and I am in Class 5B.', 'I heard that the old banyan tree near the gate will be cut down to make more parking space.', 'I am writing to ask you to keep it.'],
-      ['That tree is more than fifty years old.', 'On hot days, students play under it because it keeps them cool.', 'Birds and other small animals also live in it.', 'If we cut it down, they will lose their home.'],
-      ['Maybe we can put the new parking space behind the gym.', 'Many of my classmates agree with me, and forty of them signed this letter.'],
-      ['Thank you for reading my letter.'],
+      ['My name is Emma, and I am in Class 5B.', 'I heard that the old banyan tree near the gate will be cut down to make more parking space.', 'I was very sad when I heard the news.', 'I am writing to ask you to keep it.'],
+      ['That tree is more than fifty years old.', 'My grandfather says he played under it when he was a student here, too.', 'On hot days, students play under it because it keeps them cool.', 'Many of us also read books or eat lunch next to it.', 'Our class even took our class photo under it last year.', 'Birds and other small animals also live in it.', 'If we cut it down, they will lose their home.'],
+      ['Maybe we can put the new parking space behind the gym.', 'There is an empty field there that nobody uses.', 'We could also ask more teachers to ride bikes or take the bus to school.', 'Many of my classmates agree with me, and forty of them signed this letter.'],
+      ['A new parking lot can be built in a few months.', 'But a tree like this needs fifty years to grow.', 'Everyone who walks through the gate sees it first, and it makes our school special.', 'Please think about it again.', 'Thank you for reading my letter.'],
       { h: 'Yours, Emma' }
     ],
     qs: [
@@ -422,9 +474,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'h017', lv: 3, genre: 'notice', topic: 'animal', title: 'Find a Friend Day', zh: '領養日', gloss: { adopt: '領養', shelter: '收容所' }, names: ['Green Hill'],
     body: [
       { h: 'Find a Friend Day' },
-      ['Are you ready to give a dog or cat a loving home?', 'Come to the Green Hill Animal Shelter on Saturday, March 8, from 10:00 a.m. to 3:00 p.m.'],
+      ['Are you ready to give a dog or cat a loving home?', 'Come to the Green Hill Animal Shelter on Saturday, March 8, from 10:00 a.m. to 3:00 p.m.', 'More than thirty dogs and cats are waiting to meet you.'],
       { table: [['Activity', 'Time'], ['Meet the dogs', '10:00 a.m.'], ['Meet the cats', '11:30 a.m.'], ['Talk: How to care for a pet', '1:00 p.m.']] },
-      ['If you want to adopt a pet, you must be at least 18 years old.', 'Children must come with a parent.', 'All the animals have seen a doctor and are healthy.', 'Please remember that a pet is a friend for life, not a toy.']
+      ['Each animal has a card with its name, age, and story.', 'Our helpers can tell you which pet is good for your family.', 'Some dogs need a lot of space to run, and some cats like a quiet home.'],
+      ['If you want to adopt a pet, you must be at least 18 years old.', 'Children must come with a parent.', 'All the animals have seen a doctor and are healthy.', 'Taking a pet home is free, but you will need to buy food, a bed, and toys.'],
+      ['Before you adopt, talk with your family.', 'Who will walk the dog every day?', 'Who will clean up after the cat?', 'A dog or cat can live for more than ten years.', 'Please remember that a pet is a friend for life, not a toy.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When is the talk about caring for pets?', opts: ['At 1:00 p.m.', 'At 10:00 a.m.', 'At 11:30 a.m.', 'At 3:00 p.m.'], a: 0, why: '表格最後一列：教你怎麼照顧寵物的講座在下午 1:00。', ev: ['Talk: How to care for a pet'] },
@@ -435,10 +489,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'h018', lv: 3, genre: 'diary', topic: 'ocean', title: 'Whale Watching in Hualien', zh: '花蓮賞鯨', gloss: { seasick: '暈船' },
     body: [
       { h: 'Sunday, July 20' },
-      ['Today my family went whale watching in Hualien.', 'We got on a big boat at nine in the morning.'],
-      ['At first, the sea was calm and blue.', 'Then the boat began to go up and down, and I felt seasick.', 'Mom gave me some water and told me to look far away.', 'Soon I felt better.'],
-      ['After an hour, someone shouted, "Look over there!"', 'About twenty dolphins were jumping out of the water next to our boat.', 'They looked like they were playing a game with us.'],
-      ['We did not see any whales today, but I was not disappointed.', 'The dolphins were the best part of my summer.', 'Next year, I hope to see a whale.']
+      ['Today my family went whale watching in Hualien.', 'We got on a big boat at nine in the morning.', 'I was so excited that I could not sleep last night.', 'Everyone had to wear an orange life jacket.', 'A man on the boat told us that whales and dolphins often come near here in summer.'],
+      ['At first, the sea was calm and blue.', 'Then the boat began to go up and down, and I felt seasick.', 'Mom gave me some water and told me to look far away.', 'Soon I felt better.', 'My little brother was fine the whole time, and he laughed at me.'],
+      ['After an hour, someone shouted, "Look over there!"', 'About twenty dolphins were jumping out of the water next to our boat.', 'They looked like they were playing a game with us.', 'Some of them jumped high and turned around in the air.', 'Everyone on the boat clapped and took photos.'],
+      ['We looked for whales for another hour.', 'We saw only waves and a few flying fish.', 'Dad said whales are hard to find because they stay under the water for a long time.'],
+      ['We did not see any whales today, but I was not disappointed.', 'The dolphins were the best part of my summer.', 'Next year, I hope to see a whale.', 'On the way home, I fell asleep in the car with a big smile.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What did the writer see next to the boat?', opts: ['About twenty dolphins', 'A big whale', 'A family of sea turtles near the boat', 'Many birds'], a: 0, why: '第三段說：大約二十隻海豚在船旁邊跳出水面。', ev: ['About twenty dolphins were jumping out of the water next to our boat.'] },
@@ -448,9 +503,11 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h019', lv: 3, genre: 'schedule', topic: 'weather', title: 'Our Weather Club Plan', zh: '氣象社的計畫',
     body: [
-      ['Our Weather Club meets every Wednesday afternoon.', 'Here is our plan for the next four months.'],
+      ['Our Weather Club meets every Wednesday afternoon.', 'We meet in Room 203 from 3:30 to 4:30 p.m.', 'Here is our plan for the next four months.'],
       { table: [['Month', 'What we will do'], ['September', 'Learn to read a weather map'], ['October', 'Make a rain cup and record the rain'], ['November', 'Visit the weather station in the city'], ['December', 'Give a weather report to the school']] },
-      ['In November, we will take a bus and leave school at 1:30 p.m.', 'Please bring a notebook and a pen.', 'If a typhoon comes, the visit will move to the next week.', 'Students who join the club for all four months will get a "Little Weather Expert" card.']
+      ['In September, Ms. Wang will show us what the colors and lines on a weather map mean.', 'In October, each student will take a rain cup home.', 'Every day, you will write down how much rain falls.', 'Then we will use our notes to guess the weather for the next day.'],
+      ['In November, we will take a bus and leave school at 1:30 p.m.', 'At the weather station, we will learn how people watch clouds and typhoons.', 'Please bring a notebook and a pen.', 'If a typhoon comes, the visit will move to the next week.'],
+      ['In December, we will give a short weather report at the morning meeting.', 'Every member will have a part to say.', 'Students who join the club for all four months will get a "Little Weather Expert" card.', 'Your family can come and listen to it, too.', 'New members are always welcome!']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What will the club do in October?', opts: ['Make a rain cup', 'Read a weather map', 'Visit a weather station', 'Give a weather report'], a: 0, why: '表上十月（October）要做雨量杯、記錄下雨量。', ev: ['Make a rain cup and record the rain'] },
@@ -460,10 +517,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h020', lv: 3, genre: 'story', topic: 'plant', title: 'A Day in the Rice Field', zh: '稻田裡的一天',
     body: [
-      ["Last spring, Leo visited his grandpa's farm in Yilan.", 'Grandpa was getting ready to plant rice, and he asked Leo to help.'],
-      ['Leo took off his shoes and stepped into the field.', 'The mud was soft and cold, and his feet went down deep.', 'Grandpa showed him how to push the young rice plants into the mud in straight lines.'],
-      ['It looked easy, but it was not.', "After one hour, Leo's back hurt, and his lines were not straight at all.", 'Grandpa laughed and said, "Your first lines always look like a snake!"'],
-      ['That evening, Leo ate a big bowl of rice for dinner.', 'For the first time, he thought about how hard farmers work for every bowl.', 'He finished all the rice and did not leave any.']
+      ["Last spring, Leo visited his grandpa's farm in Yilan.", 'The fields were full of water, and they looked like big mirrors under the blue sky.', 'Grandpa was getting ready to plant rice, and he asked Leo to help.', 'Leo was excited because he had never worked on a farm before.'],
+      ['Leo took off his shoes and stepped into the field.', 'The mud was soft and cold, and his feet went down deep.', 'A small frog jumped away, and Leo almost fell over.', 'Grandpa showed him how to push the young rice plants into the mud in straight lines.', 'There had to be a little space between the plants, so each one could grow well.'],
+      ['It looked easy, but it was not.', "After one hour, Leo's back hurt, and his lines were not straight at all.", 'Grandpa laughed and said, "Your first lines always look like a snake!"', 'Leo tried again, and slowly his lines got a little better.', 'Then Grandpa told him that long ago, farmers planted every field by hand.', 'Today, many farmers use machines, but the work is still hard.'],
+      ['That evening, Leo ate a big bowl of rice for dinner.', 'His legs were tired, and there was still some mud on his hands.', 'For the first time, he thought about how hard farmers work for every bowl.', 'He finished all the rice and did not leave any.', 'Before bed, Leo said he wanted to come back in summer to see the rice grow tall.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'What did Grandpa show Leo?', opts: ['How to plant young rice plants', 'How to cook rice', 'How to catch a snake', 'How to wash his shoes in the river'], a: 0, why: '第二段說：爺爺教里歐把秧苗一排一排插進泥巴裡。', ev: ['Grandpa showed him how to push the young rice plants into the mud'] },
@@ -473,10 +530,10 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
   { id: 'h021', lv: 3, genre: 'info', topic: 'animal', title: 'Busy Bees', zh: '忙碌的蜜蜂', gloss: { pollen: '花粉', spray: '噴霧（殺蟲劑）' },
     body: [
-      ['Bees are small, but they do a very big job for people.'],
-      ['When a bee visits a flower to drink its sweet juice, yellow pollen gets on its body.', 'Then the bee flies to another flower and leaves some of the pollen there.', 'This helps the flower make seeds and fruit.'],
-      ['Many fruits we eat, such as apples and watermelons, get help from bees.'],
-      ['Sadly, there are fewer bees in many places today.', 'Some reasons are bug spray and fewer wild flowers.', 'You can help by planting flowers at home or at school.', 'And if a bee flies near you, stay calm and let it go on its way.']
+      ['Bees are small, but they do a very big job for people.', 'Most people know that bees make honey.', 'But their most important job is helping plants.', 'Without them, our world would look very different.'],
+      ['When a bee visits a flower to drink its sweet juice, yellow pollen gets on its body.', 'Then the bee flies to another flower and leaves some of the pollen there.', 'This helps the flower make seeds and fruit.', 'A bee can visit many flowers in just one day.', 'It also carries some of the sweet juice home to make honey.'],
+      ['Many fruits we eat, such as apples and watermelons, get help from bees.', 'Some vegetables, like pumpkins, need bees, too.', 'In Taiwan, bees help farmers grow many kinds of fruit.', 'Farmers sometimes bring boxes of bees to their fields when the flowers open.', 'Without bees, we would have much less food in our markets.'],
+      ['Sadly, there are fewer bees in many places today.', 'Some reasons are bug spray and fewer wild flowers.', 'You can help by planting flowers at home or at school.', 'Bees like flowers of many colors, so plant a few different kinds.', 'And if a bee flies near you, stay calm and let it go on its way.', 'Most bees will not hurt you if you leave them alone.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: "What gets on a bee's body at a flower?", opts: ['Yellow pollen', 'Sweet juice', 'Small seeds', 'Water from the flower'], a: 0, why: '第二段說：蜜蜂喝花裡的甜汁時，黃色的花粉會沾到牠身上。', ev: ['yellow pollen gets on its body'] },

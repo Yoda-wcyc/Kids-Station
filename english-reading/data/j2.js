@@ -1,16 +1,22 @@
 /* english-reading/data/j2.js — 國一 j 級作者 2：j021～j040（七上 j021～j030、七下 j031～j040），全部原創。2026-12-03 EN-J2。
    規則見 english-reading/SPEC.md §8-2；改完跑 node english-reading/check.js j2 */
 window.DATA_ER = (window.DATA_ER || []).concat([
-  // ===== 七上 j021～j030（100～160 字、不用過去式）=====
+  // ===== 七上 j021～j030（200～320 字、不用過去式；2026-12-22 L-025 加長一倍）=====
   { id: 'j021', lv: 4, genre: 'notice', topic: 'home', title: 'No Water This Saturday', zh: '本週六停水',
     body: [
       { h: 'Notice to All Families in Sunshine Building' },
       ['Workers are fixing the water pipes in our building this weekend.', 'So there is no water on Saturday, June 7, from 9:00 a.m. to 5:00 p.m.'],
+      ['Our pipes are more than thirty years old, and some of them are breaking.', 'After this work, the water in your home can be cleaner and stronger.'],
       ['Here are some things you can do before Saturday.'],
       ['Please keep some water in buckets or big bottles on Friday night.', 'You can use it for washing your hands and for the toilet.', 'Please turn off your water heater on Saturday morning, too.'],
+      ['Many restaurants on Park Road are open that day.', 'So it is a good day to eat lunch out with your family.'],
       ['The elevator is working as usual.', 'But the water machine on the first floor is not working that day, so please bring your own drinking water.'],
+      ['Workers are also going into some homes on the third and fifth floors.', 'If you live on those floors, please stay home from 10:00 a.m. to 12:00 p.m. that day.', 'Our workers are wearing blue shirts, and each of them has a building card.'],
       ['After 5:00 p.m., the water may look a little brown at first.', 'Let it run for two or three minutes, and then it is clean again.'],
+      ['Please do not drink the brown water, and do not cook with it.'],
+      ['Is there an old person or a sick person in your home?', 'Our office can bring some water to your door that day.', 'Please tell us at the front desk before Thursday.'],
       ['We are sorry for the trouble.', 'Any questions?', 'Please talk to Mr. Chang at the front desk.'],
+      ['Thank you for your help!'],
       { h: 'Building Office' }
     ],
     qs: [
@@ -30,10 +36,14 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Welcome to Hill Park Zoo' },
       ['The zoo is open from 9:00 a.m. to 5:00 p.m., Tuesday to Sunday.', 'It is closed on Mondays.', 'Here are the ticket prices.'],
-      { table: [['Ticket', 'Price'], ['Adult', 'NT$100'], ['Student (12 to 18)', 'NT$60'], ['Child (6 to 11)', 'NT$40'], ['Child (under 6)', 'Free'], ['Family (2 adults and 2 kids)', 'NT$260']] },
+      { table: [['Ticket', 'Price'], ['Adult', 'NT$100'], ['Student (12 to 18)', 'NT$60'], ['Child (6 to 11)', 'NT$40'], ['Child (under 6)', 'Free'], ['Over 65', 'NT$50'], ['Family (2 adults and 2 kids)', 'NT$260']] },
       ['Students need to show a student card at the gate.', 'You can get a free map there, too.'],
+      ['You can buy tickets at the front gate or on our website.', 'We stop selling tickets at 4:00 p.m., so please come early.'],
       ['There is a small train in the zoo.', 'You can take it for NT$20.'],
+      ['The train goes around the zoo every twenty minutes.', 'It stops at the bird park, the monkey hill, and the elephant house.'],
+      ['Do you want to see the animals at lunch time?', 'Come to the monkey hill at 11:30 a.m., and you can watch the workers give the monkeys fruit.', 'The bears eat at 2:30 p.m. near the lake.'],
       ['Please do not give food to the animals.', 'Our food can make them sick.', 'Please do not knock on the windows of the animal houses, and do not shout at the animals.'],
+      ['You can bring your own lunch and eat it in the picnic area near the lake.', 'There is also a small restaurant next to the bird park.', 'Please put your trash in the trash cans.'],
       ['Have a fun day with the animals!']
     ],
     qs: [
@@ -58,7 +68,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { who: 'Amy', s: ['Units three and four.', 'I am studying the new words right now.', "Let's study together on the phone for twenty minutes."] },
       { who: 'Leo', s: ['Good idea.', 'But my phone is almost dead.', 'Can I call you on my computer?'] },
       { who: 'Amy', s: ['Sure.', 'And please close the game first.', 'You cannot win the game and the test at the same time!'] },
-      { who: 'Leo', s: ['OK, you are right.', 'Give me two minutes.'] }
+      { who: 'Leo', s: ['OK, you are right.', 'Give me two minutes.'] },
+      { who: 'Leo', s: ['Amy, can you hear me now?', 'My English book is open, and my phone is far away in the living room.'] },
+      { who: 'Amy', s: ['Yes, I can hear you.', "Let's start with the words in Unit 3.", 'Please make a sentence with the word "library."'] },
+      { who: 'Leo', s: ['That is easy.', 'I am reading a comic book in the library.'] },
+      { who: 'Amy', s: ['Good!', 'Now try the word "hungry."'] },
+      { who: 'Leo', s: ['I am very hungry, and I want a big bowl of noodles.'] },
+      { who: 'Amy', s: ['Nice!', 'You know a lot of words, Leo.', 'Now please read the story in Unit 4 with me.'] },
+      { who: 'Leo', s: ['Thank you, Amy.', 'After this, I can read the new words one more time and go to bed at ten thirty.'] },
+      { who: 'Amy', s: ['Good plan.', 'And please do not open the game again tonight!'] },
+      { who: 'Leo', s: ['I promise.', 'See you tomorrow, and good luck on the test!'] }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the dialogue mainly about?', opts: ['Amy and Leo are getting ready for a test.', 'Leo is buying a new phone.', 'Amy is teaching Leo a new game.', 'Leo and Amy are playing a game together.'], a: 0,
@@ -74,13 +93,19 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j024', lv: 4, genre: 'story', topic: 'chores', title: 'A Busy Sunday Morning', zh: '忙碌的星期天早上',
     body: [
       ['It is Sunday morning, and the Chen family is cleaning the house.', 'Everyone is busy today.'],
-      ['Dad is washing the car outside.', 'Mom is cleaning the kitchen.', 'Grandma is sitting in the living room, and she is putting clean clothes away.'],
+      ['Once a month, the family has a big cleaning day.', 'Each person has a job, and nobody can watch TV until lunch.'],
+      ['Dad is washing the car outside.', 'The water is making little rainbows in the sun.', 'Mom is cleaning the kitchen.', 'Grandma is sitting in the living room, and she is putting clean clothes away.'],
       ['Mei is thirteen, and her job is the bathroom.', 'She is not happy about it.', 'It is not a fun job!'],
+      ['The mirror is dirty, and there is hair all over the floor.', 'Mei is wearing big yellow gloves.', 'She is cleaning with a brush, but she is moving very slowly.', 'She is thinking about her friends and her phone.'],
       ['Her little brother, Hao, is only seven.', 'He is helping Grandma, but he is not really helping.', 'He is playing with the socks, and he is putting them on his hands!'],
+      ['Now the socks are two little dogs, and they are talking to Grandma.', 'Grandma is laughing, but the clothes are still on the sofa.'],
       ['Mei is looking at her brother.', 'Suddenly, she is smiling.'],
       { who: 'Mei', s: ['Hao, can you help me in the bathroom?', 'You can wear those socks on your hands and clean the mirror.'] },
       ['Hao is laughing.', 'Now the two kids are cleaning the mirror together, and they are singing a song.', 'Mom is listening from the kitchen, and she is very happy.'],
-      ['The bathroom is not a boring job now.']
+      ['The bathroom is not a boring job now.'],
+      ['At noon, everything in the house is clean.', 'Mom is looking at the two kids with a big smile.'],
+      { who: 'Mom', s: ['You two are a great team.', 'Who wants beef noodles for lunch?'] },
+      ['Mei and Hao are both raising their hands, and Hao is still wearing the socks!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['A family is cleaning their home together on Sunday.', 'Mei is washing the car with her father.', 'Grandma is teaching Hao a new song in the living room.', 'The Chen family is going out on Sunday.'], a: 0,
@@ -97,9 +122,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Grade 7 Class Trip to Taichung' },
       ['Our class trip is this Friday.', 'We are visiting the science museum in Taichung.', 'Here is the plan for the day.'],
-      { table: [['Time', 'Plan'], ['7:30 a.m.', 'Meet in front of the school and get on the bus'], ['9:30 a.m.', 'Visit the dinosaur room'], ['11:00 a.m.', 'Watch a movie about space'], ['12:00 p.m.', 'Eat lunch in the park next to the museum'], ['1:30 p.m.', 'Make a paper airplane in a science class'], ['3:00 p.m.', 'Get on the bus'], ['4:40 p.m.', 'Arrive at the school gate']] },
-      ['The price of the trip is NT$450 for each student.', 'Lunch is not in the price, so please bring a lunch box from home.'],
+      { table: [['Time', 'Plan'], ['7:30 a.m.', 'Meet in front of the school and get on the bus'], ['9:30 a.m.', 'Visit the dinosaur room'], ['10:30 a.m.', 'Take a short break'], ['11:00 a.m.', 'Watch a movie about space'], ['12:00 p.m.', 'Eat lunch in the park next to the museum'], ['1:30 p.m.', 'Make a paper airplane in a science class'], ['2:30 p.m.', 'Take a class picture in front of the museum'], ['3:00 p.m.', 'Get on the bus'], ['4:40 p.m.', 'Arrive at the school gate']] },
+      ['The price of the trip is NT$450 for each student.', 'Lunch is not in the price, so please bring a lunch box from home.', 'Please write your name on your lunch box.'],
+      ['Please give the money and the form from your parents to Ms. Lin before Wednesday.', 'On Friday morning, the bus leaves at 7:40, so please do not be late.'],
       ['Please wear your school uniform and bring a pencil.', 'In the museum, all students need to answer ten questions on a paper.'],
+      ['The questions are about dinosaurs, space, and air.', 'Each group can talk about the answers together.', 'Groups with ten right answers can get a small prize.'],
+      ['Please bring a water bottle, a hat, and a small bag for your trash, too.', 'You can bring some snacks, but please do not eat them on the bus.', 'Phones are OK on the bus, but please keep them in your bag in the museum.'],
+      ['Is it raining on Friday?', 'Do not worry.', 'We are still going, but we are eating lunch in the lunch room of the museum, not in the park.'],
       ['Please walk and talk quietly in the museum.', 'Any questions?', 'Please ask Ms. Lin, our class teacher.']
     ],
     qs: [
@@ -119,10 +148,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'The School Band Needs You!' },
       ['Can you play the drums, the guitar, or the piano?', 'Do you love music?', 'Come and join the River Park School Band!'],
-      ['We are looking for new members in Grade 7.', 'You do not need to be very good.', 'Our music teachers can help you.'],
+      ['We are looking for new members in Grade 7.', 'You do not need to be very good.', 'Our music teachers can help you.', 'They are kind, and they explain everything slowly.'],
+      ['Right now, there are twenty students in our band.', 'We play many kinds of music, from old songs to songs from cartoons and movies.'],
       ['We practice in the music room every Tuesday and Thursday, from 4:10 to 5:30 p.m.', 'This year, there is a big concert in December, and our band is playing three songs.'],
+      ['We also play on Sports Day and at the end of the school year.', 'At these times, the whole school is listening to us!'],
       ['There is no fee to join.', 'You can use the school drums and pianos for free.', 'If you play the guitar, please bring your own.'],
-      ['Do you want to try?', 'Come to the music room this Friday at lunch time.', 'Play one song for us.', 'Any song is OK!']
+      { h: 'What Our Members Say' },
+      ['"At first, I can only play one song, but now I can play ten!" says Ben from Grade 8.'],
+      ['"The band is like a big family to me," says Lucy from Grade 9.'],
+      ['Do you want to try?', 'Do not be shy.', 'Come to the music room this Friday at lunch time.', 'Play one song for us.', 'Any song is OK!'],
+      ['You can leave your music books at home.', 'Just bring your lunch and a big smile.', 'For more information, please talk to Ms. Wang in the music room.', 'We hope to see you there!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the ad mainly about?', opts: ['A school band is looking for new students.', 'A music store is selling guitars.', 'A concert is coming in December.', 'A teacher is giving free piano lessons after school.'], a: 0,
@@ -140,12 +175,17 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Monday, October 20' },
       ['It is 10:30 at night, and I am writing in bed.', 'My eyes are heavy, but I want to write a little.'],
+      ['Mondays are always long days for me.'],
       ['On Mondays, I go to school at 7:20 a.m. and come home at 4:30 p.m.', 'Then I eat dinner quickly and go to cram school at 6:00.', 'I study math and English there until 9:00 p.m.'],
-      ['At cram school, we have a math test every Monday.', 'Tonight I am not happy with my score.', 'I get only 65.'],
+      ['My cram school is on the third floor of a tall building near the train station.', 'There are forty students in my class, and the room is always cold.'],
+      ['My friend Amy sits next to me.', 'During the break, we share a bag of cookies and talk about our favorite singers.', 'She is the only fun part of my Monday night.'],
+      ['At cram school, we have a math test every Monday.', 'Tonight I am not happy with my score.', 'I get only 65.', 'I want to cry a little.'],
+      ['Most of my wrong answers are about the new unit.', 'Our teacher wants me to practice more, so he is giving me ten more questions for next week.', 'At 9:00, Dad picks me up, and I am almost asleep in the car.'],
       ['Now my English homework is still on my desk.', 'I can finish it now, or I can go to sleep.'],
+      ['It is only one page, but my head is full of numbers.'],
       ['Mom is at my door.'],
       { who: 'Mom', s: ['It is late, Yi.', 'Go to bed now!'] },
-      ['I think sleep is important, too.', 'I can do my homework early tomorrow morning.', 'Good night, diary.']
+      ['I think sleep is important, too.', 'I can do my homework early tomorrow morning.', 'My alarm clock is ready for 6:00 a.m.', 'Good night, diary.']
     ],
     qs: [
       { id: 'q1', k: 'detail', q: 'When is the writer at cram school on Mondays?', opts: ['From 6:00 to 9:00 p.m.', 'From 4:30 to 6:00 p.m.', 'From 7:20 to 9:00 p.m.', 'From 9:00 to 10:30 p.m.'], a: 0,
@@ -165,9 +205,15 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { h: 'Dear Alan,' },
       ['Thank you for your email.', 'I really want to go to the zoo with you and your family this Saturday.', 'But I am sorry, I cannot go.'],
       ['Our first big exams of the year are next Tuesday and Wednesday.', 'There are tests in six subjects, and math is a big problem for me.'],
+      ['Our math teacher talks very fast, and I do not always understand the new units.', 'My score on the last quiz is only 58.'],
       ['This week, I am studying every night.', 'My sister is helping me with math, and my dad is checking my English homework.'],
+      ['My mom is making my favorite soup every night.', 'But she says no TV until the end of the exams!'],
+      ['I usually study from 7:00 to 10:00 p.m.', 'Then I go to bed early, because I want a clear head for the tests.'],
+      ['I miss you and your family a lot.', 'How about you?', 'Are you busy at your new school, too?', 'Please tell me about your classes and your new friends.', 'Is your little brother still afraid of dogs?'],
       ['Please say hi to your mom and dad for me.', 'Can we go to the zoo after my exams?', 'How about November 22?'],
+      ['That is a Saturday, and I am free all day.'],
       ['Also, please take a lot of pictures of the pandas for me.', 'They are my favorite animals!'],
+      ['Have fun at the zoo, and wish me luck!'],
       { h: 'Your cousin,' },
       { h: 'Kevin' }
     ],
@@ -185,11 +231,17 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j029', lv: 4, genre: 'info', topic: 'taiwan', title: 'Night Markets in Taiwan', zh: '台灣的夜市',
     body: [
       ['There are many night markets in Taiwan.', 'You can find them in big cities and in small towns.'],
+      ['Some night markets are open every night.', 'Others are open only one or two nights a week.', 'Most of them are on a long street or in a big open place.', 'Some popular night markets have hundreds of stands.'],
       ['Most night markets open in the late afternoon and close around midnight.', 'Many people go there after work or after school.'],
       ['At a night market, there are a lot of food stands.', 'You can eat fried chicken, noodles, hot soup, and sweet drinks.', 'The food is not expensive.', 'A snack is usually about NT$50 to NT$100.'],
+      ['Many people buy two or three snacks and share them with friends.', 'That way, everyone can try more kinds of food.'],
       ['There are games, too.', 'Kids and parents can play ball games and win small toys.'],
+      ['Some stands also sell clothes, shoes, phone cases, and cute things for your room.'],
+      ['Here are some ideas for your visit.'],
       ['Night markets are often very crowded.', 'Please hold your bag and stay close to your family.'],
-      ['Many visitors from other countries love night markets, too.', 'For them, it is a fun way to see the life of Taiwan.']
+      ['Bring some coins with you, because many small stands do not take cards.', 'Please put your trash in the trash cans, and help keep the night market clean.'],
+      ['Many visitors from other countries love night markets, too.', 'For them, it is a fun way to see the life of Taiwan.'],
+      ['So, is there a night market near your home?', 'Maybe you can visit it with your family this weekend!', 'Have fun!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the article mainly about?', opts: ['Night markets in Taiwan', 'How to cook fried chicken', 'Games for kids at school', 'Visitors from other countries'], a: 0,
@@ -205,16 +257,24 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     ] },
 
   { id: 'j030', lv: 4, genre: 'story', topic: 'sport', title: 'Look at the Finish Line', zh: '看著終點線',
-    gloss: { relay: '接力', breath: '呼吸' },
+    gloss: { relay: '接力', breath: '呼吸', stick: '棒子（接力棒）' },
     body: [
-      ['It is Thursday afternoon.', 'Sports Day is next week, and Class 702 is practicing on the school field.', 'They are running the relay race.'],
+      ['It is Thursday afternoon.', 'Sports Day is next week, and Class 702 is practicing on the school field.', 'They are running the relay race.', 'It is only four hundred meters, but it is the last race of Sports Day.'],
+      ['There are four runners on the team, and each runner runs one hundred meters.', 'They need to pass a short stick to the next runner.'],
       ['The first runner is Max.', 'Nina is the last runner on the team.', 'She is fast, but today she is not doing well.', 'Her face is red, and her hands are cold.'],
+      ['Class 703 is practicing on the other side of the field.', 'Their runners are fast, and they are shouting and laughing.', 'Every few seconds, Nina is turning her head to look at them.'],
+      ['Now Max is giving her the stick, but she is slow, and she almost drops it.'],
       ['Their teacher, Mr. Wu, is watching.', 'He is walking over to Nina.'],
       { who: 'Mr. Wu', s: ['Nina, are you OK?', 'Why are you looking back at the other runners?'] },
       { who: 'Nina', s: ['I am afraid of losing.', 'Everyone in our class is watching me.'] },
       { who: 'Mr. Wu', s: ['Do not look back.', 'Look at the finish line and just run.', 'Your job is to do your best, not to win alone.'] },
+      { who: 'Max', s: ['We are a team, Nina.', 'Win or lose, we are in this together.'] },
       ['Nina is taking a deep breath.', 'The team is trying again.', 'This time, she is looking only at the finish line, and she is running like the wind.'],
-      ['Her classmates are cheering for her.', 'Nina is smiling now.']
+      ['Her classmates are cheering for her.', 'Nina is smiling now.'],
+      ['After practice, the team is sitting on the grass and drinking water.', 'Nina is not worried about Class 703 now.'],
+      { who: 'Nina', s: ['Next week, I am looking at only one thing.', 'Can you guess what it is?'] },
+      { who: 'Max', s: ['The finish line!'] },
+      ['Everyone is laughing, and Mr. Wu is giving them a big thumbs-up.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['Nina is learning not to worry about losing.', 'Mr. Wu is teaching a new sport.', 'Class 702 is winning a big prize.', 'Nina is the first runner in a race at another school.'], a: 0,
@@ -227,14 +287,19 @@ window.DATA_ER = (window.DATA_ER || []).concat([
         why: '她臉紅、手冰冷，還跟老師說怕輸、全班都在看她 → 她是太緊張了，才跑不好。', ev: ['I am afraid of losing.'] }
     ] },
 
-  // ===== 七下 j031～j040（140～220 字、j045 以前還不用過去式）=====
+  // ===== 七下 j031～j040（280～440 字、j045 以前還不用過去式；2026-12-22 L-025 加長一倍）=====
   { id: 'j031', lv: 4, genre: 'info', topic: 'science', title: 'Day and Night on Earth', zh: '地球上的白天和黑夜',
     body: [
       ['Why do we have day and night?', 'The answer is simple: the earth turns.'],
       ['The earth is like a big ball, and it turns around once every 24 hours.', 'At any time, one half of the earth faces the sun, and the other half does not.', 'On the sun side of the earth, it is day.', 'On the other side, it is night.'],
+      ['You can see this at home with a simple test.', 'Turn off the lights in a dark room, and turn on a lamp.', 'Hold a ball near the lamp, and slowly turn the ball.'],
+      ['The lamp is like the sun, and the ball is like the earth.', 'One side of the ball is bright, and the other side is dark.', 'As you turn the ball, the bright side and the dark side change places.'],
       ['Because the earth keeps turning, day and night come one after the other.', 'This is also why different countries have different times.', 'When it is morning in Taiwan, it is evening in New York.', 'So if you call a friend in New York at breakfast time, your friend is probably eating dinner!'],
+      ['Many people ask, "If the earth is turning, why don\'t we feel it?"', 'The earth turns very fast, but it never stops or jumps.', 'The air, the seas, and our houses all move with it, so we do not feel anything.'],
       ['The earth also moves around the sun.', 'This long trip takes about 365 days, or one year.'],
       ['Every day, the sun comes up in the east and goes down in the west.', 'But the sun does not really move across the sky.', 'It only looks that way to us because we are on the turning earth.'],
+      ['Here is something fun to try.', 'Take a picture of the same tree at 8:00 a.m., 12:00 p.m., and 4:00 p.m.', 'Then look at its shadow in each picture.', 'The shadow moves because the earth is turning.'],
+      ['Day and night are important for living things.', 'Most people and birds are busy in the day and rest at night.', 'But some animals, like bats, sleep in the day and look for food in the dark.'],
       ['Next time you watch the sun come up, think about it.', 'The earth is moving, not the sun!']
     ],
     qs: [
@@ -254,11 +319,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Class 705 Timetable' },
       ['Here is the new timetable for our class.', 'School starts at 8:10 a.m., and each class is 45 minutes long.'],
+      ['Students need to be in the classroom by 7:40 a.m.', 'From 7:40 to 8:00, we have morning reading time in the classroom.'],
       { table: [['Time', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'], ['8:10', 'English', 'Math', 'Chinese', 'Science', 'English'], ['9:05', 'Math', 'PE', 'English', 'Math', 'Art'], ['10:10', 'Chinese', 'Science', 'Math', 'Music', 'Chinese'], ['11:05', 'Science', 'Chinese', 'Computer', 'Chinese', 'Math'], ['1:15', 'History', 'English', 'Club', 'Geography', 'PE'], ['2:10', 'Music', 'Art', 'Club', 'Science', 'Class meeting']] },
-      ['Every Wednesday afternoon, we have club time.', 'Each student goes to his or her own club, like the dance club or the chess club.'],
+      ['After the first class, there is a ten-minute break.', 'After the second class, we have a big break from 9:50 to 10:10.', 'During this break, all students go to the field for morning exercise.'],
+      ['Every Wednesday afternoon, we have club time.', 'Each student goes to his or her own club, like the dance club or the chess club.', 'Clubs meet for two classes in a row, so there is a lot of time to practice.'],
       ['Our English teacher, Ms. Huang, has some good news.', 'Starting next week, the Friday English class is in the computer room.', 'There, we can practice speaking English with a computer program.'],
-      ['We have PE twice a week.', 'On those days, please wear your sports clothes to school.'],
-      ['Lunch is from 12:00 to 12:40, and then we rest at our desks until 1:05.', 'The last class ends at 2:55 p.m., and then we clean our classroom.']
+      ['The program listens to us and tells us how our English sounds.', 'Ms. Huang says it is like a game, and everyone can go at his or her own speed.'],
+      ['We have PE twice a week.', 'On those days, please wear your sports clothes to school.', 'Please also bring a towel and a bottle of water.'],
+      ['Lunch is from 12:00 to 12:40, and then we rest at our desks until 1:05.', 'The last class ends at 2:55 p.m., and then we clean our classroom.'],
+      ['The class meeting on Friday is a little different from other classes.', 'In this class, we talk about problems in our class and plan fun activities, like a class party.'],
+      ['Sometimes the timetable changes because of a school event.', 'Please check the board at the back of the classroom every morning.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is this mainly about?', opts: ['The class times of Class 705', 'The rules of the computer room', 'A new club at the school', 'The lunch menu for this week'], a: 0,
@@ -277,13 +347,19 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { breath: '呼吸' },
     body: [
       ['In many places in Taiwan, garbage trucks come to the street in the evening.', 'They play music, so people know they are coming.'],
-      ["In the Hsu family, taking out the trash is Jason's job.", 'He is thirteen, and he usually does it on time.', 'But sometimes he forgets.'],
+      ['There are not many trash cans on the streets, so people wait outside with their bags.', 'A second truck comes after the garbage truck, and it takes bottles, cans, and paper.', 'Everyone needs to put the right things into the right truck.'],
+      ["In the Hsu family, taking out the trash is Jason's job.", 'He is thirteen, and he usually does it on time.', 'But sometimes he forgets.', 'Then his mom needs to take the trash out, and she is not happy about it.'],
       ['This Tuesday evening, Jason is playing basketball in the park with his friends.', 'At 7:05, he hears the music.'],
       ['"Oh no!" he shouts.', 'He runs home as fast as he can.', 'His mom is standing at the door with two big bags of trash.'],
       { who: 'Mom', s: ['Hurry, Jason!', 'The truck is at the end of the street.'] },
-      ['Jason takes the bags and runs after the truck.', 'His neighbors are laughing, but they are kind.', 'One old man waves to the workers and asks them to wait.'],
+      ['Jason takes the bags and runs after the truck.', 'The truck is moving slowly, and the music is still playing.', 'His neighbors are laughing, but they are kind.', 'One old man waves to the workers and asks them to wait.'],
       ['Jason throws the bags into the truck just in time.', 'He is out of breath, but he says thank you to the old man.'],
-      ['Now Jason sets an alarm on his phone for 6:50 every evening.', 'He never wants to run after the music again.']
+      ['The old man smiles at him.'],
+      { who: 'Old Man', s: ['Young man, the music is the same every night.', 'Why not take your trash out a little early?'] },
+      { who: 'Jason', s: ['You are right.', 'I am really sorry for the trouble.'] },
+      ['Now Jason sets an alarm on his phone for 6:50 every evening.', 'He never wants to run after the music again.'],
+      ['When the alarm rings, he stops his game and goes home.', 'Ten minutes later, he is waiting on the street with the bags and a big smile.'],
+      ['The old man is often there, too.', 'Now the two of them are good friends, and they talk about basketball while they wait for the truck.', 'And Jason is never late for the truck now.']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the story mainly about?', opts: ['Jason almost misses the garbage truck.', 'Jason and his friends are playing basketball in the park.', "Jason's mom is cleaning the house.", 'A garbage truck is playing a new song.'], a: 0,
@@ -300,11 +376,17 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     body: [
       { h: 'Lost Things: Is This Yours?' },
       ['Every month, students leave many things at school.', 'Right now, there are more than fifty things in our box for lost things.', 'Here are some of them.'],
-      { table: [['Thing', 'Place', 'Date'], ['Blue water bottle', 'The gym', 'May 3'], ['Black jacket', 'Room 204', 'May 5'], ['Math notebook (Class 701)', 'The library', 'May 8'], ['Pink umbrella', 'The school gate', 'May 12'], ['Red basketball', 'The field', 'May 15']] },
+      { table: [['Thing', 'Place', 'Date'], ['Blue water bottle', 'The gym', 'May 3'], ['Black jacket', 'Room 204', 'May 5'], ['Math notebook (Class 701)', 'The library', 'May 8'], ['Pink umbrella', 'The school gate', 'May 12'], ['Red basketball', 'The field', 'May 15'], ['Glasses in a brown box', 'Room 301', 'May 18'], ['White sports shoes', 'The bus stop', 'May 22']] },
       ['Is one of these things yours?', 'Please come to the school office on the first floor.', 'The office is open from 7:30 a.m. to 4:30 p.m.'],
-      ['To get your thing back, you need to tell us what it looks like.', 'You also need to write your name and class on our list.'],
-      ['We keep everything for one month.', 'After that, the school gives the clothes and umbrellas to poor families.'],
-      ['Please write your name on your things.', 'Then we can find you quickly!']
+      ['The box for lost things is next to the office door.', 'You can look inside it during the lunch break, but please do not take anything out without asking.'],
+      ['To get your thing back, you need to tell us what it looks like.', 'You also need to write your name and class on our list.', 'For a phone or a watch, please come with your parents or your class teacher.'],
+      ['We keep everything for one month.', 'After that, the school gives the clothes and umbrellas to poor families.', 'Books and notebooks go back to the class teachers, and other things go to the recycling room.'],
+      ['Some students never come back for their things.', 'Please tell your friends about this notice.', 'Every Friday, we put a new list on the board near the office.', 'You can also see pictures of all the lost things on the school website.'],
+      ['Here are some ways to keep your things safe.'],
+      ['First, please write your name on your things.', 'Then we can find you quickly!'],
+      ['Second, check your desk and the floor before you leave a room.', 'Third, do not bring expensive things to school.'],
+      ['Thank you for your help!'],
+      { h: 'School Office' }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the notice mainly about?', opts: ['Things students leave at school', 'A sale of old clothes', 'A new office on the first floor', 'How to clean the school gym'], a: 0,
@@ -324,11 +406,20 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { who: 'Grace', s: ['Not really.', 'We have many subjects, and the science book has more than eighty pages to review.'] },
       { who: 'Eric', s: ['Oh, that is a lot.', 'How do you usually study?'] },
       { who: 'Grace', s: ['I make a plan.', 'Every day, I study two subjects for one hour each.', 'I always start with math because it is hard for me.'] },
+      { who: 'Eric', s: ['Do you write your plan down?'] },
+      { who: 'Grace', s: ['Yes, I write it on a big calendar on my wall.', 'When I finish a subject, I draw a check on that day.', 'It feels great to see all the checks at the end of the week.', 'I also do the hard things first, when my head is clear.'] },
       { who: 'Eric', s: ['I usually study the night before the test.', 'But then I often feel sleepy during the exam.'] },
-      { who: 'Grace', s: ['That is not a good idea.', "Why don't you study with me at the library after school?", 'It is quiet there, and it closes at 9:00 p.m.'] },
+      { who: 'Grace', s: ['That is not a good idea.', 'Your brain needs sleep to remember things.', "Why don't you study with me at the library after school?", 'It is quiet there, and it closes at 9:00 p.m.'] },
+      { who: 'Eric', s: ['But I need to eat dinner first.'] },
+      { who: 'Grace', s: ['There is a noodle shop next to the library.', 'We can eat there at 6:00 and study again after that.'] },
       { who: 'Eric', s: ['OK, but no phones, right?', 'I always check my messages.'] },
-      { who: 'Grace', s: ['Right.', 'Give your phone to me, and I can keep it in my bag.'] },
-      { who: 'Eric', s: ['Deal!', 'See you at the library at 5:00.'] }
+      { who: 'Grace', s: ['Right.', 'Give your phone to me, and I can keep it in my bag.', 'You can have it back during our break at 7:00.'] },
+      { who: 'Eric', s: ['Deal!', 'See you at the library at 5:00.'] },
+      { who: 'Grace', s: ['Wait, which subjects are we studying today?'] },
+      { who: 'Eric', s: ['How about math and English?', 'You can help me with English, and I can help you with math.', 'Math is my favorite subject.'] },
+      { who: 'Grace', s: ['Great!', 'Please bring your math notes and some snacks.', 'Studying always makes me hungry.'] },
+      { who: 'Eric', s: ['No problem.', 'My mom makes great rice balls, so I can bring some for us.'] },
+      { who: 'Grace', s: ['Rice balls and math!', 'That sounds like a perfect evening.'] }
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the dialogue mainly about?', opts: ['Making a plan for the exams', 'Reading science books at home', 'Buying a new phone at a store', 'Getting a library card at school'], a: 0,
@@ -349,9 +440,12 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { h: "Zoe's Week After School" },
       ['My name is Zoe, and I am a seventh grader.', 'Here is my schedule for a normal week.'],
       { table: [['Day', 'After School', 'Evening'], ['Monday', 'Basketball practice', 'Homework'], ['Tuesday', 'Piano lesson', 'Cram school: math'], ['Wednesday', 'Help Grandma at her shop', 'Homework'], ['Thursday', 'Basketball practice', 'Cram school: English'], ['Friday', 'Free time', 'Family movie night'], ['Saturday', 'Clean my room', 'Cram school: math']] },
-      ['I go to cram school three times a week.', 'My parents want me to do well in math, so I go twice a week for it.'],
-      ['I love basketball, and I never miss practice.', 'On Wednesdays, my grandma needs help at her small noodle shop.', 'I wash bowls and clean the tables there.'],
-      ['Friday is my favorite day.', 'I have no classes after school, and my family watches a movie together at night.'],
+      ['I go to cram school three times a week.', 'My parents want me to do well in math, so I go twice a week for it.', 'Cram school starts at 7:00 p.m. and ends at 9:00 p.m., and then my dad drives me home.', 'My cram school teachers give a lot of homework, so Monday and Wednesday evenings are for that.'],
+      ['I love basketball, and I never miss practice.', 'I am on the school team, and our coach is very strict.', 'We run, jump, and practice with the ball for an hour and a half.'],
+      ['My piano lesson on Tuesday is at a music school near my home.', 'My piano teacher is very kind, and she often gives me a small candy for good work.'],
+      ['On Wednesdays, my grandma needs help at her small noodle shop.', 'I wash bowls and clean the tables there.', 'The shop is always busy at dinner time.', 'Grandma is getting old, so she is happy to have my help.', 'Before I go home, she always gives me a hot bowl of beef noodles.'],
+      ['On Saturdays, I clean my room in the afternoon.', 'My mom checks it before I go to cram school.'],
+      ['Friday is my favorite day.', 'I have no classes after school, and my family watches a movie together at night.', 'We take turns to choose the movie.', 'My little brother always chooses cartoons, but I like funny movies.'],
       ['Sometimes I feel tired, but I am usually happy with my busy week.', 'On Sundays, I sleep late and do nothing at all!']
     ],
     qs: [
@@ -371,10 +465,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
     gloss: { leopard: '豹（此指石虎）' },
     body: [
       ['The leopard cat looks like a pet cat, but it is a wild animal.', 'In Taiwan, it lives in the low hills, mostly in Miaoli, Taichung, and Nantou.'],
-      ['A leopard cat is about the size of a house cat.', 'It has dark spots on its body and two white lines on its face.', 'Its ears are round, and there is a white spot on the back of each ear.'],
+      ['In Chinese, its name means "stone tiger."', 'Today, it is the only kind of wild cat in Taiwan.'],
+      ['Leopard cats like places with trees, grass, rivers, and farms.', 'They often walk along small roads in the dark to look for food.'],
+      ['A leopard cat is about the size of a house cat.', 'It has dark spots on its body and two white lines on its face.', 'Its ears are round, and there is a white spot on the back of each ear.', 'Its tail is long and thick, and it can climb trees very well.'],
       ['Leopard cats usually sleep in the day and hunt at night.', 'They eat mice, birds, frogs, and other small animals.', 'Because they eat a lot of mice, they are good for farmers.'],
+      ['A leopard cat usually lives alone.', 'In spring, a mother often has two or three babies.', 'The babies stay with their mother for a few months, and she teaches them to find food.'],
       ['Today, there are not many leopard cats in Taiwan.', 'Many of their homes in the hills are now roads and buildings.', 'Every year, cars hit and kill some of them on the roads.'],
+      ['Dogs are also a problem.', 'Some dogs without homes run around in the hills, and they sometimes attack young leopard cats.'],
+      ['Some farmers are angry with them, because the cats sometimes eat their chickens.'],
       ['Some people in Miaoli are working hard to help.', 'They put up road signs with a picture of the cat, so drivers can slow down.', 'Some farmers also keep their chickens in safe houses at night.'],
+      ['What can you do?', 'If you see a leopard cat, do not try to catch it or give it food.', 'When your family drives in the hills, please ask the driver to go slowly.', 'Also, keep your pet dog at home or on a rope.', 'You can also learn more about leopard cats and tell your friends about them.'],
       ['If we share the land, people and leopard cats can live together.']
     ],
     qs: [
@@ -393,12 +493,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
   { id: 'j038', lv: 4, genre: 'diary', topic: 'health', title: 'My Breakfast Plan', zh: '我的早餐計畫',
     body: [
       { h: 'Saturday, March 14' },
-      ['Most mornings, I do not eat breakfast.', 'I usually get up at 6:50, wash my face, and run to school.', 'There is no time for food.'],
-      ['But at about 10:00 a.m., my stomach often makes noises in class.', 'I cannot think well, and I feel weak and a little angry.'],
+      ['Most mornings, I do not eat breakfast.', 'I usually get up at 6:50, wash my face, and run to school.', 'There is no time for food.', 'There is a breakfast shop near my school, but it always has a long line.'],
+      ['Why do I always get up so late?', 'The answer is my phone.', 'I often watch videos in bed until midnight.'],
+      ['But at about 10:00 a.m., my stomach often makes noises in class.', 'I cannot think well, and I feel weak and a little angry.', 'In PE class, I cannot run fast, and my legs feel heavy.'],
+      ['Sometimes I buy cookies and a sweet drink from the school shop.', 'They stop the noises, but soon I feel tired again.', 'My friend Amy eats breakfast every day, and she is always full of energy.'],
       ['This week, the school nurse visits our class.', 'She tells us that breakfast gives our brain energy for the morning.', 'She also says that a good breakfast does not need to be big.'],
+      ['She shows us some easy breakfast ideas, like a sandwich, a banana, or rice with an egg.', 'She also tells us that sweet drinks are not good for breakfast.'],
       ['So here is my new plan.', 'From Monday to Friday, I get up at 6:30.', 'I eat a simple breakfast at home, like bread, an egg, and a glass of milk.', 'On Sundays, I sleep late and eat breakfast with my family.'],
-      ['My mom loves this plan.', 'She says she can make rice balls for me two days a week.'],
-      ['Tomorrow is Sunday, so I can start on Monday.', 'I hope it works!']
+      ['To get up early, I need to go to bed early, too.', 'So my phone stays in the living room after 10:00 p.m.'],
+      ['My mom loves this plan.', 'She says she can make rice balls for me two days a week.', 'My dad wants to help, too.', 'He says he can make egg sandwiches for me on Wednesdays.'],
+      ['Tomorrow is Sunday, so I can start on Monday.', 'Next Saturday, I can write about my first week here.', 'I hope it works!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the diary mainly about?', opts: ["The writer's plan to eat breakfast", 'A visit to a doctor in the city', 'How to cook rice balls at home', "A school nurse's talk about washing hands"], a: 0,
@@ -418,9 +522,13 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       ['Do you always ask "Why?"', 'Do you want to build things and do your own experiments?', 'Then this camp is for you!'],
       ['The camp is for students in Grades 6 to 8.', 'It meets on two weekends: August 8 and 9, and August 15 and 16.', 'Each day starts at 9:00 a.m. and ends at 4:00 p.m.'],
       { table: [['Day', 'What we do'], ['Day 1', 'Make a small boat that moves with air'], ['Day 2', 'Learn about plants and grow beans'], ['Day 3', 'Build a simple robot car'], ['Day 4', 'Show your work to your family']] },
-      ['The price of the camp is NT$3,600 with lunch.', 'Sign up with a friend, and each of you pays only NT$3,200.'],
-      ['There are only 24 places, so sign up early!', 'On Day 4, families are welcome to come at 3:00 p.m.'],
-      ['Come to the front desk of the City Science Center to sign up.']
+      ['On each day, students work in groups of four.', 'Our teachers are science teachers and university students, and they help every group.', 'After the camp, you can take your boat, your beans, and your robot home.'],
+      ['On Day 1, your boat needs to move across a small pool.', 'On Day 3, the robot cars have a race at the end of the day.'],
+      ['The price of the camp is NT$3,600 with lunch.', 'Sign up with a friend, and each of you pays only NT$3,200.', 'Lunch is a lunch box with rice, meat, and vegetables.'],
+      ['We give you all the things for your experiments.', 'You only need to bring a water bottle, a pencil, and a notebook.', 'Please wear sports shoes, because we are moving around a lot.'],
+      ['There are only 24 places, so sign up early!', 'On Day 4, families are welcome to come at 3:00 p.m.', 'On that day, each group shows its work and tells everyone about it.'],
+      ['Come to the front desk of the City Science Center to sign up.', 'The front desk is open from 10:00 a.m. to 6:00 p.m., Tuesday to Sunday.', 'Please sign up before July 31.', 'Parents can wait in our coffee shop on the first floor.'],
+      ['See you at the camp, young scientists!']
     ],
     qs: [
       { id: 'q1', k: 'main', q: 'What is the ad mainly about?', opts: ['A science camp for students', 'A new science museum in the city', 'A robot car race', 'A plant sale on the weekend'], a: 0,
@@ -439,9 +547,16 @@ window.DATA_ER = (window.DATA_ER || []).concat([
       { h: 'Hi, everyone,' },
       ['I am Sophie, your class leader.', 'I am writing to tell you about our class plan for May.'],
       ['Every day, our class throws away a lot of plastic.', 'We buy drinks in plastic cups, and we use plastic bags and straws.', 'On a normal Friday, there are more than forty cups in our trash can!'],
+      ['Why is this a problem?', 'Plastic does not go away for hundreds of years.', 'A lot of it goes into the sea, and fish and sea turtles sometimes eat it.'],
       ['So this May, let\'s try a "No Plastic Month."', 'First, bring your own bottle or cup to school.', 'Second, bring a cloth bag when you buy lunch.', 'Third, say "No straw, please" when you order a drink.'],
+      ['Plastic straws are small, but they are a big problem, too.', 'Some drink shops near our school give NT$5 off for your own cup.'],
+      ['Also, you can keep a spoon and a pair of chopsticks in your desk.', 'Then you do not need plastic ones from the lunch shop.'],
+      ['Do you sometimes forget your cup?', 'Do not worry.', 'There is a box of clean cups at the back of the classroom, and you can use one.', 'Please wash it and put it back after you use it.'],
       ['Every Friday afternoon, Mr. Kao checks our trash can.', 'If there are no plastic cups in it, our class gets a point.', 'With four points, he can take us to the park for a picnic in June.'],
+      ['I am putting a chart on the board, so everyone can see our points every week.'],
+      ['If you have other good ideas, please tell me during the lunch break.'],
       ['This is a small change, but it can help the earth.', "Let's do it together!"],
+      ['Thank you, and see you in class!'],
       { h: 'Sophie' }
     ],
     qs: [

@@ -173,7 +173,7 @@
     if (jView()) { jHome(); return; }
     document.title = '英文閱讀測驗｜小朋友學習站';
     var s = ld(), nx = ER.next(ARTS, s), today = ER.todayCount(s, Date.now()), mk = mkList().length;
-    var h = top('📰 英文閱讀測驗') + '<p class="er-intro">一次讀一篇短短的英文，答 3～4 題。從簡單的開始，讀完會自動換下一篇，越來越難一點點。</p>';
+    var h = top('📰 英文閱讀測驗') + '<p class="er-intro">一次讀一篇英文，答 3～4 題。從簡單的開始，讀完會自動換下一篇，越來越難一點點。</p>';
     if (today) h += '<p class="er-today" id="er-today">✅ 今天已經讀完 ' + today + ' 篇了！</p>';
     h += nextCard(nx, MAIN) + sumBar(s, MAIN);
     if (mk) h += '<p><a class="btn" id="er-mk" href="index.html?mistakes=1">🩹 錯題重練（' + mk + ' 題）</a></p>';

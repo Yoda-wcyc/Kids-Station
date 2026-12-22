@@ -2,25 +2,27 @@
    規格 english-reading/SPEC.md、寫題契約 english-reading/CONTRACT.md、檢查工具 english-reading/check.js。
    - LV：三級（易 e／中 m／難 h）＋國中 j 級（2026-12-03）的字數、題數、句長；JT：j 級七上／七下／八上／八下；KINDS：題型；GENRES：文體。
    - units(art)：把 body 攤平成「句子／標題／表格列」（朗讀、答案依據 ev 都用這個編號）。
-   - order(arts)：出題順序＝級別 → 字數 → id（易到難自動排，畫面上沒有等級選單）。next(arts, st)：第一篇還沒完成的。
+   - order(arts)：出題順序＝級別 → 凍結名單 FIXED（2026-12-22 當下的字數順序，之後改字數不換位）→ 名單外的照字數 → id（畫面上沒有等級選單）。next(arts, st)：第一篇還沒完成的。
    - grade(items)：答對 ≥ 60%＝完成這篇。finish(st, art, g, now)：記一輪（純函式，回傳新的 st 與 fresh＝第一次完成）。
    - bumpOk(st, key)：這題答對過幾次（封頂 2，學過 2 次不算每日清單）；mkId／mkP：錯題庫（kids-mistakes 'gept' 那一本、p.u＝'r'）。
    本機紀錄 kids_en_reading＝{a:{篇id:{t:做了幾輪, n:完成幾次, best:最佳 %, at:最近一次, done:第一次完成}}, ok:{'篇id:題id':0～2}, p:照順序完成到第幾篇}
    （只有 p 跟著同步：syncmerge.js pg 的 v 群組 'R'；a、ok 只在這台，見 SPEC §6）。 */
 (function (root) {
   'use strict';
+  // 字數 2026-12-22（L-025）加長一倍：易 40～70 → 80～140、中 60～100 → 120～200、難 90～140 → 180～280；句長 sl、題數 q 不變
   var LV = {
-    1: { key: 'e', name: '易', cefr: 'A1', min: 40, max: 70, q: [3, 3], sl: 12, n: 80 },
-    2: { key: 'm', name: '中', cefr: 'A1+', min: 60, max: 100, q: [3, 4], sl: 15, n: 70 },
-    3: { key: 'h', name: '難', cefr: 'A2', min: 90, max: 140, q: [4, 4], sl: 20, n: 50 },
+    1: { key: 'e', name: '易', cefr: 'A1', min: 80, max: 140, q: [3, 3], sl: 12, n: 80 },
+    2: { key: 'm', name: '中', cefr: 'A1+', min: 120, max: 200, q: [3, 4], sl: 15, n: 70 },
+    3: { key: 'h', name: '難', cefr: 'A2', min: 180, max: 280, q: [4, 4], sl: 20, n: 50 },
     // 國中 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2、G8_ENGLISH_SPEC §8）：會考題組風格；字數依學期分（JT），min／max 是四學期合起來的範圍；
     // q／sl／gl 是國一的，國二在 JT 那一筆另外寫（check.js 先看 JT 再看這裡）
-    4: { key: 'j', name: '國中', cefr: 'A2', min: 100, max: 280, q: [4, 5], sl: 22, n: 120, gl: 4 }
+    4: { key: 'j', name: '國中', cefr: 'A2', min: 200, max: 560, q: [4, 5], sl: 22, n: 120, gl: 4 }
   };
+  // j 級字數 2026-12-22（L-025）也加長一倍：七上 100～160 → 200～320、七下 140～220 → 280～440、八上 160～240 → 320～480、八下 180～280 → 360～560
   // j 級學期：七上 j000～j030（無過去式）、七下 j031～j060（j046 起才可以用過去式，見 check.js）；
   // 八上 j061～j090（不准附加問句、比較級最高級）、八下 j091～j120；g＝哪個年級的書架（reading.js 照目前檢視的年級排前面）
-  var JT = [{ to: 30, name: '七上', g: 'J1', min: 100, max: 160 }, { to: 60, name: '七下', g: 'J1', min: 140, max: 220 },
-    { to: 90, name: '八上', g: 'J2', min: 160, max: 240, q: [5, 5], sl: 25, gl: 5 }, { to: 120, name: '八下', g: 'J2', min: 180, max: 280, q: [5, 5], sl: 25, gl: 5 }];
+  var JT = [{ to: 30, name: '七上', g: 'J1', min: 200, max: 320 }, { to: 60, name: '七下', g: 'J1', min: 280, max: 440 },
+    { to: 90, name: '八上', g: 'J2', min: 320, max: 480, q: [5, 5], sl: 25, gl: 5 }, { to: 120, name: '八下', g: 'J2', min: 360, max: 560, q: [5, 5], sl: 25, gl: 5 }];
   var KINDS = { main: '主旨', detail: '細節', infer: '推論', vocab: '字義', ref: '指代' };
   var GENRES = { story: '故事', diary: '日記', letter: '信件', notice: '告示', dialogue: '對話', schedule: '時刻表', info: '說明', howto: '步驟', table: '表格', ad: '廣告' };   // table、ad 只有 j 級用
   var PASS = 60, LOCK = 2, LEARN_MAX = 2, KEY = 'kids_en_reading', MK_SUBJ = 'gept', MK_U = 'r', DAY = 864e5, TPE = 8 * 3600e3;
@@ -50,9 +52,24 @@
   }
 
   // ---------- 順序與進度 ----------
-  // e／m／h：級別 → 字數 → id；j 級排在最後、照 id（學期順序，七上的文法在前）
+  // e／m／h 出題順序凍結（2026-12-22，L-025 文章加長一倍之前）：就是凍結當下「級別 → 字數 → id」算出來的 200 篇（腳本產生，不是手打）。
+  // 跨裝置進度 p＝照這個順序的前 p 篇，所以之後改字數、改寫文章都不會換位；新增的篇（不在名單）排在同級名單後面、照舊規則（字數 → id）。
+  // 改這個名單＝孩子的 p 會對到別篇：只能在最後面加，不要重排、不要刪
+  var FIXED = [
+    'e034 e004 e019 e023 e055 e010 e030 e016 e032 e045 e062 e013 e018 e044 e063 e026 e002 e003 e024 e046 e064 e071 e006 e015 e049',
+    'e054 e061 e075 e007 e014 e065 e080 e020 e068 e012 e037 e041 e058 e076 e077 e011 e043 e047 e066 e009 e033 e035 e069 e074 e025',
+    'e042 e053 e008 e017 e022 e028 e038 e039 e040 e050 e057 e001 e029 e060 e036 e052 e059 e070 e072 e078 e079 e005 e031 e051 e027',
+    'e048 e067 e021 e056 e073 m024 m009 m028 m011 m007 m019 m042 m048 m056 m062 m059 m014 m015 m037 m034 m021 m022 m051 m016 m027',
+    'm049 m060 m068 m002 m006 m008 m012 m040 m005 m047 m038 m053 m061 m020 m064 m004 m035 m054 m032 m001 m052 m003 m033 m050 m055',
+    'm063 m065 m069 m013 m043 m010 m036 m044 m025 m029 m046 m057 m066 m070 m058 m023 m026 m030 m031 m018 m041 m045 m017 m039 m067',
+    'h017 h006 h019 h010 h003 h015 h033 h026 h030 h039 h045 h046 h007 h021 h035 h036 h044 h001 h027 h047 h016 h023 h008 h011 h029',
+    'h037 h043 h009 h018 h048 h012 h031 h038 h040 h002 h014 h005 h034 h004 h032 h050 h013 h020 h042 h024 h041 h028 h025 h022 h049'
+  ].join(' ').split(' ');
+  var FIX_I = {}; FIXED.forEach(function (id, i) { FIX_I[id] = i + 1; });
+  function fixI(a) { return FIX_I[a.id] || 1e9; }
+  // e／m／h：級別 → 凍結名單 →（名單外的）字數 → id；j 級排在最後、照 id（學期順序，七上的文法在前）
   function order(arts) {
-    return (arts || []).slice().sort(function (a, b) { return (a.lv - b.lv) || (a.lv === 4 ? 0 : wordCount(a) - wordCount(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
+    return (arts || []).slice().sort(function (a, b) { return (a.lv - b.lv) || (a.lv === 4 ? 0 : (fixI(a) - fixI(b)) || wordCount(a) - wordCount(b)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0); });
   }
   // 照順序、不准跳、p 同步的只有 e／m／h；j 級不鎖順序、不進 p（進度只在本機，G7_ENGLISH_SPEC §8-2）
   function seq(arts) { return (arts || []).filter(function (a) { return !isJ(a); }); }
@@ -88,7 +105,7 @@
   // ---------- 跨裝置進度（2026-11-24）----------
   // 不准跳篇 → 完成的篇一定是 order 的前幾篇，所以只同步一個整數 p＝照順序完成到第幾篇（syncmerge.js pg 的 v 群組 'R'，合併取大，約 5 B）。
   // shortcut: 每篇 ✓1／✓2 次數和 🔒 只在本機（別台來的篇只補成「完成 1 次」、done＝1 不算今天）；要跨裝置鎖，等同步有空間再把每篇次數放進 pg
-  // shortcut: 以後改文章字數會讓 order 換位，p 照新順序補前 p 篇；上線後改字數前先確認不會跨篇換位
+  // e／m／h 順序已凍結（FIXED，2026-12-22）：改字數不會換位；只有改 FIXED 名單本身才會讓 p 對到別篇
   function upTo(arts, st) { var o = order(seq(arts)), i = 0; while (i < o.length && isDone(st, o[i].id)) i++; return i; }
   // 本機紀錄進來時：別台同步來的 p 比本機多 → 補上前 p 篇；本機比 p 多 → p 跟上。回傳新的 st（沒變＝null）
   function syncIn(arts, st) {
@@ -159,7 +176,7 @@
     return { art: list[Math.floor(r() * k)].art, top: list.slice(0, k), list: list, pool: pool.length, byBook: !!set };
   }
 
-  var ER = { LV: LV, JT: JT, daily: daily, bookOf: bookOf, bookHits: bookHits, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
+  var ER = { LV: LV, JT: JT, FIXED: FIXED, daily: daily, bookOf: bookOf, bookHits: bookHits, KINDS: KINDS, GENRES: GENRES, PASS: PASS, LOCK: LOCK, LEARN_MAX: LEARN_MAX, KEY: KEY, MK_SUBJ: MK_SUBJ, MK_U: MK_U, ID_RE: ID_RE,
     lvOf: lvOf, isJ: isJ, jTerm: jTerm, seq: seq, jArts: jArts, jNext: jNext, units: units, wordsOf: wordsOf, wordCount: wordCount, evUnits: evUnits, order: order, next: next, isDone: isDone, passes: passes, locked: locked, canOpen: canOpen,
     dayOf: dayOf, todayCount: todayCount, doneCount: doneCount, grade: grade, finish: finish, upTo: upTo, syncIn: syncIn, qKey: qKey, bumpOk: bumpOk, mkId: mkId, parseMk: parseMk, mkP: mkP, find: find, qOf: qOf, plain: plain };
   if (typeof module !== 'undefined' && module.exports) module.exports = ER;

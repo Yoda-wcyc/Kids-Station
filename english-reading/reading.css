@@ -27,7 +27,7 @@
 
 /* 文章 */
 .er-art { background: color-mix(in srgb,#ffeebc 12%,var(--card,#fff)); border: 2px solid color-mix(in srgb,#cda548 30%,var(--card,#fff)); border-radius: 14px; padding: 8px 14px 10px; margin: 8px 0; }
-.er-art.sticky { position: sticky; top: 0; z-index: 3; max-height: 46vh; overflow-y: auto; box-shadow: 0 6px 12px rgba(0, 0, 0, .07); }
+.er-art.sticky { position: sticky; top: 0; z-index: 3; max-height: 60vh; overflow-y: auto; box-shadow: 0 6px 12px rgba(0, 0, 0, .07); }
 .er-art.fold article, .er-art.fold .er-glbox, .er-art.fold .er-hint { display: none; }
 .er-arth { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .er-arth .er-title { font-size: 1.2rem; }
