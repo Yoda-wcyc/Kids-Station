@@ -78,10 +78,13 @@ ok(books(s, /^📙/).map(x => x.replace(/（.*/, '')).join() === '國文 八上,
   ok(!books(s, /^📗/).length && !s.has(/段考模擬/) && new RegExp('國二' + nm + '內容製作中').test(s.wip), `國二島・${nm}：沒有冊、只有製作中占位 ` + JSON.stringify(s));
 });
 
-// ---- 五下動畫（2026-12-22）：數學「學」每個單元列對段 ----
+// ---- 五下、六年級動畫（2026-12-22）：數學「學」每個單元列對段 ----
 { store.ke_settings = JSON.stringify({ gtrack: 'G5', gview: 'G5' }); ctx.location.hash = '#s/math/learn'; ctx.dispatchEvent(new Event('hashchange'));
-  const h = el('tab-body').innerHTML, at = u => { const i = h.indexOf(`href="#s/math/${u}/learn"`); return i < 0 ? '?' : [...h.slice(i, h.indexOf('</div></div>', i)).matchAll(/#s\/math\/anim-([a-z])\/learn/g)].map(m => m[1]).join(''); };
-  ok(['g5b1', 'g5b2', 'g5b3', 'g5b4', 'g5b7', 'g5b8', 'g5b10', 'g5a8'].map(at).join() === 'lmr,s,nor,,pq,t,r,hijk', '五下單元的動畫 ' + ['g5b1', 'g5b2', 'g5b3', 'g5b4', 'g5b7', 'g5b8', 'g5b10', 'g5a8'].map(at).join()); }
+  const h = el('tab-body').innerHTML, at = u => { const i = h.indexOf(`href="#s/math/${u}/learn"`); return i < 0 ? '?' : [...h.slice(i, h.indexOf('</div></div>', i)).matchAll(/#s\/math\/anim-([a-z]+)\/learn/g)].map(m => m[1]).join(''); };
+  ok(['g5b1', 'g5b2', 'g5b3', 'g5b4', 'g5b7', 'g5b8', 'g5b10', 'g5a8'].map(at).join() === 'lmr,s,nor,,pq,t,r,hijk', '五下單元的動畫 ' + ['g5b1', 'g5b2', 'g5b3', 'g5b4', 'g5b7', 'g5b8', 'g5b10', 'g5a8'].map(at).join());
+  const g6 = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => at('g6a' + n)).concat([1, 2, 3, 4, 5, 6].map(n => at('g6b' + n))).join();
+  ok(g6 === 'u,vw,x,y,z,aa,abac,ad,aeaf,ao,agah,aiaj,ak,alam,an', '六年級單元的動畫 ' + g6);
+  const d = ctx.KidsActs.math.find(a => a.id === 'anim').desc(); ok(d === '看完：五上 0／11・五下 0／9・六上 0／12・六下 0／9', '動畫卡小字 ' + d); }
 
 // ---- 換島（kids:island）：科目頁原地重畫 ----
 store.ke_settings = JSON.stringify({ gtrack: 'G5', gview: 'G5' });

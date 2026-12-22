@@ -52,7 +52,7 @@
       rows.forEach(({ L, y, op }, i) => { b += L.map(o => h.text(o.cx, y, o.t, { size: 32, fill: i === 3 && o.t === '90' ? C.pri : C.ink, op })).join(''); });
       BOX.forEach(([ri, i0, i1], k) => {
         const { L, y } = rows[ri], op = [v.r0, v.r1, v.r2][k], x0 = L[i0].x0 - 2, x1 = L[i1].x1 + 2;
-        b += h.g(op, h.rect(x0, y - 30, x1 - x0, 42, { c: C.pri, w: 3, rx: 8 }) + h.circ(70, y - 10, 18, { fill: C.pri }) + h.text(70, y - 2, k + 1, { size: 22, fill: C.paper }));
+        b += h.g(op, h.rect(x0, y - 30, x1 - x0, 42, { c: C.pri, w: 3, rx: 8 }) + h.circ(70, y - 10, 18, { fill: C.pri }) + h.text(70, y - 2, k + 1, { size: 22, fill: h.T.on }));
       });
       const L3 = rows[3].L[5];
       b += h.circ(L3.cx, 304, 25, { c: C.pri, w: 3, fill: 'none', op: v.r2 });

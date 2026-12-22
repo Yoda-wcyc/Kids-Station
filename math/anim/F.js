@@ -19,7 +19,7 @@
       { t: '分子分母都加會變 [[4/6]]，可是 [[4/6]] 比 1 小。所以 [[4/3]] 比 [[4/6]] 大！', v: { q: 1 }, ms: 1200 }
     ],
     draw(v, h) {
-      const C = h.C;
+      const C = h.C, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ── 場景 1：7 個蛋糕，每個切 27 份，每人每個拿 1 份
       const cut0 = Math.min(1, v.p2 / 0.6) * (PPL - 1), take1 = seg(v.p2, 0.65, 1), cutAll = seg(v.p3, 0, 0.4), take7 = seg(v.p3, 0.5, 1);
@@ -42,8 +42,8 @@
       a += h.text(PX - 10, PY + 17, '每人分到', { size: 17, anchor: 'end', op: take1 });
       const ex = PX + h.lerp(1, CAKES, take7) * PW;   // 「＝ 幾分之幾 個」跟在盤子後面
       a += h.text(ex + 18, PY + 18, '＝', { size: 20, op: take1 });
-      a += h.frac(ex + 52, PY + 11, 1, PPL, { size: 22, fill: C.pri, op: take1 * (1 - take7) });
-      a += h.frac(ex + 52, PY + 11, CAKES, PPL, { size: 22, fill: C.pri, op: take7 });
+      a += h.frac(ex + 52, PY + 11, 1, PPL, { size: 22, fill: C.pri, op: take1 * half(1 - take7) });
+      a += h.frac(ex + 52, PY + 11, CAKES, PPL, { size: 22, fill: C.pri, op: half(take7) });
       a += h.text(ex + 84, PY + 18, '個', { size: 18, op: take1 });
       s += h.g(scOp(v.sc, 1), a);
 
@@ -53,12 +53,12 @@
       [1, 3].forEach(n => { b += h.line(B0 + BW * n / 4, BY, B0 + BW * n / 4, BY + BH * c, { w: 3, dash: '7 4', op: c > 0.02 ? 1 : 0 }); });
       b += h.g(c, h.line(B0, BY + BH + 14, B0 + BW / 2, BY + BH + 14, { c: C.pri, w: 3 }) + h.line(B0, BY + BH + 6, B0, BY + BH + 22, { c: C.pri, w: 3 }) +
         h.line(B0 + BW / 2, BY + BH + 6, B0 + BW / 2, BY + BH + 22, { c: C.pri, w: 3 }) + h.text(B0 + BW / 4, BY + BH + 42, '塗色一樣大', { size: 17, fill: C.pri }));
-      b += h.text(320, 200, '平分 2 份，塗 1 份', { size: 18, op: 1 - c }) + h.text(320, 200, '平分 4 份，塗 2 份', { size: 18, op: c });
-      b += h.frac(h.lerp(320, 270, c), 258, 1, 2, { size: 26, fill: C.pri }) + h.text(320, 268, '＝', { size: 26, op: c }) + h.frac(370, 258, 2, 4, { size: 26, fill: C.pri, op: c });
+      b += h.text(320, 200, '平分 2 份，塗 1 份', { size: 18, op: half(1 - c) }) + h.text(320, 200, '平分 4 份，塗 2 份', { size: 18, op: half(c) });
+      b += h.frac(h.lerp(320, 270, c), 258, 1, 2, { size: 26, fill: C.pri }) + h.text(320, 268, '＝', { size: 26, op: half(c) }) + h.frac(370, 258, 2, 4, { size: 26, fill: C.pri, op: half(c) });
       s += h.g(scOp(v.sc, 2), b);
 
       // ── 場景 3：2/3＋2/3 接起來超過 1；4/6 比 1 小
-      const jj = seg(v.j, 0.62, 1), q = E(v.q);
+      const jj = seg(v.j, 0.62, 1), q = Math.min(E(v.q), half(jj));
       const bar = (y, n, k, fill, op) => {   // 1 整條（L～L+U）平分 n 份、塗 k 份；塗色先畫、框線後畫
         let o = h.rect(L, y, U * k / n, 44, { fill }) + h.rect(L, y, U, 44, { c: C.ink, w: 3 });
         for (let i = 1; i < n; i++) o += h.line(L + U * i / n, y, L + U * i / n, y + 44, { w: 2 });
@@ -67,7 +67,7 @@
       let d = bar(40, 3, 2, C.pri, 1) + bar(110, 3, 0, C.pri, 1 - jj) + bar(110, 6, 4, C.blue, q);
       for (let i = 0; i < 2; i++) d += h.rect(h.lerp(L + i * U / 3, L + (2 + i) * U / 3, jj), h.lerp(110, 40, jj), U / 3, 44, { fill: C.pri, c: C.ink, w: 2 });
       d += h.line(L + U, 26, L + U, 212, { c: C.no, w: 3, dash: '6 5' });   // 「1」的線最後畫，壓在塗色上才看得到
-      d += h.frac(30, 60, 2, 3, { size: 22, op: 1 - jj }) + h.frac(30, 130, 2, 3, { size: 22, op: 1 - jj }) + h.frac(30, 60, 4, 3, { size: 22, fill: C.pri, op: jj });
+      d += h.frac(30, 60, 2, 3, { size: 22, op: half(1 - jj) }) + h.frac(30, 130, 2, 3, { size: 22, op: half(1 - jj) }) + h.frac(30, 60, 4, 3, { size: 22, fill: C.pri, op: half(jj) });
       d += h.text(500, 69, '超過 1！', { size: 19, fill: C.no, op: jj });
       d += h.frac(30, 130, 4, 6, { size: 22, fill: C.blue, op: q }) + h.text(400, 139, '比 1 小', { size: 19, fill: C.blue, op: q });
       // 尺：0、1

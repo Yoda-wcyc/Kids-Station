@@ -42,7 +42,7 @@
       { id: 'paper-15', title: '約分通分 15 題', icon: '🧮', src: 'math/paper.html?set=15', hidden: true },
       { id: 'paper-20', title: '期中類題 20 題', icon: '📋', src: 'math/paper.html?set=20', hidden: true },
       { id: 'paper-1517', title: '第15、17題類題 5 題', icon: '📋', src: 'math/paper.html?set=1517', hidden: true },
-      // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K、12-22 加五下 L～T，共 20 段；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
+      // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K、12-22 加五下 L～T、六年級 U～AO，共 41 段；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
       { id: 'anim', title: '🎬 動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
@@ -78,9 +78,9 @@
       ['n9', '熱的影響與傳播', '六上 單元一'], ['n10', '多變的天氣', '六上 單元二'], ['n11', '發現大地的奧祕', '六上 單元三'], ['n12', '電磁與生活', '六上 單元四'],
       ['n13', '簡單機械', '六下 單元一'], ['n14', '生活中的聲音', '六下 單元二'], ['n15', '寰宇永續護地球', '六下 單元三']]
   };
-  // 🎬 動畫教學 20 段（A～K 五上；L～T 五下，2026-12-22；標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字列每一段、看完的打 ✓
-  const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小'], ['H', '兩步驟連除'], ['I', '多步驟問題：併式和括號'], ['J', '分配律'], ['K', '平均'], ['L', '體積：一層一層堆'], ['M', '體積：切開或補滿'], ['N', '容積：盒子有厚度'], ['O', '水位上升就是體積'], ['P', '表面積：三組對面'], ['Q', '表面積：黏起來、切開、挖一塊'], ['R', '邊長變 10 倍，面積、體積變幾倍'], ['S', '分數乘分數：切兩次'], ['T', '百分率：一百格裡占幾格']];
-  function animDesc() { let s = {}; try { s = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { } return ANIM_SEGS.map(([c, t]) => `${{ A: '【五上】', L: '【五下】' }[c] || ''}${s[c] ? '✓' : '・'}${c} ${t}`).join('　'); }
+  // 🎬 動畫教學 41 段（A～K 五上；L～T 五下；U～AF 六上；AG～AO 六下；標題要跟 math/anim/<段>.js 一致，test/anim.test.js 會對）；卡片小字寫每一冊看完幾段
+  const ANIM_SEGS = [['A', '範圍裡的倍數'], ['B', '拼大找公倍、切小找公因'], ['C', '公車何時再同時開'], ['D', '三角形邊長條件'], ['E', '內角和'], ['F', '分數是平分'], ['G', '小數位值和排大小'], ['H', '兩步驟連除'], ['I', '多步驟問題：併式和括號'], ['J', '分配律'], ['K', '平均'], ['L', '體積：一層一層堆'], ['M', '體積：切開或補滿'], ['N', '容積：盒子有厚度'], ['O', '水位上升就是體積'], ['P', '表面積：三組對面'], ['Q', '表面積：黏起來、切開、挖一塊'], ['R', '邊長變 10 倍，面積、體積變幾倍'], ['S', '分數乘分數：切兩次'], ['T', '百分率：一百格裡占幾格'], ['U', '短除法：最大公因數和最小公倍數'], ['V', '分數除法：裡面有幾份'], ['W', '為什麼除以分數要乘倒數'], ['X', '數量關係：每多 1 個多幾根'], ['Y', '小數除法：小數點一起移'], ['Z', '比：一起乘，比值不變'], ['AA', '圓周長：滾一圈有多長'], ['AB', '圓面積：切開拼成長方形'], ['AC', '扇形面積和挖掉的圖形'], ['AD', '速率：每 1 分鐘走多遠'], ['AE', '放大圖：邊長 2 倍，面積 4 倍'], ['AF', '比例尺：圖上 1 公分是多遠'], ['AG', '平均速率：總距離÷總時間'], ['AH', '相遇、追趕、流水：加還是減'], ['AI', '柱體體積：底面積×高'], ['AJ', '柱體表面積：側面攤開是長方形'], ['AK', '基準量：誰當作 1'], ['AL', '雞兔問題：先假設全部是雞'], ['AM', '和差問題和年齡問題'], ['AN', '圓形圖：百分率變成圓心角'], ['AO', '小數配分數：先換成同一種']];
+  function animDesc() { let s = {}; try { s = (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { } const V = []; ANIM_SEGS.forEach(([c]) => { const n = { A: '五上', L: '五下', U: '六上', AG: '六下' }[c]; if (n) V.push([n, 0, 0]); const v = V[V.length - 1]; v[2]++; if (s[c]) v[1]++; }); return '看完：' + V.map(([n, a, b]) => `${n} ${a}／${b}`).join('・'); }
   const NUMS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十'];   // 國一一冊最多 14 節
   const mmLab = (x, i) => x[2] || '單元' + NUMS[i], mmBook = x => x[2] ? x[2].split(' ')[0] : '五上';
   const bkKey = n => { const m = /^([五六七八九])([上下])/.exec(n || ''); return m ? 'g' + (NUMS.indexOf(m[1]) + 1) + (m[2] === '上' ? 'a' : 'b') : ''; };   // 冊別名 → 冊別碼（七上 → g7a；科目頁區塊的 key，給 KG.only 分島）
@@ -295,9 +295,11 @@
       [{ learn: [an('D'), an('E')] }],
       [{ practice: [m('fracadd', '➕', '異分母加減：練習', 'practice'), m('fracadd', '⏱️', '異分母加減：挑戰 10 題', 'challenge'), m('fracadd', '🧭', '異分母加減：加還是減？', 'word')] }],
       null, [{ learn: [an('H'), an('I'), an('J'), an('K')] }]];   // 單元七沒有延伸；單元八 8-1～8-4 動畫（2026-12-16）
-    // 五下動畫（2026-12-22）：單元（0 起算）→ 段
+    // 五下、六上、六下動畫（2026-12-22）：單元（0 起算）→ 段
     const g5b = { 0: ['L', 'M', 'R'], 1: ['S'], 2: ['N', 'O', 'R'], 6: ['P', 'Q'], 7: ['T'], 9: ['R'] };
-    const ext = (b, i) => { const T = b === 'g5a' ? g5a[i] && g5a[i][0] : b === 'g5b' && g5b[i] && { learn: g5b[i].map(an) }, o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
+    const g6a = { 0: ['U'], 1: ['V', 'W'], 2: ['X'], 3: ['Y'], 4: ['Z'], 5: ['AA'], 6: ['AB', 'AC'], 7: ['AD'], 8: ['AE', 'AF'] };
+    const g6b = { 0: ['AO'], 1: ['AG', 'AH'], 2: ['AI', 'AJ'], 3: ['AK'], 4: ['AL', 'AM'], 5: ['AN'] }, AU = { g5b, g6a, g6b };
+    const ext = (b, i) => { const T = b === 'g5a' ? g5a[i] && g5a[i][0] : AU[b] && AU[b][i] && { learn: AU[b][i].map(an) }, o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
     const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },]
       .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
         units: ts.map((t, i) => { const id = b + (i + 1), x = ext(b, i); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')].concat(x.learn || []), practice: [m(id, '📐', '練習 15 題', 'practice')].concat(x.practice || []), test: [m(id, '📐', '單元測驗 20 題', 'test')].concat(x.test || []) }, 'mg:' + id); }) })));

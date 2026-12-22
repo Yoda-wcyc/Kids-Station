@@ -19,7 +19,7 @@
       { t: '能排 3 種，只有 5、8、13 不行。口訣：兩短邊加起來要比長邊長！', v: { rule: 1 } }
     ],
     draw(v, h) {
-      const C = h.C, cl = h.clamp01;
+      const C = h.C, cl = h.clamp01, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ---- 場景 1：3 和 8 用關節接起來 ----
       if (v.sc1 > 0.01) {
@@ -43,26 +43,27 @@
         const lx = (T[0] + END[0]) / 2 + 10, ly = Math.min(T[1], END[1]) - 18;
         g += h.text(lx, ly, '第三邊 約 ' + d.toFixed(1), { size: 17, fill: C.pur });
         g += h.text(560, 150, '壓扁了！', { size: 20, fill: C.no, op: Math.max(cl((22 - v.th) / 6), cl((v.th - 158) / 6)) });
-        s += h.g(v.sc1, g);
+        s += h.g(half(v.sc1), g);
       }
       // ---- 場景 2：7、7、14 兩根往下倒 ----
       if (v.sc2 > 0.01) {
-        const L = [110, 250], R = [530, 250], r = v.fold * Math.PI / 180, len = 7 * U;
+        const fold = Math.min(50, v.fold * 2);   // 這一幕出現以後才開始倒
+        const L = [110, 250], R = [530, 250], r = fold * Math.PI / 180, len = 7 * U;
         const tl = [L[0] + len * Math.cos(r), L[1] - 9 - len * Math.sin(r)], tr = [R[0] - len * Math.cos(r), R[1] - 9 - len * Math.sin(r)];
         let g = h.line(L[0], L[1], R[0], R[1], { w: 10, c: C.blue }) + h.text(320, 288, '14 公分', { size: 17, fill: C.blue });
         g += h.line(L[0], L[1] - 9, tl[0], tl[1], { w: 8, c: C.pri }) + h.line(R[0], R[1] - 9, tr[0], tr[1], { w: 8, c: C.pri });
         g += h.text((L[0] + tl[0]) / 2 - 16, (L[1] + tl[1]) / 2 - 14, '7', { size: 18, fill: C.pri }) + h.text((R[0] + tr[0]) / 2 + 16, (R[1] + tr[1]) / 2 - 14, '7', { size: 18, fill: C.pri });
-        const gap = cl(v.fold / 6);
+        const gap = cl(fold / 6);
         g += h.line(tl[0], tl[1], tr[0], tr[1], { w: 2, c: C.no, dash: '4 5', op: gap }) + h.text(320, tl[1] - 14, '碰不到', { size: 17, fill: C.no, op: gap });
-        g += h.text(320, 70, '7＋7＝14，躺平了 ✗', { size: 22, fill: C.no, op: cl(1 - v.fold / 4) });
-        s += h.g(v.sc2, g);
+        g += h.text(320, 70, '7＋7＝14，躺平了 ✗', { size: 22, fill: C.no, op: cl(1 - fold / 4) });
+        s += h.g(half(v.sc2), g);
       }
       // ---- 場景 3：竹籤 5、8、12、13 一組一組試 ----
       if (v.sc3 > 0.01) {
-        const W = 11, X0 = 140;
+        const W = 11, X0 = 140, k = Math.max(0, v.k * 2 - 4);   // 這一幕出現以後才一組一組試
         let g = h.text(320, 34, '竹籤 5、8、12、13，挑 3 根', { size: 19 });
         COMBOS.forEach(([a, b, c], i) => {
-          const op = cl(v.k - i), y = 66 + i * 54, good = a + b > c;
+          const op = cl(k - i), y = 66 + i * 54, good = a + b > c;
           if (op <= 0.01) return;
           let r = h.text(72, y + 17, a + '、' + b + '、' + c, { size: 17 });
           r += h.rect(X0, y, a * W, 11, { fill: C.pri, rx: 3 }) + h.rect(X0 + a * W, y, b * W, 11, { fill: C.blue, rx: 3 });
@@ -71,7 +72,7 @@
           g += h.g(op, r);
         });
         g += h.g(v.rule, h.rect(110, 280, 420, 36, { fill: C.priL, c: C.pri, rx: 10 }) + h.text(320, 305, '能排 3 種：兩短邊加起來要比長邊長', { size: 18, fill: C.ink }));
-        s += h.g(v.sc3, g);
+        s += h.g(half(v.sc3), g);
       }
       return s;
     },

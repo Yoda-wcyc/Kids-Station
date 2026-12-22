@@ -6,15 +6,20 @@
 <title>動畫教學</title>
 <link rel="stylesheet" href="../style.css?v=938c2e7e80">
 <style>
-/* 🎬 動畫教學（2026-11-06）：?id=A～T 播一段；沒有 id＝清單（五上、五下兩區）。引擎 anim.js，每段 anim/<段>.js */
+/* 🎬 動畫教學（2026-11-06）：?id=A～Z、AA～AO 播一段；沒有 id＝清單（五上～六下四區，一次先打開一區）。引擎 anim.js，每段 anim/<段>.js */
 body{background:var(--bg)}
 [hidden]{display:none!important}
 .mu{max-width:900px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
 .mu-head h1{font-size:clamp(1.3rem,1rem + 1.4vw,1.8rem);margin:4px 0 2px}
 .mu-head p{margin:0 0 10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+#list .segs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:0 0 12px}
 .seg{display:flex;flex-direction:column;gap:4px;margin:0;text-decoration:none;color:var(--ink);min-height:44px}
-.seg-h{grid-column:1/-1;margin:8px 0 0;font-size:1.25rem}
+/* 冊別收合：同 subjects.css 的 .book（這頁不載那支） */
+summary.tiles-h{cursor:pointer;min-height:48px;display:flex;align-items:center;font-size:1.15rem;font-weight:700;background:var(--card,#fff);border:var(--bw,2px) solid var(--card-line,var(--line));border-radius:14px;padding:6px 14px;margin:0 0 10px}
+summary.tiles-h::after{content:'▾';margin-left:auto;color:var(--muted)}
+.book[open]>summary.tiles-h::after{content:'▴'}
+summary.tiles-h::-webkit-details-marker{display:none}
+.bk-n{margin-left:10px;color:var(--muted);font-weight:600;font-size:.92rem}
 .seg .seg-i{font-size:2rem}
 .seg b{font-size:1.1rem}
 .seg.seen{border-color:#9fe0bd;background:color-mix(in srgb,#deffe6 12%,var(--card,#fff))}
@@ -22,11 +27,12 @@ body{background:var(--bg)}
 .stage{padding:8px;overflow:hidden}
 .stage svg{display:block;width:100%;height:auto;font-family:inherit}
 @media (max-width:600px){.stage svg text{font-size:max(var(--s),22px)}}   /* 手機：動畫裡的字至少 11px */
-html[data-kt=night]{--an-ink:#ECEAF6;--an-priL:#4a3527;--an-ok:#5cd394;--an-okL:#1c4a3f;--an-no:#ff9e96;--an-noL:#40203a;--an-blue:#82aeff;--an-blueL:#223a70;--an-pur:#c4adff;--an-purL:#3d3170;--an-paper:#182042}   /* 深色底：動畫裡的字和淺色塊換成看得到的 */
+html[data-kt=night]{--an-ink:#ECEAF6;--an-priL:#4a3527;--an-ok:#5cd394;--an-okL:#1c4a3f;--an-no:#ff9e96;--an-noL:#40203a;--an-blue:#82aeff;--an-blueL:#223a70;--an-pur:#c4adff;--an-purL:#3d3170;--an-paper:#182042;--an-t-pri:#ff8a3d;--an-t-ok:#5cd394;--an-t-mute:#9aa5b1;--an-t-no:#ff9e96;--an-t-blue:#82aeff;--an-t-pur:#c4adff;--an-t-on:#182042}   /* 深色底：動畫裡的字和淺色塊換成看得到的 */
 .cap{font-size:clamp(1.12rem,1rem + .5vw,1.3rem);line-height:1.7;font-weight:700;min-height:3.4em;margin:6px 2px 10px}
 .ctl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;align-items:center}
 .ctl .btn{min-height:52px;padding:8px 6px;font-size:1.05rem}
 .stepno{font-weight:700;color:var(--muted);margin:0 0 6px}
+html[data-kt=pixel] .stepno,html[data-kt=pixel] .mu-head p{color:var(--on-bg)}   /* 像素風：這兩行直接放在深色頁面底上 */
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0}
 .q-text{font-size:clamp(1.12rem,1rem + .5vw,1.3rem);line-height:1.75;font-weight:700;margin:0 0 6px}
 .num-in{width:5.2em;min-height:52px;font:inherit;font-size:1.35rem;font-weight:700;text-align:center;border:3px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink)}
@@ -36,7 +42,7 @@ html[data-kt=night]{--an-ink:#ECEAF6;--an-priL:#4a3527;--an-ok:#5cd394;--an-okL:
 .btn.opt{min-height:52px;font-size:1.15rem}
 .btn[aria-pressed="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff);box-shadow:0 3px 0 #d96a22}
 .msg{min-height:1.4em;margin:8px 0;font-size:1.1rem;font-weight:700}
-.msg.bad{color:var(--no)}
+.msg.bad{color:var(--no-ink)}
 .frc{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.1;margin:0 .15em;font-weight:700}
 .frc span:first-child{border-bottom:2px solid currentColor;padding:0 .2em}.frc span:last-child{padding:0 .2em}
 a.btn{text-decoration:none}
@@ -61,17 +67,17 @@ a.btn{text-decoration:none}
     <div class="card" id="prac" hidden style="margin-top:14px"></div>
   </div>
 </main>
-<script src="anim.js?v=b0c3c38c9e"></script>
+<script src="anim.js?v=a844143635"></script>
 <script src="anim/A.js?v=2063eabcbb"></script>
 <script src="anim/B.js?v=6922b0c215"></script>
 <script src="anim/C.js?v=9beb9ff7da"></script>
-<script src="anim/D.js?v=d9ed1bcbbc"></script>
-<script src="anim/E.js?v=ed452dc963"></script>
-<script src="anim/F.js?v=7821046aa7"></script>
-<script src="anim/G.js?v=55eb892181"></script>
-<script src="anim/H.js?v=5013d65f8b"></script>
-<script src="anim/I.js?v=3fb4e34d10"></script>
-<script src="anim/J.js?v=21f5343c96"></script>
+<script src="anim/D.js?v=9a1323e66a"></script>
+<script src="anim/E.js?v=09703e885f"></script>
+<script src="anim/F.js?v=f0e81de547"></script>
+<script src="anim/G.js?v=7da2c28ceb"></script>
+<script src="anim/H.js?v=a613915d01"></script>
+<script src="anim/I.js?v=57c4ece3fc"></script>
+<script src="anim/J.js?v=28279d5e71"></script>
 <script src="anim/K.js?v=61897d2a9f"></script>
 <script src="anim/L.js?v=a9dbe6f85d"></script>
 <script src="anim/M.js?v=e339fdb7eb"></script>
@@ -82,6 +88,27 @@ a.btn{text-decoration:none}
 <script src="anim/R.js?v=a3cf13ee87"></script>
 <script src="anim/S.js?v=47df734001"></script>
 <script src="anim/T.js?v=f0d99cde20"></script>
+<script src="anim/U.js?v=e797d58fad"></script>
+<script src="anim/V.js?v=d87bcebcf8"></script>
+<script src="anim/W.js?v=db67f9f1c1"></script>
+<script src="anim/X.js?v=ba2b8d96cb"></script>
+<script src="anim/Y.js?v=83abf7470d"></script>
+<script src="anim/Z.js?v=c6350efa47"></script>
+<script src="anim/AA.js?v=41b8809ed0"></script>
+<script src="anim/AB.js?v=dc84d93bd1"></script>
+<script src="anim/AC.js?v=5692d7e95a"></script>
+<script src="anim/AD.js?v=bd3dbd57ec"></script>
+<script src="anim/AE.js?v=2bb8e928f1"></script>
+<script src="anim/AF.js?v=2de3d0f37d"></script>
+<script src="anim/AG.js?v=81a0bafed9"></script>
+<script src="anim/AH.js?v=b3051044cb"></script>
+<script src="anim/AI.js?v=31649c08ee"></script>
+<script src="anim/AJ.js?v=dae892e475"></script>
+<script src="anim/AK.js?v=86191da2f1"></script>
+<script src="anim/AL.js?v=51234dd409"></script>
+<script src="anim/AM.js?v=c8b2c63626"></script>
+<script src="anim/AN.js?v=d19c46cb90"></script>
+<script src="anim/AO.js?v=bef5e19c78"></script>
 <script>ANIM.page();</script>
 </body>
 </html>

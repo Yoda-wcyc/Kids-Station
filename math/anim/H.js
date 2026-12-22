@@ -20,10 +20,10 @@
       { t: '連除可以先把除數乘起來，也可以換順序。挑好算的先算！', v: { sum: 1 } }
     ],
     draw(v, h) {
-      const C = h.C;
+      const C = h.C, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ── 場景 1：24 塊餅乾 → 3 盤 → 每盤分 2 人（6 人）
-      let a = h.text(320, 45, '24 塊餅乾', { size: 26, op: v.in * (1 - v.eq) }) + h.text(320, 45, '連除兩個數＝除以兩數的積', { size: 26, fill: C.pri, op: v.eq });
+      let a = h.text(320, 45, '24 塊餅乾', { size: 26, op: v.in * half(1 - v.eq) }) + h.text(320, 45, '連除兩個數＝除以兩數的積', { size: 26, fill: C.pri, op: half(v.eq) });
       PX.forEach((x0, p) => {
         a += h.rect(x0, 78, 170, 124, { fill: C.priL, c: C.pri, rx: 14, op: v.sp });
         a += h.line(x0 + 85, 88, x0 + 85, 192, { c: C.pri, w: 2.5, dash: '6 5', op: v.hf });

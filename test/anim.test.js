@@ -1,34 +1,39 @@
 // anim.test.js — 🎬 動畫教學 math/anim.js＋math/anim/<段>.js 的共用檢查（2026-11-06）
-// 用法：node test/anim.test.js（smoke.js 也會跑）。每段自己的數字驗算在 test/anim-<段>.test.js，這支會一個一個跑（也可單獨跑）
-// - 每段（不是 wip 的）：4～10 步（A～G 4～7 步；H～K 五上單元八、L～T 五下 6～10 步）、每步一兩句、練習 2～3 題、答案自己判得對、每一步和補間中途畫得出來（沒有 NaN／undefined）
-// - 標題跟 subjects.js 的 ANIM_SEGS 一致；anim.html 載入每一段；H～K 掛在五上單元八、L～T 掛在五下各單元的「學」；錯題庫對應（paper.js ANIM_F）
+// 用法：node test/anim.test.js（smoke.js 也會跑；每一段的檔都要在）；node test/anim.test.js U AA＝只查這幾段（別段還沒做好也能跑）。每段自己的數字驗算在 test/anim-<段>.test.js，這支會一個一個跑（也可單獨跑）
+// - 每段（不是 wip 的）：4～10 步（A～G 4～7 步；H～K 五上單元八、L 以後 6～10 步）、每步一兩句、練習 2～3 題、答案自己判得對、每一步和補間中途畫得出來（沒有 NaN／undefined）
+// - 標題跟 subjects.js 的 ANIM_SEGS 一致；anim.html 載入每一段；H～K 掛在五上單元八、L～T 五下、U～AF 六上、AG～AO 六下各單元的「學」；錯題庫對應（paper.js ANIM_F）
 'use strict';
 const path = require('path'), fs = require('fs'), root = path.join(__dirname, '..');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL anim:', m); } };
 const A = require(path.join(root, 'math', 'anim.js'));
-A.ORDER.forEach(k => require(path.join(root, 'math', 'anim', k + '.js')));
+const only = process.argv.slice(2).map(s => s.toUpperCase()), at = k => A.ORDER.indexOf(k), RUN = only.length ? only : A.ORDER;
+ok(RUN.every(k => at(k) >= 0), 'known segment ids: ' + RUN);
+ok(A.ORDER.every((k, i) => k === (i < 26 ? '' : 'A') + String.fromCharCode(65 + i % 26)), 'ORDER = A～Z、AA～ 不跳號（同步的格子照這個）');
+RUN.forEach(k => require(path.join(root, 'math', 'anim', k + '.js')));
 
 const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8'), m = /const ANIM_SEGS = (\[.*\]);/.exec(sj);
 const segs = m ? JSON.parse(m[1].replace(/'/g, '"')) : [];
 ok(segs.map(x => x[0]).join() === A.ORDER.join(), 'subjects.js ANIM_SEGS = A.ORDER');
-segs.forEach(([k, t]) => ok(A.segs[k] && A.segs[k].title === t && A.segs[k].id === k, 'title matches subjects.js: ' + k));
+segs.filter(x => RUN.includes(x[0])).forEach(([k, t]) => ok(A.segs[k] && A.segs[k].title === t && A.segs[k].id === k, 'title matches subjects.js: ' + k));
 const html = fs.readFileSync(path.join(root, 'math', 'anim.html'), 'utf8').replace(/\?v=[0-9a-f]+"/g, '"');   // 部署版有 ?v=雜湊
 ok(html.indexOf('src="anim.js"') >= 0 && A.ORDER.every(k => html.indexOf(`src="anim/${k}.js"`) > html.indexOf('src="anim.js"')), 'anim.html loads anim.js then every segment');
-ok(/hidden: true/.test(sj) && sj.includes("src: `math/anim.html?id=${c}`") && sj.includes("src: 'math/anim.html'"), 'subjects.js: 🎬 card + anim-a～t routes');
+ok(/hidden: true/.test(sj) && sj.includes("src: `math/anim.html?id=${c}`") && sj.includes("src: 'math/anim.html'"), 'subjects.js: 🎬 card + anim-<段> routes');
 ok(/\[\{ learn: \[an\('H'\), an\('I'\), an\('J'\), an\('K'\)\] \}\]\];/.test(sj) && /null, \[\{ learn: \[an\('H'\)/.test(sj), 'subjects.js: H～K on g5a unit 8 (index 7) learn tab');
-{ const g = /const g5b = (\{.*?\});/.exec(sj), M = g ? new Function('return ' + g[1])() : {}, hung = new Set(Object.values(M).flat());
+{ const hung = {}; let M; ['g6a', 'g6b', 'g5b'].forEach(b => { const g = new RegExp('const ' + b + ' = (\\{.*?\\})[;,]').exec(sj); M = g ? new Function('return ' + g[1])() : {}; Object.values(M).flat().forEach(k => { hung[k] = b; }); });
   ok(JSON.stringify(M) === JSON.stringify({ 0: ['L', 'M', 'R'], 1: ['S'], 2: ['N', 'O', 'R'], 6: ['P', 'Q'], 7: ['T'], 9: ['R'] }), 'subjects.js: L～T on g5b units 1 2 3 7 8 10: ' + JSON.stringify(M));
-  ok(A.ORDER.filter(k => k >= 'L').every(k => hung.has(k)) && [...hung].every(k => A.segs[k]), 'every g5b segment is on a unit'); }
-ok(Object.keys(A.VOL).join() === 'A,L' && Object.keys(A.VOL).every(k => A.ORDER.includes(k)), 'list sections 五上 A～K / 五下 L～T');
+  let v = ''; A.ORDER.forEach(k => { v = { A: '', L: 'g5b', U: 'g6a', AG: 'g6b' }[k] || (k === 'A' ? '' : v); if (v) ok(hung[k] === v, 'seg ' + k + ' is on a ' + v + ' unit: ' + hung[k]); }); }
+ok(JSON.stringify(A.VOL) === JSON.stringify({ A: '五上', L: '五下', U: '六上', AG: '六下' }), 'list sections 五上 A～K / 五下 L～T / 六上 U～AF / 六下 AG～AO');
+// 缺檔：清單跳過那一段，整冊都沒有就不列那一冊
+{ const keep = A.segs; A.segs = { B: 1, C: 1, V: 1, AH: 1 }; ok(JSON.stringify(A.vols()) === JSON.stringify([{ n: '五上', ks: ['B', 'C'] }, { n: '六上', ks: ['V'] }, { n: '六下', ks: ['AH'] }]), 'vols() skips missing segments: ' + JSON.stringify(A.vols())); A.segs = keep; }
 // 圖的顏色都走 h.C（--an-* 變數），星空夜讀才看得到；L、M 積木的固定中間色例外
-'NOPQRST'.split('').forEach(k => ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(fs.readFileSync(path.join(root, 'math', 'anim', k + '.js'), 'utf8')), 'seg ' + k + ' no hard-coded colour'));
+RUN.filter(k => at(k) >= at('N')).forEach(k => ok(!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(fs.readFileSync(path.join(root, 'math', 'anim', k + '.js'), 'utf8')), 'seg ' + k + ' no hard-coded colour'));
 
 const BAN = /座號|國小|班級|[一二三四五六]年[一二三四五六七八九十\d]+班/;
-A.ORDER.forEach(k => {
+RUN.forEach(k => {
   const S = A.segs[k], tag = 'seg ' + k;
   if (S.wip) { ok(Array.isArray(S.steps) && Array.isArray(S.prac), tag + ' placeholder shape'); return; }
-  ok(S.steps.length >= 4 && S.steps.length <= (k < 'H' ? 7 : 10) && (k < 'H' || S.steps.length >= 6), tag + ' steps (A～G 4～7、H～ 6～10): ' + S.steps.length);
+  ok(S.steps.length >= 4 && S.steps.length <= (at(k) < 7 ? 7 : 10) && (at(k) < 7 || S.steps.length >= 6), tag + ' steps (A～G 4～7、H～ 6～10): ' + S.steps.length);
   ok(S.prac.length >= 2 && S.prac.length <= 3, tag + ' 2～3 practice: ' + S.prac.length);
   ok(typeof S.H === 'number' && S.H >= 160 && S.H <= 420, tag + ' H');
   S.steps.forEach((st, i) => {
@@ -70,11 +75,11 @@ const km = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');
 ok(km.includes('animOfMistake(e.p)') && km.includes("href=\"#s/math/anim-'"), 'kids-mistakes paperBox: 🎬 看動畫 button');
 
 // 每段自己的驗算
-fs.readdirSync(__dirname).filter(f => /^anim-[A-Z]\.test\.js$/.test(f)).sort().forEach(f => {
+fs.readdirSync(__dirname).filter(f => RUN.includes((/^anim-([A-Z]{1,2})\.test\.js$/.exec(f) || [])[1]) || f === 'anim-sync.test.js').sort().forEach(f => {
   const r = require('child_process').spawnSync(process.execPath, [path.join(__dirname, f)], { encoding: 'utf8' });
   ok(r.status === 0, f + ' passes: ' + (r.stdout || '').trim().slice(-200) + (r.stderr || '').slice(-1500));
 });
-A.ORDER.filter(k => !A.segs[k].wip).forEach(k => ok(fs.existsSync(path.join(__dirname, `anim-${k}.test.js`)), `test/anim-${k}.test.js exists`));
+RUN.filter(k => !A.segs[k].wip).forEach(k => ok(fs.existsSync(path.join(__dirname, `anim-${k}.test.js`)), `test/anim-${k}.test.js exists`));
 
 console.log(`anim: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

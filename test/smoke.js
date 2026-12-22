@@ -1401,7 +1401,7 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-11-03：數學 2 個 hidden 入口（紙本錯題 math/paper.html?mistakes=1、類題 30 題 ?set=30；入口在錯題庫的紙本區）→ 14 個 src、hidden 4 個
 // 2026-11-05：再 1 個 hidden 入口（約分通分 15 題 ?set=15）→ 15 個 src、hidden 5 個
 // 2026-11-06：再 1 個 hidden 入口（期中類題 20 題 ?set=20）→ 16 個 src、hidden 6 個
-// 2026-11-06：🎬 動畫教學 1 張卡（math/anim.html）＋anim-a～g（12-22 起 a～t）hidden 入口（樣板字串，1 處 hidden: true）→ 17 個 src、hidden 7 個
+// 2026-11-06：🎬 動畫教學 1 張卡（math/anim.html）＋anim-a～g（12-22 起 a～ao）hidden 入口（樣板字串，1 處 hidden: true）→ 17 個 src、hidden 7 個
 // 2026-11-06：再 1 個 hidden 入口（期中第 15、17 題類題 5 題 ?set=1517）→ 18 個 src、hidden 8 個
 // 2026-11-08：國語第 3 張卡（作文 chinese/writing/writing.html）→ 19 個 src
 // 2026-11-08：地理「世界篇」🗺️ 歷史地圖 1 張卡（geo/history.html）→ 20 個 src

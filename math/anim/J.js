@@ -23,7 +23,7 @@
       { t: '拆開來算、合起來算都可以。湊成整十、整百最好算！', v: { sum: 1 } }
     ],
     draw(v, h) {
-      const C = h.C;
+      const C = h.C, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ── 場景 1：8×13 拆成 8×10＋8×3
       const dx = 16 * E(v.sp), X1 = 164;
@@ -38,7 +38,7 @@
       // ── 場景 2：8×10 拿掉一排 8×1 → 8×9
       const X2 = 200, cut = E(v.cut);
       let b = grid(h, X2, 9, C.blueL, C.blue, 1) + grid(h, X2 + 9 * U + 60 * cut, 1, C.noL, C.no, 1 - 0.55 * cut);
-      b += h.text(X2 - 22, Y0 + 4 * U + 9, '8', { size: 26 }) + h.text(X2 + 5 * U, 48, '10', { size: 24, op: 1 - v.cut }) + h.text(X2 + 4.5 * U, 48, '9', { size: 24, fill: C.blue, op: v.cut });
+      b += h.text(X2 - 22, Y0 + 4 * U + 9, '8', { size: 26 }) + h.text(X2 + 5 * U, 48, '10', { size: 24, op: half(1 - v.cut) }) + h.text(X2 + 4.5 * U, 48, '9', { size: 24, fill: C.blue, op: half(v.cut) });
       b += h.text(570, Y0 + 4 * U + 8, '8×1＝8', { size: 22, fill: C.no, op: v.cut });
       b += h.text(320, 296, '8×10－8×1＝80－8＝72', { size: 26, op: v.cut });
       b += h.text(320, 342, '8×(10－1)＝8×10－8×1', { size: 28, fill: C.pri, op: v.fm2 });

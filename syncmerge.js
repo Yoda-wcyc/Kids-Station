@@ -627,10 +627,13 @@
   const finId = (lv, i) => { const s = i % 15; return i >= 0 && i < 90 ? 'f' + lv + 'u' + (Math.floor(i / 15) + 1) + '-' + (s < 10 ? 'p' + ld2(s + 1) : 't' + (s - 9)) : null; };
   // 'social:u1-L1' 這種 key：科目要跟單元字頭對得上
   const mmKey = (k, re) => { const m = /^(social|science):([un])(\d{1,2})-(.+)$/.exec(k); if (!m || SUBJ_OF[m[2]] !== m[1]) return null; const r = re.exec(m[4]); return r ? { u: m[2] + m[3], n: +r[1] } : null; };
+  // 動畫段名 ↔ A 組第幾格：A～Z＝0～25、AA＝26、AB＝27…（舊版只認 0～25，後面的格子存、合併都原樣留著）
+  const animSlot = c => [...c].reduce((n, x) => n * 26 + x.charCodeAt(0) - 64, 0) - 1;
+  const animId = i => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + i % 26);
   function pgFromLocal(L) {
     L = obj(L); const F = {}, V = {}, setF = (g, i) => { if (i >= 0 && PG_GRP.test(g)) (F[g] = F[g] || []).push(i); }, setV = (g, i, v) => { if (i >= 0 && i < PG_VSLOT && PG_GRP.test(g)) (V[g] = V[g] || [])[i] = v; };
     Object.keys(obj(obj(L.comic).seen)).forEach(id => setF('C', comicSlot(id)));
-    Object.keys(obj(obj(L.anim).seen)).forEach(c => { if (/^[A-Z]$/.test(c) && L.anim.seen[c]) setF('A', c.charCodeAt(0) - 65); });
+    Object.keys(obj(obj(L.anim).seen)).forEach(c => { if (/^[A-Z]{1,2}$/.test(c) && L.anim.seen[c]) setF('A', animSlot(c)); });
     const wr = obj(L.writing);
     Object.keys(obj(wr.t)).forEach(id => { const m = /^t(\d{2,3})$/.exec(id); if (m && obj(wr.t[id]).done) setF('T', m[1] - 1); });
     Object.keys(obj(wr.l)).forEach(id => { const m = /^L(\d\d)$/.exec(id), r = obj(wr.l[id]); if (!m) return; if (r.done) setF('K', m[1] - 1); if (+r.n > 0) setV('W', m[1] - 1, pairV(r.best, r.n)); });
@@ -673,7 +676,7 @@
     { const c = cl(L.comic), seen = obj(c.seen); c.seen = seen; (F.C || []).forEach(i => { const id = comicId(i); if (!seen[id]) seen[id] = 1; });
       if (Object.keys(seen).length && (c.next == null || seen[c.next])) { let nx = ''; for (let i = 0; i < COMIC_EPS; i++) { const id = comicId(Math.floor(i / 6) * 9 + i % 6); if (!seen[id]) { nx = id; break; } } c.next = nx; }
       put('comic', obj(L.comic), c); }
-    { const a = cl(L.anim); a.seen = obj(a.seen); (F.A || []).forEach(i => { const ch = String.fromCharCode(65 + i); if (i < 26 && !a.seen[ch]) a.seen[ch] = 1; }); put('anim', obj(L.anim), a); }
+    { const a = cl(L.anim); a.seen = obj(a.seen); (F.A || []).forEach(i => { const ch = animId(i); if (!a.seen[ch]) a.seen[ch] = 1; }); put('anim', obj(L.anim), a); }
     { const w = cl(L.writing); w.t = obj(w.t); w.l = obj(w.l);
       (F.T || []).forEach(i => { const id = 't' + ld2(i + 1); if (!obj(w.t[id]).done) w.t[id] = Object.assign(obj(w.t[id]), { done: 1 }); });
       (F.K || []).forEach(i => { const id = 'L' + ld2(i + 1); if (i < 99 && !obj(w.l[id]).done) w.l[id] = Object.assign(obj(w.l[id]), { done: 1 }); });

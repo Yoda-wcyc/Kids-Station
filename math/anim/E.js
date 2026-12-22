@@ -32,7 +32,7 @@
       { t: '梯形是四邊形，內角和一樣是 360°！', v: { fin: 1 } }
     ],
     draw(v, h) {
-      const C = h.C;
+      const C = h.C, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ---- 場景 1：撕下三角形三個角，拼成一直線 ----
       if (v.sc1 > 0.01) {
@@ -46,19 +46,19 @@
           if (v.mv > 0.02) g += h.wedge(V[0], V[1], 64, c0.a0, c0.sw, { fill: col, op: 0.18 });   // 撕掉的地方留淡淡的印子
           g += h.wedge(cx, cy, 64, a0, c0.sw, { fill: col, c: C.paper, w: 2, op: 0.85 });
           const L = at([cx, cy], a0 + c0.sw / 2, 42);
-          g += h.text(L[0], L[1] + 6, deg + '°', { size: 18, fill: C.paper });
+          g += h.text(L[0], L[1] + 6, deg + '°', { size: 18, fill: h.T.on });
         });
         g += h.g(v.mv > 0.9 ? (v.mv - 0.9) * 10 : 0, h.text(P[0], 168, '一直線＝180°', { size: 20, fill: C.ink }) + h.text(P[0], 292, '50°＋60°＋70°＝180°', { size: 17, fill: C.ink }));
-        s += h.g(v.sc1, g);
+        s += h.g(half(v.sc1), g);
       }
       // ---- 場景 2：四邊形切成兩個三角形 ----
       if (v.sc2 > 0.01) {
-        const [q1, q2, q3, q4] = QP;
-        let g = h.poly([q1, q2, q4], { fill: C.priL, op: v.cut }) + h.poly([q2, q3, q4], { fill: C.blueL, op: v.cut });
+        const [q1, q2, q3, q4] = QP, cut = half(v.cut);
+        let g = h.poly([q1, q2, q4], { fill: C.priL, op: cut }) + h.poly([q2, q3, q4], { fill: C.blueL, op: cut });
         g += h.poly(QP, { c: C.ink, w: 3 });
-        g += h.line(q4[0], q4[1], h.lerp(q4[0], q2[0], v.cut), h.lerp(q4[1], q2[1], v.cut), { w: 3, c: C.no, dash: '8 6' });
+        g += h.line(q4[0], q4[1], h.lerp(q4[0], q2[0], cut), h.lerp(q4[1], q2[1], cut), { w: 3, c: C.no, dash: '8 6' });
         const cen = t => [(t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3];
-        const c1 = cen([q1, q2, q4]), c2 = cen([q2, q3, q4]), cop = v.cut > 0.8 ? (v.cut - 0.8) * 5 : 0;
+        const c1 = cen([q1, q2, q4]), c2 = cen([q2, q3, q4]), cop = cut > 0.8 ? (cut - 0.8) * 5 : 0;
         g += h.text(c1[0] + 10, c1[1] + 14, '180°', { size: 17, fill: C.pri, op: cop }) + h.text(c2[0] + 2, c2[1] + 12, '180°', { size: 17, fill: C.blue, op: cop });
         QP.forEach((V, i) => {
           const c = corner(V, QP[(i + 3) % 4], QP[(i + 1) % 4]), L = at(V, c.a0 + c.sw / 2, i === 2 ? 46 : 40);
@@ -67,11 +67,11 @@
         });
         g += h.g(cop, h.text(515, 110, '180°＋180°＝360°', { size: 18 }));
         g += h.g(v.star, h.text(515, 160, '360°－120°－90°－85°', { size: 16 }) + h.text(515, 200, '★＝65°', { size: 24, fill: C.pur }));
-        s += h.g(v.sc2, g);
+        s += h.g(half(v.sc2), g);
       }
       // ---- 場景 3：三個正三角形拼梯形 ----
       if (v.sc3 > 0.01) {
-        const k = 1 - v.join, mv = (pts, dx, dy) => pts.map(p => [p[0] + dx * k, p[1] + dy * k]);
+        const k = 1 - half(v.join), mv = (pts, dx, dy) => pts.map(p => [p[0] + dx * k, p[1] + dy * k]);
         const L = mv([B0, B1, T0], -50, 0), M = mv([T0, B1, T1], 0, -55), R = mv([B1, B2, T1], 50, 0);
         let g = h.poly(L, { fill: C.priL, c: C.pri, w: 3 }) + h.poly(M, { fill: C.blueL, c: C.blue, w: 3 }) + h.poly(R, { fill: C.okL, c: C.ok, w: 3 });
         // 中間三個角（在 B1 那一點）合成平角
@@ -84,7 +84,7 @@
         g += h.g(v.sum, h.text(520, 110, '3 × 180°＝540°', { size: 19, fill: v.mid > 0.5 ? C.mute : C.ink }));
         g += h.g(v.mid, h.text(520, 150, '－180°（平角）', { size: 19, fill: C.no }) + h.text(520, 195, '＝360° ✓', { size: 24, fill: C.ok }));
         g += h.g(v.fin, h.text(508, 245, '60°＋60°＋120°＋120°', { size: 15, fill: C.pur }) + h.text(508, 270, '＝360°', { size: 17, fill: C.pur }));
-        s += h.g(v.sc3, g);
+        s += h.g(half(v.sc3), g);
       }
       return s;
     },

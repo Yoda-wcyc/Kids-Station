@@ -22,7 +22,7 @@
       { t: '第二位 9 加 1 變 10，一路進位到個位。答案是 9.00，兩個 0 要寫！', v: { cr: 3 }, ms: 3200, lin: ['cr'] }
     ],
     draw(v, h) {
-      const C = h.C;
+      const C = h.C, half = x => h.clamp01(x * 2 - 1);   // 換場、換字：舊的在前半段淡掉，新的後半段才出現（字不會疊在一起）
       let s = '';
       // ── 場景 1：位值表＋積木（10 個小積木換 1 條，往左一格）
       let a = '';
@@ -74,7 +74,7 @@
         if (i >= 4) { d += h.text(x, 150, o0, { size: 54, fill: i === 4 ? C.no : C.ink, op: 1 - st[0] }); return; }
         if (!(i in when)) { d += h.text(x, 150, o0, { size: 54 }); return; }
         const t = st[when[i]];
-        d += h.text(x, 150 - 40 * t, o0, { size: 54, op: 1 - t }) + h.text(x, 150 + 40 * (1 - t), o1, { size: 54, fill: C.pri, op: t });
+        d += h.text(x, 150 - 40 * t, o0, { size: 54, op: half(1 - t) }) + h.text(x, 150 + 20 * (1 - t), o1, { size: 54, fill: C.pri, op: half(t) });
       });
       [[408, 336], [336, 264], [264, 170]].forEach(([x1, x2], i) => {
         const op = Math.min(1, st[i] * 3);
