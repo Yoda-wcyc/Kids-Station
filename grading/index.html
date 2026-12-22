@@ -13,6 +13,9 @@ body{background:var(--bg)}
 .pg h2{font-size:1.15rem;margin:0 0 10px}
 .pg-preview{position:sticky;top:0;z-index:5;margin:0 -16px 8px;padding:10px 16px;background:color-mix(in srgb,#ffd101 24%,var(--card,#fff));border-bottom:3px solid #f1d27a;font-weight:800;color:color-mix(in srgb,#8b5800 83%,var(--ink,#263445))}
 html[data-kt=night] .pg-preview{color:var(--pri-text)}
+/* 右上角固定的登入鈕（登入後＝暱稱，最寬 14em）旁邊的字往左讓；浮動佔位＝鈕下面的行照用全寬 */
+.pg-preview::before{content:"";float:right;width:calc(5.5rem + env(safe-area-inset-right));height:calc(44px + env(safe-area-inset-top))}
+body:has(.ka-float.ka-in) .pg-preview::before{width:calc(14rem + env(safe-area-inset-right))}
 .pg-grid{display:grid;gap:14px;align-items:start}
 @media (min-width:900px){.pg-grid{grid-template-columns:1fr 1fr}}
 .pg-grid .card{margin:0 0 14px}
