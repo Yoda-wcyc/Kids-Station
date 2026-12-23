@@ -128,17 +128,17 @@ const LOCAL = () => ({
   // 4b. 藏起來時剛好有一次在送：送完不等 300ms 馬上接著送，也帶 keepalive
   {
     H.reset();
-    const A = H.device('A'); await sleep(400);
-    H.server.delay = 300;
-    A.answer('q1'); A.K.touch(); await sleep(1650);   // 1.5 秒 debounce 到了，PUT 在路上
-    const t0 = H.server.calls.length;
-    A.answer('q2'); A.K.touch(); A.hide();
-    await sleep(900); H.server.delay = 0;
-    const puts = H.server.calls.slice(t0).filter(c => c.method === 'PUT'), first = H.server.calls.filter(c => c.method === 'PUT').slice(-2)[0];
+    // 用「伺服器先不回」和「有沒有排 300ms 計時器」判斷，不量實際毫秒（電腦忙時會誤判）
+    const until = async f => { for (let i = 0; i < 2000 && !f(); i++) await sleep(5); return f(); };
+    const A = H.device('A'); await sleep(400); await until(() => !A.K.info().busy);
+    let answer; H.server.gate = new Promise(r => { answer = r; }); const n0 = H.server.calls.length, isPut = c => c.method === 'PUT';
+    A.answer('q1'); A.K.touch(); await until(() => H.server.calls.slice(n0).some(isPut));   // 1.5 秒 debounce 到了，PUT 在路上
+    const t0 = H.server.calls.length, w0 = A.waits.length;
+    A.answer('q2'); A.K.touch(); A.hide(); H.server.gate = null; answer();
+    await until(() => H.has('q2')); const puts = H.server.calls.slice(t0).filter(isPut);
     ok(puts.length >= 1 && puts[puts.length - 1].keepalive, '藏起來時排著的那次 PUT 帶 keepalive: ' + C(puts));
     ok(H.has('q2'), '含 q2 的那次送到了');
-    const gap = puts.length && first ? puts[puts.length - 1].at - (first.at + 300) : 999;
-    ok(gap < 150, '前一次送完就接著送（沒有多等 300ms）：' + gap + ' ms');
+    ok(puts.length && !A.waits.slice(w0).includes(300), '前一次送完就接著送（沒有多等 300ms）：' + A.waits.slice(w0));
     A.show(); await sleep(100); A.close();
   }
   // 4c. ⚠️ 沒同步（附原因）／📴 離線／成功後恢復 ☁️
@@ -209,11 +209,11 @@ function SM_backoffMax() { const SA = R('syncauto.js'); return SA.backoff(20, SA
 
 // ---------- 假伺服器＋假裝置（每台一個 vm context）----------
 function harness() {
-  const server = { docs: new Map(), ver: 0, calls: [], puts: 0, fail: null, delay: 0 };
+  const server = { docs: new Map(), ver: 0, calls: [], puts: 0, fail: null, gate: null };
   async function fakeFetch(url, o) {
-    o = o || {}; const u = new URL(url), method = o.method || 'GET', code = (u.searchParams.get('code') || '').replace('-', '');
+    o = o || {}; const u = new URL(url), method = o.method || 'GET', part = u.searchParams.get('part'), code = (u.searchParams.get('code') || '').replace('-', '') + (part ? '.' + part : '');   // 分區＝另一份文件，還沒有就 404（同 kids-sync）
     const call = { method, keepalive: !!o.keepalive, at: Date.now(), bytes: o.body ? Buffer.byteLength(o.body) : 0 }; server.calls.push(call);
-    if (server.delay) await sleep(server.delay);
+    if (server.gate) await server.gate;
     const resp = (status, json, h) => ({ status, ok: status >= 200 && status < 300, headers: { get: k => (h || {})[k] || null }, json: async () => json });
     const f = server.fail && (server.fail.methods || ['GET', 'PUT', 'POST']).includes(method) ? server.fail : null;
     if (f && f.net) throw new TypeError('Failed to fetch');
@@ -222,9 +222,9 @@ function harness() {
     const d = server.docs.get(code);
     if (method === 'GET') { if (!d) return resp(404); if (u.searchParams.get('since') === d.etag) return resp(204, null, { 'X-Sync-Etag': d.etag }); return resp(200, JSON.parse(d.text), { 'X-Sync-Etag': d.etag }); }
     if (method === 'PUT') {
-      if (!d) return resp(404);
+      if (!d && !part) return resp(404);
       if (f && f.always412) return resp(412);
-      const im = o.headers && o.headers['If-Match']; if (im && im !== d.etag) return resp(412);
+      const im = o.headers && o.headers['If-Match']; if (im && im !== (d && d.etag)) return resp(412);
       const etag = '"v' + (++server.ver) + '"'; server.docs.set(code, { text: o.body, etag }); server.puts++; return resp(200, {}, { 'X-Sync-Etag': etag });
     }
     return resp(405);
@@ -239,13 +239,13 @@ function harness() {
   }
   function device(name, opts) {
     opts = opts || {};
-    const store = opts.store || new Map([['ke_sync', JSON.stringify({ code: 'ABCD-EFGH' })]]), L = {}, DL = {}, longs = [], timers = new Set();
+    const store = opts.store || new Map([['ke_sync', JSON.stringify({ code: 'ABCD-EFGH' })]]), L = {}, DL = {}, longs = [], waits = [], timers = new Set();
     const on = (M, k, f) => { (M[k] = M[k] || []).push(f); }, fire = (M, k, ev) => (M[k] || []).forEach(f => f(ev));
     const chip = fakeEl(); chip.className = 'ka-chip';
     const doc = { visibilityState: 'visible', readyState: 'complete', head: fakeEl(), body: fakeEl(), documentElement: fakeEl(), querySelector: s => (s === '.ka-chip' ? chip : null), querySelectorAll: () => [], createElement: fakeEl, addEventListener: (k, f) => on(DL, k, f) };
     let closed = false; const counts = {};
     // 長的計時器（輪詢 20 秒、退避、重試綁定）不真的等：記下來，測試自己觸發
-    const st = (f, ms) => { if (closed) return 0; if (ms > 5000) { const t = { f, ms, id: Symbol() }; longs.push(t); return t.id; } const id = setTimeout(() => { timers.delete(id); if (!closed) f(); }, ms); timers.add(id); return id; };
+    const st = (f, ms) => { if (closed) return 0; waits.push(ms); if (ms > 5000) { const t = { f, ms, id: Symbol() }; longs.push(t); return t.id; } const id = setTimeout(() => { timers.delete(id); if (!closed) f(); }, ms); timers.add(id); return id; };
     const ct = id => { const i = longs.findIndex(t => t.id === id); if (i >= 0) longs.splice(i, 1); else { clearTimeout(id); timers.delete(id); } };
     const ls = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] || null, get length() { return store.size; } };
     const ctx = { console, localStorage: ls, document: doc, navigator: { onLine: true }, location: { hostname: 'localhost', origin: 'http://localhost:8', hash: '', replace() { } }, fetch: fakeFetch, TextEncoder,
@@ -256,7 +256,7 @@ function harness() {
     ctx.addEventListener = (k, f) => on(L, k, f); ctx.dispatchEvent = ev => { counts[ev.type] = (counts[ev.type] || 0) + 1; fire(L, ev.type, ev); };
     vm.createContext(ctx); FILES.forEach(([f, s]) => vm.runInContext(s, ctx, { filename: f }));
     const get = (k, d) => { const v = store.get(k); try { return v == null ? (d === undefined ? {} : d) : JSON.parse(v); } catch (e) { return d; } };
-    const D = { name, store, K: ctx.KESync, get, set: (k, v) => store.set(k, JSON.stringify(v)), fired: t => counts[t] || 0,
+    const D = { name, store, waits, K: ctx.KESync, get, set: (k, v) => store.set(k, JSON.stringify(v)), fired: t => counts[t] || 0,
       hide() { doc.visibilityState = 'hidden'; fire(DL, 'visibilitychange', {}); fire(L, 'pagehide', { persisted: true }); },
       show() { doc.visibilityState = 'visible'; fire(DL, 'visibilitychange', {}); },
       pageshow(p) { doc.visibilityState = 'visible'; fire(L, 'pageshow', { persisted: p }); },
@@ -270,7 +270,7 @@ function harness() {
     live.push(D); return D;
   }
   return { server, device, doc: () => JSON.parse(server.docs.get('ABCDEFGH').text), has: id => (JSON.parse(server.docs.get('ABCDEFGH').text).log || []).some(e => e.id === id),
-    reset() { live.forEach(d => d.close()); server.docs.clear(); server.calls.length = 0; server.fail = null; server.delay = 0; server.docs.set('ABCDEFGH', { text: JSON.stringify({ v: 9, log: [] }), etag: '"v' + (++server.ver) + '"' }); } };
+    reset() { live.forEach(d => d.close()); server.docs.clear(); server.calls.length = 0; server.fail = null; server.gate = null; server.docs.set('ABCDEFGH', { text: JSON.stringify({ v: 9, log: [] }), etag: '"v' + (++server.ver) + '"' }); } };
 }
 
 // ---------- A 做的事（形狀照各頁寫本機的程式）----------

@@ -38,7 +38,11 @@
      kids_jh_<科碼>_<用途>（kids_jh_zh_text、kids_jh_sc_loc…）是只在本機的 C 類，永遠不讀、不加進 WATCH。
    - 要跑哪幾份：之前寫過（有 etag）、該科國中年級登記檔有 ready、或本機有它的項目。後端是舊版（GET ?part= 回主文件）→ 這次不寫、1 小時後再試。
    - 主文件 PUT：某份分區在這個同步碼成功寫過一次（ke_sync_jh[P].ok）才拿掉它的項目；之前照舊帶著（不冒險）。本機永遠全部留著。
-   - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, r:分區內容版次, off } }（C 類，不同步；換了同步碼就當沒寫過；r 比 JH_PARTS[P].rev 舊的 ok 不算）。
+   - ke_sync_jh＝{ <part>: { c:同步碼, etag, ok, r:分區內容版次, off, cut } }（C 類，不同步；換了同步碼就當沒寫過；r 比 JH_PARTS[P].rev 舊的 ok 不算）。
+   2026-12-23 jma（國二、國三數學；JH_PARTS.jma.spill）跟上面四份不同：
+   - 先同步 jma、再同步主文件；主文件只拿掉「這次讀回或寫成功的 jma 裡真的有、而且一樣新」的項目（不看 ok／r）。jma 失敗＝什麼都不拿掉、標成待上傳、雲朵 ⚠️，下次輪詢再試（不停 1 小時）。
+   - 關頁那次不等 jma：主文件照手上那版 jma 拿掉，還沒進 jma 的跟著主文件送出去。
+   - 只差「該拿掉的還沒拿掉」不重寫主文件，每台只為搬家寫一次（cut）。沒有國二、國三數學的裝置只在完整同步時讀 jma，輪詢、上傳都不讀。
    - 給各頁的介面 window.KidsJH：put('en','tb',id,%)／put('zh','u'|'m',id,那一筆)／put('so','done'|'q',id,值)／put('sc','u',單元,那一筆)／get(科,節)／adopt(舊本機 key)／status()（見檔尾）。
    2026-12-06 同步文件不帶會員識別：Scratch 本機 key '<帳號>|<堂>' 上傳前拿掉前綴、寫回本機再加上目前帳號的（scrIds／scrStrip；雲端舊 key 經 opts.fix 併進來、下次 PUT 寫成新格式）。 */
 (function () {
@@ -262,15 +266,26 @@
     const k = cache && cache.code === code && cache.etag ? cache : null;
     const opts = mode === 'push' && k ? { cached: { doc: k.doc, etag: k.etag } } : mode === 'poll' ? { lazy: true } : {};
     opts.fix = scrFix;   // 雲端文件裡舊的 '<帳號>|<堂>'：對到這個帳號的併進來，下一次 PUT 改寫成 '<堂>'；別人的丟掉
-    const okParts = jhOkParts(code); if (okParts.length) opts.strip = d => SM.stripJH(d, okParts);   // 國中分區：成功寫過的才從主文件拿掉
-    const r = await SM.syncOnce(io, code, opts);
+    // 關頁時（flush）先等 jma 的話，頁面凍結前主文件就送不出去：這次照手上那版 jma 拿掉，jma 排在主文件後面
+    const quick = keepNext || !visible(), first = quick ? { changed: false, bad: false } : await syncParts(code, JH_FIRST, mode), docs = {};
+    if (!first.bad) JH_FIRST.forEach(P => { const c = jhCache[code + '.' + P]; if (c && c.doc) docs[P] = c.doc; });
+    const cutP = Object.keys(docs), okParts = jhOkParts(code).concat(cutP); if (okParts.length) opts.strip = d => SM.stripJH(d, okParts, docs);   // 國中分區：成功寫過的才從主文件拿掉
+    const laxP = cutP.filter(P => jhEntry(code, P).cut); if (laxP.length) opts.lax = d => SM.stripJH(d, laxP, docs);
+    let r; try { r = await SM.syncOnce(io, code, opts); } catch (e) { if (first.changed) dataChanged(); throw e; }
+    // 這台很久沒開、手上還是「沒畢業」的舊版：jma 先寫，畢業記號卻只在主文件（jma 只留 150 個）→ 主文件讀回來後馬上再對一次 jma（沒變就不連線）
+    const again = !quick && !first.bad && r.ok && r.changedLocal ? JH_FIRST.filter(P => docs[P]) : [];
+    if (again.length && (await syncParts(code, again, 'push')).bad) first.bad = true;
+    if (first.changed) r.changedLocal = true;
+    if (r.ok && !r.notModified) cutP.forEach(P => { const e = jhEntry(code, P); if (!e.cut) jhSave(code, P, Object.assign({}, e, { cut: 1 })); });
     if (r.bytes != null && code === st.code) { st.bytes = r.bytes; st.held = r.held || 0; }   // 12-08c 家長頁「同步大小」、「部分舊錯題只存在這台」（只存本機 ke_sync，不是同步欄位）
-    if (r.ok) { try { if (await syncParts(code)) r.changedLocal = true; } catch (e) { /* 分區失敗：主文件照舊帶著它的項目，下次再試 */ } }
+    r.partBad = first.bad;
+    if (r.ok) { try { const x = await syncParts(code, quick ? JH_ON : JH_REST, mode); if (x.changed) r.changedLocal = true; if (x.bad) r.partBad = true; } catch (e) { /* 分區失敗：主文件照舊帶著它的項目，下次再試 */ } }
     if (r.changedLocal) dataChanged();
     if (code === st.code) {
       if (r.notFound) { cache = null; lastErr = '找不到這台的同步碼，要重新登入或配對'; setStatus('找不到這個同步碼，請重新配對'); }
       else if (r.tooBig) { st.pending = true; saveSt(); lastErr = '紀錄太大，雲端不收（超過 1 MB）'; setStatus('紀錄太大，沒同步'); }
       else if (!r.ok) { st.pending = true; saveSt(); lastErr = '一直跟別台的上傳撞在一起，稍後會再試'; setStatus('同步衝突，稍後再試'); }
+      else if (r.partBad) { st.pending = true; saveSt(); lastErr = '國二、國三數學的紀錄還沒同步好，會自動再試'; setStatus('國二、國三數學還沒同步，稍後再試'); }
       else {
         lastOk = Date.now(); lastErr = '';
         const clear = gen == null || gen === touchGen;   // 同步途中又有新變動：還是「待上傳」
@@ -283,7 +298,7 @@
     return r;
   }
   // ---------- 國中分區（JH_CHINESE_SPEC §4-7）----------
-  const K_JH = 'ke_sync_jh', jhCache = {};
+  const K_JH = 'ke_sync_jh', jhCache = {}, isSpill = P => !!SM.JH_PARTS[P].spill, JH_FIRST = JH_ON.filter(isSpill), JH_REST = JH_ON.filter(P => !isSpill(P));   // JH_FIRST＝jma：主文件之前同步
   // 分區 P 的本機資料：錯題、課本考試（照 id 切）＋該科自己的 kids_jh_<科碼> 經 codec 壓成 d（只讀 JH_PARTS 寫明的 key）
   //   jen（ke）沒有自己的 key：國二題＋國一、國二新文法字根（g:／grammar:／r:／root:g7a-…g8b-，rev 2）的 ke 從 ke_agg／ke_learned 切（normPart 做）
   const keLocal = () => ({ agg: (ld('ke_agg', {}) || {}).agg || {}, learned: ld('ke_learned', {}) || {} });
@@ -291,9 +306,11 @@
   function jhEntry(code, P) { const s = ld(K_JH, {}), e = isObj(s) && s[P]; return isObj(e) && e.c === code ? e : {}; }   // 換了同步碼＝當沒寫過
   function jhSave(code, P, e) { const s = ld(K_JH, {}); const o = isObj(s) ? s : {}; o[P] = Object.assign({ c: code }, e); sv(K_JH, o); }
   // ok 要是現在這版的分區內容寫的（r ≥ JH_PARTS[P].rev；jen 加國二 ke 之前記的 ok 不算）才從主文件拿掉
-  const jhOkParts = code => JH_ON.filter(P => { const e = jhEntry(code, P); return e.ok && (e.r || 0) >= (SM.JH_PARTS[P].rev || 0); });
-  function jhWant(code, P) {
+  const jhOkParts = code => JH_REST.filter(P => { const e = jhEntry(code, P); return e.ok && (e.r || 0) >= (SM.JH_PARTS[P].rev || 0); });
+  function jhWant(code, P, mode) {
     const e = jhEntry(code, P);
+    // jma：完整同步一定讀（這頁沒載年級登記檔也讀，換同步碼時才不會漏）；輪詢、上傳只有「讀到過」或本機有國二、國三數學才讀
+    if (isSpill(P)) { if (mode !== 'poll' && mode !== 'push' || e.etag) return true; const p = SM.normPart(readJH(P), P); return !!(p.mk || p.done); }
     if (e.off && Date.now() - e.off < 36e5) return false;   // 後端是舊版：1 小時後再試
     if (e.etag) return true;
     const G = window.KidsGrades, sub = SM.JH_PARTS[P].subj;
@@ -311,14 +328,15 @@
     if (p.done) { const cur = ld(K_DONE, {}), m = SM.mergeDone(cur, p.done); if (SM.canon(m) !== SM.canon(SM.normDone(cur))) { sv(K_DONE, m); ch = true; } }
     return ch;
   }
-  async function syncParts(code) {
-    let changed = false;
-    for (const P of JH_ON) {
-      if (!jhWant(code, P)) continue;
-      const e = jhEntry(code, P), ck = code + '.' + P;
+  // 回傳 { changed：本機有變, bad：jma 沒同步成功 }
+  async function syncParts(code, list, mode) {
+    let changed = false, bad = false;
+    for (const P of list) {
+      if (!jhWant(code, P, mode)) continue;
+      const e = jhEntry(code, P), ck = code + '.' + P; let held = isSpill(P) && mode === 'push';   // 上傳：先拿手上的版本直接 PUT，412 再 GET（同主文件）
       const io = {
         get: async (c, p) => {
-          const k = jhCache[ck]; let r = await backend.get(c, k && k.etag, p);
+          const k = jhCache[ck]; if (held && k) { held = false; return k; } let r = await backend.get(c, k && k.etag, p);
           if (r && r.notModified) { if (k) return { doc: k.doc, etag: k.etag }; r = await backend.get(c, null, p); }
           jhCache[ck] = r && r.etag ? { etag: r.etag, doc: r.doc } : null; return r;
         },
@@ -328,12 +346,13 @@
       };
       try {
         const r = await SM.syncPart(io, code, P), et = (jhCache[ck] && jhCache[ck].etag) || e.etag;
-        if (r.off) jhSave(code, P, Object.assign({}, e, { off: Date.now() }));
-        else if (r.ok && (r.puts || r.same)) jhSave(code, P, { etag: et, ok: Date.now(), r: SM.JH_PARTS[P].rev || 0 });   // 分區裡已經有這台的項目 → 之後主文件才拿掉
+        if (isSpill(P) && !r.ok) { bad = true; if (r.off) jhCache[ck] = null; }   // 讀到不認得的內容（off）：不能拿它當「jma 裡有」
+        else if (r.off) jhSave(code, P, Object.assign({}, e, { off: Date.now() }));
+        else if (r.ok && (r.puts || r.same)) jhSave(code, P, { etag: et, ok: Date.now(), r: SM.JH_PARTS[P].rev || 0, cut: e.cut });   // 分區裡已經有這台的項目 → 之後主文件才拿掉
         else if (r.ok) jhSave(code, P, Object.assign({}, e, { etag: et, off: 0 }));
-      } catch (x) { /* 這份失敗：不影響其他份；主文件照舊帶著它的項目 */ }
+      } catch (x) { if (isSpill(P)) bad = true; /* 這份失敗：不影響其他份；主文件照舊帶著它的項目 */ }
     }
-    return changed;
+    return { changed, bad };
   }
 
   const isNet = e => navigator.onLine === false || !e || !e.status;
@@ -352,7 +371,7 @@
     if (mode !== 'poll') setStatus('同步中…'); else paintCloud();
     try {
       const r = await exclusive(() => syncCore(code, mode, gen));
-      if (r && !r.ok && !r.notFound) fails++; else { fails = 0; netDown = false; }
+      if (r && (r.ok ? r.partBad : !r.notFound)) fails++; else { fails = 0; netDown = false; }
     } catch (e) {
       fails++; netDown = isNet(e); lastErr = errWhy(e);
       if (mode !== 'poll' || st.pending) { st.pending = true; saveSt(); }
@@ -413,12 +432,14 @@
       let r = await syncCore(code);                           // 推本機全部紀錄
       if (r.notFound) { code = await backend.create(); r = await syncCore(code); }   // 舊碼在伺服器上不見了：換一組新的
       if (!r.ok) throw Object.assign(new Error('sync'), { status: 409 });
-      done.add(code);
+      if (!r.partBad) done.add(code);                       // jma 沒讀到的不算：帳號若改用別的碼，下面會再同步一次舊碼，還是失敗就等下次重試
       if (!still()) return { ok: false, changed: true };
       const s = await a.api('setSyncCode', { token: tok, sync_code: code });
       acct = SM.normCode(s.sync_code) || code;                // 帳號優先：別台先綁好了就用那一組
     }
-    if (dev && dev !== acct && !done.has(dev)) await syncCore(dev);   // 先確保本機已含舊碼 B 的資料
+    if (dev && dev !== acct && !done.has(dev)) {   // 先確保本機已含舊碼 B 的資料；B 的國二、國三數學沒讀到就先不換，等下次重試
+      const r = await syncCore(dev); if (r.ok && r.partBad) throw Object.assign(new Error('part'), { status: 500 });
+    }
     if (!still()) return { ok: false, changed: true };
     // 「待上傳」留著（以前這裡整個換掉：綁定後的同步一失敗，本機沒送出的就要等下一次變動才會再送）；換了碼就不沿用舊碼的時間
     st = Object.assign(st.code === acct ? st : { pending: st.pending }, { code: acct, acct: mid }); saveSt();

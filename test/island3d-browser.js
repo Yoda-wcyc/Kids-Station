@@ -6,7 +6,7 @@
 //   4. iPad 直向 820×1180：3D 照樣起來；分享罐沒滿（done < goal）→ 沒橫幅、沒煙火；手指拖曳 80px（Input.dispatchTouchEvent）→ 鏡頭轉了、說明卡沒開
 //   5. 模擬不支援 WebGL（getContext('webgl*') 回 null）→ 退回平面 SVG 島、點島照樣開卡；分享罐滿 → SVG 煙火
 //   6. 減少動態效果＋分享罐滿 → 只有靜態橫幅、沒有煙火、不自動轉
-//   7. 四座年級島（12-04、12-22 加國三）：#island/g5；頂列換到國二島 → 名牌只剩國文、數學（只有動畫）、英文；國三島只有數學、沒有課程地圖和段考複習；國一島五科；說明卡的國文活動照島篩；來回換 3 次 3D 物件／幾何／燈／標籤數不變多；平面島換島也照畫
+//   7. 四座年級島（12-04、12-22 加國三）：#island/g5；頂列換到國二島 → 名牌只剩國文、數學、英文；國三島只有數學；國一島五科；說明卡的國文活動照島篩；來回換 3 次 3D 物件／幾何／燈／標籤數不變多；平面島換島也照畫
 //   全程 0 個 JS 錯誤
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), os = require('os'), { spawn } = require('child_process');
@@ -104,10 +104,10 @@ async function run() {
   await sleep(300); const c0 = await ev('return KidsIsland3D.counts()');
   await toIsl('g8', 3);
   const g8 = await ev(`return { lb: ${LB}, math: !!document.querySelector('.i3-lb[data-k="math"]'), h1: document.getElementById('isl-h1').textContent, isl: KidsIsland3D.counts().isl, row: [...document.querySelectorAll('#all-row a[href^="#s/"]')].filter(a => getComputedStyle(a).display !== 'none').map(a => a.getAttribute('href').split('/')[1]).join(), ex: getComputedStyle(document.querySelector('#all-row details')).display === 'none' }`);
-  assert(g8.lb === srt('chinese,math,english') && g8.isl === g8.lb && g8.math && /國二島/.test(g8.h1) && g8.row === 'chinese,math,english' && g8.ex, '國二島：只有國文、數學（動畫）、英文（地理、歷史漫畫、AI、遊樂園、小銀行只在五六年級島）；3D mesh 也只剩這些；直達列沒有社會自然、🧩 探索整個藏 ' + JSON.stringify(g8));
+  assert(g8.lb === srt('chinese,math,english') && g8.isl === g8.lb && g8.math && /國二島/.test(g8.h1) && g8.row === 'chinese,math,english' && g8.ex, '國二島：只有國文、數學、英文（地理、歷史漫畫、AI、遊樂園、小銀行只在五六年級島）；3D mesh 也只剩這些；直達列沒有社會自然、🧩 探索整個藏 ' + JSON.stringify(g8));
   await toIsl('g9', 1);
   const g9 = await ev(`return { lb: ${LB}, isl: KidsIsland3D.counts().isl, h1: document.getElementById('isl-h1').textContent, exam: getComputedStyle(document.getElementById('isl-exam')).display, map: [...document.querySelectorAll('.i3-pl')].map(a => a.textContent).join() }`);
-  assert(g9.lb === 'math' && g9.isl === 'math' && /國三島/.test(g9.h1) && g9.exam === 'none' && g9.map === '🏠 家長屋', '國三島：只有數學，段考複習、課程地圖不出現 ' + JSON.stringify(g9));
+  assert(g9.lb === 'math' && g9.isl === 'math' && /國三島/.test(g9.h1) && g9.exam !== 'none' && /課程地圖/.test(g9.map), '國三島：只有數學，段考複習、課程地圖都有（12-23 有題庫） ' + JSON.stringify(g9));
   await toIsl('g7', 5);
   assert(await ev(`return ${LB}`) === srt('chinese,math,social,science,english') && !/借用/.test(await ev(`return document.querySelector('.i3-lb[data-k="math"]').textContent`)), '國一島：五科（12-04 再追加：沒有地理、歷史漫畫、AI、遊樂園、小銀行）');
   // 說明卡＋清單的國文活動照島篩（KG.only，跟科目頁一致）：國一島＝國一國文卡（jh）、國二島＝國二國文卡（jh8）、五六年級島＝國語、沒有國中國文

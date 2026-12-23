@@ -87,7 +87,7 @@ const ERR = require(path.join(dir, 'g7-err.js'));
 {
   const units = new Set(MG.BOOKS.flatMap(b => b.units.map(x => x[0])));
   ok(Object.keys(ERR).length >= 76 && Object.keys(ERR).every(k => /^[a-z0-9]{1,8}$/.test(k)), '錯誤類型代碼 ≥76 個、≤8 個小寫英數字');
-  ok(Object.values(ERR).every(t => Array.isArray(t) && t.length === 3 && t[0] && typeof t[1] === 'string' && (t[2] === null || (/^(g7[ab]\d+)#(cards|card\d|steps-[A-U]|w-[a-z0-9]+)$/.test(t[2]) && units.has(t[2].split('#')[0])) || fs.existsSync(path.join(root, 'math', t[2])))), '每一列 [名稱, 回饋, 補救]，補救指到國一單元的錨點或 math/ 的頁面');
+  ok(Object.values(ERR).every(t => Array.isArray(t) && t.length === 3 && t[0] && typeof t[1] === 'string' && (t[2] === null || (/^(g[7-9][ab]\d+)#(cards|card\d|steps-[A-U]|w-[a-z0-9]+)$/.test(t[2]) && units.has(t[2].split('#')[0])) || fs.existsSync(path.join(root, 'math', t[2])))), '每一列 [名稱, 回饋, 補救]，補救指到國一單元的錨點或 math/ 的頁面');
   ok(html.includes('<script src="grade/g7-err.js"></script>'), 'grade.html 載入 g7-err.js');
 }
 // ---------- MG.more／lit／checks 規則 ----------

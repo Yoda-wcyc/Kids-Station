@@ -89,8 +89,9 @@
   function inputHtml(q, v) {
     if (q.type === 'mc') return '<div class="tk-opts">' + q.opts.map(function (o, i) { return '<button type="button" class="tk-opt' + (v === i ? ' on' : '') + '" data-o="' + i + '">' + o + '</button>'; }).join('') + '</div>';
     if (q.type === 'frac') { v = v || {}; return '<div class="tk-frac"><input inputmode="numeric" data-f="w" aria-label="整數" value="' + esc(v.w || '') + '"><span class="tk-fnd"><input inputmode="numeric" data-f="n" aria-label="分子" value="' + esc(v.n || '') + '"><i></i><input inputmode="numeric" data-f="d" aria-label="分母" value="' + esc(v.d || '') + '"></span>' + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div><p class="muted"><small>左邊是整數（沒有就空著），右邊上面分子、下面分母。</small></p>'; }
+    if (q.type === 'ex') return W.EXUI.html(q.raw, 'v', v);
     var chips = q.raw && q.raw.type === 'reorder' && q.opts ? '<p class="muted">用下面這些字排成一句話，整句打出來：</p><div class="tk-chips">' + q.opts.map(function (o) { return '<span>' + o + '</span>'; }).join('') + '</div>' : '';
-    return chips + '<div class="tk-in"><input type="text" id="tk-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.type === 'num' && q.raw.neg ? '<button type="button" class="btn tk-pm" data-pm="1" aria-label="正負號">±</button>' : '') + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
+    return chips + '<div class="tk-in"><input type="text" id="tk-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.type === 'num' && q.raw.neg ? '<button type="button" class="btn tk-pm" data-pm="1" aria-label="正負號">±</button>' : '') + (q.type === 'num' && W.EXUI ? W.EXUI.slash(q.raw, 'tk-pm') : '') + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
   }
   function playBtn(o, q) {
     if (!q.parts) return '';
@@ -120,6 +121,7 @@
   function readIn() {
     var q = ON[S.s].items[S.i];
     if (q.type === 'frac') { var f = {}; [].forEach.call(document.querySelectorAll('[data-f]'), function (x) { f[x.getAttribute('data-f')] = x.value.trim(); }); put(f.w || f.n || f.d ? f : null); }
+    else if (q.type === 'ex') { var a = W.EXUI.read(document, q.raw, 'v'); put(a.join('') ? a : null); }
     else if (q.type !== 'mc') { var x = $('#tk-v'); if (x) put(x.value.trim() || null); }
   }
   function go(s, i) {
@@ -162,6 +164,7 @@
     if (v == null) return '沒作答';
     if (q.type === 'mc') return q.opts[v] == null ? '沒作答' : q.opts[v];
     if (q.type === 'frac') return esc(v.w || '') + (v.n || v.d ? '<span class="fr"><span class="fr-n">' + esc(v.n || '　') + '</span><span class="fr-d">' + esc(v.d || '　') + '</span></span>' : '');
+    if (q.type === 'ex') return W.EXUI.text(q.raw, v);
     return esc(v);
   }
   function result() {

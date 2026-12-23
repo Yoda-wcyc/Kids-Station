@@ -378,9 +378,11 @@ html[data-kt=pixel]{ /* F 像素冒險：夜空底＋羊皮紙視窗、階梯角
 /* 像素：頁面底是深色，直接放在底上的字（標題、說明）用羊皮紙色；視窗裡照舊墨色。
    --muted 在頁面底上＝中間灰紫（深底、羊皮紙上都至少 3:1：別人的頁面忘了列進來也看得到），下面這些「視窗」裡換回深色（:where＝0 權重：元件自己寫的字色照樣贏，只蓋掉從 body 繼承來的羊皮紙色） */
 html[data-kt=pixel] body,html[data-kt=pixel] .isl-top{color:var(--on-bg)}
+html[data-kt=pixel] .prog{color:inherit} /* 「第 1 / 15 題」：深綠字放在夜空底上看不到 → 跟著所在的底（夜空＝羊皮紙色、卡片裡＝墨色） */
 :where(html[data-kt=pixel]) :where(.card,.unit,.stat,.pgi,.tile,.big-tile,.kas-card,.speed-pop,.subjects,.tabs4,.btn,.opt,.act,.fb,.why,summary.tiles-h,.today-strip,.kt-tile,.chip,.pill,.qtype,.tag,select,.search,.placed,
   .isl-card,.isl-list,.isl-b,.isl-tc,.isl-pool,.isl-quest,.kc-badge,.kc-toast,.ka-chip,.ka-card,.ks-cloud,.g-sw,.g-pick,.me-star,.gt-pill,.gt-card,.kl-card,.kd-done,.kd-doing,.kd-todo,.kmv,.tb-tab,.tb-bubble){color:var(--ink);--muted:#3E4468}
 /* 深色兩套：短除法頁的螢光筆底線（頁面寫死亮黃）改成主色淡色，白字才看得到 */
 html[data-kt=night] .sd-say b,html[data-kt=pixel] .sd-say b{background:linear-gradient(transparent 58%,color-mix(in srgb,var(--pri) 40%,transparent) 58%)}
+html[data-kt=night] .mg-svg{background:#f6f8fc;border-radius:10px} /* 數學圖是深色線條，墊淺色底才看得到 */
 /* 列印：一律回到白紙黑字（底圖、深色主題都不印） */
 @media print{html[data-kt]{--bg:#fff;--bg-img:none;--card:#fff;--card-2:#fff;--ink:#263445;--muted:#6b7785;--on-bg:#263445;color-scheme:light}}

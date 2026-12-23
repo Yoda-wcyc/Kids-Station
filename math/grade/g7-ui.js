@@ -1,5 +1,5 @@
 /* math/grade/g7-ui.js — 國一數學學頁元件（U 包，2026-12-03；規格 docs/G7_MATH_SPEC.md §4-6、§6、§7-1；格式 math/grade/G7_FORMAT.md §6）
-   G7UI.mount(el, spec, api)：spec＝節資料 learn 的一格。
+   G7UI.mount(el, spec, api)：（國二、國三也用這支；步驟寫在單元檔的 frames，見 frameSeg）spec＝節資料 learn 的一格。
      🎞️ 步驟動畫 {steps:'H'…'U'}：按「下一步／上一步」一格一格播（數字變數補間，照 math/anim.js 的寫法另寫；不改 anim.js、不進 kids_anim）；
         最後「練一題」從本節題庫（gens）抽 1～2 題，作答走 api.record(Q, ok, e)（＝練習頁同一套：學習幣 tick、每日 J1、錯題、kids_mg.c）。
         可選 spec.k:['add',…]（指定 gens 的 k）或 spec.qs:['g7a2-add0',…]（指定題目 id）；沒給就用下面 PRAC 表，再沒有就抽本節 d1 題。
@@ -82,7 +82,8 @@
     '.g7-base button{min-height:64px;font:inherit;font-size:1.3rem;font-weight:800;border:3px solid var(--line);border-radius:12px;background:var(--card,#fff);color:var(--ink);touch-action:manipulation}' +
     '.g7-views{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.g7-views figure{margin:0;text-align:center;font-weight:700}.g7-views svg{width:100%;max-width:120px;height:auto}' +
     '.g7-book{list-style:none;padding:0;margin:8px 0}.g7-book li{border-top:2px dashed var(--line);padding:6px 4px;line-height:1.9}.g7-book li.cur{background:var(--card-2,#fff8ec)}.g7-book .eq{font-size:1.2rem;font-weight:800}.g7-book .why{color:var(--muted);font-size:1rem}.g7-book .sc{color:' + C.red + ';font-weight:700}' +
-    '.g7-pt{border-collapse:collapse;margin:6px auto;font-size:1.15rem;font-weight:700;text-align:center}.g7-pt th,.g7-pt td{border:2px solid var(--line);padding:4px 10px;min-width:4.2em}.g7-pt .xc{white-space:nowrap;padding:4px}.g7-pt .xc .btn{min-width:44px;min-height:44px;padding:0 8px}.g7-pt .on{background:var(--pri-soft,#fff4d6);color:' + C.red + '}.g7-pq{margin-top:6px}@media (max-width:600px){.g7-views{grid-template-columns:repeat(2,minmax(0,1fr))}}';
+    '.g7-pt{border-collapse:collapse;margin:6px auto;font-size:1.15rem;font-weight:700;text-align:center}.g7-pt th,.g7-pt td{border:2px solid var(--line);padding:4px 10px;min-width:4.2em}.g7-pt .xc{white-space:nowrap;padding:4px}.g7-pt .xc .btn{min-width:44px;min-height:44px;padding:0 8px}.g7-pt .on{background:var(--pri-soft,#fff4d6);color:' + C.red + '}.g7-pq{margin-top:6px}@media (max-width:600px){.g7-views{grid-template-columns:repeat(2,minmax(0,1fr))}}' +
+    '.g8-fr{background:var(--card-2,#fff8ec);border:2px solid var(--line);border-radius:12px;padding:8px 14px;margin:6px 0;min-height:7em}.g8-fr .mg-svg{margin:4px auto}.g8-ln p{margin:2px 0;font-size:1.2rem;font-weight:700;line-height:1.9;opacity:.75}.g8-ln p.cur{opacity:1;color:var(--ink)}';
   function css() {
     if (typeof document === 'undefined' || document.getElementById('g7ui-css')) return;
     var s = document.createElement('style'); s.id = 'g7ui-css'; s.textContent = CSS; document.head.appendChild(s);
@@ -239,13 +240,13 @@
     return out;
   }
   function stepsMount(el, spec, api) {
-    var mk = SEG[spec.steps]; if (!mk) { el.innerHTML = '<p class="muted">🎞️ 步驟動畫製作中</p>'; return; }
+    var mk = spec.frames ? function () { return frameSeg(spec); } : SEG[spec.steps]; if (!mk) { el.innerHTML = '<p class="muted">🎞️ 步驟動畫製作中</p>'; return; }
     var Sg = mk(api.uid, spec.part || { tree: 'a', venn: 'b' }[spec.mode]), n = Sg.steps.length, html = api.html || function (s) { return esc(s); };
     el.classList.add('g7ui');
-    el.innerHTML = '<h2>🎞️ ' + esc(spec.steps) + '　' + esc(Sg.title) + '</h2><p class="g7-lede">按「下一步」一步一步看，可以倒回去；最後練一題。</p>' +
-      '<svg class="g7-svg" viewBox="0 0 640 ' + (Sg.H || 300) + '" role="img" aria-label="' + esc(Sg.title) + ' 動畫"></svg><p class="g7-cap" aria-live="polite"></p>' +
+    el.innerHTML = '<h2>🎞️ ' + (spec.frames ? '' : esc(spec.steps) + '　') + esc(Sg.title) + '</h2><p class="g7-lede">按「下一步」一步一步看，可以倒回去；最後練一題。</p>' +
+      (spec.frames ? '<div class="g8-fr"></div>' : '<svg class="g7-svg" viewBox="0 0 640 ' + (Sg.H || 300) + '" role="img" aria-label="' + esc(Sg.title) + ' 動畫"></svg>') + '<p class="g7-cap" aria-live="polite"></p>' +
       '<div class="g7-ctl">' + btn('◀ 上一步', 'data-a="prev"') + '<span class="g7-no"></span>' + btn('下一步 ▶', 'data-a="next"', 'primary') + btn('↺ 重播', 'data-a="again" aria-label="重播這一步"') + '</div><div class="g7-prac" hidden></div>';
-    var svg = $q(el, 'svg'), cap = $q(el, '.g7-cap'), no = $q(el, '.g7-no'), pr = $q(el, '.g7-prac'), bPrev = $q(el, '[data-a="prev"]'), bNext = $q(el, '[data-a="next"]');
+    var svg = $q(el, spec.frames ? '.g8-fr' : 'svg'), cap = $q(el, '.g7-cap'), no = $q(el, '.g7-no'), pr = $q(el, '.g7-prac'), bPrev = $q(el, '[data-a="prev"]'), bNext = $q(el, '[data-a="next"]');
     var i = 0, cur = stateAt(Sg, 0), tw = null;
     var draw = function (v) { svg.innerHTML = Sg.draw(v); };
     function go(to, back) {
@@ -288,6 +289,15 @@
     });
     cur = stateAt(Sg, -1); go(0);
     el._g7 = { step: function () { return i; }, go: go, n: n };   // 測試用
+  }
+
+  // 國二起：步驟直接寫在單元檔 {steps:'A', title, k:[練哪幾種題], frames:[{t:說明, m:這一步的算式（一行一行往下加）, svg:換一張圖}]}
+  function frameSeg(spec) {
+    var html = MGx().html, F = spec.frames;
+    return { title: spec.title, v0: { i: 0 }, steps: F.map(function (f, i) { return { t: f.t, v: { i: i }, ms: 1 }; }), draw: function (v) {
+      var n = Math.round(v.i), g = ''; F.slice(0, n + 1).forEach(function (f) { if (f.svg) g = f.svg; });
+      return g + '<div class="g8-ln">' + F.slice(0, n + 1).filter(function (f) { return f.m; }).map(function (f, i, a) { return '<p' + (i === a.length - 1 && F[n].m ? ' class="cur"' : '') + '>' + html(f.m) + '</p>'; }).join('') + '</div>';
+    } };
   }
 
   // ================= 14 段步驟動畫 =================

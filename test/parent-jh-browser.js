@@ -1,7 +1,7 @@
 // test/parent-jh-browser.js — 主年級國二帳號的家長頁（12-04e FIXP 七項）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連、不碰會員後端）。
 // 用法：node test/parent-jh-browser.js [網站資料夾，預設＝正本] [截圖資料夾，預設不存]
 //   1 本週學習摘要只列國文、英文；建議沒有天平、臺灣的位置　2 每日目標沒有歷史漫畫、地理、財商（隱藏值不動）　3 國語→國文
-//   4 國二數學（只有動畫）練、錯題的網址轉到 #s/math/learn（國一、五六年級的數學頁不變）　5 單字範圍：同一組字只留第一個；存的值被藏 → 設定不改
+//   4 國二數學練習（12-23 起有題庫；國一、五六年級的數學頁不變）　5 單字範圍：同一組字只留第一個；存的值被藏 → 設定不改
 //   6 最需要加強：括號填「課本」、正確率表單元欄不空　7 家長解鎖後才有「錯題本（三座島全部）」入口；孩子的錯題本照舊只有目前的島
 //   另：五六年級主年級的摘要不變；整趟 JS 錯誤 0
 'use strict';
@@ -64,8 +64,8 @@ async function run() {
   await ONLY('pg-report');
   // 1＋3 這週報告各科表、本週學習摘要
   const rp = await ev(`const T = s => (document.querySelector(s) || {}).innerText || ''; return { wk: T('#wkSubj'), kas: [...document.querySelectorAll('#kas-parent tr[data-k]')].map(r => r.dataset.k).join(), kasT: T('#kas-parent'), rep: T('#pg-report') }`);
-  assert(/國文/.test(rp.wk) && !/數學|國語|社會/.test(rp.wk), '1 這週報告各科表：國二只有英文、國文（沒有數學列、國語改國文） ' + rp.wk.replace(/\s+/g, ' '));
-  assert(rp.kas === 'chinese,english' && /國文/.test(rp.kasT) && !/國語|數學|社會|自然|AI/.test(rp.kasT), '1 本週學習摘要科目表：國文、英文 ' + rp.kas);
+  assert(/國文/.test(rp.wk) && /數學/.test(rp.wk) && !/國語|社會/.test(rp.wk), '1 這週報告各科表：國二有國文、數學（12-23 起）、英文（國語改國文） ' + rp.wk.replace(/\s+/g, ' '));
+  assert(rp.kas === 'chinese,math,english' && /國文/.test(rp.kasT) && !/國語|社會|自然|AI/.test(rp.kasT), '1 本週學習摘要科目表：國文、數學、英文 ' + rp.kas);
   assert(!/天平|臺灣的位置|閱讀素養/.test(rp.kasT), '1 建議今天做：沒有天平、社會臺灣的位置、國語閱讀 ' + (rp.kasT.split('建議今天做')[1] || '').replace(/\s+/g, ' ').slice(0, 200));
   assert(!/國語/.test(rp.rep), '3 這週報告整組沒有「國語」 ' + (rp.rep.match(/.{0,20}國語.{0,20}/g) || []).join(' | '));
   // 6 最需要加強、各主題正確率
@@ -98,7 +98,7 @@ async function run() {
   // 12-04 todo7：沒經過解鎖的家長區、直接打網址 ?all=1 → 退回孩子的錯題本（目前的島）＋提示到家長區
   await go('/mistakes.html?all=1'); await ev(HOOK); await sleep(400);
   const m0 = await ev(MV);
-  assert(m0.lock && m0.tabs.join() === 'chinese:2,english:3' && m0.h1 === '📕 我的錯題本' && !/^index\.html#parent/.test(m0.back), '7 直接打 mistakes.html?all=1（沒解鎖）：退回目前的島（國文 2、英文 3）＋🔒 提示 ' + JSON.stringify(m0));
+  assert(m0.lock && m0.tabs.join() === 'chinese:2,math:0,english:3' && m0.h1 === '📕 我的錯題本' && !/^index\.html#parent/.test(m0.back), '7 直接打 mistakes.html?all=1（沒解鎖）：退回目前的島（國文 2、英文 3）＋🔒 提示 ' + JSON.stringify(m0));
   await shotFull('04a-國二-錯題本全部-沒解鎖');
   // 解鎖的家長區按入口 → 三座島全部；同一頁重新整理 → 票用掉了，退回
   await go('/index.html?s=4#parent'); await UNLOCK(); await ONLY('pg-report');
@@ -108,16 +108,16 @@ async function run() {
   await shotFull('04-國二-錯題本家長全部');
   await cdp('Page.reload'); await sleep(450); for (let i = 0; i < 80 && (await ev('return document.readyState')) !== 'complete'; i++) await sleep(100); await sleep(500);
   const mr = await ev(MV);
-  assert(mr.lock && mr.tabs.join() === 'chinese:2,english:3', '7 家長全部那頁重新整理：鎖回去（同家長區） ' + JSON.stringify(mr));
+  assert(mr.lock && mr.tabs.join() === 'chinese:2,math:0,english:3', '7 家長全部那頁重新整理：鎖回去（同家長區） ' + JSON.stringify(mr));
   await go('/mistakes.html'); await ev(HOOK); await sleep(400);
   const mc = await ev(`return { tabs: [...document.querySelectorAll('.mh-tab')].map(t => t.dataset.tab + ':' + t.querySelector('.c').textContent), bar: !!document.querySelector('#mh-grade:not([hidden])'), h1: document.querySelector('.mh-h1').textContent }`);
-  assert(mc.tabs.join() === 'chinese:2,english:3' && mc.bar && mc.h1 === '📕 我的錯題本', '7 孩子的錯題本照舊：只有國二島（國文 2、英文 3）、有換島列 ' + JSON.stringify(mc));
-  // 4 國二數學只有動畫（12-22）→ 練、錯題的網址轉到「學」；國一、五六年級的數學頁不變
+  assert(mc.tabs.join() === 'chinese:2,math:0,english:3' && mc.bar && mc.h1 === '📕 我的錯題本', '7 孩子的錯題本照舊：只有國二島（國文 2、英文 3）、有換島列 ' + JSON.stringify(mc));
+  // 4 國二數學有題庫（12-23）→ 練、錯題照常；國一、五六年級的數學頁不變
   await go('/index.html#s/math/practice'); await ev(HOOK); await sleep(500);
   const m4 = await ev(`return { h: location.hash, wip: /製作中/.test(document.body.innerText) }`);
-  assert(m4.h === '#s/math/learn' && !m4.wip, '4 國二直接打數學練習網址 → 轉到 #s/math/learn、沒有「製作中」 ' + JSON.stringify(m4));
-  await shotFull('05-國二-數學只有動畫');
-  for (const h of ['#s/math', '#s/math/mistakes']) { await ev(`location.hash = '#home'; return 1`); await sleep(300); await ev(`location.hash = ${JSON.stringify(h)}; return 1`); await sleep(500); assert((await ev('return location.hash')) === '#s/math/learn', '4 國二 ' + h + ' 也轉到「學」'); }
+  assert(m4.h === '#s/math/practice' && !m4.wip, '4 國二直接打數學練習網址 → 就是練習（12-23 起有題庫）、沒有「製作中」 ' + JSON.stringify(m4));
+  await shotFull('05-國二-數學');
+  for (const h of ['#s/math', '#s/math/mistakes']) { await ev(`location.hash = '#home'; return 1`); await sleep(300); await ev(`location.hash = ${JSON.stringify(h)}; return 1`); await sleep(500); const u = await ev('return location.hash'); assert(h === '#s/math/mistakes' ? u === h : /^#s\/math/.test(u), '4 國二 ' + h + ' 留在數學、不轉走 ' + u); }
   for (const g of ['g7', 'g5']) {
     await ev(`KidsGrades.setIsland('${g}'); location.hash = '#s/math/practice'; return 1`); await sleep(600);
     const r = await ev(`return { h: location.hash, tabs: !!document.querySelector('.tabs4') }`);

@@ -1,5 +1,5 @@
 // sync-jh.test.js — 國中分區同步（JH_CHINESE_SPEC §4、§7-4；JH-S）
-//   這版真的同步的分區：jzh（國文 kids_jh_zh 經國文 codec＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目 ke）、jso（社會 SO＋s7:）、jsc（自然 SC＋g7a3|…）；jma 只留合約。
+//   這版真的同步的分區：jzh（國文 kids_jh_zh 經國文 codec＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目 ke）、jso（社會 SO＋s7:）、jsc（自然 SC＋g7a3|…）；jma（國二起數學）看 sync-jma.test.js。
 //   舊版＝test/fixtures/syncmerge-old-1203b.js（只有 jzh／jen tb、jen 沒有 codec）也測：國二 ke 不被洗掉。
 //   舊版＝test/fixtures/syncmerge-old-1203.js（加分區前凍結）、syncmerge-old-1126.js（更舊）。
 //   sync.js 整支放進 vm 跑（假 kids-sync：認得 ?part=，也能裝成舊後端）。
@@ -26,7 +26,7 @@ function fullDoc() {
 
 // ---------- 0. 合約：分區名格式、JH_PARTS ----------
 { ok(['jzh', 'jen', 'jso', 'jsc', 'jma', 'jso8', 'jzh7', 'jma9'].every(p => SM.JH_PART_RE.test(p)) && ['jh', 'jxx', 'j', 'jzh6', 'jzh10', 'JZH', '', 'j2', 'jzh.json'].every(p => !SM.JH_PART_RE.test(p)), 'part name format: j<科碼>[7-9]，其他拒絕（同後端）');
-  ok(Object.keys(SM.JH_PARTS).every(p => SM.JH_PART_RE.test(p)) && same(SM.jhOn(), ['jzh', 'jen', 'jso', 'jsc']), 'every JH_PARTS name passes the backend regex; jzh／jen／jso／jsc on (jma contract only): ' + SM.jhOn());
+  ok(Object.keys(SM.JH_PARTS).every(p => SM.JH_PART_RE.test(p)) && same(SM.jhOn(), ['jzh', 'jen', 'jso', 'jsc', 'jma']), 'every JH_PARTS name passes the backend regex; jzh／jen／jso／jsc／jma on: ' + SM.jhOn());
   ok(Object.values(SM.JH_PARTS).every(s => !s.on || !s.key || ['pack', 'unpack', 'merge', 'worst'].every(f => typeof (s.codec || {})[f] === 'function')) && SM.JH_PARTS.jzh.codec, 'every on part with its own local key has a codec (pack/unpack/merge/worst); jzh has one');
   ok(SM.JH_PART_MAX === 48000 && SM.JH_V === 1, 'JH_PART_MAX 48,000 B, v1');
   ok(Object.values(SM.JH_PARTS).every(s => !s.key || /^kids_jh_[a-z]{2}$/.test(s.key)), 'part keys are exactly kids_jh_<科碼> (never a C-class kids_jh_<科碼>_<用途>)'); }
@@ -322,7 +322,8 @@ function harness(opts) {
   const fakeEl = () => ({ className: '', style: {}, classList: { contains: () => false, add() { }, remove() { } }, setAttribute() { }, addEventListener() { }, remove() { }, appendChild() { }, insertAdjacentElement() { }, getBoundingClientRect: () => ({}) });
   function device(store, extra) {
     const L = {}, timers = new Set(); let closed = false;
-    const st = (f, ms) => { if (closed || ms > 5000) return 0; const id = setTimeout(() => { timers.delete(id); if (!closed) f(); }, ms); timers.add(id); return id; };
+    const st = (f, ms) => { if (closed || ms > 5000 || ms === 200) return 0;   // 200＝開頁的自動完整同步：落在哪一步看電腦快慢，會讓「第 1 次／第 2 次同步」數錯（電腦忙時偶發失敗）
+      const id = setTimeout(() => { timers.delete(id); if (!closed) f(); }, ms); timers.add(id); return id; };
     const ls = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), key: i => [...store.keys()][i] || null, get length() { return store.size; } };
     const doc = { visibilityState: 'visible', readyState: 'complete', head: fakeEl(), body: fakeEl(), documentElement: fakeEl(), querySelector: () => null, querySelectorAll: () => [], createElement: fakeEl, addEventListener() { } };
     const ctx = Object.assign({ console, localStorage: ls, document: doc, navigator: { onLine: true }, location: { hostname: 'localhost', origin: 'http://localhost:8', hash: '', replace() { } }, fetch: fakeFetch, TextEncoder,
@@ -373,7 +374,7 @@ async function syncJsTests() {
     ok(same(jenIds({ done: B.get('kids_done', {}) }).sort(), Object.keys(TB7).sort()), 'sync.js: device B (J1 english ready, nothing local) pulls jen tb into kids_done');
     const C0 = H.device(storeWith({}), { KidsGrades: { TRACKS: ['G5', 'J1'], ready: () => false } }), n0 = H.server.calls.length;
     await C0.K.syncNow('full'); await sleep(50);
-    ok(!H.server.calls.slice(n0).some(c => c.part), 'sync.js: device with no jen data, no etag, J1 not ready → never asks for the part');
+    ok(!H.server.calls.slice(n0).some(c => c.part && c.part !== 'jma'), 'sync.js: device with no jen data, no etag, J1 not ready → never asks for the part（jma 完整同步一定讀，看 sync-jma）');
     // KidsJH API
     ok(B.JH.put('en', 'tb', 'hanlin-5-u3', 90) === false && B.JH.put('zh', 'tb', 'en-g7a-u1', 90) === false && !SM.normDone(B.get('kids_done', {})).tb['hanlin-5-u3'], 'KidsJH.put rejects ids/sections outside the part');
     ok(B.JH.put('en', 'tb', 'en-g7b-u4', 66) === true && B.JH.get('en', 'tb')['en-g7b-u4'].best === 66 && !B.JH.get('en', 'tb')['hanlin-5-u1'], 'KidsJH.put/get en tb (page without KidsDone → KidsCompletion.record path)');
@@ -436,7 +437,7 @@ async function syncJsTests() {
     const e = A.get('ke_sync_jh', {}).jen;
     ok(jenIds(H.main()).length === 3 && e && e.off > 0 && !e.ok && H.server.calls.filter(c => c.method === 'PUT').length === 1, 'sync.js + old backend: part GET returns main → off, never PUT a part (only 1 main PUT), main keeps jen tb');
     const n = H.server.calls.length; await A.K.syncNow('full'); await sleep(50);
-    ok(H.server.calls.slice(n).every(c => !/part=/.test(c.url)) && jenIds(H.main()).length === 3, 'sync.js + old backend: within 1 hour no part request again; main still carries jen tb');
+    ok(H.server.calls.slice(n).every(c => !/part=(?!jma)/.test(c.url)) && jenIds(H.main()).length === 3, 'sync.js + old backend: within 1 hour no part request again; main still carries jen tb');
     H.closeAll(); }
   // 分區 PUT 失敗：主文件狀態照樣 ok、ke_sync_jh 不設 ok、主文件帶著
   { const H = harness(), A = H.device(storeWith({ kids_done: fullDoc().done })); H.server.failPartPut = 9;

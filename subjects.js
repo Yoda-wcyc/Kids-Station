@@ -122,13 +122,15 @@
   const KG = window.KidsGrades;   // 🎓 年級（grades.js；沒載入＝當五年級，畫面跟以前一樣）
   const MG_BOOKS = [['g5a', '五上', ['多位小數與加減', '因數與公因數', '倍數與公倍數', '擴分、約分與通分', '多邊形與扇形', '異分母分數的加減', '線對稱圖形', '整數四則運算', '面積', '柱體、錐體和球']], ['g5b', '五下', ['體積', '分數的計算', '容積', '小數的乘法', '大數與折線圖', '整數、小數除以整數', '表面積', '比率與百分率', '時間的乘除', '生活中的大單位']], ['g6a', '六上', ['最大公因數與最小公倍數', '分數除法', '數量關係', '小數除法', '比與比值', '圓周長與扇形周長', '圓面積與扇形面積', '認識速率', '放大圖、縮圖與比例尺']], ['g6b', '六下', ['小數與分數的計算', '速率的應用', '柱體體積與表面積', '基準量與比較量', '怎樣解題', '圓形圖']]];
   // 國一起的冊別從登記檔讀（grades/<年級>-math.js，ready:true 才列；GRADE_SWITCH_SPEC §1-3）
-  const MG_ALL = MG_BOOKS.concat(KG ? KG.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []);
-  MG_ALL.forEach(([b, g, ts]) => {
-    ts.forEach((t, i) => ACTS.math.push({ id: b + (i + 1), title: `${g} 單元${NUMS[i]}　${t}`, grp: g, icon: '📐', desc: '看重點（例題＋為什麼）→ 練習一輪 15 題 → 單元測驗 20 題', src: `math/grade.html?u=${b}${i + 1}`, dk: `mg:${b}${i + 1}` }));
-    ACTS.math.push({ id: b + 'r', title: `${g}總複習`, grp: g, icon: '🏁', desc: `從${g}每個單元抽 30 題，80 分過關`, src: `math/grade.html?r=${b}`, dk: `mg:${b}R` });
+  // 第 4 格 wip[i]＝那個單元題庫還沒做好（國二、國三一個單元一個單元開）：不出卡片，mathCat 只列動畫；整冊做完才有總複習、段考模擬
+  const MG_KG = KG ? KG.mathBooks() : [];
+  const MG_ALL = MG_BOOKS.concat(MG_KG.map(b => [b.id, b.name, b.titles, b.wip])), mgWip = (w, i) => !!(w && w[i]), mgDone = w => !(w && w.includes(true));
+  MG_ALL.forEach(([b, g, ts, w]) => {
+    ts.forEach((t, i) => mgWip(w, i) || ACTS.math.push({ id: b + (i + 1), title: `${g} 單元${NUMS[i]}　${t}`, grp: g, icon: '📐', desc: '看重點（例題＋為什麼）→ 練習一輪 15 題 → 單元測驗 20 題', src: `math/grade.html?u=${b}${i + 1}`, dk: `mg:${b}${i + 1}` }));
+    if (mgDone(w)) ACTS.math.push({ id: b + 'r', title: `${g}總複習`, grp: g, icon: '🏁', desc: `從${g}每個單元抽 30 題，80 分過關`, src: `math/grade.html?r=${b}`, dk: `mg:${b}R` });
   });
   // 國一起每個年級一份段考模擬（📝 考；math/grade.html?mock=g7a,g7b，登記檔 ready 才列）
-  const MG_MOCK = KG ? KG.entries('math').filter(e => e.ready).map(e => ({ tr: e.track, id: e.track.toLowerCase() + '-mock', bs: e.books || [] })) : [];
+  const MG_MOCK = [...new Set(MG_KG.map(b => b.track))].map(tr => ({ tr, id: tr.toLowerCase() + '-mock', bs: MG_KG.filter(b => b.track === tr && b.done) })).filter(x => x.bs.length);
   MG_MOCK.forEach(x => ACTS.math.push({ id: x.id, title: `${KG.NAMES[x.tr]}段考模擬`, icon: '📝', src: `math/grade.html?mock=${x.bs.map(b => b.id).join(',')}`, hidden: true }));
   // 📙 國中國文（chinese/jh/jh.html，JH_CHINESE_SPEC §5-2）：登記檔 grades/j1-chinese.js、j2-chinese.js ready 的冊才列（books[].ready 一冊一冊開）；
   //   還沒 ready 的冊不進首頁，作者／校對直接開 chinese/jh/jh.html?preview=1。每單元一個隱藏活動 jc-<單元> → iframe jh.html?u=<單元>&tab=learn|prac|test
@@ -160,7 +162,7 @@
   });
   const PREP_UPTO = { g7a: 3 };   // 先修路線只推到七上第 3 章（12-03）：先修檢視時這一冊拆成「推薦」和「之後」兩區，不擋
   // 數學錯題庫按「冊 → 單元」分組（kids-mistakes.js，2026-11-06）：照 MG_ALL（2026-12-07 起五上也在 MG_BOOKS，康軒 115 學年度課程計畫）；單元碼 g5a1～、g5b1～…
-  const MATH_UNITS = MG_ALL.flatMap(([b, g, ts]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]));
+  const MATH_UNITS = MG_ALL.flatMap(([b, g, ts, w]) => ts.map((t, i) => [b + (i + 1), t, `${g} 單元${NUMS[i]}`]).filter((x, i) => !mgWip(w, i)));
   const reviewBar = k => {
     if (!MM_UNITS[k] || !KM() || !KM().due) return '';
     let n = 0; try { n = KM().due(k, '', true).length; } catch (e) { }
@@ -302,8 +304,8 @@
       null, [{ learn: [an('H'), an('I'), an('J'), an('K')] }]];   // 單元七沒有延伸；單元八 8-1～8-4 動畫（2026-12-16）
     const ext = (b, i) => { const T = b === 'g5a' ? g5a[i] && g5a[i][0] : AU[b + (i + 1)] && { learn: AU[b + (i + 1)].map(an) }, o = {}; if (T) Object.keys(T).forEach(md => { o[md] = T[md].map(a => Object.assign({}, a, { t: '延伸練習・' + a.t })); }); return o; };
     const secs = [{ t: '🧮 每日快算', key: 'g5a', acts: { practice: [m('multiply', '⚡', '乘法快算：練習', 'practice', 'math:mx'), m('multiply', '⏱️', '乘法快算：挑戰 20 題', 'challenge', 'math:mx'), m('balance', '⚖️', '天平解方程式', 'practice', 'math:balance')] } },]
-      .concat(MG_ALL.map(([b, g, ts]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] },
-        units: ts.map((t, i) => { const id = b + (i + 1), x = ext(b, i); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')].concat(x.learn || []), practice: [m(id, '📐', '練習 15 題', 'practice')].concat(x.practice || []), test: [m(id, '📐', '單元測驗 20 題', 'test')].concat(x.test || []) }, 'mg:' + id); }) })));
+      .concat(MG_ALL.map(([b, g, ts, w]) => ({ b, t: '📗 ' + g, key: b, fold: 1, acts: mgDone(w) ? { test: [m(b + 'r', '🏁', `${g}總複習 30 題（80 分過關）`, 'test', `mg:${b}R`)] } : {},
+        units: ts.map((t, i) => { const id = b + (i + 1), x = ext(b, i); if (mgWip(w, i)) return U('單元' + NUMS[i], t, AU[id] ? { learn: AU[id].map(an) } : {}); return U('單元' + NUMS[i], t, { learn: [m(id, '📐', '看重點', 'learn')].concat(x.learn || []), practice: [m(id, '📐', '練習 15 題', 'practice')].concat(x.practice || []), test: [m(id, '📐', '單元測驗 20 題', 'test')].concat(x.test || []) }, 'mg:' + id); }) })));
     // 只有動畫的冊（國二、國三，grades/j2-math.js、j3-math.js）：單元名照登記表；沒有做好的段就不列
     if (KG) KG.entries('math').filter(e => e.anim && !e.ready).forEach(e => e.books.forEach(b => {
       const us = ((window.ANIM_REG || []).find(R => (R.units || {})[b.id]) || { units: {} }).units[b.id] || [], cs = ANIM_SEGS.filter(x => bkOf(x) === b.id);
@@ -446,8 +448,8 @@
     if (KG && view === 'all' && KG.island() !== h0.slice(8)) KG.setIsland(h0.slice(8));
     if (KG && view === 'home' && KG.island() !== KG.mainIsland()) KG.setIsland(KG.mainIsland());
     const { k, sub, mode } = parse();
-    // 國三島（KG.full＝false）只有動畫：開別的頁、別的科、別年級的活動 → 先換回主年級的島，照原本的內容開
-    if (KG && view !== 'all' && !KG.full(KG.view()) && !(view === 'subj' && KG.has(k, KG.view()) && (sub === 'learn' || mine(k, sub)))) KG.setIsland(KG.mainIsland());
+    // 國三島（KG.mainOk＝false）只有數學：開別的頁、別的科、別年級的活動 → 先換回主年級的島，照原本的內容開
+    if (KG && view !== 'all' && !KG.mainOk(KG.view()) && !(view === 'subj' && KG.has(k, KG.view()) && (TAB4.includes(sub) || /^mistakes/.test(sub) || mine(k, sub)))) KG.setIsland(KG.mainIsland());
     const s0 = SUBJ.find(x => x.k === k);
     // 12-04e：國中島的數學什麼都還沒有就直接打網址進來 → 回這座島，不放「製作中」頁（國一、五六年級的數學照舊）
     //   12-22 國二數學只有動畫：練、考、錯題的網址 → 學；別年級的活動 → 回這座島

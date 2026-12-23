@@ -16,11 +16,11 @@
       pal: { '#b5835a': '#7a8593', '#f3e2b0': '#e4ded0', '#b5ebee': '#5f9bd2', '#efe3cf': '#dde2e8', '#c8553d': '#2c4f88', '#9e3f2c': '#1f3a68', '#e0614f': '#3b6db3', '#b8493a': '#294f8a',
         '#6c5aa8': '#56606f', '#4e3f82': '#424a57', '#d6634a': '#56606f', '#f4e2c3': '#eef1f5', '#d7bd95': '#c6cfdb', '#e9d2ad': '#dce2ea', '#c9ab7f': '#b4bfcd', '#ffe7c2': '#e2ebf5',
         '#e8c48f': '#b5c6d9', '#fdf0d0': '#eef3f8', '#e3c98f': '#c0cddb', '#ffd36b': '#cfe0f2', '#e8b53f': '#9fb8d4' } },
-    g8: { sn: { chinese: { n: '國文' } }, bn: { math: ['數字塔', '國二數學動畫：八上、八下，看懂每個單元的想法。練習題還沒做。'] }, time: 'dusk', tree: 'blossom', mark: 'dome', sea: '#3a3178', shal: '#6656a6', grass: '#a796d8', forest: '#8a74c6', sky: ['#191340', '#ee96b0'], stars: 1, light: [0xe2d6ff, 0xffc2e0],
+    g8: { sn: { chinese: { n: '國文' } }, bn: { math: ['數字塔', '國二數學：八上、八下，每個單元都有動畫；做好的單元有重點、練習和測驗。'] }, time: 'dusk', tree: 'blossom', mark: 'dome', sea: '#3a3178', shal: '#6656a6', grass: '#a796d8', forest: '#8a74c6', sky: ['#191340', '#ee96b0'], stars: 1, light: [0xe2d6ff, 0xffc2e0],
       pal: { '#b5835a': '#6a5784', '#f3e2b0': '#e8d6ee', '#b5ebee': '#6656a6', '#efe3cf': '#ece0f3', '#c8553d': '#7d4fbf', '#9e3f2c': '#5c3896', '#e0614f': '#a660d6', '#b8493a': '#7a3fae',
         '#3d6fb4': '#6b4cc0', '#2b5390': '#4d3595', '#d6634a': '#9c5bd0', '#f4e2c3': '#f6ecfa', '#d7bd95': '#d8c4e6', '#ffe7c2': '#f1e2fa', '#e8c48f': '#cbb2e2', '#e9d2ad': '#ead8f3',
         '#c9ab7f': '#c2acda', '#ffd36b': '#f3c4e4', '#e8b53f': '#d29ac4' } },
-    g9: { sn: { chinese: { n: '國文' } }, bn: { math: ['數字塔', '國三數學動畫：九上、九下，看懂每個單元的想法。練習題還沒做。'] }, time: 'day', tree: 'maple', mark: 'peak', sea: '#2f8f8c', shal: '#86cdbb', grass: '#e6bd5c', forest: '#cf7f3c', sky: ['#7fb9d9', '#ffe6b8'], stars: 0, light: [0xfff1dc, 0xffd49a],
+    g9: { sn: { chinese: { n: '國文' } }, bn: { math: ['數字塔', '國三數學：九上、九下，每個單元都有動畫；做好的單元有重點、練習和測驗。'] }, time: 'day', tree: 'maple', mark: 'peak', sea: '#2f8f8c', shal: '#86cdbb', grass: '#e6bd5c', forest: '#cf7f3c', sky: ['#7fb9d9', '#ffe6b8'], stars: 0, light: [0xfff1dc, 0xffd49a],
       pal: { '#b5835a': '#8f5f3f', '#f3e2b0': '#f6dca0', '#b5ebee': '#86cdbb', '#efe3cf': '#f0dcbc', '#c8553d': '#b5402b', '#9e3f2c': '#8a2f20', '#6c5aa8': '#c97b2e', '#4e3f82': '#9d5c1f',
         '#3d6fb4': '#a8552f', '#2b5390': '#7f3d20', '#f4e2c3': '#fbe8cd', '#d7bd95': '#dcb98a', '#e9d2ad': '#f3d3a6', '#c9ab7f': '#cf9f66', '#ffe7c2': '#ffeccb', '#e8c48f': '#e3b06c', '#7cc4f2': '#f0a35a', '#4f9fd3': '#cb7a35' } }
   };

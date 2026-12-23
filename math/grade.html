@@ -15,6 +15,8 @@ body{background:var(--bg)}
 .btn[aria-pressed="true"],.btn[aria-selected="true"]{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff);box-shadow:0 3px 0 #d96a22}
 .mg-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .mg-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.1rem}
+.mg-tabs .btn span{white-space:nowrap}
+@media (max-width:480px){.mg-tabs .btn{flex-direction:column;gap:0;padding-inline:4px;line-height:1.35}}
 .fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;line-height:1.15;margin:0 .12em;font-variant-numeric:tabular-nums;font-weight:800}
 .fr>span{padding:0 .18em;min-width:.9em;text-align:center}
 .fr .fr-n{border-bottom:.1em solid currentColor}
@@ -34,6 +36,7 @@ body{background:var(--bg)}
 .fin .bar{width:100%;border-top:4px solid var(--ink)}
 .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:8px 0}
 .opts .btn{min-height:56px;font-size:1.1rem;white-space:normal;line-height:1.5;text-align:center}
+.opts .btn:has(>sup,>sub,>.rt){display:block}   /* 按鈕是 flex：上標、下標、根號會變成獨立一塊，被拉平、隔開（3ⁿ⁻¹ → 3 n−1） */
 .msg{min-height:1.4em;margin:8px 0 0;font-size:1.08rem;font-weight:700;line-height:1.7}
 .msg.bad{color:var(--no)}.msg.good{color:var(--ok)}
 .fb{border-radius:12px;padding:10px 14px;margin:10px 0;line-height:1.9}
@@ -49,12 +52,16 @@ body{background:var(--bg)}
 .ri .right{font-weight:800;color:color-mix(in srgb,#008929 47%,var(--ink,#263445))}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:10px 0 0}
 /* 國一（2026-12-03）：± 鈕、點格子、素養題組情境、版本對照、理解關卡、段考模擬選章 */
+.numk{display:inline-flex;align-items:center;gap:6px}
+.ptl{display:inline-flex;align-items:center;gap:10px}   /* 坐標最後一格、± 和「)」不拆開 */
 .pm{min-width:52px;min-height:52px;font-size:1.3rem;padding:0 10px}
 .g7grid{touch-action:manipulation;max-width:min(100%,460px);cursor:pointer}
 .g7grid[data-lock]{cursor:default}
 .gsel{margin:2px 0 0}
 .lit-ctx{background:color-mix(in srgb,#9b82ff 12%,var(--card,#fff));border-radius:12px;padding:10px 14px;margin:0 0 10px;line-height:1.9}
 .lit-ctx .tw{overflow-x:auto}
+/* 國二、國三：學頁動畫框、題組框的內距讓給圖，手機上圖跟題目裡的一樣寬，字才不會太小（--f÷.0366＝圖原本的寬，見 grade.js svgWrap；放得下的圖不動） */
+@media (max-width:600px){html.g89 .lit-ctx .mg-svg{max-width:calc(100% + 28px);margin-inline:clamp(-14px,(100% - var(--f)/.0366)/2,0px)}html.g89 .g8-fr .mg-svg{max-width:calc(100% + 28px);margin-inline:max(-14px,(100% - var(--f)/.0366)/2)}}
 .lit-t{border-collapse:collapse;margin:6px 0}
 .lit-t th,.lit-t td{border:2px solid var(--line);padding:4px 10px;text-align:center}
 .ver{font-size:.9rem;margin:0 0 8px}
@@ -82,9 +89,9 @@ body{background:var(--bg)}
     <p class="muted" id="lede"></p>
   </header>
   <div class="mg-tabs" role="tablist" id="tabs" hidden>
-    <button type="button" class="btn" role="tab" id="tab-learn" aria-selected="true">📖 看重點</button>
-    <button type="button" class="btn" role="tab" id="tab-prac" aria-selected="false">✏️ 練習</button>
-    <button type="button" class="btn" role="tab" id="tab-exam" aria-selected="false">📝 單元測驗</button>
+    <button type="button" class="btn" role="tab" id="tab-learn" aria-selected="true"><span>📖</span> <span>看重點</span></button>
+    <button type="button" class="btn" role="tab" id="tab-prac" aria-selected="false"><span>✏️</span> <span>練習</span></button>
+    <button type="button" class="btn" role="tab" id="tab-exam" aria-selected="false"><span>📝</span> <span>單元測驗</span></button>
   </div>
   <section id="learn" hidden></section>
   <section id="prac" hidden></section>
@@ -92,13 +99,14 @@ body{background:var(--bg)}
 </main>
 
 <!-- 年級登記檔（同 index.html 那一組）：直接開網址（不在首頁 iframe）也有 KidsGrades → 章節鎖照樣排出冊別；在 iframe 裡是自己一份，不影響首頁 -->
-<script src="../grades.js"></script><script src="../grades/j1-math.js"></script><script src="../grades/j1-english.js"></script><script src="../grades/j2-english.js"></script>
+<script src="../grades.js"></script><script src="../grades/j1-math.js"></script><script src="../grades/j2-math.js"></script><script src="../grades/j3-math.js"></script><script src="../grades/j1-english.js"></script><script src="../grades/j2-english.js"></script>
 <script src="../grades/j1-chinese.js"></script><script src="../grades/j2-chinese.js"></script><script src="../grades/j1-social.js"></script><script src="../grades/j1-science.js"></script>
 <script src="../kids-mistakes.js"></script>
 <script src="../data/textbook-versions.js"></script>
 <script src="grade.js"></script>
 <script src="grade/g7-err.js"></script>
 <script src="grade/g7-ui.js"></script>
+<script src="grade/g8-ui.js"></script>
 <script src="grade/g5a1.js"></script>
 <script src="grade/g5a2.js"></script>
 <script src="grade/g5a3.js"></script>
@@ -161,6 +169,44 @@ body{background:var(--bg)}
 <script src="grade/g7b12.js"></script>
 <script src="grade/g7b13.js"></script>
 <script src="grade/g7b14.js"></script>
+<!-- 國二、國三：做好一個單元加一行，照冊、單元的順序（登記檔 grades/j2-math.js、j3-math.js 的 wip 同時拿掉） -->
+<script src="grade/g8a1.js"></script>
+<script src="grade/g8a2.js"></script>
+<script src="grade/g8a3.js"></script>
+<script src="grade/g8a4.js"></script>
+<script src="grade/g8a5.js"></script>
+<script src="grade/g8a6.js"></script>
+<script src="grade/g8a7.js"></script>
+<script src="grade/g8a8.js"></script>
+<script src="grade/g8a9.js"></script>
+<script src="grade/g8a10.js"></script>
+<script src="grade/g8a11.js"></script>
+<script src="grade/g8a12.js"></script>
+<script src="grade/g8b1.js"></script>
+<script src="grade/g8b2.js"></script>
+<script src="grade/g8b3.js"></script>
+<script src="grade/g8b4.js"></script>
+<script src="grade/g8b5.js"></script>
+<script src="grade/g8b6.js"></script>
+<script src="grade/g8b7.js"></script>
+<script src="grade/g8b8.js"></script>
+<script src="grade/g8b9.js"></script>
+<script src="grade/g8b10.js"></script>
+<script src="grade/g8b11.js"></script>
+<script src="grade/g8b12.js"></script>
+<script src="grade/g9a1.js"></script>
+<script src="grade/g9a2.js"></script>
+<script src="grade/g9a3.js"></script>
+<script src="grade/g9a4.js"></script>
+<script src="grade/g9a5.js"></script>
+<script src="grade/g9a6.js"></script>
+<script src="grade/g9a7.js"></script>
+<script src="grade/g9a8.js"></script>
+<script src="grade/g9b1.js"></script>
+<script src="grade/g9b2.js"></script>
+<script src="grade/g9b3.js"></script>
+<script src="grade/g9b4.js"></script>
+<script src="grade/g9b5.js"></script>
 <script src="grade/g7w-a1.js"></script>
 <script src="grade/g7w-a2.js"></script>
 <script src="grade/g7w-b1.js"></script>
@@ -175,6 +221,7 @@ body{background:var(--bg)}
    五上單元七〈線對稱圖形〉（g5a7，2026-11-24）也走這頁；錯題庫裡的紙本原題（g5a7-pp1、pp2）用 MG.byId 找回。
    完成：KidsDone.record('mg', '<單元>q'＝練習一輪最佳 %、'<單元>t'＝測驗最高分、'<冊>R'＝總複習最高分)；判定在 completion.js（mg:<單元>、mg:<冊>R）。
    學習幣「一輪」事件（practice_round）要後端白名單，還沒加，先不送（每題的 answer 照算）。
+   國二、國三（g8、g9，2026-12-23）：同國一一整套；多一種算式格（題型 ex，EXUI 在 grade/g8-ui.js），單元檔一個一個補，還沒做好的不列（登記檔 wip）。
    國一（g7a／g7b，2026-12-03，docs/G7_MATH_SPEC.md E1～E13）：每題紀錄走 MG.answer（rec 第 5 參數 'J1'、錯題 p 帶錯誤類型 e）；
      答錯顯示錯誤類型回饋＋補救連結（grade/g7-err.js）；± 鈕、點格子、素養題組情境、應用題先選列式、學頁理解關卡與 g7-ui.js 元件；
      ?mock=g7a[,g7b]＝段考模擬（自己勾節，25 題，不存分數）；?mistakes=1 目前檢視年級排前（KidsGrades），&t=J1 只出該年級。
@@ -184,6 +231,7 @@ body{background:var(--bg)}
 var $ = function (id) { return document.getElementById(id); };
 var M = window.MG, H = M.H, html = M.html, esc = M.esc;
 var Q_ = new URLSearchParams(location.search), UID = Q_.get('u') || '', BID = Q_.get('r') || '', MK = Q_.get('mistakes') === '1';
+document.documentElement.classList.toggle('g89', /^g[89]/.test(UID || BID) || /^J[23]$/.test(Q_.get('t') || ''));   // 國二、國三的圖框寬（上面 CSS）
 var DAILY = Q_.get('daily') === 'ops' && M.UNITS.g5a8 && M.UNITS.g5a8.daily, DAY = new Date(Date.now() + 8 * 3600e3).toISOString().slice(2, 10).replace(/-/g, ''), K_OPS = 'kids_ops_day';   // DAY＝台北日期 YYMMDD（同 syncmerge ddDay）
 var U = M.UNITS[UID], BK = M.BOOKS.filter(function (b) { return b.id === BID; })[0];
 var MOCK = (Q_.get('mock') || '').split(',').filter(function (b) { return M.chapters(b).length > 0; });
@@ -222,6 +270,7 @@ function errHTML(Q, e) {
 function fixLink(f) {
   if (!f) return '';
   var m = /^(g\d[ab]\d+)#(.+)$/.exec(f);
+  if (m && !M.UNITS[m[1]]) return '';   // 國二、國三那個單元還沒做好：只給說明，不放連結
   if (!m) return ' <a class="fix" href="' + esc(f) + '" target="_blank" rel="noopener">🔗 去練習</a>';
   var lab = /^steps-/.test(m[2]) ? '🎞️ 看步驟動畫' : /^w-/.test(m[2]) ? '🧩 開互動' : '📖 回看重點';
   if (m[1] === UID) return ' <a class="fix" href="#' + esc(m[2]) + '" data-fix="' + esc(m[2]) + '">' + lab + '</a>';
@@ -271,15 +320,17 @@ document.addEventListener('click', function (e) {
 
 /* ---------- 一題的畫面 ---------- */
 function pm(f) { return '<button type="button" class="btn pm" data-pm="' + f + '" aria-label="正負號">±</button>'; }   // 國一 E1：iPad 數字鍵盤沒有負號
+function numk(Q, h) { var s = EXUI.slash(Q); return s ? '<span class="numk">' + h + s + '</span>' : h; }   // 國二、國三：格子、±、/ 綁在同一行
 function inp(f, lab, cls, mode) { return '<input class="num-in' + (cls ? ' ' + cls : '') + '" data-f="' + f + '" type="text" inputmode="' + (mode || 'decimal') + '" autocomplete="off" aria-label="' + esc(lab) + '">'; }
 function inputHTML(Q) {
+  if (Q.t === 'ex') return EXUI.html(Q);
   if (Q.t === 'num' && Q.form === 'f') return '<div class="ans">' + inp('w', '整數（可以空著）', 's', 'numeric') + '<span class="fin">' + inp('n', '分子', 's', 'numeric') + '<span class="bar"></span>' + inp('d', '分母', 's', 'numeric') + '</span>' + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>' +
     '<p class="muted" style="margin:0">整數可以空著；答案是整數就只填整數格。' + (Q.simp ? '<b>要約成最簡分數。</b>' : '') + (Q.mixed ? '<b>要寫成帶分數。</b>' : '') + '</p>';
-  if (Q.t === 'num') return '<div class="ans">' + inp('v', '答案') + (Q.neg ? pm('v') : '') + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>';
+  if (Q.t === 'num') return '<div class="ans">' + numk(Q, inp('v', '答案') + (Q.neg ? pm('v') : '')) + (Q.suf ? '<span>' + esc(Q.suf) + '</span>' : '') + '</div>';
   if (Q.t === 'nums' && Q.form === 'lin') return '<div class="ans">' + Q.a.map(function (x, i) { var v = (Q.labels || [])[i]; return (i ? '<span>＋</span>' : '') + inp('v' + i, v ? v + ' 的係數' : '常數', 's') + pm('v' + i) + (v ? '<span>' + esc(v) + '</span>' : ''); }).join('') + '</div>' +
     '<p class="muted" style="margin:0">減號就填負數（按 ±）；係數是 1 填 1、沒有那一項填 0。</p>';
-  if (Q.t === 'nums' && Q.form === 'pt') return '<div class="ans"><span>(</span>' + Q.a.map(function (x, i) { return (i ? '<span>,</span>' : '') + inp('v' + i, (Q.labels || [])[i] || '第 ' + (i + 1) + ' 個數', 's') + pm('v' + i); }).join('') + '<span>)</span></div>';
-  if (Q.t === 'nums') return '<div class="ans">' + Q.a.map(function (x, i) { return inp('v' + i, '第 ' + (i + 1) + ' 格', 's') + (Q.neg ? pm('v' + i) : '') + '<span>' + esc((Q.labels || [])[i] || '') + '</span>'; }).join('') + '</div>';
+  if (Q.t === 'nums' && Q.form === 'pt') return '<div class="ans"><span>(</span>' + Q.a.map(function (x, i) { return (i ? '<span>,</span>' : '') + (i ? '<span class="ptl">' : '') + inp('v' + i, (Q.labels || [])[i] || '第 ' + (i + 1) + ' 個數', 's') + pm('v' + i) + (i === Q.a.length - 1 ? '<span>)</span></span>' : i ? '</span>' : ''); }).join('') + '</div>';
+  if (Q.t === 'nums') return '<div class="ans">' + Q.a.map(function (x, i) { return (Q.pre ? '<span>' + esc(Q.pre[i] || '') + '</span>' : '') + numk(Q, inp('v' + i, Q.pre && Q.pre[i] ? Q.pre[i] : '第 ' + (i + 1) + ' 格', 's') + (Q.neg ? pm('v' + i) : '')) + '<span>' + esc((Q.labels || [])[i] || '') + '</span>'; }).join('') + '</div>';
   if (Q.t === 'grid') return gridHTML(Q);
   var many = Q.t === 'set';
   return (many ? '<p class="muted" style="margin:0">可以選好幾個，全部選對才算對。</p>' : '') + '<div class="opts" data-many="' + many + '">' + M.optOrder(Q).map(function (i) { return '<button type="button" class="btn" data-o="' + i + '" aria-pressed="false">' + html(Q.opts[i]) + '</button>'; }).join('') + '</div>';
@@ -287,6 +338,7 @@ function inputHTML(Q) {
 function qHTML(Q, no) { return '<p class="q-text">' + (no ? '(' + no + ') ' : '') + html(Q.q) + '</p>' + (Q.svg || '') + inputHTML(Q); }
 function readIn(el, Q) {
   var g = function (f) { var x = el.querySelector('[data-f="' + f + '"]'); return x ? x.value : ''; };
+  if (Q.t === 'ex') return EXUI.read(el, Q);
   if (Q.t === 'num' && Q.form === 'f') return { w: g('w'), n: g('n'), d: g('d') };
   if (Q.t === 'num') return g('v');
   if (Q.t === 'nums') return Q.a.map(function (x, i) { return g('v' + i); });
@@ -295,9 +347,10 @@ function readIn(el, Q) {
   return Q.t === 'mc' ? (on.length ? on[0] : '') : on;
 }
 function yours(Q, v) {
+  if (Q.t === 'ex') return EXUI.text(Q, v);
   if (Q.t === 'num' && Q.form === 'f') { var f = M.parseFrac(v); return f ? (f.w ? f.w + ' ' : '') + (f.n ? H.fr(f.n, f.d) : '') : '（沒寫）'; }
   if (Q.t === 'num') return String(v || '').trim() ? esc(v) : '（沒寫）';
-  if (Q.t === 'nums') return v.map(function (x, i) { return esc(x || '—') + ' ' + esc((Q.labels || [])[i] || ''); }).join(' ');
+  if (Q.t === 'nums') return v.map(function (x, i) { return esc(Q.pre && Q.pre[i] || '') + esc(x || '—') + ' ' + esc((Q.labels || [])[i] || ''); }).join(' ');
   if (Q.t === 'mc') return v === '' || v == null ? '（沒選）' : Q.opts[v];
   if (Q.t === 'grid') return v.length ? v.map(function (p) { return '(' + H.fmt(p[0]) + ', ' + H.fmt(p[1]) + ')'; }).join('、') : '（沒點）';
   return v.length ? v.map(function (i) { return Q.opts[i]; }).join('、') : '（沒選）';
@@ -547,7 +600,7 @@ if (MK) {
   else if (viewT) items = items.filter(function (Q) { return tOf(Q.id) === viewT; }).concat(items.filter(function (Q) { return tOf(Q.id) !== viewT; }));
   items = items.slice(0, 30);
   document.title = '數學錯題練習';
-  $('title').textContent = items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（五上～國一）' : '📕 數學錯題練習（五上～六下）';   // 12-07c 五上整冊上線（12-06d）：標題改成從五上起算（原本只寫線對稱和五下起），同 grades.js 島的年級範圍寫法
+  $('title').textContent = items.some(function (Q) { return /^g[89]/.test(Q.u); }) ? '📕 數學錯題練習' : items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（五上～國一）' : '📕 數學錯題練習（五上～六下）';   // 12-07c 五上整冊上線（12-06d）：標題改成從五上起算（原本只寫線對稱和五下起），同 grades.js 島的年級範圍寫法
   $('lede').textContent = '答錯過的題目再做一次。同一題連續答對 3 次就會畢業 🎓';
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過

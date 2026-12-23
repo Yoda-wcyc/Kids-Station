@@ -20,8 +20,8 @@
   // re＝要哪些 script（相對網站根目錄）；unitFile(uid, W)＝那個單元另外的資料檔
   var MATH_UNIT = /^math\/grade\/(g\d[ab]\d+)\.js$/;
   var SRC = {
-    math: { host: 'math/grade.html', re: /^math\/(grade\.js|grade\/g\d[ab]\d+\.js|grade\/g7w-[\w-]+\.js|short-division\.js|gcd-word\.js)$/,
-      keep: function (p, uids) { var m = MATH_UNIT.exec(p); if (m) return uids.indexOf(m[1]) >= 0; return p === 'math/grade.js' || uids.some(function (u) { return /^g7/.test(u); }); } },   // 國一的作者題、g7a6 用的短除法／應用題只在選了國一數學才載
+    math: { host: 'math/grade.html', re: /^math\/(grade\.js|grade\/g8-ui\.js|grade\/g\d[ab]\d+\.js|grade\/g7w-[\w-]+\.js|short-division\.js|gcd-word\.js)$/,
+      keep: function (p, uids) { var m = MATH_UNIT.exec(p); if (m) return uids.indexOf(m[1]) >= 0; return p === 'math/grade.js' || uids.some(function (u) { return p === 'math/grade/g8-ui.js' ? /^g[89]/.test(u) : /^g7/.test(u); }); } },   // 國一的作者題、g7a6 用的短除法／應用題只在選了國一數學才載；算式格（g8-ui.js）只在選了國二、國三才載
     english: null,   // exam.html 自己載（同 mistakes.html）
     social: { host: 'mindmap/social.html', re: /^mindmap\/(data\/social\/(unit|exam)[\w-]*\.js|exam\.js)$/ },
     science: { host: 'mindmap/science.html', re: /^mindmap\/(data\/science\/(unit|exam)[\w-]*\.js|exam\.js)$/ },
@@ -142,7 +142,7 @@
   function seeded(seed) { var a = 0; for (var i = 0; i < seed.length; i++) a = (a * 31 + seed.charCodeAt(i)) | 0; a = a || 1; return function () { a = (a + 0x6D2B79F5) | 0; var t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
   // ---------- 各科題庫 → 統一的題目 ----------
-  // 題目：{key 單元, kind 題庫, id 錯題 id, type 'mc'|'num'|'frac'|'text', stem(HTML), ctx(HTML), opts[HTML], ord[原始索引], suf, raw, grp 同一篇短文（五年級國語）}
+  // 題目：{key 單元, kind 題庫, id 錯題 id, type 'mc'|'num'|'frac'|'ex'（算式格，EXUI）|'text', stem(HTML), ctx(HTML), opts[HTML], ord[原始索引], suf, raw, grp 同一篇短文（五年級國語）}
   var EN_MC = { 'tb-fill': 1, 'tb-answer': 1 }, EN_TYPE = { 'tb-fill-type': 1, 'zh2en-type': 1, 'tb-answer-type': 1 };
   function mmHash(W) { var K = W.KidsMistakes; return K && K.hash ? K.hash : K && K._core ? K._core.hash : String; }
   var isSvg = function (o) { return typeof o === 'string' && /^\s*<svg[\s>]/i.test(o); };
@@ -152,7 +152,7 @@
     return Object.assign({ key: key, kind: kind, id: id, type: 'mc', stem: stem, ctx: '', opts: ord.map(function (i) { return esc(opts[i]); }), ord: ord, a: a }, ex || {});
   }
   /* 出卷模式（12-16「我要出考卷」，paper-core.js）：pool(W, u, {forPaper:true, rand}) 另外收段考不出的題型，每題加 cat（大題）；段考模式（不傳）輸出跟以前一模一樣。
-     cat：listen 聽力（say＋parts＝[{t, spk}] 同 gept-tts）、mc、tf、fill（數學 num／frac、英文 tb-fill-type／zh2en-type）、calc（國一數學作者應用題 k＝w…）、
+     cat：listen 聽力（say＋parts＝[{t, spk}] 同 gept-tts）、mc、tf、fill（數學 num／frac／ex、英文 tb-fill-type／zh2en-type）、calc（國一數學作者應用題 k＝w…）、
      multi（數學 nums／set，只能印）、write（tb-answer-type、tb-ask-type、reorder；tb-write 只能印＝off:true）、group（題組：grp＋ctx 材料）、match（match／order，只能印：left＋opts＋ord）。
      ext:true＝延伸題（只有數學有；社會自然的延伸題 MMExam 本來就排掉）。英文：題目照 id 固定種子產生（tb-listen 的干擾選項是亂數挑的），三邊才會一樣。 */
   function perm(n, rand) { var o = shuffle(Array.from({ length: n }, function (_, i) { return i; }), rand || Math.random); return n > 1 && o.every(function (x, i) { return x === i; }) ? o.slice(1).concat(o[0]) : o; }   // 不能剛好是原順序（答案就露出來了）
@@ -194,10 +194,10 @@
   var POOL = {
     math: function (W, u, o) {
       var MG = W.MG, P = o.forPaper; if (!MG || !MG.UNITS[u.uid]) return [];
-      return MG.bank(u.uid).filter(function (q) { return P ? !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num' || q.t === 'set' || (q.t === 'nums' && !q.form)) : !q.ext && !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num'); }).map(function (q) {
-        var o = { key: u.key, kind: 'math', id: 'mg:' + q.id, type: q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' ? q.t : q.form === 'f' ? 'frac' : 'num', stem: MG.html(q.q) + (q.svg ? '<div class="ex-fig">' + q.svg + '</div>' : ''), ctx: '', suf: q.suf ? MG.html(q.suf) : '', raw: q };
+      return MG.bank(u.uid).filter(function (q) { return P ? !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num' || q.t === 'set' || (q.t === 'nums' && !q.form) || q.t === 'ex') : !q.ext && !q.lit && !q.ctx && (q.t === 'mc' || q.t === 'num' || q.t === 'ex'); }).map(function (q) {
+        var o = { key: u.key, kind: 'math', id: 'mg:' + q.id, type: q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' || q.t === 'ex' ? q.t : q.form === 'f' ? 'frac' : 'num', stem: MG.html(q.q) + (q.svg ? '<div class="ex-fig">' + q.svg + '</div>' : ''), ctx: '', suf: q.suf ? MG.html(q.suf) : '', raw: q };
         if (q.t === 'mc' || q.t === 'set') { o.ord = MG.optOrder(q); o.opts = o.ord.map(function (i) { return MG.html(q.opts[i]); }); }
-        if (P) { o.cat = q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' ? 'multi' : /^g7/.test(q.u) && /^w/.test(q.k) ? 'calc' : 'fill'; if (q.ext) o.ext = true; }   // 國一作者應用題 k 一律 w 開頭（MG.more）；五年級沒有標記＝併入 fill
+        if (P) { o.cat = q.t === 'mc' ? 'mc' : q.t === 'set' || q.t === 'nums' ? 'multi' : /^g[7-9]/.test(q.u) && /^w/.test(q.k) ? 'calc' : 'fill'; if (q.ext) o.ext = true; }   // 國中作者應用題 k 一律 w 開頭（MG.more）；五年級沒有標記＝併入 fill
         return o;
       });
     },
@@ -293,7 +293,7 @@
   function pool(W, u, o) { try { return (POOL[u.kind] || function () { return []; })(W, u, o || {}) || []; } catch (e) { if (W.console) W.console.error(e); return []; } }
 
   // ---------- 判分 ----------
-  // v：mc＝畫面上第幾個選項；num／text＝字串；frac＝{w,n,d}；沒作答＝null → {ok, ans(HTML 正解), why(HTML), e?, msg?(數學的提醒，例：還可以再約分)}
+  // v：mc＝畫面上第幾個選項；num／text＝字串；frac＝{w,n,d}；ex＝字串陣列；沒作答＝null → {ok, ans(HTML 正解), why(HTML), e?, msg?(數學的提醒，例：還可以再約分)}
   // 數字題：孩子把「=」、句尾「。」「.」、單位一起打進去（全形也收）→ 去掉再判；單位要跟這題的一樣才去，不一樣照舊判錯
   function numIn(v, suf) {
     var half = function (x) { return String(x).replace(/[\uff01-\uff5e]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xfee0); }).trim(); };
@@ -301,10 +301,10 @@
     return u && s.slice(-u.length) === u ? s.slice(0, -u.length).trim() : s;
   }
   function judge(W, q, v) {
-    var r = { ok: false, ans: '', why: '' }, raw = q.raw, blank = v == null || v === '' || (typeof v === 'object' && !v.w && !v.n && !v.d);
+    var r = { ok: false, ans: '', why: '' }, raw = q.raw, blank = v == null || v === '' || (Array.isArray(v) ? !v.join('') : typeof v === 'object' && !v.w && !v.n && !v.d);
     if (q.kind === 'math') {
       var MG = W.MG, g = { ok: false, e: 'blank' };
-      if (!blank) try { g = MG.grade(raw, q.type === 'mc' ? q.ord[v] : q.type === 'num' ? numIn(v, raw.suf) : v); } catch (x) { g = { ok: false }; if (W.console) W.console.error(x); }   // 題庫某一題的提醒寫壞（答對不會走到）→ 算答錯，不要整份卷子交不出去
+      if (!blank) try { g = MG.grade(raw, q.type === 'mc' ? q.ord[v] : q.type === 'num' ? numIn(v, raw.suf) : q.type === 'ex' ? [].concat(v).map(function (x) { return numIn(x, raw.suf); }) : v); } catch (x) { g = { ok: false }; if (W.console) W.console.error(x); }   // 題庫某一題的提醒寫壞（答對不會走到）→ 算答錯，不要整份卷子交不出去
       r.ok = !!g.ok; r.e = g.e; if (g.msg && !/^(答案不對|選錯了)/.test(g.msg)) r.msg = esc(g.msg); r.ans = MG.html(MG.ansText(raw)); r.why = MG.html(raw.why || ''); return r;
     }
     if (q.kind === 'english') {
@@ -385,7 +385,7 @@
         var same = Array.isArray(x[2]) && x[2].slice().sort().join() === q.ord.slice().sort().join();
         if (same) q = Object.assign({}, q, { ord: x[2], opts: x[2].map(function (k) { return q.opts[q.ord.indexOf(k)]; }) });
         if (!same || !(v === Math.floor(v) && v >= 0 && v < q.opts.length)) v = null;
-      } else if (q.type === 'frac' ? !v || typeof v !== 'object' : typeof v !== 'string') v = null;
+      } else if (q.type === 'frac' ? !v || typeof v !== 'object' : q.type === 'ex' ? !Array.isArray(v) : typeof v !== 'string') v = null;
       if (j === s.i) o.i = o.qs.length;
       o.qs.push(q); o.ans.push(v);
     });
@@ -452,7 +452,7 @@
   function cnt(units) { return units.filter(function (u) { return PICK[u.key]; }).length; }
   var open = function (units) { return units.filter(function (u) { return !u.locked; }); };   // 全選只選沒鎖的；家長鎖住的要自己點
   function boxAll(units, attr, val, label) { var us = open(units), full = us.length > 0 && cnt(us) === us.length; return '<label class="ex-all"><input type="checkbox" ' + attr + '="' + esc(val) + '"' + (full ? ' checked' : '') + (!full && cnt(units) ? ' data-mixed="1"' : '') + (us.length ? '' : ' disabled') + '> ' + label + '</label>'; }
-  var FIRST = { g5: '五上', g7: '七上', g8: '八上' }[ISL];   // 「只選五上」：冊名開頭是這個的＋五年級國語（語文能力不分上下冊，k 只有五六年級島是 'chinese'）
+  var FIRST = { g5: '五上', g7: '七上', g8: '八上', g9: '九上' }[ISL];   // 「只選五上」：冊名開頭是這個的＋五年級國語（語文能力不分上下冊，k 只有五六年級島是 'chinese'）
   function renderPick() {
     var n = cnt(allUnits(R));
     app.innerHTML = '<header class="ex-head"><h1>📝 段考複習</h1><p class="muted">' + esc(ISLX.icon + ' ' + ISLX.name) + '：勾選要考的範圍，再按「開始出題」。</p>'
@@ -551,7 +551,8 @@
   function inputHtml(q, v) {
     if (q.type === 'mc') return '<div class="ex-opts">' + q.opts.map(function (o, i) { return '<button type="button" class="ex-opt' + (v === i ? ' on' : '') + '" data-o="' + i + '">' + o + '</button>'; }).join('') + '</div>';
     if (q.type === 'frac') { v = v || {}; return '<div class="ex-frac"><input inputmode="numeric" data-f="w" aria-label="整數" value="' + esc(v.w || '') + '"><span class="ex-fnd"><input inputmode="numeric" data-f="n" aria-label="分子" value="' + esc(v.n || '') + '"><i></i><input inputmode="numeric" data-f="d" aria-label="分母" value="' + esc(v.d || '') + '"></span>' + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div><p class="muted ex-tip"><small>左邊是整數（沒有就空著），右邊上面分子、下面分母。</small></p>'; }
-    return '<div class="ex-in"><input type="text" id="ex-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.type === 'num' && q.raw.neg ? '<button type="button" class="btn ex-pm" data-pm="1" aria-label="正負號">±</button>' : '') + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
+    if (q.type === 'ex') return W.EXUI.html(q.raw, 'v', v);
+    return '<div class="ex-in"><input type="text" id="ex-v" autocomplete="off" autocapitalize="off" spellcheck="false"' + (q.type === 'num' ? ' inputmode="decimal"' : '') + ' value="' + esc(v || '') + '" aria-label="作答">' + (q.type === 'num' && q.raw.neg ? '<button type="button" class="btn ex-pm" data-pm="1" aria-label="正負號">±</button>' : '') + (q.type === 'num' && W.EXUI ? W.EXUI.slash(q.raw, 'ex-pm') : '') + (q.suf ? '<span>' + q.suf + '</span>' : '') + '</div>';
   }
   function renderQ() {
     var P = PAPER, q = P.qs[P.i], n = P.qs.length, left = P.ans.filter(function (a) { return a == null; }).length;
@@ -576,6 +577,7 @@
   function readIn() {
     var P = PAPER, q = P.qs[P.i];
     if (q.type === 'frac') { var o = {}; [].forEach.call(document.querySelectorAll('[data-f]'), function (x) { o[x.getAttribute('data-f')] = x.value.trim(); }); P.ans[P.i] = o.w || o.n || o.d ? o : null; }
+    else if (q.type === 'ex') { var a = W.EXUI.read(document, q.raw, 'v'); P.ans[P.i] = a.join('') ? a : null; }
     else if (q.type !== 'mc') { var x = $('#ex-v'); if (x) P.ans[P.i] = x.value.trim() || null; }
   }
   function go(i) { readIn(); PAPER.i = Math.max(0, Math.min(PAPER.qs.length - 1, i)); keep(); renderQ(); W.scrollTo(0, 0); }
@@ -613,6 +615,7 @@
     if (v == null) return '沒作答';
     if (q.type === 'mc') return q.opts[v];
     if (q.type === 'frac') return esc(v.w || '') + (v.n || v.d ? '<span class="fr"><span class="fr-n">' + esc(v.n || '　') + '</span><span class="fr-d">' + esc(v.d || '　') + '</span></span>' : '');
+    if (q.type === 'ex') return W.EXUI.text(q.raw, v);
     return esc(v);
   }
   function renderResult() {

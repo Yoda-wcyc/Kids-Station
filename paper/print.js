@@ -12,7 +12,7 @@
   var $ = function (id) { return D.getElementById(id); }, app = $('pr-app');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var L = function (i) { return String.fromCharCode(65 + i); };
-  var ISL = { g5: '國小五、六年級', g7: '國中一年級', g8: '國中二年級' };
+  var ISL = { g5: '國小五、六年級', g7: '國中一年級', g8: '國中二年級', g9: '國中三年級' };
   var SUBJ = { english: '英文', math: '數學', science: '自然', social: '社會' };
   var NOTE = { listen: '🔊 請播放聽力（用「聽力播放」頁），每題念兩次。', tf: '對的畫「○」，錯的畫「✕」。', multi: '複選題要全部選對才給分；多格題每一格都要對。', match: '把代號寫在括號裡。', calc: '把算式寫在框裡，答案寫在橫線上。' };
   var TF = '⭕ 對,❌ 錯', PAREN = '<span class="paren">(　　)</span>';
@@ -42,7 +42,9 @@
   function qHtml(q) {
     var r = q.raw || {}, pre = '', body = '';
     if (q.type === 'mc' || q.type === 'set') { pre = q.type === 'set' ? '<span class="paren w">(　　　)</span>' : PAREN; if (!isTf(q)) body = optsHtml(q); }
-    else if (q.type === 'nums') body = '<div class="ansl">答：' + r.a.map(function (_, i) { return '<span class="nb">' + blank('sm') + '<span class="lb">' + esc((r.labels || [])[i] || '') + '</span></span>'; }).join('') + '</div>';
+    else if (q.type === 'nums') body = '<div class="ansl">答：' + r.a.map(function (_, i) { return '<span class="nb">' + (r.pre && r.pre[i] ? '<span class="lb">' + esc(r.pre[i]) + '</span>' : '') + blank('sm') + '<span class="lb">' + esc((r.labels || [])[i] || '') + '</span></span>'; }).join('') + '</div>';
+    else if (q.type === 'ex') { var nc = r.sol ? 2 : r.a.length, sp = r.join || (r.form === 'ratio' ? '：' : r.sol || r.any ? '或' : '');   // 算式格：一格一條線，前面的字（x＝）照題目
+      body = (q.cat === 'calc' ? '<div class="work">算式：</div>' : '') + '<div class="ansl">答：' + new Array(nc + 1).join('|').split('').map(function (_, i) { return '<span class="nb"><span class="lb">' + esc([].concat(r.pre || [])[i] || '') + '</span>' + blank(nc > 1 ? '' : 'long') + '<span class="lb">' + esc((r.labels || [])[i] || '') + (i + 1 < nc ? sp : '') + '</span></span>'; }).join('') + (q.suf ? ' <span class="lb">' + q.suf + '</span>' : '') + '</div>'; }
     else if (q.type === 'num' || q.type === 'frac') body = (q.cat === 'calc' ? '<div class="work">算式：</div>' : '') + '<div class="ansl">答：' + blank('long') + (q.suf ? ' <span class="lb">' + q.suf + '</span>' : '') + '</div>';
     else if (q.type === 'match') body = '<div class="mt"><ol class="mt-l">' + q.left.map(function (x, i) { return '<li><span class="n2">' + (i + 1) + '.</span>' + PAREN + '<span>' + x + '</span></li>'; }).join('') + '</ol><ul class="mt-r">' + q.opts.map(function (o, i) { return '<li><b>(' + L(i) + ')</b> ' + o + '</li>'; }).join('') + '</ul></div>';
     else if (q.type === 'order') body = '<ul class="od">' + q.opts.map(function (o, i) { return '<li><b>(' + L(i) + ')</b> ' + o + '</li>'; }).join('') + '</ul><div class="ansl od-a">答：' + q.opts.map(function () { return '<span class="box"></span>'; }).join('<span class="ar">→</span>') + '</div>';

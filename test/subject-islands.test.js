@@ -44,9 +44,9 @@ let s = show('g5', 'math');
 ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/每日快算/) && !s.wip, '五六年級島・數學：五上～六下＋每日快算，沒有國中冊 ' + s.list);
 s = show('g7', 'math');
 ok(books(s, /^📗/).join() === '七上,七下' && s.has(/國一段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下＋國一段考模擬，沒有國小冊 ' + s.list);
-// 國二島・數學：12-04 再追加不借國一；12-22 只有動畫 → 練、考的網址都轉到「學」（詳細看 four-islands.test.js）
+// 國二島・數學：12-04 再追加不借國一；12-23 練、考、錯題都有（做好的單元才列；詳細看 four-islands.test.js）
 store.ke_settings = JSON.stringify({ gtrack: 'J2', gview: 'J2' });
-['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#s/math/learn', '國二島・數學 ' + tab + '：網址到 #s/math/learn ' + ctx.location.hash); });
+['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#s/math/' + tab && /📗 八上/.test(el('tab-body').innerHTML) && !/七上|五上|九上/.test(el('tab-body').innerHTML), '國二島・數學 ' + tab + '：只有八上、八下 ' + ctx.location.hash); });
 
 // ---- 英文（共用的單字・片語・閱讀・英檢三島都有） ----
 s = show('g5', 'english');

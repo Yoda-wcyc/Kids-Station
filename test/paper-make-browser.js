@@ -84,7 +84,7 @@ async function main() {
   await unlock();
 
   // ---------- 各年級每一科 ----------
-  const want = { g5: ['chinese', 'math', 'english', 'social', 'science'], g7: ['chinese', 'math', 'english', 'social', 'science'], g8: ['chinese', 'english'] };
+  const want = { g5: ['chinese', 'math', 'english', 'social', 'science'], g7: ['chinese', 'math', 'english', 'social', 'science'], g8: ['chinese', 'math', 'english'] };
   const isl0 = await ev(`return PaperMake.state.isl`); assert(isl0 === 'g5', '年級預設主年級（沒登入＝五六年級島）' + isl0);
   const made = [];
   for (const isl of ['g5', 'g7', 'g8']) {
@@ -109,7 +109,7 @@ async function main() {
     }
   }
   const L1 = await ev(`return { n: KidsPaper.store.list().length, raw: JSON.parse(localStorage.getItem('kids_papers')).length, ids: KidsPaper.store.list().map(p => p.id), li: document.querySelectorAll('#pmRecent .pm-li').length }`);
-  assert(made.length === 12 && L1.n === 10 && L1.raw === 10 && L1.li === 10 && JSON.stringify(L1.ids) === JSON.stringify(made.slice(-10).reverse()), '最近 10 份：出 12 份只留最新 10 份、新的在前、畫面列 10 份 ' + JSON.stringify([made.length, L1.n, L1.li]));
+  assert(made.length === 13 && L1.n === 10 && L1.raw === 10 && L1.li === 10 && JSON.stringify(L1.ids) === JSON.stringify(made.slice(-10).reverse()), '最近 10 份：出 13 份只留最新 10 份、新的在前、畫面列 10 份 ' + JSON.stringify([made.length, L1.n, L1.li]));
   await shot('make-1180-setup.png', true);
 
   // ---------- 🔒 家長鎖住 ----------

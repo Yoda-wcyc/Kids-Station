@@ -14,14 +14,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 // ---------- 假 kids-sync ----------
 const SYNC = { docs: new Map([['ABCDEFGH', { text: JSON.stringify({ v: 9, log: [] }), etag: '"v0"' }]]), ver: 0, fail: 0, puts: 0, keep: 0 };
 function syncApi(req, res, body) {
-  const u = new URL(req.url, ORIGIN), code = (u.searchParams.get('code') || '').replace('-', ''), d = SYNC.docs.get(code);
+  const u = new URL(req.url, ORIGIN), part = u.searchParams.get('part'), code = (u.searchParams.get('code') || '').replace('-', '') + (part ? '.' + part : ''), d = SYNC.docs.get(code);   // 分區＝另一份文件，還沒有就 404
   const send = (st, obj, h) => { res.writeHead(st, Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, h)); res.end(obj == null ? '' : JSON.stringify(obj)); };
   if (req.method === 'POST') return send(201, { ok: true, code: 'ABCD-EFGH' });
-  if (!d) return send(404, { ok: false });
+  if (!d && !(part && req.method === 'PUT')) return send(404, { ok: false });
   if (req.method === 'GET') { if (u.searchParams.get('since') === d.etag) return send(204, null, { 'X-Sync-Etag': d.etag }); res.writeHead(200, { 'Content-Type': 'application/json', 'X-Sync-Etag': d.etag, 'Cache-Control': 'no-store' }); return res.end(d.text); }
   if (req.method === 'PUT') {
     if (SYNC.fail) return send(SYNC.fail, { ok: false });
-    if (req.headers['if-match'] && req.headers['if-match'] !== d.etag) return send(412, { ok: false });
+    if (req.headers['if-match'] && req.headers['if-match'] !== (d && d.etag)) return send(412, { ok: false });
     const etag = '"v' + (++SYNC.ver) + '"'; SYNC.docs.set(code, { text: body, etag }); SYNC.puts++; return send(200, { ok: true }, { 'X-Sync-Etag': etag });
   }
   send(405, {});
@@ -176,7 +176,7 @@ async function run() {
       if (d.id && pend.has(d.id)) { const p = pend.get(d.id); pend.delete(d.id); d.error ? p.no(new Error(p.method + ': ' + d.error.message)) : p.ok(d.result); return; }
       if (d.method === 'Runtime.exceptionThrown') E.push('exception: ' + JSON.stringify(d.params.exceptionDetails).slice(0, 400));
       else if (d.method === 'Runtime.consoleAPICalled' && d.params.type === 'error') E.push('console.error: ' + JSON.stringify(d.params.args).slice(0, 300));
-      else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/BLOCKED_BY_CLIENT/.test(d.params.entry.text) && !/\/favicon\.ico$/.test(d.params.entry.url || '') && !/\/api\/sync\?.*(500|Internal)|status of 500/.test(d.params.entry.text + ' ' + (d.params.entry.url || ''))) E.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
+      else if (d.method === 'Log.entryAdded' && d.params.entry.level === 'error' && !/BLOCKED_BY_CLIENT/.test(d.params.entry.text) && !/\/favicon\.ico$/.test(d.params.entry.url || '') && !(/\/api\/sync\?.*part=/.test(d.params.entry.url || '') && /status of 404/.test(d.params.entry.text)) && !/\/api\/sync\?.*(500|Internal)|status of 500/.test(d.params.entry.text + ' ' + (d.params.entry.url || ''))) E.push('log: ' + d.params.entry.text + ' ' + (d.params.entry.url || ''));
       else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true }, d.sessionId).catch(() => { });
       else if (d.method === 'Fetch.requestPaused') { const u = d.params.request.url; if (u.startsWith(ORIGIN) || /^(data|blob):/.test(u)) cdp('Fetch.continueRequest', { requestId: d.params.requestId }, d.sessionId).catch(() => { }); else cdp('Fetch.failRequest', { requestId: d.params.requestId, errorReason: 'BlockedByClient' }, d.sessionId).catch(() => { }); }
     });

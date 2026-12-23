@@ -37,7 +37,7 @@ function loadKinds(I, units) {
   });
 }
 
-const WANT = { g5: { subj: 'chinese,math,english,social,science,geo', books: /^(語文能力（五年級，不分版本）|五上|五下|六上|六下|地圖技能|臺灣篇|世界篇)$/ }, g7: { subj: 'jc,math,english,social,science', books: /^七[上下]/ }, g8: { subj: 'jc,english', books: /^八[上下]/ } };
+const WANT = { g5: { subj: 'chinese,math,english,social,science,geo', books: /^(語文能力（五年級，不分版本）|五上|五下|六上|六下|地圖技能|臺灣篇|世界篇)$/ }, g7: { subj: 'jc,math,english,social,science', books: /^七[上下]/ }, g8: { subj: 'jc,math,english', books: /^八[上下]/ } };
 const STORE = { math: 'math', english: 'english', social: 'social', science: 'science', science7: 'science', s7: 'social', geo: 'geo', jc: 'chinese', c5: 'chinese' };
 const C5 = 'c5zy,c5zx,c5cy,c5ch,c5jx,c5xc,c5yd';
 const MG_ROOT = path.join(SITE, 'test', 'mg-verify');
@@ -66,7 +66,7 @@ Object.keys(WANT).forEach(isl => {
     ok(p.length >= 5, isl + ' ' + u.key + '：題庫 ' + p.length + ' 題（≥5）');
     ok(new Set(p.map(q => q.id)).size === p.length, isl + ' ' + u.key + '：題目 id 不重複');
     ok(p.every(q => KG.only([q.id], null, { subject: STORE[q.kind], island: isl }).length === 1), isl + ' ' + u.key + '：錯題 id 帶得出這座島');
-    ok(p.every(q => q.key === u.key && /^(mc|num|frac|text)$/.test(q.type) && q.stem && !/undefined|NaN|\[object/.test(q.stem.replace(/<svg[\s\S]*?<\/svg>/g, '') + (q.opts || []).join())), isl + ' ' + u.key + '：題目格式');
+    ok(p.every(q => q.key === u.key && /^(mc|num|frac|text|ex)$/.test(q.type) && q.stem && !/undefined|NaN|\[object/.test(q.stem.replace(/<svg[\s\S]*?<\/svg>/g, '') + (q.opts || []).join())), isl + ' ' + u.key + '：題目格式');
   });
   summary[isl] = { units: all.length, questions: tot, by: R.subjects.map(s => s.k + ' ' + s.books.reduce((n, b) => n + b.units.length, 0)).join('、') };
   // 出卷模式（12-16，paper-core.js）：pool(W, u, {forPaper:true}) 是段考的超集——段考出的每一題出卷模式都有，拿掉 cat、ext，選項換回題庫順序後一模一樣；段考的題沒有 cat
@@ -92,13 +92,14 @@ Object.keys(WANT).forEach(isl => {
     let right;
     if (q.type === 'mc') right = q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a);
     else if (q.type === 'text') right = q.raw.answer;
+    else if (q.type === 'ex') right = q.raw.sol && !q.raw.a.length ? ['無解'] : q.raw.sol && q.raw.a.length === 1 ? [q.raw.a[0], '重根'] : q.raw.a.map(String);   // 國二、國三的算式格（國三的段考檢查在 test/j23-math.test.js）
     else if (q.type === 'num') right = H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1];
     else { const r = H.R(q.raw.a); if (q.raw.mixed && r[0] > r[1]) { const w = Math.floor(r[0] / r[1]); right = { w: String(w), n: String(r[0] - w * r[1]), d: String(r[1]) }; } else right = r[1] === 1 ? { w: String(r[0]) } : { n: String(r[0]), d: String(r[1]) }; }
     ok(EX.judge(W, q, right).ok, t + '：照正解作答判對 ' + JSON.stringify(right));
     ok(!EX.judge(W, q, null).ok, t + '：沒作答判錯');
     if (q.type === 'mc') ok(!EX.judge(W, q, (right + 1) % q.opts.length).ok, t + '：別的選項判錯');
     ok(EX.judge(W, q, right).ans, t + '：有正解文字');
-    if (q.kind !== 'math') return;
+    if (q.kind !== 'math' || /^g[89]/.test(q.raw.u)) return;   // 國二、國三的驗算在 test/mg-check.js（test/j23-math.test.js 會跑）
     const uid = q.raw.u, V0 = VC[uid] || (VC[uid] = require(path.join(MG_ROOT, uid + '.js')));
     const AV = Object.assign({}, ...fs.readdirSync(MG_ROOT).filter(f => /^g7w-/.test(f)).map(f => require(path.join(MG_ROOT, f))));
     const vf = V0[q.raw.k] || V0[uid + '-' + q.raw.k] || AV[uid + '-' + q.raw.k] || AV[q.raw.k] || V0[q.raw.id] || AV[q.raw.id];
@@ -125,7 +126,7 @@ Object.keys(WANT).forEach(isl => {
   // 接著寫（12-13）：存檔只有 id、選項順序、作答；重新載入（另一份題庫）組得回同一份卷子，選項字一樣、判分一樣；壞檔不會壞
   {
     const I2 = island(isl); loadKinds(I2, all); const W2 = I2.ctx, EX2 = W2.KidsExam, pool2 = {}; all.forEach(u => { pool2[u.key] = EX2.pool(W2, u); });
-    const qs = [].concat(...all.map(u => EX.shuffle(pools[u.key], EX.seeded(u.key)).slice(0, 20))), ans = qs.map((q, i) => (i % 5 === 4 ? null : q.type === 'mc' ? i % q.opts.length : q.type === 'frac' ? { n: '1', d: '2' } : '12'));
+    const qs = [].concat(...all.map(u => EX.shuffle(pools[u.key], EX.seeded(u.key)).slice(0, 20))), ans = qs.map((q, i) => (i % 5 === 4 ? null : q.type === 'mc' ? i % q.opts.length : q.type === 'frac' ? { n: '1', d: '2' } : q.type === 'ex' ? ['12'] : '12'));
     const s = JSON.parse(JSON.stringify(EX.pack(isl, { qs, ans, i: 7, n: 40, end: 123, names: Object.fromEntries(all.map(u => [u.key, u])) })));
     const P = EX2.unpack(s, isl, pool2);
     ok(P && P.qs.length === qs.length && P.i === 7 && P.end === 123 && P.n === 40 && !P.done, isl + '：接回整份卷子 ' + (P && P.qs.length) + '/' + qs.length);

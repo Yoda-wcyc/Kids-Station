@@ -1,19 +1,21 @@
 /* grades.js — 🎓 年級切換平台核心（GRADE_SWITCH_SPEC WP0，kids-member/docs/GRADE_SWITCH_SPEC.md；後端 API docs/GRADE_API.md）
-   年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）、J2＝國二（八上 g8a、八下 g8b；任何一科的國二登記檔有 ready 的冊才開線，12-03 JC-W）；J3＝國三（12-22 起國三島，目前只有數學動畫，見下面 full()）。
+   年級碼 track：G5＝國小內容（五上～六下）、J1＝國一（七上 g7a、七下 g7b）、J2＝國二（八上 g8a、八下 g8b；任何一科的國二登記檔有 ready 的冊才開線，12-03 JC-W）；J3＝國三（12-22 起國三島，12-23 起數學有題目，其他科還沒有，見下面 mainOk()）。
    國二線開了：註冊國二／國三的主年級＝J2；國二英文做好前的英文經 viewFor(科) 退回國一（12-04 再追加：數學不借用，國二數學做好前國二島沒有數學）。
    Yoda 12-03 拍板：家長、孩子都能改（頂列切換鈕孩子直接切）。
    12-04 三座年級島（GRADE_ISLANDS_SPEC.md，推翻 12-03「年級不隱藏任何內容」）：島 g5＝G5、g7＝J1、g8＝J2；島上只顯示本年級的內容（only()）。12-04 再追加：三座島各自獨立、沒有共用港口（地理、歷史漫畫、小銀行、AI、遊樂園、Scratch＝G5_ONLY 只在五六年級島），國二數學不借用國一。
      目前的島＝ke_settings.gview（沿用，不新增欄位）；回首頁自動回主年級的島（subjects.js route）。
    島的介面（合約，別包照這份、不准寫死 track 碼）：island() setIsland(g) only(陣列, keyFn, {subject, island}) islandOfKey(key[, 科]) ISLANDS mainIsland()
      事件 'kids:island'（detail.island）；setIsland 也會發 'kids-grade-changed'。
-   12-22 國三島 g9＝J3：登記檔寫 anim:true＋ready:false＝這一科只有動畫（has() 有、ready() 沒有；國二數學也是）。整個年級都沒有 ready 的科＝full() 是 false：
-     只能換過去看，不能當主年級、不送後端（後端 TRACK_CODES 還不認得 J3）、不算先修；註冊國三的主年級照舊是國二。登記檔只有 index.html 載，其他頁 view() 自動回主年級。
+   登記檔 anim:true＋ready:false＝這一科只有動畫（has() 有、ready() 沒有）；整個年級都沒有 ready 的科＝full() 是 false。
+   國三島 g9＝J3（mainOk() 是 false）：只能換過去看，不能當主年級、不送後端（後端 TRACK_CODES 還不認得 J3）；註冊國三的主年級照舊是國二，國文、英文照舊。
+     沒載 j3-math.js 的頁不認得 J3 → view() 自動回主年級。
+   數學一個單元一個單元開（12-23 國二、國三）：units 第三個寫 1＝題庫還沒做好 → mathBooks() 標出來，科目頁只列動畫，課程地圖、段考複習不列；整冊做完總複習才出現。
    存哪：登入＝後端 member.tracks（第一個＝主年級，setTracks 改）；沒登入／離線＝ke_settings.gtrack（主年級）。
          目前檢視（頂列切換）＝ke_settings.gview（只在這台）。不新增 localStorage key。
    給其他工作包的介面（window.KidsGrades）：
      trackOf(科, 題目id|完成碼) → 'G5'|'J1'|''（''＝不分年級）　bookTrack('g7a'|'七上') → 'J1'
      tracks() main() view() setView(t) setMain(t) can(t) chosen() isPrep(t)
-     add(登記檔) entries(科, 年級) ready(科, 年級) bookReady(登記檔, 冊) has(科, 年級) full(年級) tag(年級) viewFor(科) order(陣列, 取年級函式) wipText(科名) madeNote() tileText()
+     add(登記檔) entries(科, 年級) ready(科, 年級) bookReady(登記檔, 冊) has(科, 年級) mathBooks() full(年級) mainOk(年級) tag(年級) viewFor(科) order(陣列, 取年級函式) wipText(科名) madeNote() tileText()
      mountBar(el) pick() parentHtml() bindParent(root, rerender)
      事件 'kids-grade-changed'（年級或檢視改了；首頁、科目頁聽這個重畫） */
 (function (root) {
@@ -63,12 +65,19 @@
   function entries(subj, track) { return REG.filter(function (e) { return (!subj || e.subj === subj) && (!track || e.track === track); }); }
   function ready(subj, track) { return entries(subj, track).some(anyReady); }
   function has(subj, track) { return entries(subj, track).some(function (e) { return anyReady(e) || !!e.anim; }); }   // 有東西看（題目或只有動畫）
-  function full(t) { return ok(t) && (t === 'G5' || t === 'J1' || ready('', t)); }   // 能當主年級；國三只有動畫＝false
+  function full(t) { return ok(t) && (t === 'G5' || t === 'J1' || ready('', t)); }   // 有題目（段考複習、課程地圖、熱度圖要不要列）
+  function mainOk(t) { return full(t) && t !== 'J3'; }   // 能當主年級、能送後端。shortcut: 國三只有數學、後端 TRACK_CODES 也沒有 J3，國文英文做好＋後端加了再放行
+  // 數學登記檔 ready 的冊 → [{ id, name, track, titles, wip }]；wip[i]＝第 i 個單元還沒做好，done＝整冊做完（才有總複習、段考模擬）
+  function mathBooks() {
+    return [].concat.apply([], entries('math').filter(function (e) { return e.ready; }).map(function (e) {
+      return (e.books || []).map(function (b) { var us = b.units || [], w = us.map(function (u) { return !!u[2]; }); return { id: b.id, name: b.name, track: e.track, titles: us.map(function (u) { return u[1]; }), wip: w, done: w.indexOf(true) < 0 }; });
+    }));
+  }
   // 這一科在目前檢視要用哪個年級的內容：檢視年級沒有 ready 的登記檔 → 往下找最近一個有的（G8_ENGLISH_SPEC §3-2 ②）；都沒有＝檢視年級（顯示製作中）
   //   12-04 再追加：數學不借用（國二數學做好前＝國二、顯示製作中）
   function viewFor(subj, v) {
     v = v || view();
-    if (v === 'G5' || subj === 'math' || ready(subj, v) || !full(v)) return v;
+    if (v === 'G5' || subj === 'math' || ready(subj, v) || !mainOk(v)) return v;
     for (var i = TRACKS.indexOf(v) - 1; i > 0; i--) if (ready(subj, TRACKS[i])) return TRACKS[i];
     return v;
   }
@@ -89,11 +98,11 @@
     var rg = String((m && m.grade) || '');   // 註冊國二、國三 → J2（J2 線開了才給，沒開照舊 J1；G8_ENGLISH_SPEC §3-2 ③）
     return rg === 'J1' ? ['J1'] : /^J[23]$/.test(rg) ? [ok('J2') ? 'J2' : 'J1'] : ['G5'];
   }
-  function main() { return tracks().filter(full)[0] || (full('J2') ? 'J2' : 'J1'); }
+  function main() { return tracks().filter(mainOk)[0] || (mainOk('J2') ? 'J2' : 'J1'); }
   function view() { var v = ld('ke_settings').gview; return ok(v) ? v : main(); }
   function chosen() { return !!member() || ok(ld('ke_settings').gtrack) || ok(ld('ke_settings').gview); }
-  function isPrep(t) { return full(t) && TRACKS.indexOf(t) > TRACKS.indexOf(main()); }   // 比主年級高＝先修（WP4：rec 第 5 參數、清單加分列）
-  function can(t) { var m = member(), g = m && m.grades_ok; return Array.isArray(g) ? g.indexOf(full(t) ? t : 'J2') >= 0 : true; }   // 舊後端、沒登入 → fail-open；國三後端還不認得 → 跟國二同一個權限
+  function isPrep(t) { return full(t) && tag(t) === '先修'; }   // 比主年級高＝先修（WP4：rec 第 5 參數、清單加分列）；註冊國三的看國三不算先修
+  function can(t) { var m = member(), g = m && m.grades_ok; return Array.isArray(g) ? g.indexOf(mainOk(t) ? t : 'J2') >= 0 : true; }   // 舊後端、沒登入 → fail-open；國三後端還不認得 → 跟國二同一個權限
   function fire() { try { root.dispatchEvent(new Event('kids-grade-changed')); } catch (e) { } }
   // 登入：先改本機會員快取（離線也立刻生效），再送後端 setTracks；後端回來以它為準
   function push(arr) {
@@ -108,17 +117,17 @@
     } catch (e) { }
   }
   // 頂列小字：比主年級高＝先修、低＝複習；註冊國三（主年級先用國二）看國三島不標
-  function tag(t) { var m = member(), a = TRACKS.indexOf(t), b = TRACKS.indexOf(main()); return a < 0 || a === b || (!full(t) && m && m.grade === t) ? '' : a > b ? '先修' : '複習'; }
+  function tag(t) { var m = member(), a = TRACKS.indexOf(t), b = TRACKS.indexOf(main()); return a < 0 || a === b || (!mainOk(t) && m && m.grade === t) ? '' : a > b ? '先修' : '複習'; }
   // 頂列切換（孩子，不用密碼）：只換目前檢視；登入且這個年級還不在 tracks → 加在後面（主年級不變，先修不算每日清單）
   function setView(t) {
     if (!ok(t)) return false;
     var s = ld('ke_settings'); s.gview = t; sv('ke_settings', s);
-    var tr = tracks(); if (full(t) && tr.indexOf(t) < 0) push(tr.concat(t));   // 國三不送：舊後端不認得，舊裝置的年級設定不能動
+    var tr = tracks(); if (mainOk(t) && tr.indexOf(t) < 0) push(tr.concat(t));   // 國三不送：舊後端不認得，舊裝置的年級設定不能動
     fire(); return true;
   }
   // 改主年級（家長卡、首次選年級）：主年級＝每日清單用哪一套；檢視跟著換過去
   function setMain(t) {
-    if (!full(t)) return false;
+    if (!mainOk(t)) return false;
     var s = ld('ke_settings'); s.gtrack = t; s.gview = t; sv('ke_settings', s);
     push([t].concat(tracks().filter(function (x) { return x !== t; })));
     fire(); return true;
@@ -159,10 +168,10 @@
     return a.concat(b);
   }
   // 註冊年級比主年級高（國二線還沒開、國三）→「國二內容製作中，先給你國一的內容。」
-  function madeNote() { var m = member(), g = String((m && m.grade) || ''), t = main(); return g === 'J3' && ok('J3') && !full('J3') ? '國三島目前只有數學動畫，其他先給你' + NAMES[t] + '的內容。' : (g === 'J2' || g === 'J3') && g !== t && /^J/.test(t) ? NAMES[g] + '內容製作中，先給你' + NAMES[t] + '的內容。' : ''; }
+  function madeNote() { var m = member(), g = String((m && m.grade) || ''), t = main(); return g === 'J3' && ok('J3') ? '國三島目前只有數學，其他先給你' + NAMES[t] + '的內容。' : (g === 'J2' || g === 'J3') && g !== t && /^J/.test(t) ? NAMES[g] + '內容製作中，先給你' + NAMES[t] + '的內容。' : ''; }
   function wipText(subjName) { var v = view(); return (madeNote() || '') + NAMES[v] + (subjName || '') + '內容製作中，做好就會出現在這裡。'; }
   // 首頁「全部科目」磚的小字：國中檢視＝這個年級 ready 的科（JH_CHINESE_SPEC §5-2、G7_SOCIAL_SPEC §1、G7_SCIENCE_SPEC §1-3）
-  function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : [['chinese', '國文'], ['math', '數學'], ['english', '英文'], ['social', '社會'], ['science', '自然']].filter(function (x) { return has(x[0], v); }).map(function (x) { return x[1] + (ready(x[0], v) ? '' : '動畫'); }).join('・') || '製作中'; }   // 12-04 再追加：國中島只列這個年級做好的科（沒有探索、國二沒有數學）
+  function tileText() { var v = view(); return v === 'G5' ? '國語・數學・英文<br>社會・自然・探索' : [['chinese', '國文'], ['math', '數學'], ['english', '英文'], ['social', '社會'], ['science', '自然']].filter(function (x) { return has(x[0], v); }).map(function (x) { return x[1] + (ready(x[0], v) ? '' : '動畫'); }).join('・') || '製作中'; }   // 12-04 再追加：國中島只列這個年級做好的科（沒有探索）
   var label = function (t) { return isPrep(t) ? '🚀 ' + NAMES[t] + '先修' : NAMES[t]; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
 
@@ -206,7 +215,7 @@
       var g = SLUG[b.getAttribute('data-grade')];
       if (!setIsland(g)) return;
       if (/^#island(\/|$)/.test(location.hash || '')) location.replace('#island/' + g);   // 在島上換島：網址跟著換
-      else if (!full(b.getAttribute('data-grade'))) location.hash = '#island/' + g;   // 國三只有動畫：在哪一頁按都直接上島
+      else if (!mainOk(b.getAttribute('data-grade')) && document.getElementById('subjects')) location.hash = '#island/' + g;   // 國三只有數學：首頁在哪一科按都直接上島（別的科沒有國三）
     };
   }
   // 首次進站（沒登入、沒選過）：首頁蓋一張「你讀幾年級？」
@@ -215,8 +224,8 @@
     css();
     var d = document.createElement('div'); d.className = 'g-pick'; d.id = 'g-pick'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-label', '你讀幾年級？');
     d.innerHTML = '<div class="card"><h2>🎓 你讀幾年級？</h2><p class="muted">選了之後，首頁會帶你到這個年級的島；想複習或先修別的年級，頂端隨時可以換島。</p>'
-      + '<div class="row">' + TRACKS.filter(full).map(function (t) { return '<button type="button" class="btn primary big" data-pick="' + t + '">' + NAMES[t] + '</button>'; }).join('') + '</div>'
-      + '<p class="muted"><small>其他年級先選五年級，登入後家長可以改。' + (ok('J3') && !full('J3') ? '國三先選國二；國三島目前只有數學動畫，頂端可以換過去。' : '') + '</small></p></div>';
+      + '<div class="row">' + TRACKS.filter(mainOk).map(function (t) { return '<button type="button" class="btn primary big" data-pick="' + t + '">' + NAMES[t] + '</button>'; }).join('') + '</div>'
+      + '<p class="muted"><small>其他年級先選五年級，登入後家長可以改。' + (ok('J3') ? '國三先選國二；國三島目前只有數學，頂端可以換過去。' : '') + '</small></p></div>';
     d.onclick = function (e) { var b = e.target.closest && e.target.closest('[data-pick]'); if (!b) return; d.remove(); setMain(b.getAttribute('data-pick')); };
     document.body.appendChild(d);
   }
@@ -224,7 +233,7 @@
   function parentHtml() {
     var m = main(), v = view(), A = auth();
     return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">主年級決定每日清單、回首頁時回到哪座島；每座島只放那個年級和不分年級的內容。孩子也可以在頂列直接換島（不用家長密碼）。</p>'
-      + '<div class="row wrap">' + TRACKS.filter(full).map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + NAMES[t] + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
+      + '<div class="row wrap">' + TRACKS.filter(mainOk).map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + NAMES[t] + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
       + '<p id="pg-grade-now">主年級：<b>' + NAMES[m] + '</b>｜孩子現在看：<b>' + esc(label(v)) + '</b>' + (A ? '（跟著帳號走，換 iPad 一樣）' : '（還沒登入：只記在這台）') + '</p>'
       + (madeNote() ? '<p class="muted" id="pg-grade-note">' + esc(madeNote()) + '</p>' : '')
       + (m === 'G5' ? '<p class="muted"><small>五年級的孩子切到「🚀 國一先修」做的題目是加分，不算進每日清單。</small></p>' : '') + '</section>';
@@ -238,7 +247,7 @@
     root.addEventListener('storage', function (e) { if (!e.key || e.key === 'ke_settings' || e.key === 'kids_member') fire(); });   // 別的分頁改了
   }
 
-  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, G5_ONLY: G5_ONLY, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, has: has, full: full, tag: tag, viewFor: viewFor,
+  var G = { NAMES: NAMES, TRACKS: TRACKS, SHARED: SHARED, G5_ONLY: G5_ONLY, bookTrack: bookTrack, trackOf: trackOf, add: add, entries: entries, ready: ready, bookReady: bookReady, has: has, mathBooks: mathBooks, full: full, mainOk: mainOk, tag: tag, viewFor: viewFor,
     tracks: tracks, main: main, view: view, chosen: chosen, isPrep: isPrep, can: can, setView: setView, setMain: setMain,
     ISLANDS: ISLANDS, island: island, mainIsland: mainIsland, setIsland: setIsland, islandOfKey: islandOfKey, only: only,
     order: order, madeNote: madeNote, wipText: wipText, tileText: tileText, barHtml: barHtml, mountBar: mountBar, pick: pick, parentHtml: parentHtml, bindParent: bindParent };

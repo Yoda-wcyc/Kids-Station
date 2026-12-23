@@ -7,9 +7,10 @@
    題目：{q:題目, t:'num'|'nums'|'mc'|'set', why:解說, v:驗算用參數, svg?, ...}
      num ：a＝有理數 [分子,分母]；form 'f'＝分數格（整數＋分子／分母），否則一格（可打 12、0.5、3/4、1又3/4）；suf＝格子後面的單位；
            simp＝要最簡分數（一樣大但沒約分→提醒、不算對錯）；mixed＝要帶分數；fr＝一格作答、但「正確答案」用分數顯示（num／nums 都可用；國一，2026-12-03）；err＝[[常見錯答, 說明]]
-     nums：a＝[有理數…]、labels＝每格後面的字（例 ['時','分']）
+     nums：a＝[有理數…]、labels＝每格後面的字（例 ['時','分']）；pre＝每格前面的字（例 ['x＝','y＝']，可不寫）
      mc  ：opts＝選項（第 0 個不一定是答案，a＝正解索引）、ov＝選項的值（驗算用）；畫面依題目 id 固定打散
      set ：opts、a＝[正解索引…]、ov；全部選對才算對，漏選（選的都對）只提醒、不算對錯
+     ex  ：算式格（國二起，2026-12-23）：根式、多項式、因式分解、π 的倍數、兩個解、比；a＝答案字串陣列，寫法見 H.ex；等值都算對，沒化簡只提醒。作答格和小鍵盤在 grade/g8-ui.js
    判分照分數頁（math/paper.js）：等值都算對（0.5＝[[1/2]]、沒約分的分數），題目要最簡分數時「一樣大了，但還可以再約分」只提醒。
    驗算：test/math-grade.test.js 用 test/mg-verify/<單元id>.js 的另一種算法逐題比對答案。
    國一（g7a／g7b，2026-12-03，docs/G7_MATH_SPEC.md §4-2 E1～E13；格式與範例見 math/grade/G7_FORMAT.md）：
@@ -19,7 +20,7 @@
 (function (root) {
   'use strict';
   // units 每格：[id, 名稱]；國一多第 3 欄＝章節碼、第 4 欄＝三家版本對照 {k 康軒, h 翰林, n 南一}（待課本目錄核對）；ch＝章名
-  var V3 = function (k, h, n) { return { k: k, h: h || k, n: n || k }; };
+  var V3 = function (k, h, n) { return { k: k, h: h || k, n: n || k }; }, V2 = function (h, k) { return { k: k || h, h: h, n: '未查' }; };   // V2（翰林, 康軒）＝國二、國三：南一的課程計畫還沒查
   var BOOKS = [
     { id: 'g5a', name: '五上', units: [['g5a1', '多位小數與加減'], ['g5a2', '因數與公因數'], ['g5a3', '倍數與公倍數'], ['g5a4', '擴分、約分與通分'], ['g5a5', '多邊形與扇形'], ['g5a6', '異分母分數的加減'], ['g5a7', '線對稱圖形'], ['g5a8', '整數四則運算'], ['g5a9', '面積'], ['g5a10', '柱體、錐體和球']] },
     { id: 'g5b', name: '五下', units: [['g5b1', '體積'], ['g5b2', '分數的計算'], ['g5b3', '容積'], ['g5b4', '小數的乘法'], ['g5b5', '大數與折線圖'], ['g5b6', '整數、小數除以整數'], ['g5b7', '表面積'], ['g5b8', '比率與百分率'], ['g5b9', '時間的乘除'], ['g5b10', '生活中的大單位']] },
@@ -33,7 +34,22 @@
       units: [['g7b1', '二元一次方程式', '1-1', V3('1-1')], ['g7b2', '解二元一次聯立方程式', '1-2', V3('1-2')], ['g7b3', '聯立方程式的應用', '1-3', V3('1-3')],
         ['g7b4', '直角坐標平面', '2-1', V3('2-1')], ['g7b5', '二元一次方程式的圖形', '2-2', V3('2-2')], ['g7b6', '比例式', '3-1', V3('3-1')], ['g7b7', '正比與反比', '3-2', V3('3-2')],
         ['g7b8', '一元一次不等式與解的圖示', '4-1', V3('4-1')], ['g7b9', '解一元一次不等式與應用', '4-2', V3('4-2')], ['g7b10', '統計圖表', '5-1', V3('5-1', '第5章')], ['g7b11', '統計數據', '5-2', V3('5-1', '第5章')],
-        ['g7b12', '幾何符號與垂直', '6-1', V3('6-1', '第6章')], ['g7b13', '線對稱', '6-2', V3('6-1', '第6章')], ['g7b14', '三視圖', '6-3', V3('6-1', '第6章')]] }
+        ['g7b12', '幾何符號與垂直', '6-1', V3('6-1', '第6章')], ['g7b13', '線對稱', '6-2', V3('6-1', '第6章')], ['g7b14', '三視圖', '6-3', V3('6-1', '第6章')]] },
+    // 國二、國三（2026-12-23）：單元名、順序＝動畫登記表 math/anim/reg-g8.js、reg-g9.js（翰林 115 學年度）；章節碼沒有「-」＝整章不分節
+    { id: 'g8a', name: '八上', ch: ['乘法公式與多項式', '二次方根與畢氏定理', '因式分解', '一元二次方程式', '統計資料處理'],
+      units: [['g8a1', '乘法公式', '1-1', V2('1-1')], ['g8a2', '多項式的加減', '1-2', V2('1-2')], ['g8a3', '多項式的乘除', '1-3', V2('1-3')], ['g8a4', '二次方根的意義', '2-1', V2('2-1')],
+        ['g8a5', '根式的運算', '2-2', V2('2-2')], ['g8a6', '畢氏定理', '2-3', V2('2-3')], ['g8a7', '提公因式與乘法公式作因式分解', '3-1', V2('3-1')], ['g8a8', '利用十字交乘法因式分解', '3-2', V2('3-2')],
+        ['g8a9', '因式分解法解一元二次方程式', '4-1', V2('4-1')], ['g8a10', '配方法與公式解', '4-2', V2('4-2')], ['g8a11', '應用問題', '4-3', V2('4-3')], ['g8a12', '統計資料處理', '5', V2('第5章')]] },
+    { id: 'g8b', name: '八下', ch: ['數列與級數', '線型函數與其圖形', '三角形的性質與尺規作圖', '平行與四邊形'],
+      units: [['g8b1', '認識數列與等差數列', '1-1', V2('1-1')], ['g8b2', '等差級數', '1-2', V2('1-2')], ['g8b3', '等比數列', '1-3', V2('1-3')], ['g8b4', '線型函數與其圖形', '2', V2('第2章')],
+        ['g8b5', '內角與外角', '3-1', V2('3-1')], ['g8b6', '基本的尺規作圖', '3-2', V2('3-2')], ['g8b7', '三角形的全等性質', '3-3', V2('3-3')], ['g8b8', '中垂線與角平分線性質', '3-4', V2('3-4')],
+        ['g8b9', '三角形的邊角關係', '3-5', V2('3-5')], ['g8b10', '平行線與截角性質', '4-1', V2('4-1')], ['g8b11', '平行四邊形', '4-2', V2('4-2')], ['g8b12', '特殊四邊形', '4-3', V2('4-3')]] },
+    { id: 'g9a', name: '九上', ch: ['相似形與三角比', '圓形', '推理證明與三角形的心'],
+      units: [['g9a1', '連比', '1-1', V2('1-1')], ['g9a2', '比例線段', '1-2', V2('1-2')], ['g9a3', '相似多邊形', '1-3', V2('1-3')], ['g9a4', '相似三角形的應用與三角比', '1-4', V2('1-4')],
+        ['g9a5', '點、線、圓', '2-1', V2('2-1')], ['g9a6', '圓心角與圓周角', '2-2', V2('2-2')], ['g9a7', '推理證明', '3-1', V2('3-1')], ['g9a8', '三角形的外心、內心與重心', '3-2', V2('3-2')]] },
+    { id: 'g9b', name: '九下', ch: ['二次函數', '統計與機率', '立體圖形'],
+      units: [['g9b1', '基本二次函數的圖形', '1-1', V2('1-1')], ['g9b2', '二次函數圖形與最大值、最小值', '1-2', V2('1-2', '1-1')], ['g9b3', '四分位數與盒狀圖', '2-1', V2('2-1')], ['g9b4', '機率', '2-2', V2('2-2')],
+        ['g9b5', '立體圖形', '3', V2('第3章', '3-1')]] }
   ];
   // EXTRA＝不算「一冊上線」的單元（沒有總複習、不進 MG_BOOKS；units 第 3 欄＝課本單元號）。2026-11-24～12-06 放五上單元七，12-07 五上整冊進 BOOKS 後清空（g5a7 的 k、題號不變）
   var EXTRA = [];
@@ -92,10 +108,22 @@
   // 值比較：數字／[分子,分母] 用有理數比；其他（字串、物件）比 JSON
   function isR(x) { return typeof x === 'number' || (Array.isArray(x) && x.length === 2 && x.every(function (y) { return typeof y === 'number' && Math.floor(y) === y; }) && x[1] !== 0); }
   function same(a, b) { return isR(a) && isR(b) ? eq(a, b) : JSON.stringify(a) === JSON.stringify(b); }
+  // 國二起（STRICT，bank 出題時才開）：用錯的方法不可以剛好算出正確答案——mc 的錯答、err 的錯答跟正解等值就換一組數字；√12 和 2√3 也算等值
+  var STRICT = false, HIT = false;
+  function valSame(a, b) { if (same(a, b)) return true; if (typeof a !== 'string' || typeof b !== 'string' || /[,，]/.test(a + b)) return false; var x = exParse(a), y = exParse(b); return !!(x && y && exEq(x.v, y.v)); }
+  function errHit(q) {
+    return (q.err || []).some(function (e) {
+      if (q.t === 'ex') { var xs = [].concat(e[0]).map(exParse), as = q.a.map(exParse); if (xs.indexOf(null) >= 0) throw new Error('err 的錯答看不懂：' + e[0]); var v = function (p) { return p.v; };
+        return Array.isArray(e[0]) ? (q.form === 'ratio' ? exRatio(xs.map(v), as.map(v)) : exSame(xs.map(v), as.map(v), q.any || q.sol)) : as.length === 1 && exEq(xs[0].v, as[0].v); }
+      if (Array.isArray(e[0]) && Array.isArray(e[0][0])) return q.t === 'nums' && e[0].every(function (y, i) { return eq(y, q.a[i]); });
+      return q.t === 'num' && isR(e[0]) && eq(e[0], q.a);
+    });
+  }
   // 選擇題：ans＝正解的值，wrong＝錯答候選（值），show＝值 → 顯示字（預設 fmt）。回 {t:'mc', opts, ov, a}
   function mc(ans, wrong, show, n) {
-    show = show || function (x) { return isR(x) ? fmt(x) : String(x); }; n = n || 4;
+    show = show || function (x) { return isR(x) ? fmt(x) : String(x); }; n = n || 4; ans = dR(ans); wrong = wrong.map(dR);
     var ov = [ans], seen = {}; seen[show(ans)] = 1;
+    if (STRICT) { if (wrong.some(function (w) { return valSame(w, ans); })) HIT = true; wrong = wrong.filter(function (w, i) { return !wrong.slice(0, i).some(function (x) { return valSame(x, w); }); }); }
     wrong.forEach(function (w) { var s = show(w); if (!seen[s] && !same(w, ans) && ov.length < 32) { seen[s] = 1; ov.push(w); } });
     var len = function (x) { return plain(show(x)).length; }, al = len(ans), rest = ov.slice(1);
     // 正解不能是唯一最長：先留一個不比正解短的錯答
@@ -111,13 +139,17 @@
     var a = []; cands.forEach(function (x, i) { if (ok(x)) a.push(i); });
     return { t: 'set', opts: cands.map(show), ov: cands.slice(), a: a };
   }
-  function num(a, o) { var q = { t: 'num', a: R(a) }; if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return q; }
-  function nums(a, labels, o) { var q = { t: 'nums', a: a.map(function (x) { return R(x); }), labels: labels }; if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return q; }
+  // 47.5 這種小數直接轉成有理數（只收到小數第 4 位；除不盡的請自己用 R(分子, 分母)）
+  function dR(x) { return typeof x === 'number' && Math.floor(x) !== x && Math.abs(x * 1e4 - Math.round(x * 1e4)) < 1e-6 ? R(Math.round(x * 1e4), 1e4) : x; }
+  function errR(q) { if (q.err && q.err.some(function (e) { return dR(e[0]) !== e[0]; })) q.err = q.err.map(function (e) { return [dR(e[0])].concat(e.slice(1)); }); return q; }
+  function num(a, o) { var q = { t: 'num', a: R(dR(a)) }; if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return errR(q); }
+  function nums(a, labels, o) { var q = { t: 'nums', a: a.map(function (x) { return R(dR(x)); }), labels: labels }; if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; }); return errR(q); }
   // q(題目, 解說, 答案物件, 驗算參數, 其他)：組一題
   function Q(q, why, ans, v, extra) { if (!ans) return null; var o = { q: q, why: why, v: v || {} }; Object.keys(ans).forEach(function (k) { o[k] = ans[k]; }); if (extra) Object.keys(extra).forEach(function (k) { o[k] = extra[k]; }); return o; }
   // ---- 國一（2026-12-03）----
   // 選擇題＋錯誤類型：wrong＝[[錯答值, e代碼], …] → 同 mc()，另附 oe（每個選項的 e，正解 null）
   function mce(ans, wrong, show, n) {
+    wrong = wrong.map(function (w) { return [dR(w[0])].concat(w.slice(1)); });
     var o = mc(ans, wrong.map(function (w) { return w[0]; }), show, n); if (!o) return null;
     o.oe = o.ov.map(function (x, i) { if (!i) return null; var w = wrong.filter(function (y) { return same(y[0], x); })[0]; return w ? w[1] || null : null; });
     return o;
@@ -145,7 +177,7 @@
     body = body.replace(/<text\b[^>]*? font-size="([\d.]+)"[^>]*/g, function (m, s) { return +s < w * 0.0422 ? m + ' style="--s:' + s + 'px"' : m; });
     return '<svg class="mg-svg" viewBox="0 0 ' + w + ' ' + h + '" width="' + w + '" height="' + h + '" role="img" aria-label="' + String(label || '').replace(/"/g, '') + '" style="--f:' + (w * 0.0366).toFixed(1) + 'px">' + body + '</svg>';
   }
-  function txt(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 16) + '" text-anchor="' + (o.a || 'middle') + '" font-weight="700" fill="' + (o.c || INK) + '">' + s + '</text>'; }
+  function txt(x, y, s, o) { o = o || {}; return '<text x="' + x + '" y="' + y + '" font-size="' + (o.fs || 16) + '" text-anchor="' + (o.a || 'middle') + '" font-weight="700" fill="' + (o.c || INK) + '">' + String(s).replace(RT_RE, '√<tspan text-decoration="overline">$1</tspan>') + '</text>'; }
   // 標字大約多寬（px，寧可算寬）：中文 1 字、英數 0.62 字；左右留白照它算，字才不會超出圖框被裁掉
   function tw(s, fs) { return String(s || '').split('').reduce(function (w, c) { return w + (c.charCodeAt(0) > 255 ? 1 : c === ' ' ? 0.3 : 0.62); }, 0) * (fs || 16); }
   // 長方體（斜投影）：l 長、w 寬、h 高（畫面比例），labels＝[長字, 寬字, 高字]
@@ -203,10 +235,148 @@
     num += txt(X(n) - 2, Y(0) - 6, 'x', { fs: 14, a: 'end' }) + txt(X(0) + 6, Y(n) + 10, 'y', { fs: 14, a: 'start' }) + txt(X(0) - 4, Y(0) + fs + 3, 'O', { fs: fs, a: 'end' });
     if (o.poly) b += '<polygon class="pg" points="' + o.poly.map(function (p) { return X(p[0]) + ',' + Y(p[1]); }).join(' ') + '" fill="#d6ecff" fill-opacity="0.7" stroke="#1971c2" stroke-width="2"/>';
     (o.lines || []).forEach(function (L) { var e = clip(L[0], L[1], L[2], n); if (e) b += '<line class="ln" x1="' + X(e[0][0]) + '" y1="' + Y(e[0][1]) + '" x2="' + X(e[1][0]) + '" y2="' + Y(e[1][1]) + '" stroke="' + (L[3] || '#1971c2') + '" stroke-width="3"/>'; });
+    (o.par || []).forEach(function (q) { var d = '', x, y; for (x = -n; x <= n + 1e-9; x += 0.1) { y = q[0] * (x - q[1]) * (x - q[1]) + q[2]; if (Math.abs(y) <= n) d += (d ? 'L' : 'M') + X(x) + ' ' + Y(y); } b += '<path class="pa" d="' + d + '" fill="none" stroke="' + (q[3] || '#1971c2') + '" stroke-width="3"/>'; });   // 拋物線 [a, h, k, 色]：y＝a(x−h)²＋k
     b += '<g stroke="#fff" stroke-width="2" style="paint-order:stroke">' + num + '</g>';   // 刻度數字畫在直線、三角形上面、描白邊，才不會被蓋住
     // 點的字放在離軸遠的那一側（x＜0 放左、y＜0 放下），才不會壓到軸上的刻度數字（12-03 實看 g7b4 的 B(−1, 5)）
     (o.pts || []).forEach(function (p) { var L = p[0] < 0 && p[0] > -n, D = p[1] < 0 && p[1] > -n; b += '<circle class="pt" cx="' + X(p[0]) + '" cy="' + Y(p[1]) + '" r="5" fill="#d9480f"/>' + (p[2] ? txt(X(p[0]) + (L ? -8 : 8), Y(p[1]) + (D ? 18 : -7), p[2], { fs: 14, a: L ? 'end' : 'start', c: '#d9480f' }) : ''); });
     return '<svg class="mg-svg" viewBox="0 0 ' + W + ' ' + W + '" width="' + W + '" height="' + W + '" role="img" aria-label="' + String(o.label || '坐標平面').replace(/"/g, '') + '" data-o="' + O + '" data-cs="' + cs + '">' + b + '</svg>';
+  }
+
+  // ================= 國二起：幾何圖（2026-12-23）=================
+  // 坐標小工具：點＝[x, y]，y 向上、單位隨意（fig 會自己縮放）；角度用度
+  var RAD = Math.PI / 180;
+  var G = {
+    on: function (o, r, deg) { return [o[0] + r * Math.cos(deg * RAD), o[1] + r * Math.sin(deg * RAD)]; },   // 圓 (o, r) 上 deg 度的點（0°＝右、逆時針）
+    at: function (a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; },                  // 線段 ab 上的點，t＝0.5 是中點
+    foot: function (p, a, b) { var x = b[0] - a[0], y = b[1] - a[1]; return G.at(a, b, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y)); },   // 垂足
+    meet: function (a, b, c, d) { var x = b[0] - a[0], y = b[1] - a[1], u = d[0] - c[0], v = d[1] - c[1], k = x * v - y * u; if (Math.abs(k) < 1e-9) throw new Error('兩線平行'); return G.at(a, b, ((c[0] - a[0]) * v - (c[1] - a[1]) * u) / k); },   // 直線 ab 和 cd 的交點
+    turn: function (p, c, deg) { var x = p[0] - c[0], y = p[1] - c[1], s = Math.sin(deg * RAD), k = Math.cos(deg * RAD); return [c[0] + x * k - y * s, c[1] + x * s + y * k]; },   // 繞 c 逆時針轉
+    sss: function (a, b, c) { var x = (a * a + c * c - b * b) / (2 * a); return { B: [0, 0], C: [a, 0], A: [x, Math.sqrt(c * c - x * x)] }; },   // 三邊長 BC＝a、CA＝b、AB＝c → 三個頂點（BC 在下面）
+    asa: function (B, a, C) { var t = Math.tan(B * RAD), u = Math.tan(C * RAD), x = a * u / (t + u); return { B: [0, 0], C: [a, 0], A: [x, x * t] }; },   // ∠B、BC＝a、∠C（不能是 90°）
+    dist: function (a, b) { return Math.sqrt(Math.pow(a[0] - b[0], 2) + Math.pow(a[1] - b[1], 2)); },
+    ang: function (a, v, b) { var d = Math.abs(Math.atan2(a[1] - v[1], a[0] - v[0]) - Math.atan2(b[1] - v[1], b[0] - v[0])) / RAD; return d > 180 ? 360 - d : d; }   // ∠avb
+  };
+  var COL = { r: '#d9480f', b: '#1971c2', g: '#2b8a3e', k: '#868e96' };
+  /* 幾何圖 fig(o)：三角形、四邊形、平行線、圓都用這一支。標字的位置自動找（避開線、弧、別的字），圖框自動放大到裝得下。
+     pt   {A:[0,0], B:[6,0], h:[3,2]}  點；一個字母一個點，大寫會標名字、小寫不標（輔助點）；nm {P:'甲'} 換成別的字
+     seg  ['AB', 'BC-'（虛線）, ['AC', 'r'|'b'|'g'|'k']（顏色）]；連著寫 'ABCA' ＝ AB、BC、CA
+     fill ['ABC']；circ [['O', 5 或 'A'（過 A 點）]]；arc [['O', 'A', 'B', 色]] 從 A 逆時針到 B；dot 'OP' 畫實心點
+     ang  [['BAC', '50°', 色]]（字可以空）；right ['ADB'] 直角記號；tick [['AB', 1]] 等長記號；par [['AB', 1]] 平行記號；len [['AB', '6']] 標在線段旁邊
+     標的數字會和圖核對：角度差 2° 以上、長度比例差 4% 以上就丟錯（示意圖寫 nts:true） */
+  function fig(o) {
+    var P = o.pt, W = o.w || 300, HM = o.h || 250, pad = 14, xs = [], ys = [], segs = [], cir = [], put = [], b = '', lab = '', fs = o.fs || 16;
+    var g = function (k) { if (!P[k]) throw new Error('fig：沒有點 ' + k); return P[k]; };
+    Object.keys(P).forEach(function (k) { xs.push(P[k][0]); ys.push(P[k][1]); });
+    (o.circ || []).forEach(function (c) { var r = typeof c[1] === 'number' ? c[1] : G.dist(g(c[0]), g(c[1])), p = g(c[0]); cir.push([c[0], r]); xs.push(p[0] - r, p[0] + r); ys.push(p[1] - r, p[1] + r); });
+    var x0 = Math.min.apply(0, xs), x1 = Math.max.apply(0, xs), y0 = Math.min.apply(0, ys), y1 = Math.max.apply(0, ys), k = Math.min((W - 2 * pad - 40) / ((x1 - x0) || 1), (HM - 2 * pad - 40) / ((y1 - y0) || 1));
+    var X = function (p) { return [(p[0] - x0) * k, (y1 - p[1]) * k]; }, S = {}; Object.keys(P).forEach(function (n) { S[n] = X(P[n]); });
+    var f1 = function (v) { return +v.toFixed(1); }, xy = function (p) { return f1(p[0]) + ' ' + f1(p[1]); };
+    var ln = function (p, q, c, w, d) { return '<line x1="' + f1(p[0]) + '" y1="' + f1(p[1]) + '" x2="' + f1(q[0]) + '" y2="' + f1(q[1]) + '" stroke="' + (c || INK) + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"' + (d ? ' stroke-dasharray="6 5"' : '') + '/>'; };
+    (o.fill || []).forEach(function (s, i) { b += '<path d="M' + s.split('').map(function (c) { return xy(X(g(c))); }).join('L') + 'Z" fill="' + ['#d6ecff', '#fff0c9', '#d9f2e0'][i % 3] + '" fill-opacity="0.75"/>'; });
+    cir.forEach(function (c) { var p = S[c[0]]; b += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + f1(c[1] * k) + '" fill="none" stroke="' + INK + '" stroke-width="2"/>'; });
+    var arcD = function (p, r, a, q) { var sw = (q - a) % 360; if (sw <= 0) sw += 360; return 'M' + xy([p[0] + r * Math.cos(a * RAD), p[1] - r * Math.sin(a * RAD)]) + 'A' + f1(r) + ' ' + f1(r) + ' 0 ' + (sw > 180 ? 1 : 0) + ' 0 ' + xy([p[0] + r * Math.cos(q * RAD), p[1] - r * Math.sin(q * RAD)]); };
+    var dir = function (v, a) { return Math.atan2(g(a)[1] - g(v)[1], g(a)[0] - g(v)[0]) / RAD; };
+    (o.arc || []).forEach(function (a) { b += '<path d="' + arcD(S[a[0]], G.dist(g(a[0]), g(a[1])) * k, dir(a[0], a[1]), dir(a[0], a[2])) + '" fill="none" stroke="' + (COL[a[3]] || COL.r) + '" stroke-width="4"/>'; });
+    (o.seg || []).forEach(function (s) { var c = Array.isArray(s) ? s[1] : '', t = Array.isArray(s) ? s[0] : s, d = /-$/.test(t), i; t = t.replace('-', ''); for (i = 0; i + 1 < t.length; i++) { var p = X(g(t[i])), q = X(g(t[i + 1])); segs.push([p, q]); b += ln(p, q, COL[c], c ? 3 : 2, d); } });
+    var U = function (p, q) { var d = G.dist(p, q) || 1; return [(q[0] - p[0]) / d, (q[1] - p[1]) / d]; };
+    (o.right || []).forEach(function (s) { var v = S[s[1]], u = U(v, X(g(s[0]))), w = U(v, X(g(s[2]))), m = 11; if (Math.abs(G.ang(g(s[0]), g(s[1]), g(s[2])) - 90) > 1) throw new Error('fig：' + s + ' 不是直角'); b += '<path d="M' + xy([v[0] + u[0] * m, v[1] + u[1] * m]) + 'L' + xy([v[0] + (u[0] + w[0]) * m, v[1] + (u[1] + w[1]) * m]) + 'L' + xy([v[0] + w[0] * m, v[1] + w[1] * m]) + '" fill="none" stroke="' + INK + '" stroke-width="2"/>'; put.push([v[0] + (u[0] + w[0]) * 6 - 6, v[1] + (u[1] + w[1]) * 6 - 6, 12, 12]); });
+    [['tick', function (c, u, n) { return ln([c[0] - n[0] * 6, c[1] - n[1] * 6], [c[0] + n[0] * 6, c[1] + n[1] * 6], COL.r); }], ['par', function (c, u, n) { return ln([c[0] - u[0] * 7 - n[0] * 6, c[1] - u[1] * 7 - n[1] * 6], c, COL.b) + ln([c[0] - u[0] * 7 + n[0] * 6, c[1] - u[1] * 7 + n[1] * 6], c, COL.b); }]].forEach(function (T) {
+      (o[T[0]] || []).forEach(function (s) { var p = X(g(s[0][0])), q = X(g(s[0][1])), u = U(p, q), m = G.at(p, q, T[0] === 'par' ? 0.62 : 0.5), i; for (i = 0; i < (s[1] || 1); i++) { var c = [m[0] + u[0] * 5 * (i - ((s[1] || 1) - 1) / 2), m[1] + u[1] * 5 * (i - ((s[1] || 1) - 1) / 2)]; b += T[1](c, u, [-u[1], u[0]]); put.push([c[0] - 7, c[1] - 7, 14, 14]); } });
+    });
+    // ---- 標字：在想要的方向附近試一圈，挑壓到最少東西的位置 ----
+    function hit(B, sg) {   // 線段和方框（放大 1px）有沒有碰到
+      var t0 = 0, t1 = 1, p = sg[0], d = [sg[1][0] - p[0], sg[1][1] - p[1]], i;
+      for (i = 0; i < 2; i++) { var lo = B[i] - 1, hi = B[i] + B[i + 2] + 1; if (Math.abs(d[i]) < 1e-9) { if (p[i] < lo || p[i] > hi) return false; } else { var a = (lo - p[i]) / d[i], c = (hi - p[i]) / d[i]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); } }
+      return t0 < t1;
+    }
+    function cost(B) {
+      var n = 0;
+      put.forEach(function (q) { if (B[0] < q[0] + q[2] && q[0] < B[0] + B[2] && B[1] < q[1] + q[3] && q[1] < B[1] + B[3]) n += 10; });
+      segs.forEach(function (s) { if (hit(B, s)) n += 6; });
+      cir.forEach(function (c) { var p = S[c[0]], r = c[1] * k, ds = [[0, 0], [1, 0], [0, 1], [1, 1], [0.5, 0], [0.5, 1], [0, 0.5], [1, 0.5]].map(function (e) { return G.dist(p, [B[0] + e[0] * B[2], B[1] + e[1] * B[3]]); }); if (Math.min.apply(0, ds) < r && Math.max.apply(0, ds) > r) n += 6; });
+      return n;
+    }
+    var bad = 0;
+    function place(c, s, a0, ds, span, col, z) {   // c 錨點、a0 想要的方向（度，y 向上）、ds 距離候選、span 可以偏多少度
+      var w = tw(String(s).replace(/[{}]/g, ''), z), h = z * 1.05, best = null;
+      ds.forEach(function (d, di) { for (var t = 0; t <= span; t += 15) [t, -t].forEach(function (e) { var a = (a0 + e) * RAD, m = [c[0] + Math.cos(a) * (d + w / 2 * Math.abs(Math.cos(a))), c[1] - Math.sin(a) * (d + h / 2 * Math.abs(Math.sin(a)))], B = [m[0] - w / 2, m[1] - h / 2, w, h], v = cost(B) + t / 40 + di * 0.6; if (!best || v < best[0]) best = [v, m, B]; }); });
+      if (best[0] >= 6) bad++;
+      put.push(best[2]); lab += txt(f1(best[1][0]), f1(best[1][1] + z * 0.36), s, { fs: z, c: col });
+    }
+    var num = function (s) { var m = /^(\d+(?:\.\d+)?)(?:°| ?(?:公分|公尺|cm|m))?$/.exec(String(s || '')); return m ? +m[1] : null; }, sc = 0;
+    (o.dot || '').split('').forEach(function (c) { var p = X(g(c)); b += '<circle cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="3.5" fill="' + INK + '"/>'; });
+    (o.ang || []).forEach(function (s) {
+      var t = s[0], v = t[1], a = dir(v, t[0]), c = dir(v, t[2]), sw = (c - a + 720) % 360, p = X(g(v)), deg = num(s[1]); if (sw > 180) { var y = a; a = c; c = y; sw = 360 - sw; }
+      if (deg != null && !o.nts && Math.abs(deg - sw) > 2) throw new Error('fig：∠' + t + ' 標 ' + s[1] + '，圖上是 ' + sw.toFixed(1) + '°');
+      var r = sw < 35 ? 30 : 20; b += '<path d="' + arcD(p, r, a, c) + '" fill="none" stroke="' + (COL[s[2]] || COL.r) + '" stroke-width="2.5"/>';
+      if (o.arcs) for (var i = 0, at = function (j) { var z = (a + sw * j / 6) * RAD; return [p[0] + r * Math.cos(z), p[1] - r * Math.sin(z)]; }; i < 6; i++) segs.push([at(i), at(i + 1)]);   // 標字也要避開角的弧
+      if (s[1]) place(p, s[1], a + sw / 2, [r + 3, r + 10, r + 18, r + 28, r + 40], Math.max(0, Math.min(30, sw / 2 - 10)), COL[s[2]] || COL.r, fs - 1);
+    });
+    var cen = [0, 0], ns = Object.keys(S); ns.forEach(function (n) { cen[0] += S[n][0] / ns.length; cen[1] += S[n][1] / ns.length; });
+    (o.len || []).forEach(function (s) {
+      var A = g(s[0][0]), B = g(s[0][1]), v = num(s[1]), d = G.dist(A, B); if (v && !o.nts) { if (sc && Math.abs(v / d / sc - 1) > 0.04) throw new Error('fig：' + s[0] + ' 標 ' + s[1] + '，跟別的長度比例不合'); sc = sc || v / d; }
+      var p = X(A), q = X(B), m = G.at(p, q, 0.5), a = Math.atan2(-(q[1] - p[1]), q[0] - p[0]) / RAD + 90, out = [m[0] - cen[0], cen[1] - m[1]]; if (Math.cos(a * RAD) * out[0] + Math.sin(a * RAD) * out[1] < 0) a += 180;
+      place(m, s[1], a, [4, 7, 12], 0, COL.b, fs - 1); });
+    ns.forEach(function (n) {
+      if (!/^[A-Z]$/.test(n)) return; var p = S[n], c = cen, on = cir.filter(function (q) { return Math.abs(G.dist(P[q[0]], P[n]) - q[1]) < 1e-6; })[0]; if (on) c = S[on[0]];
+      var a = G.dist(p, c) < 1 ? -90 : Math.atan2(-(p[1] - c[1]), p[0] - c[0]) / RAD; place(p, (o.nm || {})[n] || n, a, [5, 8, 13], 180, INK, fs);
+    });
+    if (bad && (!o.crowd || o.arcs)) { var er = new Error('fig：有 ' + bad + ' 個字找不到不壓線的位置（圖放大一點、少標幾個，或 crowd:true 自己看過）'); er.redo = true; throw er; }   // redo：出題時換一組數字重抽
+    if (o.arcs == null && (o.ang || []).length) try { return fig(Object.assign({}, o, { arcs: true })); } catch (e) { if (!e.redo) throw e; }   // 再排一次，這次連角的弧也避開；擠不下就用上面那張（先後不能換，不然重抽的次數會變、題目跟著變）
+    // 圖框：線、圓、字都裝得下
+    var L = [0, 0, (x1 - x0) * k, (y1 - y0) * k]; put.forEach(function (q) { L[0] = Math.min(L[0], q[0]); L[1] = Math.min(L[1], q[1]); L[2] = Math.max(L[2], q[0] + q[2]); L[3] = Math.max(L[3], q[1] + q[3]); });
+    var dx = 6 - L[0], dy = 6 - L[1];
+    return svgWrap(Math.ceil(L[2] - L[0] + 12), Math.ceil(L[3] - L[1] + 12), '<g transform="translate(' + f1(dx) + ' ' + f1(dy) + ')">' + b + lab + '</g>', o.label || '幾何圖');
+  }
+  // 盒狀圖：rows＝[[名稱, [最小, Q1, 中位數, Q3, 最大]]…]，ax＝{min, max, step}（只畫圖，不標五個數）
+  function boxplot(rows, ax, o) {
+    o = o || {}; var L = 14 + Math.max.apply(0, rows.map(function (r) { return tw(r[0], 14); })), k = (330 - L - 24) / (ax.max - ax.min), X = function (v) { return +(L + 10 + (v - ax.min) * k).toFixed(1); }, b = '', y = 14, v;
+    var ln = function (a, c, d, e, w) { return '<line x1="' + a + '" y1="' + c + '" x2="' + d + '" y2="' + e + '" stroke="' + INK + '" stroke-width="' + (w || 2) + '"/>'; };
+    rows.forEach(function (r) {
+      var a = r[1], m = y + 24; if (a.some(function (x, i) { return i && x < a[i - 1]; })) throw new Error('boxplot：五個數要由小到大');
+      b += txt(L, m + 5, r[0], { a: 'end', fs: 14 }) + ln(X(a[0]), m, X(a[1]), m) + ln(X(a[3]), m, X(a[4]), m) + ln(X(a[0]), m - 8, X(a[0]), m + 8) + ln(X(a[4]), m - 8, X(a[4]), m + 8) + '<rect x="' + X(a[1]) + '" y="' + (m - 14) + '" width="' + (X(a[3]) - X(a[1])).toFixed(1) + '" height="28" fill="#d6ecff" stroke="' + INK + '" stroke-width="2"/>' + ln(X(a[2]), m - 14, X(a[2]), m + 14, 3); y += 44; });
+    b += ln(L + 4, y + 4, 326, y + 4); for (v = ax.min; v <= ax.max + 1e-9; v += ax.step) b += ln(X(v), y, X(v), y + 8) + txt(X(v), y + 23, fmt(R(Math.round(v * 100), 100), 'dec'), { fs: 13 });
+    return svgWrap(338, y + 32, b, o.label || '盒狀圖');
+  }
+  // 統計圖：o＝{x:[組界 0,10,20…]（直方圖／折線畫在組中點，cum:true 畫在上組界）或 [名稱…], y:[次數…], kind:'bar'|'line', top 縱軸最大, step, xt, yt}
+  function chart(o) {
+    if (!(o.top > 0 && o.step > 0)) throw new Error('chart：要給 top（縱軸最大）和 step（一格多少）');
+    var n = o.y.length, edge = o.x.length === n + 1, L = 44, T = 26, w = 300 - L, h = 170, cw = w / n, X = function (i) { return +(L + i * cw).toFixed(1); }, Y = function (v) { return +(T + h - v / o.top * h).toFixed(1); }, b = '', v, i, z = 13;
+    for (v = 0; v <= o.top + 1e-9; v += o.step) b += '<line x1="' + L + '" y1="' + Y(v) + '" x2="' + (L + w) + '" y2="' + Y(v) + '" stroke="' + (v ? '#cfd8e3' : INK) + '" stroke-width="' + (v ? 1 : 2) + '"/>' + txt(L - 6, Y(v) + 5, +v.toFixed(2), { a: 'end', fs: z });
+    b += '<line x1="' + L + '" y1="' + T + '" x2="' + L + '" y2="' + (T + h) + '" stroke="' + INK + '" stroke-width="2"/>';
+    if (o.kind === 'line') { var p = o.y.map(function (y, i) { return [X(o.cum ? i + 1 : i + 0.5), Y(y)]; }); if (o.cum) p.unshift([X(0), Y(0)]); b += '<polyline points="' + p.map(function (q) { return q.join(','); }).join(' ') + '" fill="none" stroke="#1971c2" stroke-width="3"/>' + p.map(function (q) { return '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4" fill="#d9480f"/>'; }).join(''); }
+    else o.y.forEach(function (y, i) { var g = edge ? 0 : cw * 0.18; b += '<rect x="' + (X(i) + g).toFixed(1) + '" y="' + Y(y) + '" width="' + (cw - 2 * g).toFixed(1) + '" height="' + (T + h - Y(y)).toFixed(1) + '" fill="#d6ecff" stroke="' + INK + '" stroke-width="2"/>'; });
+    for (i = 0; i < o.x.length; i++) b += txt(edge ? X(i) : X(i + 0.5), T + h + 18, o.x[i], { fs: z });
+    return svgWrap(330, T + h + 44, b + txt(L - 8, 15, o.yt || '', { a: 'start', fs: z }) + txt(L + w, T + h + 37, o.xt || '', { a: 'end', fs: z }), o.label || '統計圖');
+  }
+  // 立體圖：kind 'prism' 直角柱、'pyramid' 正角錐（n＝底面幾邊形）、'cyl' 圓柱、'cone' 圓錐；o＝{n, r 半徑, h 高（畫面 px）, lab:{h, r, s 底邊, l 斜高}}；長方體用 box
+  function solid(kind, o) {
+    o = o || {}; var r = o.r || 70, h = o.h || 120, e = 0.34; if (r < 20 || h < 20) throw new Error('solid：r、h 是畫面大小（px，20 以上），真正的長度寫在 lab'); var cx = 100, y1 = 20 + (kind === 'prism' || kind === 'cyl' ? r * e : 0) + h, l = o.lab || {}, b = '', i, n = o.n || 4, tip = [cx, y1 - h], P = [], v = function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); };
+    var ln = function (p, q, d, c) { return '<path d="M' + v(p) + 'L' + v(q) + '" fill="none" stroke="' + (c || INK) + '" stroke-width="2"' + (d ? ' stroke-dasharray="6 5"' : '') + '/>'; }, C = [cx, y1];
+    var half = function (y, up, d) { return '<path d="M' + (cx - r) + ' ' + y + 'A' + r + ' ' + (r * e).toFixed(1) + ' 0 0 ' + (up ? 1 : 0) + ' ' + (cx + r) + ' ' + y + '" fill="none" stroke="' + INK + '" stroke-width="2"' + (d ? ' stroke-dasharray="6 5"' : '') + '/>'; };
+    if (kind === 'cyl' || kind === 'cone') {
+      b = half(y1, true, true) + half(y1, false); if (kind === 'cyl') b += half(y1 - h, true) + half(y1 - h, false) + ln([cx - r, y1], [cx - r, y1 - h]) + ln([cx + r, y1], [cx + r, y1 - h]); else b += ln([cx - r, y1], tip) + ln([cx + r, y1], tip);
+      if (l.r) b += ln(C, [cx + r, y1], true, COL.r) + txt(cx + r / 2, y1 - 5, l.r, { fs: 15, c: COL.r });
+      if (l.h) b += kind === 'cyl' ? txt(cx + r + 8, y1 - h / 2 + 5, l.h, { a: 'start', fs: 15, c: COL.b }) : ln(C, tip, true, COL.b) + txt(cx - 5, y1 - h * 0.35, l.h, { a: 'end', fs: 15, c: COL.b });
+      if (l.l) b += txt(cx + r / 2 + 12, y1 - h / 2, l.l, { a: 'start', fs: 15, c: COL.g });
+    } else {
+      var a0 = -90 - 180 / n + (n === 4 ? 18 : n === 3 ? 12 : n % 2 ? 0 : 90 / n);   // 偶數角：轉一點，前後的側稜才不會疊成一條
+       for (i = 0; i < n; i++) P.push([cx + r * Math.cos((a0 + 360 / n * i) * RAD), y1 - r * e * Math.sin((a0 + 360 / n * i) * RAD)]);
+      var far = P.map(function (p, i) { return (p[1] + P[(i + 1) % n][1]) / 2 < y1 - 0.5; }), back = P.map(function (p, i) { return far[i] && far[(i + n - 1) % n]; }), up = P.map(function (p) { return [p[0], p[1] - h]; }), xs = P.map(function (p) { return p[0]; });   // far[i]＝底邊 i 朝後面、看不到；兩邊都朝後的頂點，側稜也看不到
+      P.forEach(function (p, i) { var j = (i + 1) % n; b += ln(p, P[j], far[i]); if (kind === 'prism') b += ln(p, up[i], back[i]) + ln(up[i], up[j]); else b += ln(p, tip, back[i]); });
+      if (l.s) b += txt((P[0][0] + P[1][0]) / 2, Math.max(P[0][1], P[1][1]) + 19, l.s, { fs: 15, c: COL.r });
+      if (l.h) b += kind === 'prism' ? txt(Math.max.apply(0, xs) + 8, y1 - h / 2 + 5, l.h, { a: 'start', fs: 15, c: COL.b }) : ln(C, tip, true, COL.b) + txt(cx - 5, y1 - h * 0.4, l.h, { a: 'end', fs: 15, c: COL.b });
+      if (l.l) { var m = [(P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2]; b += ln(m, tip, false, COL.g) + txt((m[0] * 0.8 + tip[0] * 0.2) + 6, m[1] * 0.8 + tip[1] * 0.2, l.l, { a: 'start', fs: 15, c: COL.g }); }
+    }
+    return svgWrap(cx + r + 20 + Math.max(tw(l.h, 15), tw(l.l, 15)), Math.ceil(y1 + r * e + 26), b, o.label || { prism: '角柱', pyramid: '角錐', cyl: '圓柱', cone: '圓錐' }[kind]);
+  }
+  // 樹狀圖（最多兩層）：[['正', ['正', '反']], ['反', ['正', '反']]]，hd＝['第 1 次', '第 2 次']
+  function tree(t, hd) {
+    var b = '', y = hd ? 38 : 16, rh = 28, n = t.reduce(function (s, x) { return s + Math.max(1, (x[1] || []).length); }, 0), mid = y + n * rh / 2 - 6;
+    if (hd) b += txt(96, 18, hd[0], { fs: 14 }) + (hd[1] ? txt(206, 18, hd[1], { fs: 14 }) : '');
+    var ln = function (a, c, d, e) { return '<line x1="' + a + '" y1="' + c + '" x2="' + d + '" y2="' + e + '" stroke="' + INK + '" stroke-width="2"/>'; };
+    t.forEach(function (x) { var ks = x[1] || [], h = Math.max(1, ks.length) * rh, m = y + h / 2 - 6; b += ln(14, mid, 70, m) + txt(96, m + 5, x[0], { fs: 15 }); ks.forEach(function (s, i) { var q = y + i * rh + 8; b += ln(122, m, 180, q) + txt(206, q + 5, s, { fs: 15 }); }); y += h; });
+    return svgWrap(250, y + 4, b, '樹狀圖');
   }
 
   // ================= 單元資料 =================
@@ -225,7 +395,7 @@
   // 國一另有：checks（理解關卡，id <單元>-x<n>）、lit（素養題組，id <單元>-L<n>，小題 -L<n>q<m>）、e0（本節預設錯誤類型）、learn（學頁元件，g7-ui.js 畫）
   function unit(u) {
     if (!u || !bookOf(u.id)) throw new Error('unknown unit ' + (u && u.id));
-    if (isG7(u.id)) (u.gens || []).forEach(function (g) { if (!/^[a-zA-Z]+$/.test(g.k) || /^w/.test(g.k) || g.k === 'x' || g.k === 'L') throw new Error(u.id + ': 本節 gens 的 k 只能用英文字母、不能 w 開頭、不能是 x／L：' + g.k); });
+    if (track(u.id) === 'J1') (u.gens || []).forEach(function (g) { if (!/^[a-zA-Z]+$/.test(g.k) || /^w/.test(g.k) || g.k === 'x' || g.k === 'L') throw new Error(u.id + ': 本節 gens 的 k 只能用英文字母、不能 w 開頭、不能是 x／L：' + g.k); });
     (u.fixed || []).forEach(function (q) { q.id = u.id + '-' + q.k; q.u = u.id; q.d = q.d || 1; });
     (u.checks || []).forEach(function (q, i) { q.id = u.id + '-x' + (i + 1); q.u = u.id; q.k = 'x'; q.d = q.d || 1; });
     UNITS[u.id] = u; delete BANK[u.id]; delete LITC[u.id]; return u;
@@ -252,27 +422,28 @@
   function checks(uid) { return (UNITS[uid] || {}).checks || []; }
   // 理解關卡過關（E12）：okSet＝kids_mg.c；一般關＝這關每題都答對過；關 0 先備小測（g7a9 8 題）＝答對 3/4（8 題對 6 題，規格 §6-2）
   function gatePass(qs, okSet) { var n = qs.filter(function (q) { return +okSet[q.id] > 0; }).length; return qs.length > 0 && (qs[0].gate === 0 ? n >= Math.ceil(qs.length * 0.75) : n === qs.length); }
-  // 一個單元的題庫（照 gens 順序；同一單元題目文字重複、或出題回 null（例：選擇題湊不出合格選項）就換種子重抽，最多 30 次）
+  // 一個單元的題庫（照 gens 順序；同一單元題目文字重複、或出題回 null（例：選擇題湊不出合格選項）就換種子重抽，最多 30 次；國二起也會因為錯法撞答案、圖標不下重抽，最多 120 次）
   // 國一：gens 後面接 MG.more 的作者題（gens 順序＝本節 gens、再作者題，上線後不動）
   function bank(uid) {
     if (BANK[uid]) return BANK[uid];
     var u = UNITS[uid]; if (!u) return [];
-    var out = [], seen = {}, ks = {};
+    var out = [], seen = {}, ks = {}, why = ''; STRICT = /^g[89]/.test(uid);
     u.gens.concat((MORE[uid] || {}).gens || []).forEach(function (g) {
       if (isG7(uid)) { if (ks[g.k]) throw new Error(uid + ': gens 的 k 重複 ' + g.k); ks[g.k] = 1; }
       for (var i = 0; i < g.n; i++) {
         var q = null;
-        for (var t = 0; t < 30; t++) {
-          var x = g.f(rng(uid + '|' + g.k + '|' + i + (t ? '|' + t : '')), H, i);
+        for (var t = 0; t < (STRICT ? 120 : 30); t++) {
+          HIT = false; var x; try { x = g.f(rng(uid + '|' + g.k + '|' + i + (t ? '|' + t : '')), H, i); } catch (e) { if (!e.redo) { STRICT = false; throw e; } why = e.message; continue; }
+          if (STRICT && x && (HIT || errHit(x))) continue;   // 錯的方法剛好算出正確答案
           var key = x && plain(x.q) + '|' + (x.opts || []).join('|');
           if (x && !seen[key]) { seen[key] = 1; q = x; break; }
         }
-        if (!q) throw new Error('cannot make distinct question ' + uid + ' ' + g.k + ' ' + i);
+        if (!q) { STRICT = false; throw new Error('cannot make distinct question ' + uid + ' ' + g.k + ' ' + i + (HIT ? '（錯的方法一直剛好算出正確答案，換一批數字）' : why ? '（' + why + '）' : '')); }
         q.id = uid + '-' + g.k + i; q.u = uid; q.k = g.k; q.d = g.d; if (g.ext) q.ext = true; if (g.src && q.src == null) q.src = g.src;   // 作者模板 src:'tpl'
         out.push(q);
       }
     });
-    return (BANK[uid] = out);
+    STRICT = false; return (BANK[uid] = out);
   }
   function byId(qid) {
     var m = /^(g[5-9][ab]\d+)-/.exec(String(qid || '')); if (!m) return null;
@@ -429,6 +600,7 @@
         return OK;
       }
     }
+    if (Q.t === 'ex') return exCheck(Q, v);
     return bad('');
   }
   function errMsg2(Q, ps) { var row = errRow(Q, ps); return row ? row[1] : ''; }
@@ -442,10 +614,11 @@
       case 'nums':
         if (Q.form === 'pt') return '(' + Q.a.map(function (x) { return fmt(x, 'dec'); }).join(', ') + ')';
         if (Q.form === 'lin') return linText(Q.a, Q.labels);
-        return Q.a.map(function (x, i) { return fmt(x, Q.fr ? '' : 'dec') + (Q.labels && Q.labels[i] ? ' ' + Q.labels[i] : ''); }).join(' ');
+        return Q.a.map(function (x, i) { return (Q.pre && Q.pre[i] || '') + fmt(x, Q.fr ? '' : 'dec') + (Q.labels && Q.labels[i] ? ' ' + Q.labels[i] : ''); }).join(' ');
       case 'grid': return Q.a.map(function (p) { return '(' + fmt(p[0]) + ', ' + fmt(p[1]) + ')'; }).join('、');
       case 'mc': return Q.opts[Q.a];
       case 'set': return Q.a.map(function (i) { return Q.opts[i]; }).join('、');
+      case 'ex': return exText(Q);
     }
     return '';
   }
@@ -459,14 +632,201 @@
     return s || '0';
   }
 
+  // ================= 國二起：算式格（t:'ex'，2026-12-23）=================
+  // 根式、多項式、因式分解、π 的倍數、兩個解、比 共用一種作答：打什麼都先算成「值」再比，等值就是對；等值但沒化簡只提醒（同國一約分的規矩）。
+  // 值＝{'根號裡的數|文字': 有理數}：3＋2√5 → {'1|':3,'5|':2}、6π → {'1|π':6}、x²−5x → {'1|xx':1,'1|x':−5}
+  function exAdd(a, b, k) { var o = {}; [[a, 1], [b, k || 1]].forEach(function (p) { Object.keys(p[0]).forEach(function (t) { var v = add(o[t] || 0, mul(p[0][t], p[1])); if (v[0]) o[t] = v; else delete o[t]; }); }); return o; }
+  function exMul(a, b) {
+    var o = {};
+    Object.keys(a).forEach(function (s) { Object.keys(b).forEach(function (t) {
+      var p = s.split('|'), q = t.split('|'), g = gcd(+p[0], +q[0]), one = {};
+      one[(p[0] / g) * (q[0] / g) + '|' + (p[1] + q[1]).split('').sort().join('')] = mul(mul(a[s], b[t]), g);   // √p×√q＝g√(p/g×q/g)
+      o = exAdd(o, one);
+    }); });
+    return o;
+  }
+  var exNum = function (r) { r = R(r); return r[0] ? { '1|': r } : {}; };
+  var exEq = function (a, b) { return !Object.keys(exAdd(a, b, -1)).length; };
+  var exConst = function (v) { return Object.keys(v).every(function (k) { return /\|$/.test(k); }); };
+  function exInv(v) {   // 倒數：只收常數，根號最多兩項（乘共軛）
+    var ks = Object.keys(v); if (!ks.length || !exConst(v) || ks.length > 2) return null;
+    if (ks.length === 1) { var n = +ks[0].split('|')[0], o = {}; o[ks[0]] = div(1, mul(v[ks[0]], n)); return o; }
+    var c = {}; c[ks[0]] = v[ks[0]]; c[ks[1]] = mul(v[ks[1]], -1);
+    var i = exInv(exMul(v, c)); return i && exMul(c, i);
+  }
+  function exSqrt(r) {   // √(p/q)＝√(pq)/q，再把平方因數搬出來；負數沒有
+    r = R(r); if (r[0] < 0) return null;
+    var n = r[0] * r[1], k = 1, i; for (i = 2; i * i <= n; i++) while (n % (i * i) === 0) { n /= i * i; k *= i; }
+    var o = {}; if (n) o[n + '|'] = R(k, r[1]); return o;
+  }
+  // 係數的公因數（全部是整數才算；不是回 0）
+  function exCont(v) { return Object.keys(v).reduce(function (g, k) { return g === null || v[k][1] !== 1 ? null : gcd(g, v[k][0]); }, 0) || 0; }
+  // 算式字串 → {v 值, n 寫了幾項, fac:[含文字的因式…], f:{還沒化簡的地方}}；看不懂＝null。收：＋ − × · ÷ / ( ) √ π ² ³ ^、一個字母的文字、1又3/4
+  // 乘除由左到右、省略的 × 也一樣：3√2/2＝(3√2)/2、1/2x＝(1/2)x
+  function exParse(s) {
+    s = z2h(s).replace(/√\{([^{}]*)\}/g, '√($1)').replace(FR_RE, '(($1)/($2))').replace(/[＋﹢]/g, '+').replace(/[–﹣]/g, '-').replace(/[×✕＊·．]/g, '*').replace(/÷/g, '/').replace(/[（［]/g, '(').replace(/[）］]/g, ')').replace(/²/g, '^2').replace(/³/g, '^3').replace(/[Ａ-Ｚａ-ｚ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/pi/gi, 'π').toLowerCase();
+    if (!s || s.length > 60) return null;
+    var f = {}, i = 0, mx = parseNum(s);
+    if (mx) { var fm = /(\d+)\s*\/\s*(\d+)$/.exec(s); if (fm && (gcd(+fm[1], +fm[2]) !== 1 || +fm[2] === 1)) f.frac = 1; return { v: exNum(mx), n: 1, fac: [], f: f }; }
+    s = s.replace(/\s+/g, '');
+    var bad = function () { throw new Error('ex'); };
+    function sum() {
+      var t = { v: {}, n: 0, fac: [] }, sg = 1, first = true, x;
+      for (;;) {
+        if (s[i] === '+' || s[i] === '-') { sg = s[i] === '-' ? -1 : 1; i++; } else if (!first) break; else sg = 1;
+        x = prod(); if (sg < 0 && x.n > 1 && !exConst(x.v)) f.par = 1; t.v = exAdd(t.v, x.v, sg); t.n += x.n; t.fac = first ? x.fac : null; first = false;
+      }
+      if (!t.fac) t.fac = exConst(t.v) ? [] : [t.v];
+      return t;
+    }
+    function prod() {
+      var x = pow(), t = { v: x.v, n: x.n, fac: x.fac }, ints = x.num ? 1 : 0, rads = x.rad ? 1 : 0, op;
+      while (i < s.length && !/[+\-)]/.test(s[i])) {
+        op = s[i] === '*' || s[i] === '/' ? s[i++] : '*'; x = pow();
+        if (op === '/') {
+          var inv = exInv(x.v); if (!inv) bad();
+          if (Object.keys(x.v).some(function (k) { return k !== '1|'; })) f.den = 1;
+          else { var c = exCont(t.v), d = x.v['1|']; if (!c || d[1] !== 1 || d[0] < 2 || gcd(c, d[0]) !== 1) f.frac = 1; }
+          t.v = exMul(t.v, inv);
+        } else { if (t.n > 1 || x.n > 1) f.par = 1; t.v = exMul(t.v, x.v); t.n *= x.n; t.fac = t.fac.concat(x.fac); if (x.num) ints++; if (x.rad) rads++; }
+      }
+      if (ints > 1 || rads > 1) f.mul = 1;
+      return t;
+    }
+    function pow() {
+      var sg = 1; if (s[i] === '-') { sg = -1; i++; }
+      var x = atom(), m, k, j, v, fac;
+      if (s[i] === '^') {
+        m = /^\^\(?(\d)\)?/.exec(s.slice(i)); if (!m || +m[1] > 6) bad(); i += m[0].length; k = +m[1];
+        if (x.num || x.rad) f.mul = 1; if (x.n > 1) f.par = 1;
+        v = exNum(1); fac = []; for (j = 0; j < k; j++) { v = exMul(v, x.v); fac = fac.concat(x.fac); }
+        x = { v: v, n: Math.pow(x.n, k), fac: fac };
+      }
+      if (sg < 0) x = { v: exMul(x.v, exNum(-1)), n: x.n, fac: x.fac, num: x.num, rad: x.rad };
+      return x;
+    }
+    function atom() {
+      var m = /^\d+(\.\d+)?/.exec(s.slice(i)), x, r, k;
+      if (m) { i += m[0].length; return { v: exNum(fromDec(m[0])), n: 1, fac: [], num: true }; }
+      if (s[i] === '√') {
+        i++; x = atom(); k = Object.keys(x.v); if (k.length > 1 || (k.length && k[0] !== '1|')) bad();
+        r = x.v['1|'] || [0, 1]; x = exSqrt(r); if (!x) bad();
+        k = Object.keys(x)[0]; if (r[1] !== 1 || k !== r[0] + '|' || k === '1|') f.rad = 1;
+        return { v: x, n: 1, fac: [], rad: true };
+      }
+      if (s[i] === '(') { i++; x = sum(); if (s[i++] !== ')') bad(); if (x.n > Math.max(1, Object.keys(x.v).length)) f.inner = 1; var c1 = Object.keys(x.v); return { v: x.v, n: x.n, fac: x.fac, num: c1.length === 1 && c1[0] === '1|' }; }
+      if (/^[a-zπ]$/.test(s[i] || '')) { var o = {}; o['1|' + s[i]] = [1, 1]; i++; return { v: o, n: 1, fac: s[i - 1] === 'π' ? [] : [o] }; }
+      bad();
+    }
+    try { var t = sum(); if (i < s.length) return null; if (Object.keys(t.v).some(function (k) { return Math.abs(t.v[k][0]) > 1e12; })) return null; t.f = f; return t; } catch (e) { return null; }
+  }
+  // 值 → 最簡的寫法（出題用）：'3＋2√5'、'(−1＋√13)/2'、'x²−5x＋6'、'6π−9√3'
+  function exStr(v) {
+    var ks = Object.keys(v); if (!ks.length) return '0';
+    var L = function (k) { return k.split('|')[1]; };
+    ks.sort(function (a, b) { return L(b).length - L(a).length || (L(a) < L(b) ? -1 : L(a) > L(b) ? 1 : a.split('|')[0] - b.split('|')[0]); });
+    var d = ks.reduce(function (m, k) { return lcm(m, v[k][1]); }, 1), one = ks.length === 1, all = exConst(v) || one, s = '';
+    ks.forEach(function (k) {
+      var c = all ? mul(v[k], d) : v[k], n = Math.abs(c[0]), rad = k.split('|')[0], let_ = L(k).replace(/([a-zπ])\1*/g, function (m, x) { return x + (m.length > 3 ? '^' + m.length : ['', '', '²', '³'][m.length]); });
+      var tail = (rad === '1' ? '' : '√' + rad) + let_, body = (c[1] !== 1 ? '(' + n + '/' + c[1] + ')' : n === 1 && tail ? '' : n) + tail;
+      s += (c[0] < 0 ? '−' : s ? '＋' : '') + body;
+    });
+    return !all || d === 1 ? s : (one ? s : '(' + s + ')') + '/' + d;
+  }
+  function simp(s) { var t = exParse(s); if (!t) throw new Error('看不懂的算式：' + s); return exStr(t.v); }
+  // 算式 → 顯示用（√ 加橫線、分數上下排、加減號兩邊空一格）
+  function exShow(s) {
+    var B = /\(([^()\/]+)\)\/(\d+)/g, A = /((?:\d|√\{[^{}]*\}|[a-zπ²³])+)\/(\d+)/g;
+    s = String(s).replace(/-/g, '−').replace(/\+/g, '＋').replace(/√(\d+)/g, '√{$1}').replace(/√\(([^()]+)\)/g, '√{$1}').replace(/\^(\d)/g, '<sup>$1</sup>');
+    var hold = [], keep = function (m, n, d) { hold.push('[[' + n + '/' + d + ']]'); return '\u0001' + (hold.length - 1) + '\u0001'; };
+    s = s.replace(B, keep).replace(A, keep).replace(/([^(：])([＋−])/g, '$1 $2 ');
+    return s.replace(/\u0001(\d+)\u0001/g, function (m, i) { return hold[+i]; });
+  }
+  /* 出一題算式格：ans＝字串或字串陣列（要寫成最簡，不是最簡會直接丟錯）；o：
+       pre 格子前面的字（'x ＝'，多格給陣列）、labels 格子後面的字、suf 最後的單位、
+       any:true 兩個解不分先後、sol:true 一元二次的解（a 可以是 [] 無解、[一個] 重根、[兩個]，畫面多「重根」「無解」鈕）、
+       form:'ratio' 比（各格連起來是一個比，要最簡整數比）、need:'factor' 要寫成因式分解、loose:true 不管有沒有化簡、
+       keys 小鍵盤多哪些鍵（單元 keys 或這裡給；沒給就從答案推）、err [[錯答字串（或整組陣列）, 說明, e], …] */
+  function ex(ans, o) {
+    var q = { t: 'ex', a: [].concat(ans).map(String) }; if (o) Object.keys(o).forEach(function (k) { q[k] = o[k]; });
+    var r = check0(q, q.sol && !q.a.length ? ['無解'] : q.sol && q.a.length === 1 ? [q.a[0], '重根'] : q.a);
+    if (!r.ok) throw new Error('ex 的答案自己判不過：' + q.a.join('、') + '（' + r.msg + '）');
+    return q;
+  }
+  function exLazy(Q, t, A) {   // 等值但還沒寫好 → 提醒的話；好了＝''
+    if (Q.loose) return '';
+    var f = t.f;
+    if (Q.need === 'factor') {
+      if (f.inner) return '一樣大了，但括號裡的同類項還沒合併。';
+      if (t.fac.length < A.fac.length) return t.fac.length < 2 ? '一樣大了，但還要寫成「幾個式子相乘」的樣子。' : '一樣大了，但還可以再分解。';
+      if (t.fac.some(function (v) { return exCont(v) !== 1; }) && !A.fac.some(function (v) { return exCont(v) !== 1; })) return '一樣大了，但括號裡還有公因數，要提到外面。';
+      return '';
+    }
+    if (f.den) return '一樣大了，但分母還有根號，要有理化。';
+    if (f.rad) return '一樣大了，但根號裡還可以再化簡。';
+    if (f.frac) return '一樣大了，但分數還可以再約分。';
+    if (f.mul || f.inner || f.par || t.n > Math.max(1, Object.keys(t.v).length)) return exConst(t.v) ? '一樣大了，但還可以再算完、再合併。' : '一樣大了，但括號還沒乘開，或同類項還沒合併。';
+    return '';
+  }
+  function exSame(xs, ys, any) {   // 一組值相等？any＝不分先後
+    if (xs.length !== ys.length) return false; if (!any) return xs.every(function (x, i) { return exEq(x, ys[i]); });
+    var left = ys.slice(); return xs.every(function (x) { for (var i = 0; i < left.length; i++) if (exEq(x, left[i])) { left.splice(i, 1); return true; } return false; });
+  }
+  function exUniq(vs) { return vs.filter(function (x, i) { return !vs.slice(0, i).some(function (y) { return exEq(x, y); }); }); }
+  function exRatio(xs, ys) { return xs.length === ys.length && xs.every(function (x, i) { return exEq(exMul(x, ys[0]), exMul(ys[i], xs[0])); }); }
+  function exCheck(Q, v) {
+    var cs = (Array.isArray(v) ? v : [v]).map(function (x) { return String(x == null ? '' : x).trim(); }), any = Q.any || Q.sol, V = function (x) { return exParse(x).v; };
+    if (!cs.some(Boolean)) return soft('先把答案填好。');
+    if (Q.sol && cs.indexOf('無解') >= 0) cs = [];
+    else if (Q.sol && cs.indexOf('重根') >= 0) { cs = cs.filter(function (x) { return x && x !== '重根'; }); if (cs.length !== 1) return soft('先填那一個解，再按「重根」。'); }
+    else {
+      if (any) cs = [].concat.apply([], cs.map(function (x) { return x.indexOf('±') < 0 ? x : [x.replace(/±/g, '+'), x.replace(/±/g, '-')]; }));   // 公式解可以整條寫 (−3±√5)/2
+      var full = cs.filter(Boolean);
+      if (any ? full.length < (Q.sol ? 2 : Q.a.length) : full.length < cs.length || cs.length < Q.a.length) return soft(Q.sol ? '兩格都要填；兩個解一樣就按「重根」，沒有解就按「無解」。' : '每一格都要填。');
+      cs = full;
+    }
+    var ps = cs.map(exParse), k = ps.indexOf(null); if (k >= 0) return soft('先檢查一下，「' + cs[k] + '」這個寫法看不懂。');
+    var xs = ps.map(function (p) { return p.v; }), dup = false;
+    if (Q.sol) xs = xs.filter(function (x, i) { var d = xs.slice(0, i).some(function (y) { return exEq(x, y); }); dup = dup || d; return !d; });   // 同一個數填兩次＝重根
+    var AS = Q.a.map(exParse), as = AS.map(function (p) { return p.v; });
+    if (Q.form === 'ratio' ? exRatio(xs, as) : exSame(xs, as, any)) {
+      for (var i = 0; i < ps.length; i++) {
+        var A = AS.filter(function (p) { return exEq(p.v, ps[i].v); })[0] || AS[i], m = exLazy(Q, ps[i], A); if (m) return soft(m);
+      }
+      if (Q.form === 'ratio' && !Q.loose && !exSame(xs, as)) return soft('比一樣，但還沒化成最簡單的比。');
+      return OK;
+    }
+    var row = (Q.err || []).filter(function (e) {
+      if (Array.isArray(e[0])) return (Q.form === 'ratio' ? exRatio : exSame)(xs, Q.sol ? exUniq(e[0].map(V)) : e[0].map(V), any);   // 解：孩子填的已經去掉重複（上面 xs），錯法 ['5','5'] 也要，才對得上
+      return xs.some(function (x) { return exEq(x, V(e[0])) && !as.some(function (a) { return exEq(a, x); }); });
+    })[0];
+    var o = { ok: false, msg: (row && row[1]) || (Q.sol && xs.length < as.length ? '解的個數不對，還有一個。' : Q.a.length > 1 ? '有一格不對。' : '答案不對。') }; if (row && row[2]) o.e = row[2]; return o;
+  }
+  // 小鍵盤（iPad、手機的數字鍵盤沒有這些）：字串，畫面在 grade/g8-ui.js
+  function exKeys(Q) {
+    var s = Q.keys || (UNITS[Q.u] || {}).keys || (Q.a || []).join('') + '√/', out = ['−', '＋', '(', ')'];
+    if (/[a-z]/.test(s)) s += '²';
+    ['√', '/', 'π', '²', '³'].concat(s.match(/[a-z]/g) || []).forEach(function (c) { if (s.indexOf(c) >= 0 && out.indexOf(c) < 0) out.push(c); });
+    if (Q.sol || Q.any) out.push('±'); return out;
+  }
+  function exText(Q) {
+    var P = [].concat(Q.pre || []), one = Q.sol || Q.any, val = Q.a.map(exShow), end = Q.suf ? ' ' + Q.suf : '';
+    if (Q.sol && !val.length) return '無解';
+    if (Q.form === 'ratio') return (P[0] ? P[0] + ' ' : '') + val.join('：');
+    if (one) return (P[0] ? P[0] + ' ' : '') + val.join(' ' + (Q.join || '或') + ' ') + end + (Q.sol && val.length === 1 ? '（重根）' : '');
+    return val.map(function (x, i) { return (P[i] ? P[i] + ' ' : '') + x + ((Q.labels || [])[i] ? ' ' + Q.labels[i] : ''); }).join('、') + end;
+  }
+
   // ================= 顯示 =================
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // [[n/d]] → 上下排分數（資料檔是我們自己寫的固定字，可以有 <b>、<br>）
   // 分子分母也可以是字（例 [[圓心角/360]]）
-  var FR_RE = /\[\[([^\[\]\/<>]{1,12})\/([^\[\]\/<>]{1,12})\]\]/g;
-  function html(s) { return String(s == null ? '' : s).replace(FR_RE, '<span class="fr"><span class="fr-n">$1</span><span class="fr-d">$2</span></span>'); }
+  var FR_RE = /\[\[([^\[\]\/<>]{1,24})\/([^\[\]\/<>]{1,24})\]\]/g;   // 24：根式的分子（−11＋3√{145}）
+  // √{12} → 根號加橫線；SVG 的字用 txt()，也收 √{12}
+  function html(s) { return String(s == null ? '' : s).replace(FR_RE, '<span class="fr"><span class="fr-n">$1</span><span class="fr-d">$2</span></span>').replace(/(\d*)√\{([^{}]*)\}/g, '<span class="rt">$1<span class="rr"><i>√</i><span>$2</span></span></span>'); }   // 係數跟根號包在一起，才不會斷成兩行
+  var RT_RE = /√\{([^{}]*)\}/g;
   // 圖當選項（E6）：<svg … aria-label="X">…</svg> 的純文字＝X
-  function plain(s) { return String(s == null ? '' : s).replace(/<svg\b[^>]*?aria-label="([^"]*)"[^>]*>[\s\S]*?<\/svg>/gi, ' $1 ').replace(FR_RE, ' $1/$2 ').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim(); }
+  function plain(s) { return String(s == null ? '' : s).replace(/<svg\b[^>]*?aria-label="([^"]*)"[^>]*>[\s\S]*?<\/svg>/gi, ' $1 ').replace(FR_RE, function (m, n, d) { var P = function (x) { return /√/.test(x) && /.[＋−]/.test(x) ? '(' + x + ')' : x; }; return ' ' + P(n) + '/' + P(d) + ' '; }).replace(/√\{(\d+)\}/g, '√$1').replace(RT_RE, '√($1)').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim(); }
 
   // ================= 錯題庫（kids-mistakes.js 數學 type 'grade'）=================
   // id 'mg:<題目id>'，p＝{type:'grade', qid, b:冊別 單元X（紙本原題再加「・出處」）, q:題目純文字（清單顯示）}；重做用 qid 找回原題
@@ -498,10 +858,11 @@
   function fromMistake(p) { return p && p.type === 'grade' ? byId(p.qid) : null; }
 
   var H = { isR: isR, same: same, R: R, add: add, sub: sub, mul: mul, div: div, eq: eq, cmp: cmp, gcd: gcd, lcm: lcm, fromDec: fromDec, toDec: toDec, fmt: fmt, fr: fr, comma: comma, ri: ri, pick: pick, shuffle: shuffle, mc: mc, set: set, num: num, nums: nums, Q: Q, svg: svgWrap, txt: txt, tw: tw, box: box, INK: INK,
-    mce: mce, tup: tup, grid: grid, nice: nice, NICE_D: NICE_D, nline: nline, bars: bars, linText: linText, plane: plane };
+    mce: mce, tup: tup, grid: grid, nice: nice, NICE_D: NICE_D, nline: nline, bars: bars, linText: linText, plane: plane,
+    ex: ex, simp: simp, exShow: exShow, G: G, fig: fig, boxplot: boxplot, chart: chart, solid: solid, tree: tree };
   var MG = { BOOKS: BOOKS, EXTRA: EXTRA, ROUND: ROUND, TEST_N: TEST_N, REVIEW_N: REVIEW_N, PASS: PASS, H: H, UNITS: UNITS, unit: unit, bank: bank, byId: byId, bookOf: bookOf, bookUnits: bookUnits, label: label, ready: ready,
     rng: rng, hash: hash, shuffle: shuffle, pickRound: pickRound, exam: exam, review: review, optOrder: optOrder, parseNum: parseNum, parseFrac: parseFrac, check: check, grade: grade, ansText: ansText, html: html, plain: plain, esc: esc, mkEntry: mkEntry, fromMistake: fromMistake,
-    MOCK_N: MOCK_N, track: track, more: more, lits: lits, checks: checks, gatePass: gatePass, round: round, unitExam: unitExam, mock: mock, chapters: chapters, answer: answer, e0: e0 };
+    MOCK_N: MOCK_N, track: track, more: more, lits: lits, checks: checks, gatePass: gatePass, round: round, unitExam: unitExam, mock: mock, chapters: chapters, answer: answer, e0: e0, exParse: exParse, exEq: exEq, errHit: errHit, valSame: valSame, exKeys: exKeys, exShow: exShow };
   if (typeof module !== 'undefined' && module.exports) module.exports = MG;
   root.MG = MG;
 })(typeof window !== 'undefined' ? window : globalThis);

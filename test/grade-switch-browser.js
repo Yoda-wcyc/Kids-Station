@@ -47,7 +47,7 @@ function fetchHook(p) {
   // 國一登記檔照這支測試的情境改 ready（12-03 兩科都上線 ready:true；1～5 段測「還沒上線」的畫面 → 假裝 false，6 段數學假裝 true）
   // 7 段（JC-W）：國文登記檔假裝 ready:true（檔案本身維持 false）；國一數學英文照檔案（已上線）
   // 12-04 國文登記檔七上已 ready:true：1～6 段照舊假裝國文全 false（那幾段的斷言假設沒有國文）；ZH_FILE＝最後一段照檔案原樣
-  const reg = (READY_ZH ? ['j1-chinese.js', 'j2-chinese.js'] : ['j1-math.js', 'j1-english.js'].concat(ZH_FILE ? [] : ['j1-chinese.js', 'j2-chinese.js'])).concat('j2-english.js').find(f => u.startsWith(ORIGIN + '/grades/' + f));
+  const reg = (READY_ZH ? ['j1-chinese.js', 'j2-chinese.js'] : ['j1-math.js', 'j1-english.js', 'j2-math.js'].concat(ZH_FILE ? [] : ['j1-chinese.js', 'j2-chinese.js'])).concat('j2-english.js').find(f => u.startsWith(ORIGIN + '/grades/' + f));
   if (reg) {
     // 國二英文（12-03 E8-0 上線 ready:true）這支一律假裝 false：這裡的 J2 線只測「國文開線」；國二英文另測 test/j2-english-browser.js
     const js = fs.readFileSync(path.join(SITE, 'grades', reg), 'utf8').replace(/ready:\s*(true|false)/g, 'ready: ' + (reg !== 'j2-english.js' && (READY_ZH || (READY_MATH && reg === 'j1-math.js'))));
@@ -194,11 +194,11 @@ async function run() {
   await shot('14-zh-j2-ipad-portrait');
   await hash('#s/math/practice'); z = await ev(BK);
   const zh8 = await ev('return location.hash');
-  assert(zh8 === '#s/math/learn' && !z.books.some(b => /^📗/.test(b)) && !z.wip, '國二・數學（不借國一；12-22 只有動畫 → 轉到「學」）：不放製作中頁、不列七上七下 ' + JSON.stringify({ h: zh8, z }));
+  assert(zh8 === '#s/math/practice' && z.books.some(b => /^📗 八上/.test(b)) && !z.books.some(b => /七[上下]/.test(b)) && !z.wip, '國二・數學（不借國一；12-23 有題庫 → 練習列八上、不列沒做好的單元）：不放製作中頁、不列七上七下 ' + JSON.stringify({ h: zh8, z }));
   await hash('#s/english/practice'); z = await ev(BK);
   assert(z.wip === '國二英文內容製作中，做好就會出現在這裡。' && !z.books.some(b => /課本/.test(b)), '國二・英文（國二課本還沒上線）：製作中占位、不借國一課本 ' + JSON.stringify(z));
   await hash('#home'); s = await ev(ST);
-  assert(s.tile === '國文・數學動畫', '國二首頁小字（只列國二做好的科；這支假裝國二英文沒 ready、國二數學只有動畫） ' + s.tile);
+  assert(s.tile === '國文・數學', '國二首頁小字（只列國二做好的科；這支假裝國二英文沒 ready） ' + s.tile);
   // 國文錯題：國語錯題庫列出、「📙 練國文錯題」開 jh.html?mistakes=1；錯題本（mistakes.html）國文組照年級
   await go('/index.html'); await ev(`const t = Date.now(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'J1', gview: 'J1' }));
     localStorage.setItem('kids_mistakes', JSON.stringify({ chinese: { 'jc:hl-g7a-u1:p01': { c: 0, w: 1, t, u: t, p: { s: '夏夜題' } }, 'jc:kh-g8a-u7:p02': { c: 0, w: 1, t: t - 1, u: t - 1, p: { s: '愛蓮說題' } } } })); return 1`);

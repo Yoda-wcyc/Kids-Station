@@ -894,9 +894,9 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
   ok(Object.keys(SM.normDg(dg6)).length === 3, 'dg worst case: 14-field goals kept (newest 3): ' + SM.bytes(SM.normDg(dg6)) + ' B');
   // 2026-11-06 數學五下～六下 done.mg：三冊全部單元的練習％、測驗分＋三冊總複習，全部 100（最壞情況）
   // 2026-11-24 五上單元七〈線對稱圖形〉（grade.js EXTRA，沒有總複習）多 2 個 key
-  // 2026-12-03 grade.js BOOKS 多了國一 g7a／g7b：這裡只算五年級的冊（國一另外在下面照登記檔算增量）
+  // 2026-12-03 grade.js BOOKS 多了國一 g7a／g7b：這裡只算五年級的冊（國一、國二、國三另外在下面照登記檔算增量）
   // 2026-12-07 五上整冊進 BOOKS（EXTRA 清空）：g5a 10 單元×2＋g5aR → 55 → 74 keys
-  { const MGm = require(path.join(root, 'math', 'grade.js')), mg = {}, J1b = require(path.join(root, 'grades', 'j1-math.js')).books.map(b => b.id), G5B = MGm.BOOKS.filter(b => !J1b.includes(b.id));
+  { const MGm = require(path.join(root, 'math', 'grade.js')), mg = {}, J1b = require(path.join(root, 'grades', 'j1-math.js')).books.map(b => b.id), G5B = MGm.BOOKS.filter(b => !J1b.includes(b.id) && !/^g[89]/.test(b.id));
     G5B.forEach(b => { mg[b.id + 'R'] = 100; }); G5B.concat(MGm.EXTRA).forEach(b => b.units.forEach(x => { mg[x[0] + 'q'] = 100; mg[x[0] + 't'] = 100; }));
     projDoc.done = Object.assign({}, projDoc.done, { mg }); ok(Object.keys(SM.normDone({ mg }).mg).length === 74, 'done.mg worst case: 35 單元×2＋4 冊 = 74 keys kept'); }
   // 2026-11-08 🌍 地理 done.geo：18 單元 × 練習 3 組＋測驗，全部 100（最壞情況）
@@ -938,6 +938,23 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     ok(units === 25 && Object.keys(mg).length === units * 2 + J1.books.length && Object.keys(mg).every(k => after.done.mg[k] === 100) && Object.keys(n).length === J1.books.length && Object.keys(n).every(g => after.done.n[g] === n[g]) && Object.keys(after.done.n).length < 100,
       'J1 math worst case (' + units + ' 單元 × 2＋' + J1.books.length + ' 冊 = ' + Object.keys(mg).length + ' 格 done.mg、done.n ' + Object.keys(n).join('／') + ') every key kept (MG_RE g[5-9])');
     ok(j1Plain <= 1500 && j1Wire <= 1500, 'J1 math sync budget (1-10, ≤ 1,500 B): 上傳的樣子 +' + j1Wire + ' B、原寫法 +' + j1Plain + ' B'); }
+  // 2026-12-23 國二、國三數學（同一個算法；段考模擬不存分數＝0 B）：紀錄在自己的分區 jma（syncmerge.js JH_PARTS.jma），主文件只剩國一；三個年級合計一樣 ≤ 1,500 B，不放寬。
+  //   硬斷言量 37 單元全開、搬走以後的主文件；搬走以後跟沒有國二、國三時一樣大（+0 B），所以 projDoc（下面整份文件的上限）不用再加。
+  //   過渡期（分區還沒寫成功、或舊裝置寫回來）主文件暫時全帶：原寫法合計 1,702 B、整份 128,041 B，數字印出來；整份原寫法放不下時照 12-08c 不替舊裝置多寫那份，上傳的樣子遠低於上限
+  let jhmWire = 0, jhmPlain = 0, jmaDone = {};
+  { const KLj = require(path.join(root, 'kids-lock.js')), Es = ['j2', 'j3'].map(j => [j, require(path.join(root, 'grades', j + '-math.js'))]);
+    const put = (doc, E) => { const mg = {}; let nd = {}; E.books.forEach(b => { mg[b.id + 'R'] = 100; nd = KLj.setV(nd, 'mg:' + b.id + 'R', 61); b.units.forEach(([u]) => { mg[u + 'q'] = 100; mg[u + 't'] = 100; nd = KLj.setV(nd, 'mg:' + u, 61); }); });
+      return { mg, n: nd.n || {}, doc: Object.assign({}, doc, { done: Object.assign({}, doc.done, { mg: Object.assign({}, doc.done.mg, mg), n: Object.assign({}, doc.done.n, nd.n) }) }) }; };
+    const cost = (a, b) => { const x = SM.normalize(a), y = SM.normalize(b); return [SM.bytes(SM.packDoc(y, null, 0)) - SM.bytes(SM.packDoc(x, null, 0)), SM.bytes(y) - SM.bytes(x)]; };
+    let full = Object.assign({}, projDoc);
+    jhmWire = j1Wire; jhmPlain = j1Plain;
+    Es.forEach(([j, E]) => { const r = put(full, E), c = cost(full, r.doc), a = SM.joinJH(SM.stripJH(SM.normalize(r.doc), ['jma']), { jma: SM.normPart(r.doc, 'jma') }); jhmWire += c[0]; jhmPlain += c[1]; full = r.doc;
+      ok(Object.keys(r.mg).every(k => a.done.mg[k] === 100) && Object.keys(r.n).length === 2 && Object.keys(r.n).every(g => a.done.n[g] === r.n[g]) && Object.keys(a.done.n).length < 100, j + ' math worst case：' + Object.keys(r.mg).length + ' 格 done.mg、done.n ' + Object.keys(r.n).join('／') + ' 主文件＋jma 合起來一個都沒掉'); });
+    jmaDone = SM.normPart(full, 'jma').done;
+    const main = SM.stripJH(SM.normalize(full), ['jma']), L = cost(projDoc, main);
+    ok(SM.jhOn().includes('jma') && L[0] === 0 && L[1] === 0 && j1Wire + L[0] <= 1500 && j1Plain + L[1] <= 1500, '國中三年數學 done.mg＋done.n 合計 ≤ 1,500 B（37 單元全開，國二、國三在 jma、主文件 +' + L[1] + ' B）：上傳的樣子 ' + (j1Wire + L[0]) + ' B、原寫法 ' + (j1Plain + L[1]) + ' B');
+    ok(jhmWire <= 1500, '過渡期（還沒搬走）國中三年數學：上傳的樣子 ' + jhmWire + ' B ≤ 1,500 B');
+    console.log('國中三年數學 done.mg＋done.n：搬走以後 ' + (j1Wire + L[0]) + '／' + (j1Plain + L[1]) + ' B、過渡期 ' + jhmWire + '／' + jhmPlain + ' B（上傳的樣子／原寫法，上限 1,500 B）'); }
   // 2026-11-19 pg（只在各頁本機存的進度，syncmerge.js pgFromLocal）最壞情況：照真的目錄全部做過、分數 100、次數封頂、模擬考 8 筆三位數，
   //   段考模擬照 mockPairs() 真的配對（2026-11-26 起；以前每個單元都當成一份三單元卷的開頭、約 28 份）；上限一個都沒放寬，要擠進 2026-11-17 瘦身空出的 3,984 B
   let pgBytes = 0;
@@ -1143,7 +1160,16 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const sp = SM.splitJH(SM.normalize(Object.assign({}, all, { agg: g8agg, learned: g8l })), ['jzh', 'jen', 'jso', 'jsc']), sz = {};
     sp.parts.jzh = SM.normPart({ mk: all.mk, d: zhD }, 'jzh');   // 跟 sync.js readJH 一樣：錯題照 id 切＋kids_jh_<科碼> 經 codec（d 只在分區）
     sp.parts.jso = SM.normPart({ mk: all.mk, d: soD }, 'jso'); sp.parts.jsc = SM.normPart({ mk: all.mk, d: scD }, 'jsc');
-    ['jzh', 'jen', 'jso', 'jsc'].forEach(P => { sz[P] = SM.bytes(sp.parts[P]); });
+    // jma（2026-12-23 國二起數學）：37 單元＋4 冊總複習全滿、題庫裡最長的 60 題錯題＋210 墓碑（150 個滿了以後，分區裡那 60 題就地畢業、同一次又進 60 題新的＝一次寫入能到的最多）
+    { const MGj = require(path.join(root, 'math', 'grade.js')), ids = ['j2', 'j3'].flatMap(j => require(path.join(root, 'grades', j + '-math.js')).books.flatMap(b => b.units.map(u => u[0])));
+      ids.forEach(u => require(path.join(root, 'math', 'grade', u + '.js')));
+      const es = ids.flatMap(u => MGj.bank(u)).map((q, i) => { const m = MGj.mkEntry(q, 'e'.repeat(8)); return [m.id, { c: 2, w: 99, b: 98, t: 1.8e12, u: 1.8e12, p: m.p }]; }).sort((a, b) => SM.bytes(b) - SM.bytes(a)), mk = {};
+      es.slice(0, SM.JH_PARTS.jma.mkLive).forEach(([k, e]) => { mk[k] = e; }); es.slice(-SM.JH_PARTS.jma.mkDel).forEach(([k]) => { mk[k] = { d: 1, w: 99, t: 1.8e12, u: 1.8e12 }; });
+      const R0 = {}, L0 = {};
+      Object.keys(mk).forEach(k => { if (mk[k].d) R0[k] = mk[k]; else L0[k] = mk[k]; }); es.slice(60, 120).forEach(([k, e]) => { R0[k] = Object.assign({}, e, { t: 1.7e12, u: 1.7e12 }); L0[k] = { d: 1, w: 99, t: 1.8e12, u: 1.8e12 }; });
+      sp.parts.jma = SM.mergePart(SM.normPart({ done: jmaDone, mk: { math: R0 } }, 'jma'), { mk: { math: L0 } }, 'jma', { math: R0 });
+      ok(Object.keys(sp.parts.jma.mk.math).length === 270 && Object.values(sp.parts.jma.mk.math).filter(e => e.d).length === 210 && Object.keys(sp.parts.jma.done.mg).length === 37 * 2 + 4 && Object.keys(sp.parts.jma.done.n).length === 4, 'jma worst inputs: 78 格完成＋4 冊次數＋mk 60＋210'); }
+    ['jzh', 'jen', 'jso', 'jsc', 'jma'].forEach(P => { sz[P] = SM.bytes(sp.parts[P]); });
     const g8B = SM.bytes(sp.parts.jen.d), g8back = SM.JH_PARTS.jen.codec.unpack(sp.parts.jen.d).agg;
     ok(SM.JH_PARTS.jzh.on && SM.canon(sp.parts.jzh.d) === SM.canon(zhD) && Object.keys(zhD).length === ZCAT.books.length && !('d' in SM.normalize(Object.assign({}, all, { d: zhD }))) && sz.jzh <= 38000 && sz.jzh <= SM.JH_PART_MAX,
       'jzh (on) worst with the real codec: d ' + SM.bytes(zhD) + ' B（' + Object.keys(zhD).length + ' 冊，規格估 2,300）＋mk 60＋150 ＝ ' + sz.jzh + ' B ≤ 38,000 B；d never in main');
@@ -1158,7 +1184,7 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
       'part worst cases at caps: jen ' + Object.keys(sp.parts.jen.done.tb).length + ' tb；jzh 60＋150；jso ' + SM.JH_PARTS.jso.mkLive + '＋150（mkLive 200 → 150：200 筆實算 39,388 B 超過 38,000）；jsc 60＋150');
     ok(Object.keys(sz).every(P => sz[P] <= 38000 && sz[P] <= SM.JH_PART_MAX), 'each JH part worst ≤ 38,000 B (and ≤ JH_PART_MAX ' + SM.JH_PART_MAX + '): ' + Object.keys(sz).map(P => P + ' ' + sz[P] + ' B').join('、'));
     // 過渡期（舊版裝置把全部國中項目寫回主文件）：主文件原寫法含全部分區的錯題與 tb＋國二 ke（壓縮的）；英文最壞在下一段加上去後硬斷言 ≤ MAX_BYTES
-    var JH_TRANS_MAIN = SM.bytes(all) + SM.DD_MAX + g8B;   // var：下一段（英文最壞）要用
+    var JH_TRANS_MAIN = SM.bytes(all) + SM.DD_MAX + g8B + (jhmPlain - j1Plain);   // var：下一段（英文最壞）要用
     console.log('JH parts worst: ' + Object.keys(sz).map(P => P + ' ' + sz[P] + ' B').join('、') + '（d 全部用正式 codec 實算）；過渡期主文件原寫法 ' + JH_TRANS_MAIN + ' B（含國二 ke ' + g8B + ' B）'); }
   const sec = SM.normalize(maxDoc), secBytes = SM.bytes(sec);
   // 2026-11-02 五下上線塞滿約 156KB 超過 1/4 → v7 壓成字串（114,868 B，六下必超）→ v8 只同步答過的、封頂、熟練旗標
@@ -1776,7 +1802,7 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
 // 國一數學學頁元件 headless Chrome 實測（g7-ui.js，2026-12-03 E 包接上；Chrome port 19300–19399）；沒有 Chrome 的機器略過
 { const CH = process.env.CHROME || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', f = path.join(root, 'test', 'g7-ui-browser.js');
   if (fs.existsSync(f) && fs.existsSync(CH)) { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root, timeout: 600000 }); ok(r.status === 0, 'test/g7-ui-browser.js passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); } }
-['grade-switch.test.js', 'j1-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js', 'en-write.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
+['grade-switch.test.js', 'j1-math.test.js', 'j23-math.test.js', 'j1-english.test.js', 'textbook-versions.test.js', 'en-judge.test.js', 'en-write.test.js'].map(f => path.join(root, 'test', f)).filter(f => fs.existsSync(f)).forEach(f => { const r = require('child_process').spawnSync(process.execPath, [f], { encoding: 'utf8', cwd: root }); ok(r.status === 0, path.relative(root, f) + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 // 2026-12-03 國中國文／社會／自然接平台（平台 B）：內容測試、首頁載入順序（登記檔在 grades.js 之後、subjects.js 之前）、完成判定讀 KidsDone.ctx
 ['j1-social.test.js', 'j1-science.test.js', 'jh-chinese.test.js', 'jh-copyright.test.js'].forEach(f => { const r = require('child_process').spawnSync(process.execPath, [path.join(root, 'test', f)], { encoding: 'utf8', cwd: root }); ok(r.status === 0, 'test/' + f + ' passes: ' + (r.stdout || '').slice(-600) + (r.stderr || '').slice(-1500)); });
 { const h = readN(path.join(root, 'index.html')), at = f => h.indexOf('<script src="' + f + '"'), g = at('grades.js'), s = at('subjects.js');

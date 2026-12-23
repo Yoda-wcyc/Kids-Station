@@ -87,8 +87,8 @@
   // 🎓 年級（grades.js；沒載入＝跟以前一樣只有國小內容）：呼叫時才讀 root.KidsGrades（載入順序不限）
   //   iframe 裡的單元頁（math/grade.html、mindmap/science7.html）沒載 grades.js：借首頁那份（同 grade.html KG()；跨網域讀不到＝沒有）
   const KG = () => { let G = root.KidsGrades; try { if (!(G && G.entries) && root.top && root.top !== root) G = root.top.KidsGrades; } catch (e) { G = null; } return G && G.entries ? G : null; };
-  // 數學全部的冊：五上～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名]]）
-  const mgBooks = () => { const G = KG(); return MG_BOOKS.concat(G ? G.entries('math').filter(e => e.ready).flatMap(e => (e.books || []).map(b => [b.id, b.name, (b.units || []).map(u => u[1])])) : []); };
+  // 數學全部的冊：五上～六下（MG_BOOKS）＋登記檔 ready 的冊（[id, 冊別名, [單元名], 還沒做好的單元, 整冊做完]；國小的冊沒有後兩格＝都做好了）
+  const mgBooks = () => { const G = KG(); return MG_BOOKS.concat(G && G.mathBooks ? G.mathBooks().map(b => [b.id, b.name, b.titles, b.wip, b.done]) : []); };
   // 英文課本單元：國小以外年級的冊（七上…）要等登記檔 ready 才列（ready:false＝還沒上線，頁面不列；同 subjects.js）
   const tbShown = u => { const G = KG(); if (!G) return true; const t = G.bookTrack(u.book || ''); return t === 'G5' || G.ready('english', t); };
   const num = x => (x !== null && x !== '' && isFinite(+x) ? +x : null);
@@ -362,8 +362,8 @@
         { key: 'math:gw', group: '五上', title: '短除法：應用題', href: 'index.html#s/math/short-division-word' },
         { key: 'math:mul', group: '五上', title: '倍數與公倍數', href: 'index.html#s/math/multiples' },
         { key: 'math:mx', group: '五上', title: '乘法快算', href: 'index.html#s/math/multiply' },
-        { key: 'math:frc', group: '五上', title: '分數比較大小', href: 'index.html#s/math/fraction' }].concat(mgBooks().flatMap(([b, g, ts]) =>   // 國一起的冊從登記檔讀（mgBooks）；2026-12-07 五上整冊進 MG_BOOKS（mg:g5a1～g5a10＋mg:g5aR，接在上面 6 個舊頁面後面）
-        ts.map((t, i) => ({ key: `mg:${b}${i + 1}`, group: g, title: `單元${NUMS[i]}　${t}`, href: `index.html#s/math/${b}${i + 1}` })).concat([{ key: `mg:${b}R`, group: g, title: `${g}總複習`, href: `index.html#s/math/${b}r` }]))) },
+        { key: 'math:frc', group: '五上', title: '分數比較大小', href: 'index.html#s/math/fraction' }].concat(mgBooks().flatMap(([b, g, ts, w, done]) =>   // 國一起的冊從登記檔讀（mgBooks）；2026-12-07 五上整冊進 MG_BOOKS（mg:g5a1～g5a10＋mg:g5aR，接在上面 6 個舊頁面後面）
+        ts.map((t, i) => ({ key: `mg:${b}${i + 1}`, group: g, title: `單元${NUMS[i]}　${t}`, href: `index.html#s/math/${b}${i + 1}` })).filter((u, i) => !(w && w[i])).concat(done === false ? [] : [{ key: `mg:${b}R`, group: g, title: `${g}總複習`, href: `index.html#s/math/${b}r` }]))) },
       { k: 'geo', name: '地理', icon: '🌍', units: GEO_UNITS.map(([id, t, g]) => ({ key: 'geo:' + id, group: g, title: t, href: `index.html#s/geo/${id}` })) },
       { k: 'ai', name: 'AI', icon: '🤖', units: AI.map(([id, t, i]) => ({ key: 'ai:' + id, title: `${i} ${t}`, href: `index.html#s/ai/${id}` })) },
       { k: 'scratch', name: 'Scratch 塔防', icon: '🏰', units: SCRATCH.map((t, i) => ({ key: 'scratch:' + (i + 1), title: `第 ${i + 1} 堂　${t}`, href: `game/scratch-td/web/lesson${i + 1}.html` })) }

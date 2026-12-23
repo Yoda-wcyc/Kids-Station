@@ -14,11 +14,11 @@ const KV = require(path.join(root, 'data', 'textbook-versions.js'));
 const reset = () => { Object.keys(store).forEach(k => delete store[k]); events.length = 0; };
 
 // ---- 資料完整性 ----
-const em = require(path.join(root, 'grades', 'j1-math.js'));
+const em = { books: ['j1', 'j2', 'j3'].flatMap(j => require(path.join(root, 'grades', j + '-math.js')).books) };
 const mathIds = em.books.flatMap(b => b.units.map(u => u[0]));
 const G7 = require(path.join(root, 'data', 'textbook-g7.js'));
 const enIds = G7.UNITS.map(u => u.id);
-ok(mathIds.length === 25 && enIds.length === 15, '國一數學 25 節、英文 15 單元 ' + mathIds.length + '/' + enIds.length);
+ok(mathIds.length === 62 && enIds.length === 15, '國中數學 62 節（國一 25、國二 24、國三 13）、英文 15 單元 ' + mathIds.length + '/' + enIds.length);
 const full = (subj, ids) => {
   const d = KV.get(subj);
   ok(Object.keys(d).sort().join() === ids.slice().sort().join(), subj + '：對照表的單元＝登記檔／UNITS 的單元，不多不少');

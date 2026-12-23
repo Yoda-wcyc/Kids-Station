@@ -19,9 +19,9 @@ authors.forEach(f => require(path.join(dir, f)));
 const AV = Object.assign({}, ...authors.map(f => path.join(__dirname, 'mg-verify', f)).filter(f => fs.existsSync(f)).map(f => require(f)));
 const all = MG.BOOKS.concat(MG.EXTRA).flatMap(b => b.units.map(x => x[0]));   // EXTRA＝不算一冊的單元（2026-11-24 放五上單元七；12-07 五上整冊進 BOOKS 後是空的）
 ok(have.every(u => all.includes(u)), 'data files are known units: ' + have);
-// 上線的冊：整冊每個單元都要有（grade.html 只載入上線的冊）
+// 上線的冊：整冊每個單元都要有（grade.html 只載入上線的冊）；國二、國三一個單元一個單元開，歸 test/j23-math.test.js
 const html = fs.readFileSync(path.join(root, 'math', 'grade.html'), 'utf8');
-const live = ONLY.length ? [] : MG.BOOKS.filter(b => b.units.some(x => html.includes('grade/' + x[0] + '.js')));
+const live = ONLY.length ? [] : MG.BOOKS.filter(b => !/^g[89]/.test(b.id) && b.units.some(x => html.includes('grade/' + x[0] + '.js')));
 live.forEach(b => {
   ok(MG.ready(b.id), b.name + ' all units have data');
   b.units.forEach(x => ok(new RegExp('<script src="grade/' + x[0] + '\\.js(\\?v=[0-9a-f]+)?"></script>').test(html), 'grade.html loads ' + x[0]));
