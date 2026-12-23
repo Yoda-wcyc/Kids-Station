@@ -4,7 +4,7 @@
     錯題（mk、英文 mistakes）還在錯題本的那筆可多帶 b＝畢業後又回錯題本那一刻的 w（「錯 3 次」只算 w − b）。舊版（12-10f 以前）丟掉 du、b，新版下次同步補回；凍結版＝test/fixtures/syncmerge-old-1210f.js，測試 test/sync-du.test.js。
    2026-12-03 國中分區（JH_CHINESE_SPEC §4；主文件格式、上限都沒動）：國中科目的項目另存 kids-sync/v1/<碼>.<part>.json（JH_PARTS／normPart／stripJH／splitJH／joinJH／syncPart，在檔尾 normCode 前）。
     開 jzh（國文：kids_jh_zh 經國文 codec JC＋jc: 錯題）、jen（國一、國二英文 done.tb＋國二題目的 ke 經 EN；rev 2 起＋國一、國二新文法字根 ke 在 d.xa／xl）、jso（社會：kids_jh_so 經 SO＋s7: 錯題）、jsc（自然：kids_jh_sc 經 SC＋g7a3|… 錯題）；
-    主文件在該分區成功寫過一次後才拿掉它的項目（sync.js ke_sync_jh；jen 要 rev 1 以後寫的）。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js、只有 jzh／jen tb 那版＝syncmerge-old-1203b.js。
+    主文件只拿掉分區裡真的有的項目（2026-12-23 起，見 JH_PARTS 後面那段；之前是「成功寫過一次就整科拿掉」）。測試 test/sync-parts.test.js。雙向測試 test/sync-jh.test.js、預算見 smoke；凍結的加分區前版本＝test/fixtures/syncmerge-old-1203.js、只有 jzh／jen tb 那版＝syncmerge-old-1203b.js。
    2026-11-26 非英文欄位上傳時壓縮（跟 ke 同一套作法；不升版、上限都沒動）：
     pk:{bl:{單元:'…'}, mm:{單元:'…'}, eq:'…', sc:'…', mg:'…', geo:'…', o:舊版最後出現的時間}   ← 只在 PUT 出去的文件裡（packDoc）；normalize 解開併回 mmBlanks／mm／eq／scratch／done.mg／done.geo，程式裡、本機照舊是完整物件。
     - bl：每單元 'sess|w|a'（數字 36 進位）；w、a＝'詞=紀錄;…'，a 的 key 前綴共用（第一個字＝跟上一個 key 一樣的前幾個字）；紀錄 'ok,wrong,st,' → (ok×100＋wrong)×3＋st，旗標 'm<n>,' → '+n'。
@@ -970,7 +970,7 @@
   //   lazy：第一次 GET 回「伺服器沒變」（notModified）就直接結束，不合併（輪詢用；本機沒有待上傳的變動才可以用）
   //   cached：{doc,etag} 上次跟伺服器對到的版本。第一次不 GET，直接拿它合併後 PUT（If-Match 它的 etag）；被別台改過（412）才 GET 重來
   //   strip：上傳前改文件（國中分區：拿掉已進分區的項目；2026-12-03）
-  //   lax：比「要不要 PUT」以前，遠端也先照它拿掉（jma）→ 只差「該拿掉的還沒拿掉」就不重寫，等下次真的有新東西一起拿掉（不然跟還沒更新的裝置會一直互相改寫）
+  //   lax：比「要不要 PUT」以前，兩邊都先照它拿掉（國中分區）→ 只差「該拿掉的還沒拿掉」就不重寫，等下次真的有新東西一起拿掉（不然跟還沒更新的裝置會一直互相改寫）
   async function syncOnce(io, code, opts) {
     opts = opts || {};
     const tries = opts.tries || 4; let puts = 0, changedLocal = false, pre = opts.cached && opts.cached.doc ? opts.cached : null;
@@ -986,8 +986,9 @@
       // 比「上傳的樣子」：agg 在文件裡只有封頂的次數，本機比較準的數字不算新東西（不然每次都 PUT）
       // opts.strip（國中分區，sync.js）：上傳前拿掉「分區已經成功寫過」的項目；本機（上面 writeLocal）照舊全部留著
       // 12-08c：bytes＝上傳的樣子多大（家長頁「同步大小」）、held＝這台有、但這次沒傳的錯題數（每科 300 題上限＋900 KB 保險；只在本機，不刪）
-      const now = opts.now || Date.now(), src = opts.strip ? opts.strip(merged) : merged, out = packDoc(src, remote.doc, now), sz = bytes(out), held = mkLiveN(src.mk) - mkLiveN(out.mk);
-      if (canon(out) === canon(packDoc(opts.lax ? opts.lax(rdoc) : rdoc, remote.doc, now))) return { ok: true, puts, changedLocal, bytes: sz, held };
+      const now = opts.now || Date.now(), src = opts.strip ? opts.strip(merged, rdoc) : merged, out = packDoc(src, remote.doc, now), sz = bytes(out), held = mkLiveN(src.mk) - mkLiveN(out.mk);
+      const wire = x => canon(packDoc(opts.lax(x), remote.doc, now));
+      if (opts.lax ? wire(src) === wire(rdoc) : canon(out) === canon(packDoc(rdoc, remote.doc, now))) return { ok: true, puts, changedLocal, bytes: sz, held };
       if (sz > SERVER_MAX) return { ok: false, tooBig: true, puts, changedLocal, bytes: sz, held };   // 伺服器會回 413：不送
       const r = await io.put(code, out, remote.etag);
       if (r && r.conflict) continue;
@@ -999,7 +1000,7 @@
 
   // ---- 國中分區（2026-12-03，kids-member/docs/JH_CHINESE_SPEC.md §4；後端 kids-sync ?part=，已部署）----
   // 一科一份文件 kids-sync/v1/<碼>.<part>.json：{ v:1, part, d?, mk?:{科:{id:…}}, done?:{節:{id:…}} }。只放聯集型合併的東西（文件少一筆≠刪除，刪除靠墓碑）。
-  // 錯題、課本考試不開新 key：本機照舊在 kids_mistakes／kids_done，上傳前照 id 切到分區；主文件只在「這份分區在這個同步碼成功寫過一次」之後才拿掉（sync.js ke_sync_jh[P].ok）。
+  // 錯題、課本考試不開新 key：本機照舊在 kids_mistakes／kids_done，上傳前照 id 切到分區；主文件只拿掉「這份分區裡真的有、而且一樣新」的（stripJH 的 docs）。
   // on：這版真的會 GET／PUT 的分區——jzh（國文）、jen（國一、國二英文 done.tb＋國二題目的 ke）、jso（社會）、jsc（自然）、jma（國二起數學，2026-12-23 開）。
   // d（各科自己的 kids_jh_<科碼> 經 codec 壓縮）：codec 介面 pack(local)→d、unpack(d, base)→local、merge(a,b)→d、worst(catalog)→d、add(local, 節, id, 值)→local|null（KidsJH.put）、secs（KidsJH 收的節）；
   //   有 codec 的分區合併 d；沒有 codec 的分區遠端有 d 就原樣帶著（不洗掉新版寫的）。jen 沒有自己的 key：d＝主文件 agg／learned 裡國二的題（EN、ke）。
@@ -1224,7 +1225,7 @@
   // 國二英文 ke（jen 的 d；G8_ENGLISH_SPEC §11、2026-12-03 主對話定「國二題目的 ke 進 jen、主文件國二 +0 B」）：
   //   本機照舊 ke_agg／ke_learned（不開新 key）；題號（agg）、項目（learned）開頭 tb:en-g8a-／tb:en-g8b- 的上傳時切到 jen 的 d，寫法同主文件的 ke：
   //   d { a: zip(aggPack 每題答對過幾次), l: zip(lPack 學會時間), L?: 壓不進去的 learned 原樣 }；五年級、國一、單字 w:…（不分年級）、英文錯題照舊在主文件
-  //   主文件在 jen 用這版寫過一次（ke_sync_jh.jen.r ≥ rev）之後才拿掉它們（同 jc: 錯題）。舊版裝置不認得：主文件照舊合併（它寫回來＝過渡期）；
+  //   主文件只拿掉 jen 裡真的有、而且一樣新的（同其他分區，見 stripJH）。舊版裝置不認得：主文件照舊合併（它寫回來＝過渡期）；
   //   12-03 那版（有 jen、沒有這個 codec）把 jen 的 d 原樣帶著（syncPart：沒有 codec 的分區），不會洗掉
   //   rev 2（2026-12-04 三座年級島）：國一、國二新文法主題／字根（id 冊別前綴 g7a-／g7b-／g8a-／g8b-）的 ke 進 d 的獨立欄位 xa（agg）／xl（learned），寫法同 a／l，主文件 +0 B：
   //     題號 g:<g8b-tag>:…、學會 grammar:<g8b-tag>；字根題號 r:<g8a-ment>:meaning|zh1|zh2、例字層 r:<冊>-<例字 slug>:word|type|type2（例 r:g8a-basement:word）、學會 root:<g8a-ment>
@@ -1255,17 +1256,18 @@
   const JH_PARTS = {
     jzh: { on: true, subj: 'chinese', key: 'kids_jh_zh', codec: JC, mk: { chinese: id => /^jc:/.test(id) }, mkLive: 60, mkDel: 150 },   // 國文（d＝kids_jh_zh 經 JC）；國語 zh*／cy* 錯題留主文件
     // 國一、國二英文課本考試＋段考模擬（en-g7a-u1、en-g7a-m1；五年級 hanlin-5-u1 不含）＋國二題目的 ke（d＝EN；ke＝主文件要切走的題號）
-    //   rev 1（2026-12-03 加國二 ke）：ke_sync_jh.jen 的 ok 要是這版寫的（r ≥ 1）才從主文件拿掉，之前版本記的 ok 不算
-    //   rev 2（2026-12-04 加新文法、字根 xa／xl）：r ≥ 2 才拿掉（rev 1 記的 ok 不算 → 過渡期國二 ke＋新項目照舊在主文件，直到這台用 rev 2 寫過 jen）
+    //   rev 1（2026-12-03 加國二 ke）：jen 多了 d
+    //   rev 2（2026-12-04 加新文法、字根 xa／xl）：d 多了 xa／xl。rev 只剩寫進 ke_sync_jh 給退回的舊版看（舊版 r ≥ rev 才拿掉主文件的）
     //   done.n en7a…en8b（kids-lock：國一、國二課本練習做過幾次，主文件不帶，見 N_DOC）；四區不做練習輪數（DECISIONS），N_DOC／done.n 不加組
     jen: { on: true, subj: 'english', done: { tb: id => /-g[7-9][ab]-/.test(id), n: g => /^en[78][ab]$/.test(g) }, codec: EN, ke: EN.has, rev: 2 },
     jso: { on: true, subj: 'social', key: 'kids_jh_so', codec: SO, mk: { social: id => /^s[7-9]:/.test(id) }, mkLive: 150, mkDel: 150 },   // 社會（d＝kids_jh_so 經 SO）＋s7: 錯題；mkLive 200 → 150（200 筆實算 39,388 B 超過 38,000）；本機照舊全留
     jsc: { on: true, subj: 'science', key: 'kids_jh_sc', codec: SC, mk: { science: id => /^g[7-9][ab]\d{1,2}\|/.test(id) }, mkLive: 60, mkDel: 150 },   // 自然（d＝kids_jh_sc 經 SC）＋g7a3|… 錯題；五六年級 n3|… 留主文件
     // 國二起數學（2026-12-23）：done.mg（練習 q、測驗 t、總複習 R）、done.n g8a…g9b（做過幾次）、錯題 mg:g8*／mg:g9*；國一 g7* 早就在主文件、不搬。動畫看過（pg.anim）也留主文件：跟其他年級同一欄，搬走要多開欄位
-    //   spill：sync.js 先同步這份、再同步主文件；主文件只拿掉「這份雲端真的有、而且一樣新」的項目（stripJH 的 docs），分區放不下的錯題照舊留在主文件（其他分區是只留本機）
-    //   已經在分區裡的錯題不會被新的擠掉（jhFillMk）→ 主文件那份拿掉以後，雲端兩份合起來任何時候都不會少
-    jma: { on: true, spill: true, subj: 'math', done: { mg: id => /^g[89][ab]/.test(id), n: g => /^g[89][ab]$/.test(g) }, mk: { math: id => /^mg:g[89][ab]/.test(id) }, mkLive: 60, mkDel: 150 }
+    jma: { on: true, subj: 'math', done: { mg: id => /^g[89][ab]/.test(id), n: g => /^g[89][ab]$/.test(g) }, mk: { math: id => /^mg:g[89][ab]/.test(id) }, mkLive: 60, mkDel: 150 }
   };
+  // 五份分區同一套規則（2026-12-23 jma 先用，之後全部改成這樣）：sync.js 先同步分區、再同步主文件；主文件只拿掉「分區雲端真的有、而且一樣新」的項目，
+  //   分區放不下的錯題照舊留在主文件；已經在分區裡的錯題不會被新的擠掉（jhFillMk）→ 雲端兩份合起來任何時候都不會少
+  //   （12-23 以前 jzh／jen／jso／jsc：分區寫成功過一次就整科拿掉、放不下的只留本機；舊版裝置還是這樣，混用時新版下次有動作會補回主文件）
   const jhOn = () => Object.keys(JH_PARTS).filter(P => JH_PARTS[P].on);
   const keepK = (b, f) => { const o = {}; Object.keys(obj(b)).forEach(k => { if (f(k)) o[k] = b[k]; }); return o; };
   // 分區文件裡的錯題：未畢業留最新 mkLive 筆、墓碑留最新 mkDel 筆（多的只留本機，不刪、不蓋墓碑）
@@ -1275,16 +1277,16 @@
     ks.filter(k => !b[k].d).sort(by).slice(0, s.mkLive == null ? ks.length : s.mkLive).concat(ks.filter(k => b[k].d).sort(by).slice(0, s.mkDel == null ? ks.length : s.mkDel)).sort().forEach(k => { o[k] = b[k]; });
     return o;
   }
-  // spill 分區：遠端已經有的 R 先佔位（b＝合併後的全部，換成新的那版），剩下的位子才給新的題，放不下的留在主文件
+  // 遠端已經有的 R 先佔位（b＝合併後的全部，換成新的那版），剩下的位子才給新的題，放不下的留在主文件
   //   R 裡的題畢業了一定就地換成墓碑，150 個滿了也換：留著「沒畢業」的舊版，主文件的墓碑哪天被擠掉（每科 MK_DEL），題目就會回到錯題本
-  //   不會一直長：讀回來時（normPart 不帶 R）只認最新的 mkDel 個，一次寫入最多再加 mkLive 個就地換的 → 最多 60 沒畢業＋210 墓碑；擠掉的只有最舊的墓碑，雲端已經沒有那題「沒畢業」的版本
-  //   又答錯（墓碑 → 沒畢業）沒有位子：jma 先留墓碑，新版留在主文件
+  //   不會變大：多出來的墓碑佔掉新題的位子（總筆數 ≤ mkLive＋mkDel，新題先留在主文件）；讀回來時（normPart 不帶 R）只認最新的 mkDel 個，擠掉的只有最舊的墓碑，雲端已經沒有那題「沒畢業」的版本
+  //   又答錯（墓碑 → 沒畢業）沒有位子：分區先留墓碑，新版留在主文件
   function jhFillMk(b, R, s) {
     const o = {}, c = { mkLive: s.mkLive, mkDel: s.mkDel }, q = e => (e.d ? 'mkDel' : 'mkLive'); Object.keys(R).forEach(k => { c[q(R[k])]--; });
     Object.keys(R).forEach(k => { const e = b[k] || R[k], x = q(R[k]), y = q(e); if (x !== y && c[y] < 1 && !e.d) { o[k] = R[k]; return; } if (x !== y) { c[x]++; c[y]--; } o[k] = e; });
-    c.mkDel = Math.max(0, c.mkDel); return Object.assign(o, jhCapMk(keepK(b, k => !R[k]), c));
+    c.mkLive = Math.max(0, c.mkLive + Math.min(0, c.mkDel)); c.mkDel = Math.max(0, c.mkDel); return Object.assign(o, jhCapMk(keepK(b, k => !R[k]), c));
   }
-  // 任何形狀（本機 readLocal、主文件、分區文件）→ 分區 P 的文件（只含 P 的項目，空的節不寫）；R＝遠端分區的 mk（只有 spill 用）
+  // 任何形狀（本機 readLocal、主文件、分區文件）→ 分區 P 的文件（只含 P 的項目，空的節不寫）；R＝遠端分區的 mk（syncPart 合併時給：已經在裡面的先佔位）
   function normPart(doc, P, R) {
     const s = JH_PARTS[P] || {}, d = obj(doc), o = { v: JH_V, part: P }, mk = {}, done = {}, m = normMk(d.mk), dn = normDone(d.done);
     Object.keys(s.mk || {}).forEach(sub => { const b = keepK(m[sub], s.mk[sub]); if (!empty(b)) mk[sub] = R ? jhFillMk(b, obj(R[sub]), s) : jhCapMk(b, s); });
@@ -1295,18 +1297,26 @@
     return o;
   }
   const mergePart = (a, b, P, R) => { const c = (JH_PARTS[P] || {}).codec; return normPart({ d: c ? c.merge(obj(a).d, obj(b).d) : null, mk: mergeMk(obj(a).mk, obj(b).mk), done: mergeDone(obj(a).done, obj(b).done) }, P, R); };
-  // 主文件拿掉分區 names 的項目（sync.js：只拿掉 ok 的分區；本機不動）
-  //   spill 的分區：只拿掉 docs[P]（剛讀回或剛寫成功的分區文件）裡有、而且合併起來還是 docs[P] 那樣的項目；沒給 docs＝拿 doc 自己切出來的那份比（splitJH、容量測試）
-  function stripJH(doc, names, docs) {
-    const o = Object.assign({}, doc), mk = Object.assign({}, obj(doc.mk)), done = Object.assign({}, obj(doc.done));
+  // 主文件拿掉分區 names 的項目（本機不動）
+  //   docs[P]＝剛讀回或剛寫成功的分區文件：只拿掉裡面有、而且合併起來還是它那樣的項目；沒給 docs＝拿 doc 自己切出來的那份比（splitJH、容量測試）；'all'＝不管分區有沒有都拿掉（只給「要不要重寫主文件」比較用，不能拿來上傳）
+  //   每科 MK_UP（300）題先給不屬於分區的（五、六年級…）：分區放不下的只用剩下的位子，再多的只留本機
+  // keep＝雲端現在的主文件：docs 是手上的舊版、這次沒確認到時給，主文件現有的項目就不拿掉（別台可能已經把它擠出分區，只剩主文件有）
+  function stripJH(doc, names, docs, keep) {
+    const o = Object.assign({}, doc), mk = Object.assign({}, obj(doc.mk)), done = Object.assign({}, obj(doc.done)), all = docs === 'all';
     (names || []).forEach(P => { const s = JH_PARTS[P]; if (!s) return;
-      const R = s.spill && normPart(docs ? docs[P] : doc, P), D = R && mergeDone(R.done, doc.done);
-      const keepM = (sub, id) => { const r = R && obj(obj(R.mk)[sub])[id]; return !!R && !(r && canon(pickMk(r, mk[sub][id])) === canon(r)); };
-      const keepD = (sec, id) => { const r = R && obj(obj(R.done)[sec])[id]; return !!R && (r == null || canon(D[sec][id]) !== canon(r)); };
-      Object.keys(s.mk || {}).forEach(sub => { if (!mk[sub]) return; mk[sub] = keepK(mk[sub], id => !s.mk[sub](id) || keepM(sub, id)); if (empty(mk[sub])) delete mk[sub]; });
-      Object.keys(s.done || {}).forEach(sec => { if (done[sec]) done[sec] = keepK(done[sec], id => !s.done[sec](id) || keepD(sec, id)); });
-      if (R && done.n && empty(done.n)) delete done.n;   // normDone 沒有就不放 n：留空的 n 會每次同步都多寫一次主文件
-      if (s.ke) ['agg', 'learned'].forEach(k => { if (o[k]) o[k] = keepK(o[k], id => !s.ke(id)); }); });   // jen：國二題的 ke
+      const R = all ? {} : normPart(docs ? docs[P] : doc, P), D = all ? {} : mergeDone(R.done, doc.done), same = (r, m) => canon(m) === canon(r);
+      const has = (a, k, id) => !!keep && obj(obj(a)[k])[id] != null;
+      const inMk = (sub, id) => { if (has(keep && keep.mk, sub, id)) return false; const r = obj(obj(R.mk)[sub])[id]; return all || !!r && same(r, pickMk(r, mk[sub][id])); };
+      const inDone = (sec, id) => { if (has(keep && keep.done, sec, id)) return false; const r = obj(obj(R.done)[sec])[id]; return all || r != null && same(r, D[sec][id]); };
+      Object.keys(s.mk || {}).forEach(sub => { if (!mk[sub]) return; const b = mk[sub] = keepK(mk[sub], id => !s.mk[sub](id) || !inMk(sub, id)), lv = Object.keys(b).filter(k => !b[k].d), mine = lv.filter(s.mk[sub]);
+        mine.sort((x, y) => (b[y].t - b[x].t) || (x < y ? -1 : 1)).slice(Math.max(0, MK_UP - lv.length + mine.length)).forEach(k => { delete b[k]; });
+        if (empty(b)) delete mk[sub]; });
+      Object.keys(s.done || {}).forEach(sec => { if (done[sec]) done[sec] = keepK(done[sec], id => !s.done[sec](id) || !inDone(sec, id)); });
+      if (done.n && empty(done.n)) delete done.n;   // normDone 沒有就不放 n：留空的 n 會每次同步都多寫一次主文件
+      if (s.ke) {   // jen：國二題、新文法字根的 ke。兩邊都用壓縮後的樣子比（分區只存答對幾次，封頂 2）
+        const r = s.codec.unpack(R.d, {}), m = all ? {} : s.codec.unpack(s.codec.pack(o), {}), one = { agg: (x, y) => mergeAgg({ q: x }, { q: y }).q, learned: (x, y) => newest(x, y, evL) };
+        ['agg', 'learned'].forEach(k => { if (o[k]) o[k] = keepK(o[k], id => !s.ke(id) || has(keep, k, id) || !(all || r[k][id] && m[k][id] && same(r[k][id], one[k](r[k][id], m[k][id])))); });
+      } });
     o.mk = mk; o.done = done;
     return o;
   }
@@ -1317,15 +1327,15 @@
     Object.keys(obj(parts)).forEach(P => { const s = JH_PARTS[P] || {}; mk = mergeMk(mk, parts[P].mk); done = mergeDone(done, parts[P].done); if (s.ke && parts[P].d) ke = s.codec.unpack(parts[P].d, ke || main); });
     return Object.assign({}, main, { mk, done }, ke || {});
   }
-  // 同步一份分區（主文件成功之後，sync.js 照 jhOn() 順序一份一份叫；一份失敗不影響其他份；spill 的分區在主文件之前）
-  // io = { get(code, P) → {doc, etag}|null(404＝空文件), put(code, P, doc, etag|null) → {conflict?}, readLocal() → {mk, done}, writeLocal(分區文件) }
+  // 同步一份分區（sync.js：在主文件之前、五份同時；一份失敗不影響其他份）
+  // io = { get(code, P) → {doc, etag}|null(404＝空文件), put(code, P, doc, etag|null) → {conflict?}, readLocal() → {mk, done, d?, agg?, learned?}, writeLocal(分區文件) }
   // 回傳 { ok, puts, same?, empty?, readOnly?, off?, conflict? }：off＝後端是舊版（GET ?part= 回了主文件）→ 這次不寫任何東西
   async function syncPart(io, code, P, opts) {
     const tries = (opts && opts.tries) || 4; let puts = 0;
     for (let i = 0; i < tries; i++) {
       const r = await io.get(code, P), rd = r && r.doc;
       if (r && (!rd || typeof rd !== 'object' || rd.part !== P)) return { ok: false, off: true, puts };
-      const remote = rd ? normPart(rd, P) : normPart(null, P), merged = (JH_PARTS[P] || {}).spill ? mergePart(remote, io.readLocal(), P, obj(remote.mk)) : mergePart(remote, normPart(io.readLocal(), P), P);
+      const remote = normPart(rd, P), lc = io.readLocal(), merged = mergePart(remote, { mk: lc.mk, done: lc.done, d: normPart(Object.assign({}, lc, { mk: null, done: null }), P).d }, P, obj(remote.mk));
       io.writeLocal(merged);   // 分區有、本機沒有的聯集補回本機
       if (rd && num(rd.v, 0) > JH_V) return { ok: true, readOnly: true, puts };   // 新版格式：只讀不寫（不洗掉看不懂的欄位）
       if (rd ? canon(merged) === canon(remote) : !merged.mk && !merged.done && !merged.d) return rd ? { ok: true, same: true, puts } : { ok: true, empty: true, puts };

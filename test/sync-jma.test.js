@@ -1,4 +1,4 @@
-// sync-jma.test.js — 國中分區 jma（國二起數學，2026-12-23 開）：搬移、新舊裝置輪流、斷線、換帳號、訪客、錯題超過分區上限；其他分區跟前一版逐位元組一樣。
+// sync-jma.test.js — 國中分區 jma（國二起數學，2026-12-23 開）：搬移、新舊裝置輪流、斷線、換帳號、訪客、錯題超過分區上限；其他分區最後的內容跟前一版逐位元組一樣（5 份共用的規則看 sync-parts）。
 //   舊裝置＝test/fixtures/syncmerge-old-1223.js＋sync-old-1223.js（開 jma 前正式站那版）。sync.js 整支放進 vm、假後端照 kids-sync api/sync.js 的規則，不連外網。
 //   第 10～14 段＝12-23 審查抓到的 5 個問題、15～16 段＝複審的 2 個，每一段在修之前的版本都會失敗。
 // 用法：node test/sync-jma.test.js
@@ -101,7 +101,7 @@ const HIST = () => ({ kids_done: { mg: { g5b1q: 80, g7a1q: 90, g7a1t: 85, g8a1q:
       await D.sync(); await D.sync(); ok(same(D.local(), want) && same(cloudMath(H.main(), H.jma()), want), 'jma ' + nm + (empty ? '、本機空的' : '') + '：恢復後補齊'); ok(!D.K.info().err && !D.K.info().pending, 'jma ' + nm + '：恢復後回到已同步'); D.close(); }
     // 舊裝置剛寫進主文件、新裝置收下以後 jma 寫失敗：主文件不能先拿掉
     const O = H.device(store({ kids_done: { mg: { g8a7q: 77 } } }), true); await O.sync(); H.S.hook = r => (r.part === 'jma' && r.method === 'PUT' ? { net: 1 } : null); await N.sync(); await N.sync(); H.S.hook = null;
-    ok(N.local().mg.g8a7q === 77 && !mathOf(H.jma()).mg.g8a7q && mathOf(SM.normalize(H.main())).mg.g8a7q === 77 && !H.S.holes, 'jma 寫入失敗：新收到的那筆在本機，也還在主文件'); await N.sync('poll'); ok(mathOf(H.jma()).mg.g8a7q === 77, '下一次輪詢就補進 jma');
+    ok(N.local().mg.g8a7q === 77 && !mathOf(H.jma()).mg.g8a7q && mathOf(SM.normalize(H.main())).mg.g8a7q === 77 && !H.S.holes, 'jma 寫入失敗：新收到的那筆在本機，也還在主文件'); await N.sync(); ok(mathOf(H.jma()).mg.g8a7q === 77, '下一次同步就補進 jma（輪詢的重試在 sync-parts 第 2、6 段）');
     ok(!H.S.shrink, 'jma 的完成紀錄從頭到尾沒有變少過'); H.close(); }
 
   // 5. 離線作答再連線
@@ -145,7 +145,7 @@ const HIST = () => ({ kids_done: { mg: { g5b1q: 80, g7a1q: 90, g7a1t: 85, g8a1q:
     ok(!bad.length, '亂數 60 局（每局 25 步、約 1/6 的連線失敗）：最後一筆不少、沒有多、畢業的沒復活；國一照舊在主文件：' + bad);
     ok(!shrink && !holes && !coins, '亂數：jma 沒有變少過、雲端兩份合起來沒有少過、沒有碰學習幣 ' + shrink + '／' + holes + '／' + coins); }
 
-  // 9. 其他分區：同一份資料用前一版、這一版各跑一遍，主文件和 jzh／jen／jso／jsc 逐位元組一樣，連線順序也一樣（只多 jma）
+  // 9. 其他分區：同一份資料用前一版、這一版各跑一遍，主文件和 jzh／jen／jso／jsc 逐位元組一樣，請求不比較多（jma 不算；順序改成分區先、主文件後）
   { let seed = 5, bad = []; const rnd = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; };
     for (let g = 0; g < 40; g++) {
       const mk = { chinese: {}, social: {}, science: {}, math: {} }, tb = {}, agg = {}, e = i => (rnd(3) ? live(T0 + i, 1 + rnd(4)) : dead(T0 + i)), N = () => rnd(90);
@@ -155,7 +155,7 @@ const HIST = () => ({ kids_done: { mg: { g5b1q: 80, g7a1q: 90, g7a1t: 85, g8a1q:
       class FD extends Date { constructor(...a) { if (a.length) super(...a); else super(T0 + 1e9); } static now() { return T0 + 1e9; } }   // 時鐘固定（文件裡有同步當下的時間）、關掉頁面自己的計時器（自動同步會搶跑，連線順序就不固定）
       const run = async old => { const H = harness(), A = H.device(store(base), old, { Date: FD, setTimeout: () => 0, KidsGrades: { TRACKS: ['G5'], ready: () => false } }); await A.sync(); await A.sync(); const B = H.device(store({ ke_sync_ctr: { dev: 'dfix2', ctr: {} } }), old, { Date: FD, setTimeout: () => 0, KidsGrades: { TRACKS: ['G5', 'J1'], ready: () => true } }); await B.sync(); await B.sync(); A.add({ done: { mg: { g7a2q: 9 } } }); await A.sync();
         const L = d => ['kids_mistakes', 'kids_done', 'ke_agg', 'kids_jh_zh', 'kids_jh_so', 'kids_jh_sc'].map(k => d.store.get(k)), r = { docs: [...H.S.docs].filter(([k]) => !/jma/.test(k)).map(([k, d]) => [k, d.text]).sort(), calls: H.S.calls.filter(c => c.part !== 'jma').map(c => c.method + (c.part || '')), A: L(A), B: L(B), jma: !!H.jma() }; H.close(); return r; };
-      const o = await run(true), n = await run(false); if (JSON.stringify(o) !== JSON.stringify(n) || n.docs.length !== 5) bad.push(g); }
+      const o = await run(true), n = await run(false); const nc = [o, n].map(r => r.calls.length); if (JSON.stringify([o.docs, o.A, o.B, o.jma]) !== JSON.stringify([n.docs, n.A, n.B, n.jma]) || n.docs.length !== 5 || nc[1] > nc[0]) bad.push([g, nc, ['A', 'B', 'jma'].filter(k => JSON.stringify(o[k]) !== JSON.stringify(n[k])), n.docs.filter((d, i) => JSON.stringify(d) !== JSON.stringify(o.docs[i])).map(d => d[0])].join('/')); }
     ok(!bad.length, '40 份亂數資料：主文件、jzh、jen、jso、jsc、兩台本機跟前一版逐位元組相同；沒有國二起數學就不會建 jma：' + bad);
     ok(['jzh', 'jen', 'jso', 'jsc'].every(P => ['mkLive', 'mkDel', 'rev', 'key', 'subj'].every(k => SM.JH_PARTS[P][k] === OLD.JH_PARTS[P][k]) && !SM.JH_PARTS[P].spill) && SM.BUDGET === OLD.BUDGET && SM.MAX_BYTES === OLD.MAX_BYTES && SM.JH_PART_MAX === OLD.JH_PART_MAX && SM.MK_UP === OLD.MK_UP, '其他分區的設定、所有上限都沒動'); }
 

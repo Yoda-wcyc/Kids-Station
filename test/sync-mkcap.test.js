@@ -56,7 +56,7 @@ function server() {
     const r2 = await SM.syncOnce(S2.io(B), 'K', { now: T, strip: d => Object.assign({}, d, { junk: 'x'.repeat(SM.SERVER_MAX) }) });
     ok(SM.SERVER_MAX === 1048576 && !r2.ok && r2.tooBig && r2.bytes > SM.SERVER_MAX && !S2.sizes.length, '③ 上傳的樣子 > 1,048,576 B → 不送（tooBig）');
     const sj = fs.readFileSync(path.join(root, 'sync.js'), 'utf8');
-    ok(/byteLen\(body\) > \(SM\.SERVER_MAX \|\| 1048576\)\) throw/.test(sj) && sj.includes('r.tooBig') && sj.includes('st.held = r.held'), '③ sync.js：fetch 前擋 > 1,048,576 B、tooBig 顯示原因、held／bytes 給家長頁'); }
+    ok(/n = byteLen\(body\);\s+if \(n > \(SM\.SERVER_MAX \|\| 1048576\)\) throw/.test(sj) && sj.includes('r.tooBig') && sj.includes('st.held = r.held'), '③ sync.js：fetch 前擋 > 1,048,576 B、tooBig 顯示原因、held／bytes 給家長頁'); }
 
   // ④ 財商只帶 id＋單元（p.u），不帶題目字 p.s：新舊（12-07 凍結版 syncmerge-old-1207）來回 3 輪
   { const Fd = { window: {} }; Fd.root = Fd.window; vm.createContext(Fd); ['f1u1', 'f1u2'].forEach(u => vm.runInContext(fs.readFileSync(path.join(root, 'finance', 'data', u + '.js'), 'utf8'), Fd));

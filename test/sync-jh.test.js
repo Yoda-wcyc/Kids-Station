@@ -347,7 +347,7 @@ async function syncJsTests() {
     const A = H.device(storeWith({ kids_done: fullDoc().done, kids_mistakes: fullDoc().mk, kids_jh_zh_text: { beiying: SENT }, kids_jh_zh: { u: { 'hl-g7a-u4': { ok: { c1: 2, y2: 1 }, best: 90, test: 85, n: 2, at: NOW } }, m: { 'hl-g7a-m1': 70 } } }));
     await A.K.syncNow('full'); await sleep(50);
     ok(H.part('jen') && same(Object.keys(H.part('jen').done.tb).sort(), Object.keys(TB7).sort()), 'sync.js: first sync creates jen with the en-g7/g8 tb');
-    ok(jenIds(H.main()).length === 3, 'sync.js: first sync: main still carries jen tb (ok set only after the part write)');
+    { const o = H.server.calls.filter(c => c.method === 'PUT').map(c => c.part || 'main'); ok(!jenIds(H.main()).length && o.indexOf('jen') >= 0 && o.indexOf('jen') < o.indexOf('main'), 'sync.js: first sync: jen is written before main, so main already leaves out what jen has: ' + o); }
     const e1 = A.get('ke_sync_jh', {}).jen; ok(e1 && e1.c === 'ABCD-EFGH' && e1.ok > 0 && e1.etag, 'sync.js: ke_sync_jh.jen = {c, etag, ok}');
     A.set('kids_done', Object.assign({}, A.get('kids_done'), { mg: { g5b1q: 81 } })); await A.K.syncNow('full'); await sleep(50);
     ok(!jenIds(H.main()).length && tbOf(H.main())['hanlin-5-u1'] && jenIds({ done: A.get('kids_done') }).length === 3, 'sync.js: next sync: main drops jen tb, keeps 五年級 tb; local kids_done keeps every jen tb');
@@ -406,7 +406,7 @@ async function syncJsTests() {
     const m1 = SM.normalize(H.main());
     ok(same(H.part('jso').d, SOC.pack(so)) && same(Object.keys(H.part('jso').mk.social), ['s7:g7ag1-p01']) && same(H.part('jsc').d, SCC.pack(sc)) && same(Object.keys(H.part('jsc').mk.science), ['g7a3|w|n1|水']) && !H.part('jso').done && !H.part('jsc').done,
       'sync.js: jso = { d: SO.pack(kids_jh_so), mk.social s7: only }; jsc = { d: SC.pack(kids_jh_sc), mk.science g7a3|… only }');
-    ok(ENC.unpack(H.part('jen').d).agg['tb:en-g8a-u1:ro:s1'] && m1.agg['tb:en-g8a-u1:ro:s1'] && m1.mk.social['s7:g7ag1-p01'] && (A.get('ke_sync_jh').jen || {}).r === 2 && SM.JH_PARTS.jen.rev === 2, 'sync.js: jen ok recorded by rev 1 does not count under rev 2 → first sync: main still carries G8 ke; jen gets it; ok saved with r 2');
+    ok(ENC.unpack(H.part('jen').d).agg['tb:en-g8a-u1:ro:s1'] && !m1.agg['tb:en-g8a-u1:ro:s1'] && !m1.mk.social['s7:g7ag1-p01'] && (A.get('ke_sync_jh').jen || {}).r === 2 && SM.JH_PARTS.jen.rev === 2, 'sync.js: old ok/etag marks (jen rev 1) → jen gets G8 ke first, then main leaves it out; ok saved with r 2 (for a rollback)');
     await A.K.syncNow('full'); await sleep(50);
     const m2 = SM.normalize(H.main());
     ok(!Object.keys(m2.agg).some(isG8) && !Object.keys(m2.learned).some(isG8) && m2.agg['tb:en-g7a-u1:ro:s1'] && !m2.mk.social['s7:g7ag1-p01'] && m2.mk.social['u1:q1'] && !m2.mk.science['g7a3|w|n1|水'] && m2.mk.science['n3|X|q1'],
@@ -431,25 +431,25 @@ async function syncJsTests() {
       'sync.js: fresh device pulls kids_jh_so (no x01), kids_jh_sc, s7: / g7a3|… mistakes; never creates kids_jh_sc_loc');
     ok((Z.get('ke_agg').agg['tb:en-g8a-u1:ro:s1'] || {}).k === 2 && Z.get('ke_learned')['tb:en-g8a-u1'] && (Z.get('ke_agg').agg['tb:en-g7a-u1:ro:s1'] || {}).k === 1, 'sync.js: fresh device gets G8 ke from jen (into ke_agg / ke_learned) and 國一 ke from main');
     H.closeAll(); }
-  // 舊後端（不認得 part）：不寫分區、ok 不設、主文件照舊帶著；off 一小時內不再問
+  // 舊後端（不認得 part）：不寫分區、ok 不設、主文件照舊帶著、標成還沒同步
   { const H = harness({ oldBackend: true }), A = H.device(storeWith({ kids_done: fullDoc().done }));
     await A.K.syncNow('full'); await sleep(50);
     const e = A.get('ke_sync_jh', {}).jen;
-    ok(jenIds(H.main()).length === 3 && e && e.off > 0 && !e.ok && H.server.calls.filter(c => c.method === 'PUT').length === 1, 'sync.js + old backend: part GET returns main → off, never PUT a part (only 1 main PUT), main keeps jen tb');
+    ok(jenIds(H.main()).length === 3 && !(e && e.ok) && A.K.info().err && H.server.calls.filter(c => c.method === 'PUT').length === 1, 'sync.js + old backend: part GET returns main → never PUT a part (only 1 main PUT), main keeps jen tb, shows not synced');
     const n = H.server.calls.length; await A.K.syncNow('full'); await sleep(50);
-    ok(H.server.calls.slice(n).every(c => !/part=(?!jma)/.test(c.url)) && jenIds(H.main()).length === 3, 'sync.js + old backend: within 1 hour no part request again; main still carries jen tb');
+    ok(H.server.calls.slice(n).every(c => c.method === 'GET') && jenIds(H.main()).length === 3, 'sync.js + old backend: next sync asks again but writes nothing; main still carries jen tb');
     H.closeAll(); }
-  // 分區 PUT 失敗：主文件狀態照樣 ok、ke_sync_jh 不設 ok、主文件帶著
+  // 分區 PUT 失敗：標待上傳、ke_sync_jh 不設 ok、主文件帶著
   { const H = harness(), A = H.device(storeWith({ kids_done: fullDoc().done })); H.server.failPartPut = 9;
     await A.K.syncNow('full'); await sleep(50);
-    ok(!A.K.info().err && A.K.info().pending === false && !(A.get('ke_sync_jh', {}).jen || {}).ok && jenIds(H.main()).length === 3 && !H.part('jen'), 'sync.js: part PUT 500 → main sync still ok, jen not ok, main keeps jen tb');
+    ok(/英文/.test(A.K.info().err) && A.K.info().pending === true && !(A.get('ke_sync_jh', {}).jen || {}).ok && jenIds(H.main()).length === 3 && !H.part('jen'), 'sync.js: part PUT 500 → pending + reason names 英文, main keeps jen tb');
     H.server.failPartPut = 0; await A.K.syncNow('full'); await sleep(50); await A.K.syncNow('full'); await sleep(50);
     ok(H.part('jen') && !jenIds(H.main()).length, 'sync.js: part recovers → next sync strips main');
     H.closeAll(); }
   // 換同步碼：舊碼的 ok 不算
   { const H = harness(), A = H.device(storeWith({ kids_done: fullDoc().done, ke_sync_jh: { jen: { c: 'ZZZZ-ZZZZ', ok: 1, etag: '"x"' } } }));
     await A.K.syncNow('full'); await sleep(50);
-    ok(jenIds(H.main()).length === 3 && H.part('jen'), 'ok recorded for another sync code is ignored → main keeps jen tb on the first sync of this code');
+    ok(jenIds(H.part('jen')).length === 3 && !jenIds(H.main()).length, 'ok/etag recorded for another sync code is ignored → jen of this code is written in full before main leaves it out');
     H.closeAll(); }
   // 靜態：kids_jh_zh_text 不出現在同步層、沒有用前綴掃 kids_jh
   { const src = ['sync.js', 'syncmerge.js', 'syncauto.js'].map(f => fs.readFileSync(path.join(root, f), 'utf8'));

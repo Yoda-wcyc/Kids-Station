@@ -1160,15 +1160,15 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const sp = SM.splitJH(SM.normalize(Object.assign({}, all, { agg: g8agg, learned: g8l })), ['jzh', 'jen', 'jso', 'jsc']), sz = {};
     sp.parts.jzh = SM.normPart({ mk: all.mk, d: zhD }, 'jzh');   // 跟 sync.js readJH 一樣：錯題照 id 切＋kids_jh_<科碼> 經 codec（d 只在分區）
     sp.parts.jso = SM.normPart({ mk: all.mk, d: soD }, 'jso'); sp.parts.jsc = SM.normPart({ mk: all.mk, d: scD }, 'jsc');
-    // jma（2026-12-23 國二起數學）：37 單元＋4 冊總複習全滿、題庫裡最長的 60 題錯題＋210 墓碑（150 個滿了以後，分區裡那 60 題就地畢業、同一次又進 60 題新的＝一次寫入能到的最多）
+    // jma（2026-12-23 國二起數學）：37 單元＋4 冊總複習全滿、題庫裡最長的 60 題錯題＋150 墓碑；另外驗：150 個滿了以後，分區裡那 60 題就地畢業、同一次又有 60 題新的 → 總筆數還是 210、比較小
     { const MGj = require(path.join(root, 'math', 'grade.js')), ids = ['j2', 'j3'].flatMap(j => require(path.join(root, 'grades', j + '-math.js')).books.flatMap(b => b.units.map(u => u[0])));
       ids.forEach(u => require(path.join(root, 'math', 'grade', u + '.js')));
       const es = ids.flatMap(u => MGj.bank(u)).map((q, i) => { const m = MGj.mkEntry(q, 'e'.repeat(8)); return [m.id, { c: 2, w: 99, b: 98, t: 1.8e12, u: 1.8e12, p: m.p }]; }).sort((a, b) => SM.bytes(b) - SM.bytes(a)), mk = {};
       es.slice(0, SM.JH_PARTS.jma.mkLive).forEach(([k, e]) => { mk[k] = e; }); es.slice(-SM.JH_PARTS.jma.mkDel).forEach(([k]) => { mk[k] = { d: 1, w: 99, t: 1.8e12, u: 1.8e12 }; });
       const R0 = {}, L0 = {};
       Object.keys(mk).forEach(k => { if (mk[k].d) R0[k] = mk[k]; else L0[k] = mk[k]; }); es.slice(60, 120).forEach(([k, e]) => { R0[k] = Object.assign({}, e, { t: 1.7e12, u: 1.7e12 }); L0[k] = { d: 1, w: 99, t: 1.8e12, u: 1.8e12 }; });
-      sp.parts.jma = SM.mergePart(SM.normPart({ done: jmaDone, mk: { math: R0 } }, 'jma'), { mk: { math: L0 } }, 'jma', { math: R0 });
-      ok(Object.keys(sp.parts.jma.mk.math).length === 270 && Object.values(sp.parts.jma.mk.math).filter(e => e.d).length === 210 && Object.keys(sp.parts.jma.done.mg).length === 37 * 2 + 4 && Object.keys(sp.parts.jma.done.n).length === 4, 'jma worst inputs: 78 格完成＋4 冊次數＋mk 60＋210'); }
+      const grad = SM.mergePart(SM.normPart({ done: jmaDone, mk: { math: R0 } }, 'jma'), { mk: { math: L0 } }, 'jma', { math: R0 }); sp.parts.jma = SM.normPart({ done: jmaDone, mk: { math: mk } }, 'jma');
+      ok(Object.keys(grad.mk.math).length === 210 && SM.bytes(grad) <= SM.bytes(sp.parts.jma) && Object.keys(sp.parts.jma.mk.math).length === 210 && Object.values(sp.parts.jma.mk.math).filter(e => e.d).length === 150 && Object.keys(sp.parts.jma.done.mg).length === 37 * 2 + 4 && Object.keys(sp.parts.jma.done.n).length === 4, 'jma worst inputs: 78 格完成＋4 冊次數＋mk 60＋150'); }
     ['jzh', 'jen', 'jso', 'jsc', 'jma'].forEach(P => { sz[P] = SM.bytes(sp.parts[P]); });
     const g8B = SM.bytes(sp.parts.jen.d), g8back = SM.JH_PARTS.jen.codec.unpack(sp.parts.jen.d).agg;
     ok(SM.JH_PARTS.jzh.on && SM.canon(sp.parts.jzh.d) === SM.canon(zhD) && Object.keys(zhD).length === ZCAT.books.length && !('d' in SM.normalize(Object.assign({}, all, { d: zhD }))) && sz.jzh <= 38000 && sz.jzh <= SM.JH_PART_MAX,
@@ -1178,7 +1178,11 @@ ok(E.learnedRows({ 'word:cat': { at: '2026-10-05T01:00:00Z' } })[0].score === '�
     const xB = SM.bytes({ xa: sp.parts.jen.d.xa, xl: sp.parts.jen.d.xl }), g8L = SM.JH_PARTS.jen.codec.unpack(sp.parts.jen.d).learned;
     ok(proj.length === 5052 && Object.keys(g8back).length === 5052 + xIds.length && Object.keys(g8back).every(q => Math.min(2, g8agg[q].k) === g8back[q].k) && SM.canon(g8L) === SM.canon(g8l) && sp.parts.jen.d.xa && sp.parts.jen.d.xl && sz.jen <= 38000 && sz.jen <= SM.JH_PART_MAX,
       'jen worst (rev 2): tb ' + Object.keys(sp.parts.jen.done.tb).length + ' 筆＋國二目標 ' + proj.length + ' 題 ke＋新文法字根 ' + xIds.length + ' 題／' + xItems.size + ' 項（d ' + g8B + ' B，其中 xa／xl ' + xB + ' B；每題狀態、每個學會一個不少）＝ ' + sz.jen + ' B ≤ 38,000 B（rev 1 21,264 B；grammar-roots §3-3 估 ≈27,442）');
-    ok(SM.bytes(sp.main) === SM.bytes(worstDoc) && SM.bytes(SM.packDoc(sp.main, null, 0)) === SM.bytes(worstWire) && !Object.keys(sp.main.agg).length && !Object.keys(sp.main.learned).length, 'main doc +0 B once 國中 items move to their parts, G8 ke main +0 B (原寫法 ' + SM.bytes(sp.main) + ' B、上傳的樣子 ' + SM.bytes(SM.packDoc(sp.main, null, 0)) + ' B, same as before)');
+    //   2026-12-23 放不下分區的錯題留在主文件（以前只留本機）：沒超過分區上限時主文件 +0 B；超過時多的照每科 300 題上限留著
+    const fitMk = {}; [['jzh', 'chinese'], ['jso', 'social'], ['jsc', 'science']].forEach(([P, sub]) => { fitMk[sub] = Object.assign({}, worstDoc.mk[sub], sp.parts[P].mk[sub]); });
+    const fit = SM.splitJH(SM.normalize(Object.assign({}, all, { agg: g8agg, learned: g8l, mk: Object.assign({}, all.mk, fitMk) })), ['jzh', 'jen', 'jso', 'jsc']).main, liveN = b => Object.values(b || {}).filter(e => !e.d).length;
+    ok(SM.bytes(fit) === SM.bytes(worstDoc) && SM.bytes(SM.packDoc(fit, null, 0)) === SM.bytes(worstWire) && !Object.keys(fit.agg).length && !Object.keys(fit.learned).length, 'main doc +0 B once 國中 items move to their parts, G8 ke main +0 B (原寫法 ' + SM.bytes(fit) + ' B、上傳的樣子 ' + SM.bytes(SM.packDoc(fit, null, 0)) + ' B, same as before)');
+    ok(liveN(sp.main.mk.chinese) === liveN(all.mk.chinese) - 60 && liveN(sp.main.mk.social) === liveN(all.mk.social) - 150 && ['chinese', 'social', 'science'].every(x => liveN(sp.main.mk[x]) <= SM.MK_UP), '國中錯題超過分區上限：多的留在主文件（國文 ' + liveN(sp.main.mk.chinese) + '、社會 ' + liveN(sp.main.mk.social) + ' 題，每科 ≤ 300），雲端一題不少');
     const cnt = (P, s) => [Object.values(sp.parts[P].mk[s]).filter(e => !e.d).length, Object.values(sp.parts[P].mk[s]).filter(e => e.d).length].join('+');
     ok(Object.keys(sp.parts.jen.done.tb).length === 2 * (G7.UNITS.length + G7.MOCKS.length) && cnt('jzh', 'chinese') === '60+150' && cnt('jso', 'social') === SM.JH_PARTS.jso.mkLive + '+150' && cnt('jsc', 'science') === '60+150',
       'part worst cases at caps: jen ' + Object.keys(sp.parts.jen.done.tb).length + ' tb；jzh 60＋150；jso ' + SM.JH_PARTS.jso.mkLive + '＋150（mkLive 200 → 150：200 筆實算 39,388 B 超過 38,000）；jsc 60＋150');
@@ -1821,7 +1825,7 @@ ok(E.itemSet('word:may-month').length === 6 && E.itemSet('word:may').length === 
     for (let i = 0; i < 260; i++) mk['g7' + 'ab'[i % 2] + (1 + i % 20) + '|Q|q' + String(i).padStart(3, '0')] = { c: 2, w: 99, t: 1.8e12 + i, u: 1.8e12 + i, p };
     for (let i = 0; i < 300; i++) mk['g7a' + (1 + i % 21) + '|X|d' + String(i).padStart(3, '0')] = { d: 1, w: 99, t: 1.8e12 + i, u: 1.8e12 + i };
     const n56 = { 'n3|X|q1': { c: 1, w: 1, t: 1.8e12, u: 1.8e12, p: { s: '五年級', a: 'A' } } }, base = SM.normalize({ mk: { science: n56 } });
-    const doc = SM.normalize({ mk: { science: Object.assign({}, n56, mk) } }), sp = SM.splitJH(doc, ['jsc']), w = P.codec.worst();
+    const doc = SM.normalize({ mk: { science: Object.assign({}, n56, mk) } }), sp = SM.splitJH(SM.normalize({ mk: { science: Object.assign({}, n56, SM.normPart(doc, 'jsc').mk.science) } }), ['jsc']), w = P.codec.worst();
     ok(SM.canon(sp.main.mk) === SM.canon(base.mk) && !('d' in SM.normalize(Object.assign({}, doc, { d: w }))), '§7-3①：g7 自然錯題切進 jsc、五六年級 n3|… 留主文件；kids_jh_sc（d）絕不進主文件 → 主文件 +0 B');
     const part = SM.normPart({ mk: doc.mk, d: w }, 'jsc'), B = SM.bytes(part), live = Object.values(part.mk.science).filter(e => !e.d).length, del = Object.values(part.mk.science).filter(e => e.d).length;
     ok(P.on && live === P.mkLive && del === P.mkDel && SM.canon(part.d) === SM.canon(w) && B <= 38000 && B <= SM.JH_PART_MAX, '§7-3②：jsc 最壞 d ' + SM.bytes(w) + ' B＋mk ' + live + '＋' + del + ' ＝ ' + B + ' B ≤ 38,000 B（規格估 29,295）');
