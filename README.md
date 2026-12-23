@@ -80,6 +80,7 @@ data/phrases.js   片語 window.DATA_PHRASES（{id,p,zh,lv,tag,ex,exZh,form?}；
 data/roots.js     字首字尾字根 window.DATA_ROOTS
 data/grammar.js   文法 12 主題 window.DATA_GRAMMAR
 data/patterns.js  句型 12 個 window.DATA_PATTERNS
+data/listen/      五六年級島英文聽力題庫，一個課本單元一檔（window.LISTEN_EXAM）；進聽力頁才載，見「2026-12-23 聽力改成考卷題型」
 test/smoke.js     node test/smoke.js（檢查資料格式、每種題型各出 30 題、各科活動檔案都在）
 subjects.js/.css  科目列與活動卡片、iframe
 math/ ai/ game/   其他科目的活動頁（見上方「正本位置」）
@@ -244,6 +245,7 @@ nocopy.js         全站禁止複製／剪下／貼上（2026-11-13 家長指令
 - **2026-12-01 起**：數學改 **20（其中乘法 ≥10、異分母加減 ≥10）**，其他不變（`GOAL_V4`；11/24～11/30 照 30／20／10 判，`GOAL_V3D`）。12/01 以前存的、數學那一組還是 30／乘法 20／異分母 10（或根本沒存）→ 12/01 起自動換新；改過的、12/01 起存的照存的（dg 欄位不變）。
 - **2026-11-24 起多第六項「英文閱讀 1 篇」**（`english-reading/`，第一次完成一篇 `finish('er')`→代碼 b；預設 1 篇、不算英文 30 題；2026-11-26 起家長頁「🎯 改每日目標」可改 0～9 篇（0＝清單不列、不擋全部完成），存 dg 第 12 欄，沒有這欄＝1 篇；`kids-daily.js` ER_FROM，之前的日子不判）。列在最後；學習島對到英文港口（英文、英文閱讀兩列都完成才插 ✓），家長頁那列有這一項時加在最後。
 - **2026-12-07b「做完了還說沒做完」**：標準不變（總數和每個子目標都到才打勾）。12-06c 起聽力 20 題也算英文題數 →「英文 30 / 30 卻沒打勾」變常見；`KidsDaily.need(row)` 回還差哪幾個子目標（如「單字 12 題、句型 5 題、片語 5 題」），首頁清單那一列寫「題數夠了，還要：…」、學習島說明卡列出這座島今天的每一項（英文港口＝英文、🎧 英文聽力、📖 英文閱讀，各自 ✓／還要）。不動同步。測試 `node test/daily-need.test.js`、`node test/daily-need-browser.js`。
+- **2026-12-23 聽力改成考卷題型（只有五六年級島）**：每天 20 題＝聽對話選圖 8、聽短文判斷對錯 6（2 篇）、聽對話選資料 6；10 題、30 題照比例。每單元 40 題對話、10 篇短文、30 題選資料。進聽力頁才載今天用到的單元；載不到或等 10 秒＝舊的三種題（`listen.js build`），開始做之後不換題。答錯不進錯題本（只記 `ke_log`，沒有新的同步欄位）。國一、國二島照舊。**加單元**：放 `data/listen/<單元>.js`＋`index.html` 的 `#lnBank` 加一行。測試 `node test/listen-exam-check.js`（題庫）、`node test/listen-exam.test.js`、`node test/listen-browser.js`、`node test/listen-browser.js load`。
 - **2026-12-07d 聽力不算英文**：🎧 聽力只算自己那一列（家長設的 10／20／30 題）；英文那一列的總數和單字／句型／片語子目標都扣掉今天聽力題當時記進去的（`hearX`：ke_log y＝hear、那題這次之前答對過不到 2 次＝當時有記；聽單字也扣單字；國二英文 z 全扣）。標準沒放寬：英文仍要 30 題、都是非聽力的題。資料、同步欄位都沒改（rec 照舊記），只在算「今天」的清單（首頁、小助理、學習島說明卡、家長頁今天那一行）時扣；過去的日子、每日題數統計照舊。測試 `node test/daily-need.test.js`、`node test/daily-need-browser.js`。
 - **2026-12-08b「財商做完了還說沒做」**：標準不變（同一單元看完漫畫〔最後一格按「看完了 ✓」〕＋測驗 5 題對 4 題＝`FIN_PASS`＝finance.js `PASS`）。實測會「覺得做完了」卻沒算的是：沒按漫畫最後一格、測驗沒及格、只做練習、重做做過 2 次的舊單元（以前畫面都沒說）。`finNeed(done, step)`（step＝本機 `kids_fin_step` 的 c／p）→ today() 放進財商列 `r.fin`、`need(r)` 回它：清單／小助理寫「還要：看完漫畫…」「還要：測驗 5 題對 4 題才算」、學習島說明卡同一句；`nextFin(done, step)` 先連做到一半的單元（只差測驗＝`&tab=exam`）→ 沒做過的 → 只做過 1 次的（以前做過 1 次的也被連回去）。單元頁：交卷／漫畫看完都說算不算（✅ 完成／還差一步看漫畫／要對 4 題／舊單元不算＋下一個單元連結），舊單元一進來就說；沒記到（沒登入＝finUnit 回 null）不再清掉一半的進度。沒加同步欄位。測試 `node test/fin-need.test.js`、`node test/fin-daily-browser.js`。
 - **2026-12-09a**：①地理下一組的連結帶 `&set=p1～p3｜t`，`geo/unit.html` 一載入就開那一組（`GeoPage.openSet`；參數錯、沒登入、練習被章節鎖鎖住＝停在 `&tab=` 的分頁，跟以前一樣）。②家長頁「今天」那一行：有 `need()` 的列寫「（還要：…）」（`checkText(c, fin)`，fin＝`finNeed`；過去的日子照舊；地理、閱讀、歷史、聽力沒有 `need()`，照舊只寫數字）。③學習島財商說明卡第一個入口＝`KidsDaily.finNext()`（subjects.js 的 href getter；以前固定 f1u1）。測試 `test/today-line.test.js`、`test/today-line-browser.js`（`TL_PD`、`TL_SHOTS`）。

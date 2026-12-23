@@ -6,6 +6,7 @@
    每題 3 個選項（同考卷 A／B／C）。同一天同一座島＝同一組題：亂數種子＝日期（台北 YYMMDD）＋島。
    取材（呼叫端 app.js 先篩好）：units＝這座島的課本單元（KidsGrades.only）、learned＝已經學到的單元（有答對過那一課的題）、words＝這座島主區的字（KE.wordZones／家長的單字範圍）。
      課本單元先出已經學到的：照課本順序，到「最後一個學過的單元」為止；一課都沒學過＝第一課；不夠才往後面的單元補。
+   12-23 五六年級島改成考卷題型（題庫 data/listen/<單元>.js → window.LISTEN_EXAM，出題 pickExam → examSet；檔案進聽力頁才載，app.js lnLoad）；上面三種題國一、國二島照舊，五六年級島題庫載不到時才用。
    作答紀錄：ke_log 那一筆的 y＝'hear'（既有欄位）；今天做了幾題＝今天 y＝'hear' 的不同題號（kids-daily.js 每日清單「🎧 英文聽力」同一條規則）。 */
 (function (root) {
   'use strict';
@@ -74,10 +75,42 @@
     take('q', first(qs), N.q, mkQ); take('q', first(qr), N.q, mkQ); take('q', qs, N.q, mkQ); take('q', qr, N.q, mkQ);
     return out.w.concat(out.s, out.q);
   }
+  // ---------- 12-23 考卷題型（五六年級島）：d 聽對話選圖、t 聽短文判斷對錯（一篇 3 題連著出）、i 聽對話選資料；題數沿用 counts 的 w、s、q ----------
+  // 說話的人 → 男聲／女聲；老師＝跟對方不同聲（自己說＝女聲）
+  const MEN = ['Ben', 'Tim', 'Dad', 'Man', 'Grandpa'], sex = w => (MEN.indexOf(w) >= 0 ? 'M' : 'F');
+  const voices = s => { const o = s.map(l => l[0]).find(w => w !== 'Teacher'); return s.map(l => (l[0] !== 'Teacher' ? sex(l[0]) : o && sex(o) === 'F' ? 'M' : 'F')); };
+  const TF = ['⭕ 對', '❌ 錯'];
+  // 一個單元的題庫 → { d:[[題]], t:[[3 題]], i:[[題]] }（一組＝一起出的題）
+  function examOf(id, b) {
+    const no = n => String(n).padStart(2, '0'), one = (k, x, opts) => [{ id: `tb:${id}:h${k}:${no(x.n)}`, u: id, k, q: x.q, opts, ans: opts[x.a], s: x.s, why: x.y }];
+    return { d: b.d.map(x => one('d', x, x.o)), i: b.i.map(x => one('i', x, x.o || b.io)),
+      t: b.t.map(x => x.k.map((y, j) => ({ id: `tb:${id}:ht:${no(x.n)}${'abc'[j]}`, u: id, k: 't', q: y[0], opts: TF, ans: TF[y[2] ? 0 : 1], s: x.s.map(l => [x.by, l[0], l[1]]), title: x.t, no: j + 1, of: x.k.length, why: `這句的意思：「${y[1]}」${y[3]}` }))) };
+  }
+  // 先挑「哪個單元第幾題」（pickExam，不用載題庫），再載那幾個單元的檔、拿出題目（examSet）→ 有沒有載到檔不影響挑到哪幾題
+  // o：{ seed（YYMMDD|島）, units, learned(id), have（有題庫檔的單元，照 index.html #lnBank）, total }；回傳 [[單元, d／t／i, 第幾題或第幾篇], …]，沒有題庫＝null（呼叫端改用 build）
+  // 學過的單元全部混在一起、每天往後拿一段（一輪拿完才重複）；學過的單元沒有題庫 → 照課本順序往後面有題庫的單元補
+  const SIZE = { d: 40, t: 10, i: 30 };   // 每個單元固定這麼多題（test/listen-exam-check.js 會擋）
+  function pickExam(o) {
+    const c = counts(o.total), [ymd, isl] = String(o.seed).split('|'), day = Date.UTC(2000 + +ymd.slice(0, 2), +ymd.slice(2, 4) - 1, +ymd.slice(4)) / 864e5;
+    const [P, rest] = order(o.units || [], o.learned || (() => false)).map(us => us.map(u => u.id).filter(id => (o.have || []).indexOf(id) >= 0));
+    const us = P.length ? P : rest.slice(0, 1); if (!us.length) return null;
+    return [['d', c.w], ['t', c.s / 3], ['i', c.q]].flatMap(([k, n]) => {
+      const pool = mix(us.flatMap(u => Array.from({ length: SIZE[k] }, (_, j) => [u, k, j])), seeded(isl + k));   // 固定的洗牌：換天只是往後拿，幾天內不會重複
+      return Array.from({ length: n }, (_, j) => pool[(day * n + j) % pool.length]);
+    });
+  }
+  // 題庫檔少一題都算沒載好＝null
+  function examSet(picks, bank) {
+    const B = {}, out = picks.map(([u, k, j]) => ((B[u] = B[u] || (bank && bank[u] ? examOf(u, bank[u]) : {}))[k] || [])[j]);
+    return out.every(Boolean) ? out.flat() : null;
+  }
+  // 還沒做的題；做到一半換版（今天已經做過別套的題）：只補到今天的題數，不從頭再 20 題
+  const todo = (set, done, total) => { const l = set.filter(x => !done.has(x.id)); return done.size < total ? l.slice(-(total - done.size)) : l; };
+
   // 今天做過的聽力題號（ke_log 裡 y＝'hear'、台北日期＝day）
   const heard = (log, day, dayOf) => new Set((Array.isArray(log) ? log : []).filter(e => e && e.y === Y && dayOf(+e.t) === day).map(e => e.id));
 
-  const core = { N, TOTAL, Y, build, heard, clash, seeded, counts };
+  const core = { N, TOTAL, Y, build, heard, clash, seeded, counts, SIZE, pickExam, examSet, examOf, voices, todo, TF };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
   if (root.KE && root.KE.TYPES && !root.KE.TYPES[Y]) Object.defineProperty(root.KE.TYPES, Y, { value: '🎧 聽力' });   // 作答頁上方的題型小字（不列舉，跟國一 tb-pic 同一招）
   root.KidsListen = core;

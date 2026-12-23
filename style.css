@@ -106,6 +106,9 @@ select{min-height:48px;font:inherit;font-size:1rem;padding:6px 12px;border:2px s
 .sub{color:var(--muted);margin-top:8px;font-size:1.05rem}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .opts.one{grid-template-columns:1fr}
+.opts.pic{grid-template-columns:repeat(3,1fr)}   /* 🎧 聽對話選圖：大圖示＋短中文 */
+.opts.duo .opt{word-break:keep-all;text-wrap:balance;white-space:pre-wrap}   /* 兩個人一組的選項太長：在兩個人之間換行，不把詞切開；中間隔 4 個半形空格（app.js），換行時不會留在第二行開頭 */
+.lxi{display:block;font-size:2.6rem;line-height:1.25}
 .opt{min-height:72px;border:var(--bw-opt) solid var(--btn-line);border-radius:var(--r-opt);background:var(--btn-bg);font:inherit;font-size:1.3rem;font-weight:600;color:var(--ink);cursor:pointer;padding:10px;box-shadow:var(--shadow-opt);touch-action:manipulation;word-break:break-word}
 .opt:active{transform:translate(var(--press-x),var(--press-y));box-shadow:var(--shadow-btn-press)}
 .opt.right{background:var(--opt-ok-bg);border-color:var(--ok);color:var(--opt-ok-ink);box-shadow:var(--shadow-ok)}

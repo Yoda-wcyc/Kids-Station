@@ -132,6 +132,7 @@
     save('ke_log', S.log);
     if (ok) { const c = (S.okN.get(q.id) || 0) + 1; S.okN.set(q.id, c); if (c === 2) { E.old.add(q.id); autoLearn(E.itemOfQ(q.id)); saveLeft(); } }
     if (ok && !S.correct.has(q.id)) { S.correct.add(q.id); save('ke_correct', [...S.correct]); }
+    if (q.lx) return;   // 🎧 考卷題型聽力不進錯題本：約 1,600 個新題號，全進去主同步文件會超過上限、擠掉舊的錯題紀錄（demo\kids-listen-exam\規格.md）
     // u（同步比新舊用）比這題上一次的 u 晚（SM.stamp：別台時鐘快也不會蓋掉這台後來的作答／畢業）；t（最近一次答錯）照舊用真的時間
     const m = S.mistakes, t0 = Date.now(), now = SM.stamp(m[q.id] && (m[q.id].u || m[q.id].t), t0), prev = m[q.id] && !m[q.id].d ? m[q.id] : null;
     if (!ok) { const o = m[q.id] || {}, b = +(o.d ? o.w : o.b) || 0; m[q.id] = { c: 0, w: (o.w || 0) + 1, t: t0, u: now }; if (b > 0) m[q.id].b = b; }   // 12-11a b＝畢業後又回錯題本那一刻的 w（家長頁「錯 3 次」只算 w − b）
@@ -599,29 +600,58 @@
   let wby = null;
   const LN = () => window.KidsListen, lnDay = () => SM.ddDay(Date.now()), heardToday = () => LN().heard(S.log, lnDay(), SM.ddDay);
   const lnT = () => (window.KidsDaily && KidsDaily.lnGoal ? KidsDaily.lnGoal() : LN().TOTAL);   // 12-07a 家長設定每天幾題（10／20／30，跟每日清單同一個目標）
-  function listenSet() {
+  // 五六年級島考卷題型：題庫一個單元一檔，只載今天用到的（index.html #lnBank 的清單）。LNS＝今天這組題 { key（日期|島|題數）, set, on＝開始做了 }：開始做了就不換，舊題型做到一半題庫才載到也一樣
+  let LNS = null; const lnP = {};
+  const lnSrcs = () => new Map($$('#lnBank [data-src]').map(e => [e.dataset.src.match(/([^/]+)\.js/)[1], e.dataset.src]));
+  // 載完、載失敗、等 10 秒都會叫 done 一次；失敗的下次進來再載
+  function lnLoad(us, done) {
+    const src = lnSrcs(), one = u => lnP[u] || (lnP[u] = new Promise(ok => { const s = document.createElement('script'); s.src = src.get(u); s.onload = ok; s.onerror = () => { delete lnP[u]; ok(); }; document.head.appendChild(s); }));
+    Promise.race([Promise.all(us.map(one)), new Promise(ok => setTimeout(ok, 10000))]).then(done);
+  }
+  // 今天的題；{ set }；五六年級島題庫還沒載＝{ need }（要載哪幾個單元）。giveUp＝載不到，用舊題型
+  function listenSet(giveUp) {
     const KG = window.KidsGrades, isl = KE.island(), units = (KG ? KG.only(D.textbook, u => 'tb:' + u.id, { subject: 'english' }) : D.textbook).filter(u => !tbHidden(u.id)), got = new Set();
     // 學到哪只算今天以前答對的（今天答對的扣掉）：不然今天聽力答對後面單元的題，再聽一次／繼續就換一組（亂數種子同一個，單元變了）
     const day = lnDay(), okToday = new Map(); (S.log || []).forEach(e => { if (e && e.ok && e.id && SM.ddDay(+e.t) === day) okToday.set(e.id, (okToday.get(e.id) || 0) + 1); });
-    S.okN.forEach((n, id) => { const m = /^tb:([^:]+):/.exec(id); if (m && n - (okToday.get(id) || 0) > 0) got.add(m[1]); });
+    S.okN.forEach((n, id) => { const m = /^tb:([^:]+):(?!h[dti]:)/.exec(id); if (m && n - (okToday.get(id) || 0) > 0) got.add(m[1]); });
+    const key = [day, isl, lnT()].join('|'), keep = set => (isl === 'g5' ? LNS = { key, set } : { set });
+    if (LNS && LNS.key === key) return LNS;
+    const picks = isl === 'g5' && !giveUp && LN().pickExam({ seed: day + '|' + isl, units, learned: id => got.has(id), have: [...lnSrcs().keys()], total: lnT() });
+    if (picks) { const need = [...new Set(picks.map(p => p[0]))].filter(u => !(window.LISTEN_EXAM || {})[u]); if (need.length) return { need }; const ex = LN().examSet(picks, window.LISTEN_EXAM); if (ex) return keep(ex); }
     wby = wby || new Map(D.words.map(w => [KE.wordKey(w), w]));
-    return LN().build({ seed: lnDay() + '|' + isl, units, learned: id => got.has(id), words: pathWords(islandScope(), isl), byKey: k => wby.get(k), wordKey: KE.wordKey, has: id => !!E.byId[id], total: lnT() });
+    return keep(LN().build({ seed: lnDay() + '|' + isl, units, learned: id => got.has(id), words: pathWords(islandScope(), isl), byKey: k => wby.get(k), wordKey: KE.wordKey, has: id => !!E.byId[id], total: lnT() }));
   }
   const LN_KIND = { w: '👂 聽單字：選出中文意思', s: '🗣️ 聽句子：選出對的中文', q: '❓ 聽問句：看提示，選出對的回答' };
   const listenQ = x => Object.assign(E.get(x.id), { type: LN().Y, listen: x.k, prompt: LN_KIND[x.k], sub: x.cue ? '提示：' + x.cue : '', subEn: false, en: false, options: x.opts, answer: x.ans, speakText: x.say, parts: [{ t: x.say, spk: 'N' }], play: true, hear: true, auto: false, input: undefined, script: undefined, passage: undefined, big: false, why: '聽到的是：' + x.rev });
+  // 考卷題型：題目不在 E.byId，整題在這裡組；lx＝d 選圖／t 對錯／i 選資料
+  const LX_KIND = { d: '👂 聽對話，選正確的圖', t: '📄 聽短文，判斷對錯', i: '📋 聽對話，選正確的資料' }, WHO_ZH = { Mom: '媽媽', Dad: '爸爸', Grandma: '奶奶', Grandpa: '爺爺', Teacher: '老師', Man: '先生', Woman: '小姐' };
+  const who = w => WHO_ZH[w] || w;
+  const examQ = x => { const v = LN().voices(x.s), all = [...new Set(x.s.map(l => who(l[0])))].join('、'); return { id: x.id, module: 'textbook', topic: x.u, tkey: 'textbook:' + x.u, type: LN().Y, listen: x.k, lx: x.k, grp: x.k === 't' ? x.id.slice(0, -1) : x.id, title: x.q, prompt: x.q, kind: LX_KIND[x.k], sub: x.k === 't' ? `短文：${x.title}（第 ${x.no} / ${x.of} 句）` : '說話的人：' + all,
+    options: x.opts, answer: x.ans, speakText: x.s.map(l => l[1]).join(' '), parts: x.s.map((l, i) => ({ t: l[1], spk: v[i] })), script: x.s.map((l, i) => [v[i], l[1], who(l[0]), l[2]]), play: true, hear: true, why: x.why }; };
+  let LNR = null;   // 正在做的這組題：「練答錯的題目」從這裡找
   function startListen(again, ids) {
     if (!LN() || !authOK('practice')) return;
-    const set = listenSet(), done = heardToday(), pick = ids ? set.filter(x => ids.includes(x.id)) : again ? set : set.filter(x => !done.has(x.id)), list = (pick.length ? pick : set).map(listenQ);
+    const S0 = ids && LNR ? LNR : listenSet(), set = S0.set; if (!set) return go('#listen');   // 還沒載（例：開著過了半夜）→ 回開始頁載
+    const lx = !!(set[0] && set[0].s), g5 = S0 === LNS, done = heardToday(), pick = ids ? set.filter(x => ids.includes(x.id)) : again ? set : g5 ? LN().todo(set, done, set.length) : set.filter(x => !done.has(x.id)), list = (pick.length ? pick : set).map(lx ? examQ : listenQ);
     if (!list.length) { alert('這座島還沒有聽力題目喔！'); return; }
     if (!quotaOK('english', () => startListen(again, ids))) return;
+    S0.on = true; LNR = S0;
     Q = { list, i: 0, answers: [], answered: false, cfg: { listen: true, back: '#listen' }, graduated: 0, result: null, off: ids || again ? 0 : set.length - list.length };
     go('#quiz');
   }
   function pListen() {
     if (!LN()) return go('#s/english/practice');
-    const T = lnT(), n = Math.min(heardToday().size, T), C = LN().counts(T);
-    app.innerHTML = top('🎧 英文聽力', '#s/english/practice') + `<section class="card"><h2>🎧 每天 ${T} 題英文聽力</h2><ul class="rules"><li>👂 聽單字 ${C.w} 題：聽英文，選出中文意思</li><li>🗣️ 聽句子 ${C.s} 題：聽一句話，選出對的中文</li><li>❓ 聽問句 ${C.q} 題：聽問題、看提示，選出對的英文回答</li><li>每一題會自動念 2 次；按 🔊 可以一直重聽，按 🐢 會念慢一點</li><li>先不看字、用耳朵聽；答完才會看到念了什麼</li></ul>
-      <p class="count" id="lnN">今天做了 ${n} / ${T} 題${n >= T ? ' ✅ 完成了！' : ''}</p><button class="btn primary big wide" id="lnGo">${n >= T ? '🔁 再聽一次' : n ? '▶️ 繼續（還有 ' + (T - n) + ' 題）' : '▶️ 開始'}</button></section>`;
+    if (LNS && !LNS.on) LNS = null;   // 還沒開始做：重新挑（剛同步到新紀錄、上次載不到）
+    const r = listenSet(); drawListen(r);
+    if (!r.need) return;
+    const w = $('#lnWait'), slow = setTimeout(() => { w.textContent = '網路比較慢，再等一下。等不到的話，會先出別的聽力題。'; }, 3000);
+    lnLoad(r.need, () => { clearTimeout(slow); if (!w.isConnected) return;   // 離開了、或又進來一次（那一次自己等）
+      const s = listenSet(); drawListen(s.need ? listenSet(true) : s, !!s.need); });
+  }
+  function drawListen({ set, need }, failed) {
+    const T = lnT(), n = Math.min(heardToday().size, T), C = LN().counts(T), lx = need || (set[0] || {}).s;
+    app.innerHTML = top('🎧 英文聽力', '#s/english/practice') + `<section class="card"><h2>🎧 每天 ${T} 題英文聽力</h2><ul class="rules">${lx ? `<li>${LX_KIND.d}：${C.w} 題</li><li>${LX_KIND.t}：${C.s} 題（${C.s / 3} 篇短文，每篇 3 句）</li><li>${LX_KIND.i}：${C.q} 題</li><li>要聽完整段再選，不要聽到一個字就按</li>` : `<li>👂 聽單字 ${C.w} 題：聽英文，選出中文意思</li><li>🗣️ 聽句子 ${C.s} 題：聽一句話，選出對的中文</li><li>❓ 聽問句 ${C.q} 題：聽問題、看提示，選出對的英文回答</li>`}<li>每一題會自動念 2 次；按 🔊 可以一直重聽，按 🐢 會念慢一點</li><li>先不看字、用耳朵聽；答完才會看到念了什麼</li></ul>
+      <p class="count" id="lnN">今天做了 ${n} / ${T} 題${n >= T ? ' ✅ 完成了！' : ''}</p>${need ? '<p class="count" id="lnWait" role="status">⏳ 題目載入中…</p>' : failed ? '<p class="count" id="lnFail" role="status">新題目沒有載到，這次先聽別的題型。題數照算。</p>' : ''}<button class="btn primary big wide" id="lnGo"${need ? ' disabled' : ''}>${n >= T ? '🔁 再聽一次' : n ? '▶️ 繼續（還有 ' + (T - n) + ' 題）' : '▶️ 開始'}</button></section>`;
     $('#lnGo').onclick = () => startListen(n >= T);
   }
   // 📝 考試：模擬段考 20 題（每題 5 分），每次隨機組合；不給提示、答完才看結果；錯題進英文錯題庫；送 english:test
@@ -762,6 +792,7 @@
     else if (q.input === 'gap') body = `<div class="gapw en" id="gapw">${q.answer.split('').map((c, i) => (q.gaps.includes(i)
       ? `<input class="gap-in" data-p="${i}" type="text" maxlength="1" inputmode="text" autocapitalize="none" autocorrect="off" autocomplete="off" spellcheck="false" enterkeyhint="next" aria-label="第 ${q.gaps.indexOf(i) + 1} 個空格">`
       : c === ' ' ? '<span class="gap-sp"></span>' : `<span class="gap-ch">${esc(c)}</span>`)).join('')}</div><div class="row"><button class="btn primary big" id="ok">送出</button></div>`;
+    else if (q.lx) { const pic = q.lx === 'd' && q.options.every(o => /^\S+ \S+$/.test(o)); body = `<div class="opts ${pic ? 'pic' : q.lx === 'd' ? 'one duo' : ''}">${q.options.map(o => `<button class="opt" data-v="${esc(o)}">${pic ? `<span class="lxi" aria-hidden="true">${esc(o.split(' ')[0])}</span>${esc(o.split(' ')[1])}` : esc(o.replace('　', '    '))}</button>`).join('')}</div>`; }
     else body = `<div class="opts ${!q.big && q.options.some(o => o.length > 14) ? 'one' : ''}">${q.options.map(o => `<button class="opt" data-v="${esc(o)}"${q.big ? ' style="font-size:2.2rem;line-height:1.2"' : ''}>${esc(o)}</button>`).join('')}</div>`;
     // 國一短文題組（rd）：題目上面放短文；照英文閱讀的版面，一句一個 span，練習時點一句念一句（考試不念），答完標出答案依據那一句
     if (q.passage) body = `<div class="card tb-rd"><b class="en">${esc(q.passage.title)}</b><p class="en" style="line-height:1.8">${q.passage.body.map((s, i) => `<span class="${Q.exam ? '' : 'say'}" data-s="${i}">${esc(s)}</span>`).join(' ')}</p>${Q.exam ? '' : '<small class="muted">👆 點一句英文，就會念那一句</small>'}</div>` + body;
@@ -769,7 +800,7 @@
     app.innerHTML = (Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」${drillLine()}</p>`
       : Q.cfg && Q.cfg.listen ? top('🎧 英文聽力', Q.cfg.back)
       : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : Q.cfg.mode === 'write' ? '✍️ 完整句子書寫' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : tbName(Q.cfg))}${Q.exam ? `・${esc(q.sec || '')}（每題 ${+(q.pts || 5).toFixed(1)} 分，答完才看結果）` : ''}</p>` : top('練習中', '#practice')) + `<div class="bar"><i style="width:${(off + Q.i) / (off + n) * 100}%"></i></div><p class="count">第 ${off + Q.i + 1} / ${off + n} 題</p>
-      <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${Q.exam && q.hear ? '<p class="muted" id="hear2">🎧 自動播 2 次，不能重播，仔細聽</p>' : q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.listen ? '<button class="btn sound" id="slow">🐢 慢慢念</button>' : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
+      <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${q.kind || KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : q.lx === 't' ? 'en' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${Q.exam && q.hear ? '<p class="muted" id="hear2">🎧 自動播 2 次，不能重播，仔細聽</p>' : q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.listen ? '<button class="btn sound" id="slow">🐢 慢慢念</button>' : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
       ${body}<div id="fb"></div>`;
     const p = $('#play'); if (p) p.onclick = () => (q.parts ? hear(q, 1) : speak(q.speakText));
     const sl = $('#slow'); if (sl) sl.onclick = () => hear(q, 1, Math.min(0.6, KE.clampRate(S.settings.rate) - 0.2));
@@ -812,6 +843,7 @@
       $('#ok').onclick = send;
       try { if (boxes[0]) boxes[0].focus({ preventScroll: true }); } catch (e) { }
     }
+    if (q.lx === 't' && Q.i && Q.list[Q.i - 1].grp === q.grp) { $('#fb').innerHTML = '<p class="muted center">同一篇短文，想再聽就按 🔊</p>'; return; }   // 同一篇的第 2、3 句不自動重念
     if ((Q.exam || q.listen) && q.hear) hear(q, 2); else if (q.auto) (q.parts ? hear(q, 1) : speak(q.speakText));
   }
   // 家長頁「📖 各科練習範圍」的單元（KidsDaily.rec 第 6 參數）：課本題＝那一課（kids-lock 的 tb:）、句型隨機 10 題＝那一級、其他＝題庫的主題（module:topic）
@@ -861,13 +893,13 @@
     const res = skipped ? { ok: false } : E.check(q, input);
     const lq = learnedQ(q.id), prev = lq ? 2 : S.okN.get(q.id) || 0;   // 這次之前答對過幾次（≥ 2＝舊題：照樣判對錯，不算每日清單）；作答前已學會的項目＝當 2 次（2026-11-26）
     // 說說看：紀錄（會跟著裝置同步）不留辨識出來的原文，只記題目答案（答對）或空白（答錯）
-    if (!skipped) record(q, res.ok, q.input === 'mic' ? (res.ok ? q.answer : '') : input);
+    if (!skipped) record(q, res.ok, q.input === 'mic' ? (res.ok ? q.answer : '') : q.lx ? 'ABCD'[q.options.indexOf(input)] : input);   // 聽力考卷題型只記選第幾個（ke_log 省空間）
     // 學習幣（kids-coins.js）：每答一題記進「這一分鐘」；跳過不算作答
     if (window.KidsCoins) skipped ? KidsCoins.activity('english') : KidsCoins.answer(res.ok, 'english');
     // 第 5 參數＝年級（GRADE_SWITCH §1-7）：國一課本題 J1；在國一單元裡出的單字題也算 J1；其他不傳＝G5
     const trk = window.KidsGrades ? KidsGrades.trackOf('english', q.id) || (Q.cfg && Q.cfg.tb ? tbTrack(Q.cfg.tb) : '') : '';
     const counted = !skipped && window.KidsDaily ? KidsDaily.rec('english', res.ok, KE.dailyKind(q), prev, trk && trk !== 'G5' ? trk : undefined, enUnit(q), E.byId[q.id] || q) : null;   // 家長頁每日學習紀錄；單字、句型、片語另記子目標；學過 2 次的不算。第 7 參數傳題庫 meta（有 lv／tb／src，E.get 出來的題目沒有）：國二主年級才判得出單字、片語在不在國二島
-    if (counted === false) Q.oldN = (Q.oldN || 0) + 1;
+    if (counted === false && !q.lx) Q.oldN = (Q.oldN || 0) + 1;
     Q.answers.push({ q, ok: res.ok, skip: !!skipped, input });
     // 📝 考試：不給回饋、不唸答案，直接下一題；全部答完才看結果
     if (Q.exam) { Q.i++; Q.answered = false; if (Q.i >= Q.list.length) finish(); else { pQuiz(); window.scrollTo(0, 0); } return; }
@@ -877,7 +909,7 @@
     // 練習這組：答錯的題目排回後面（打字題永遠最後），直到答對
     const again = Q.drill && !res.ok && !skipped;
     if (again) Q.list = KE.requeue(Q.list, Q.i, E.get(q.id));
-    const last = Q.i === Q.list.length - 1;
+    const last = Q.i === Q.list.length - 1, more = q.lx === 't' && !last && Q.list[Q.i + 1].grp === q.grp;   // more＝同一篇短文後面還有題：先不給念稿，不然變成看字作答
     // 打字題答錯：正確答案標出第一個不一樣的字
     // 2026-11-24 答案揭曉了才畫音節底線（syl.js）：正確答案、選擇題的正確選項、單字／片語題的英文題目、拼字聽寫答對時也秀那個字（.okw）；有 <mark> 時每個字各自畫（syl.js 不畫有子元素的）
     const en = enText(q.answer), sy = en ? ' class="syl"' : '';
@@ -886,16 +918,16 @@
     const pr = $('.qcard .prompt.en'); if (pr && /^(w|ph):/.test(q.id)) pr.classList.add('syl');
     $('#fb').innerHTML = `<div class="fb ${skipped ? 'skip' : res.ok ? 'ok' : 'no'}"><div class="fbh">${skipped ? '⏭️ 先跳過' : res.ok ? (q.input === 'mic' ? '✓ 說對了！太棒了' : '✓ 答對了！太棒了') : '✗ 差一點，再加油！'}</div>
       ${again ? '<div class="again">🔁 再一次！這題等一下會再出現</div>' : ''}
-      ${!res.ok ? `<div>正確答案：<b class="say${en ? ' syl' : ''}" data-say="${esc(q.speakText || q.answer)}">${shown}</b> 🔊</div>` : ''}
+      ${!res.ok && q.lx ? `<div>正確答案：<b>${esc(q.answer)}</b></div>` : !res.ok ? `<div>正確答案：<b class="say${en ? ' syl' : ''}" data-say="${esc(q.speakText || q.answer)}">${shown}</b> 🔊</div>` : ''}
       ${res.ok && en && /^(type|gap)$/.test(q.input) && /^(w|ph|r):/.test(q.id) ? `<div class="okw"><b class="say syl" data-say="${esc(q.speakText || q.answer)}">${esc(q.answer)}</b></div>` : ''}
       ${q.input === 'type' && res.ok ? `<button class="btn sm" data-say-btn>🔊 聽英文</button>` : ''}
       ${!res.ok && !skipped && q.input && input ? `<div class="muted">${q.input === 'mic' ? '我聽到的是' : '你的答案'}：${esc(input)}</div>` : ''}
       ${q.input === 'mic' && !skipped && !res.ok ? `<div class="muted">${Q.spk && Q.spk.id === q.id && Q.spk.tries.length >= SPEAK_TRIES ? `試了 ${SPEAK_TRIES} 次，下次再挑戰！` : '跳過算答錯，下次再挑戰！'}</div>` : ''}
       ${res.score != null ? `<div class="muted">唸對了 ${Math.round(res.score * 100)}% 的字（70% 就過關）</div>` : ''}
       ${q.why ? `<div class="why">💡 ${esc(q.why)}</div>` : ''}
-      ${q.script ? `<div class="tb-script"><small class="muted">📄 聽力文字稿</small>${q.script.map(([s, t]) => `<div>${s === 'M' ? '👨' : s === 'F' ? '👩' : '🗣️'} <span class="en say" data-say="${esc(t)}">${esc(t)}</span></div>`).join('')}</div>` : ''}
+      ${more ? '<div class="muted">📄 念稿等這篇短文 3 句都答完再看</div>' : q.script ? `<div class="tb-script"><small class="muted">📄 聽力文字稿</small>${q.script.map(([s, t, w, zh]) => `<div>${w ? `<b>${esc(w)}：</b>` : s === 'M' ? '👨' : s === 'F' ? '👩' : '🗣️'} <span class="en say" data-say="${esc(t)}">${esc(t)}</span>${zh ? `<div class="muted">${esc(zh)}</div>` : ''}</div>`).join('')}</div>` : ''}
       ${q.passage && q.passage.body[q.passage.ev] ? `<div class="muted">📌 答案依據：<span class="en">${esc(q.passage.body[q.passage.ev])}</span></div>` : ''}
-      ${counted === false ? KidsDaily.oldNote({ word: '#learn/words', sentence: '#learn/patterns', phrase: '#learn/phrases' }[KE.dailyKind(q)] || '#practice', '') : ''}
+      ${counted === false && !q.lx ? KidsDaily.oldNote({ word: '#learn/words', sentence: '#learn/patterns', phrase: '#learn/phrases' }[KE.dailyKind(q)] || '#practice', '') : ''}
       <button class="btn primary big wide" id="next">${last ? '看結果 🎉' : '下一題 ➜'}</button></div>`;
     const evS = q.passage && $(`.tb-rd [data-s="${q.passage.ev}"]`); if (evS) evS.classList.add('hl');
     if (q.speakText && q.type !== 'speak' && !q.script) speak(q.speakText);   // 國一聽力（有文字稿）答完不再自動念，想聽點文字稿
@@ -1029,7 +1061,7 @@
   }
   window.addEventListener('kids-sync-updated', syncRender);
   window.addEventListener('kids-grade-changed', () => pHome());   // 🎓 切換年級：首頁「全部科目」小字跟著換（grades.js）
-  window.addEventListener('kids:island', () => { if (location.hash === '#mistakes') pMistakes(''); });   // 🏝️ 換島：英文錯題庫只列新島的
+  window.addEventListener('kids:island', () => { if (location.hash === '#mistakes') pMistakes(''); else if (location.hash === '#listen') pListen(); });   // 🏝️ 換島：英文錯題庫只列新島的；聽力開始頁換成新島的題型
   document.addEventListener('focusout', () => { if (syncRedraw) setTimeout(() => { if (syncRedraw) syncRender(); }, 0); });
   // 🎤 說說看：說明（不需要同意；要關麥克風請用 iPad 設定）
   function speakCard() {
