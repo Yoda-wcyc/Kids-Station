@@ -193,7 +193,8 @@
   let NW = false;   // 上次畫的時候是不是手機寬（名牌只寫科名）；跨過 600px 才重畫
   const hrefOf = (k, a) => a.href || `#s/${k}/${a.id}`;
   // 只留這座島的活動（跟科目頁同一套：國文卡 key g7a／g8a、國語＝五六年級）
-  const actsOf = k => { const xs = (G.KidsActs && G.KidsActs[k] || []).filter(a => !a.hidden), kg = KG(); return kg && kg.only ? kg.only(xs, a => a.key || a.id, { subject: k }) : xs; };
+  const actsOf = (k, f) => { const xs = (G.KidsActs && G.KidsActs[k] || []).filter(f || (a => !a.hidden)), kg = KG(); return kg && kg.only ? kg.only(xs, a => a.key || a.id, { subject: k }) : xs; };
+  const segsOf = k => actsOf(k, a => a.find);   // 單段動畫（subjects.js）：打字搜尋才出現
   const strip = h => String(h || '').replace(/^index\.html(?=#)/, '');
   const KG = () => G.KidsGrades || null;
   // 目前在哪座島、主年級的島（grades.js）；沒載 grades.js＝''
@@ -342,12 +343,12 @@
   let listDone = false;
   function listHtml() {
     listDone = true;
-    $('isl-items').innerHTML = G.KidsSubjects.concat(EXTRA).map(s => { const xs = D.L.on.indexOf(s.k) >= 0 ? actsOf(s.k) : []; return xs.length ? `<section class="isl-lg" data-k="${s.k}"><h3>${s.i} ${esc(s.n)}</h3><ul>${xs.map(a => { const lk = lock(a); return `<li data-q="${esc((s.n + ' ' + a.title + ' ' + (typeof a.desc === 'string' ? a.desc : '')).toLowerCase())}"><a href="${esc(hrefOf(s.k, a))}"${lk.off ? ' class="kl-off"' : ''}>${/^</.test(a.icon || '') ? '🎮' : a.icon || '•'} ${esc(a.title)}${lk.tag}</a></li>`; }).join('')}</ul></section>` : ''; }).join('') + '<p class="isl-none" id="isl-none" hidden>找不到，換個字試試看 🔍</p>';
+    $('isl-items').innerHTML = G.KidsSubjects.concat(EXTRA).map(s => { const xs = D.L.on.indexOf(s.k) >= 0 ? actsOf(s.k) : [], n = s.k === 'chinese' ? SUBJ[s.k].n : s.n; return xs.length ? `<section class="isl-lg" data-k="${s.k}"><h3>${s.i} ${esc(n)}</h3><ul>${xs.map(a => { const lk = lock(a); return `<li data-q="${esc((s.n + ' ' + n + ' ' + a.title + ' ' + (typeof a.desc === 'string' ? a.desc : '')).toLowerCase())}"><a href="${esc(hrefOf(s.k, a))}"${lk.off ? ' class="kl-off"' : ''}>${/^</.test(a.icon || '') ? '🎮' : a.icon || '•'} ${esc(a.title)}${lk.tag}</a></li>`; }).join('')}${segsOf(s.k).map(a => `<li hidden data-seg data-q="${esc((a.title + ' ' + a.find()).toLowerCase())}"><a href="${esc(hrefOf(s.k, a))}/learn">${a.icon} ${esc(a.title)}</a></li>`).join('')}</ul></section>` : ''; }).join('') + '<p class="isl-none" id="isl-none" hidden>找不到，換個字試試看 🔍</p>';
     filter();
   }
   function filter() {
     const q = $('isl-q').value.trim().toLowerCase(); let n = 0;
-    $('isl-items').querySelectorAll('.isl-lg').forEach(g => { let m = 0; g.querySelectorAll('li').forEach(li => { const on = !q || li.dataset.q.indexOf(q) >= 0; li.hidden = !on; if (on) m++; }); g.hidden = !m; n += m; });
+    $('isl-items').querySelectorAll('.isl-lg').forEach(g => { let m = 0; g.querySelectorAll('li').forEach(li => { const on = q ? li.dataset.q.indexOf(q) >= 0 : li.dataset.seg == null; li.hidden = !on; if (on) m++; }); g.hidden = !m; n += m; });
     $('isl-none').hidden = n > 0;
   }
   function setList(open) {

@@ -45,7 +45,15 @@ const json = x => JSON.stringify(x), TR = { g5: 'G5', g7: 'J1', g8: 'J2', g9: 'J
     ok(on.join() === segs(YEAR[i]).map(x => x[0].toLowerCase()).sort().join(), i + ' 數學頁只列自己年級的動畫、一段不少：' + on.length);
     on.forEach(x => { ok(!seen[x], x + ' 同時在 ' + seen[x] + ' 和 ' + i); seen[x] = i; });
     ok(!/製作中|0\s*\/\s*0|undefined|NaN/.test(h), i + ' 數學頁沒有製作中、0/0');
+    // 島上的清單：標題不再自帶圖示（圖示另外畫，不然會出現兩次）；搜尋用的單段動畫只有自己年級的、段標題和單元名都找得到、平常不列（hidden）
+    Object.keys(c.KidsActs).forEach(k => c.KidsActs[k].forEach(a => ok(!a.icon || !a.title.startsWith(a.icon), k + ' ' + a.id + ' 標題前面又放一次圖示：' + a.title)));
+    const S = KG.only(c.KidsActs.math.filter(a => a.find), a => a.key || a.id, { subject: 'math' }), hit = q => S.filter(a => (a.title + ' ' + a.find()).includes(q)).map(a => a.id.slice(5).toUpperCase()).join();
+    ok(S.map(a => a.id.slice(5).toUpperCase()).sort().join() === segs(YEAR[i]).map(x => x[0]).sort().join() && S.every(a => a.hidden && a.icon === '🎬' && a.src === 'math/anim.html?id=' + a.id.slice(5).toUpperCase()), i + ' 搜尋只有自己年級的單段動畫：' + S.length);
+    ok(S.every((a, n) => a.find().split(' ').length === segs(YEAR[i])[n][1].split(',').length && !/undefined|(^| )( |$)/.test(a.find())), i + ' 每一段都有單元名');
+    ok(hit('畢氏定理') === (i === 'g8' ? 'CF,CG' : ''), i + ' 搜「畢氏定理」：' + hit('畢氏定理'));
   });
+  ok(/n = s\.k === 'chinese' \? SUBJ\[s\.k\]\.n : s\.n/.test(read('island.js')) && /esc\(\(s\.n \+ ' ' \+ n \+ /.test(read('island.js')) && (read('island-themes.js').match(/sn: \{ chinese: \{ n: '國文' \}/g) || []).length === 3, '清單科目標題：國中三座島「國文」，搜「國語」「國文」都對得上');
+  ok(!/姐/.test(read('math/grade/g6b4.js') + read('chinese/data/set11.js')), '表姊、學長姊');
   // 國二、國三數學：兩冊收合、誠實寫只有動畫、沒有四分頁和「學會幾題」
   [['g8', '國二', '八上,八下', segs(8).length], ['g9', '國三', '九上,九下', segs(9).length]].forEach(([i, nm, bk, n]) => {
     c.go('#island/' + i); c.go('#s/math/learn');

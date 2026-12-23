@@ -7,7 +7,7 @@
   var hm = function (h, m) { return two(h, m, '時', '分'); };
   var T = function (min) { return hm(Math.floor(min / 60), min % 60); };
   var HM = function (min) { return [Math.floor(min / 60), min % 60]; };
-  var PEOPLE = ['小明', '阿哲', '姐姐', '哥哥', '妹妹'];
+  var PEOPLE = ['小明', '阿哲', '姊姊', '哥哥', '妹妹'];
   // 選項值：{u:'分'|'秒', x} 或 {op:'×'|'÷', h, m, n}
   var show = function (o) { return o.u ? C(o.x) + ' ' + o.u : hm(o.h, o.m) + o.op + o.n; };
   MG.unit({

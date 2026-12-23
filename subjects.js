@@ -43,7 +43,7 @@
       { id: 'paper-20', title: '期中類題 20 題', icon: '📋', src: 'math/paper.html?set=20', hidden: true },
       { id: 'paper-1517', title: '第15、17題類題 5 題', icon: '📋', src: 'math/paper.html?set=1517', hidden: true },
       // 2026-11-06：🎬 動畫教學 7 段（12-16 加 H～K、12-22 加五下 L～T、六年級 U～AO；國中在 math/anim/reg-g7／g8／g9.js；math/anim.html；看完＝練習答對，記在本機 kids_anim，2026-11-19 起看過哪幾段跟著同步）；anim-a～anim-g＝錯題庫「🎬 看動畫」直接開某一段
-      { id: 'anim', title: '🎬 動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
+      { id: 'anim', title: '動畫教學', desc: () => animDesc(), icon: '🎬', src: 'math/anim.html', grp: '五上' }],
     // 2026-11-02：世界史漫畫（comics/；整頁開，閱讀不用登入；學習幣、完成標示、錯題庫、課程地圖、小助理等還沒接）
     // 2026-11-08：擴成 7 冊 42 話 → 一張卡進目錄頁 comics/index.html（7 冊可收合；上架開關在 comics/catalog.js，這裡不用跟著改）
     // 2026-12-02：💰 小小巴菲特（finance/，整頁開；規格 kids-member/docs/FINANCE_SPEC.md）。只在學習島上有一座島（KidsIslandsExtra），不加分頁列、不加首頁科目卡；12/03 起每日清單有「財商 1 單元」（kids-daily.js FIN_FROM）
@@ -53,7 +53,7 @@
       { id: 'jars', title: '三個罐子', desc: '用真的學習幣：花用罐、存錢罐（預估利息）、分享罐（全站一起完成目標）', icon: '🫙', href: 'finance/jars.html' }],
     history: [{ id: 'comics', title: '世界史漫畫《時光搖搖車》', desc: '阿凱和小禾搭時光搖搖車，從古文明一路坐到今天：7 冊 42 話照時代順序，每話看完有重點、地圖和 5 題小測驗（陸續上架）', icon: '📖', href: 'comics/index.html' },
       // 2026-12-02：🗺️ 歷史地圖從地理・世界篇搬來歷史漫畫（舊網址 #s/geo/history 照樣開）
-      { id: 'map', title: '🗺️ 歷史地圖', icon: '🗺️', desc: '時光搖搖車 42 話發生在哪裡？點地圖上的點，打開那一話的漫畫', src: 'geo/history.html' }],
+      { id: 'map', title: '歷史地圖', icon: '🗺️', desc: '時光搖搖車 42 話發生在哪裡？點地圖上的點，打開那一話的漫畫', src: 'geo/history.html' }],
     // 2026-12-02：AI 小課堂 3 課併進 🤖 AI 機器人實驗室的「📖 觀念課」；這 3 課的網址（#s/ai/<課>）、錯題庫（#s/ai/mistakes）照舊
     ai: [{ id: 'lab', title: 'AI・機器人實驗室', desc: '用積木指揮機器人小方；觀念課：AI 會唬爛、怎麼問得好、秘密不能說', icon: '🤖', href: 'ailab/index.html' },
       { id: 'hallucinate', title: 'AI 會唬爛', desc: 'AI 有時會很有自信地說錯。學會三招不被騙：自己查、問大人、多找一個地方對答案。', icon: '🤥', src: 'ai/hallucinate.html', dk: 'ai:hallucinate' },
@@ -95,7 +95,7 @@
   Object.keys(MM_UNITS).forEach(k => {
     ACTS[k] = MM_UNITS[k].map((x, i) => ({ id: x[0], title: `${mmLab(x, i)}　${x[1]}`, grp: mmBook(x), desc: () => mmDesc(k, x[0]), icon: '🗺️', src: `mindmap/${k}.html?u=${x[0]}`, dk: `mm:${k}:${x[0]}` }));
     // 📝 段考模擬（2026-11-01，mindmap/exam.js）：單元一＋二、三＋四各一份 30 題；不算單元完成（沒有 dk）
-    ACTS[k].push({ id: 'mock', title: '📝 段考模擬', desc: '兩三個單元一份、30 題由易到難，可以選 40 分鐘限時', icon: '📝', src: `mindmap/${k}.html?mock=1` });
+    ACTS[k].push({ id: 'mock', title: '段考模擬', desc: '兩三個單元一份、30 題由易到難，可以選 40 分鐘限時', icon: '📝', src: `mindmap/${k}.html?mock=1` });
     // 🔁 今天要複習（2026-11-01）：錯題庫裡到期的題＋閃卡（間隔 1 → 3 → 7 天，規則在 kids-mistakes.js）；入口是科目首頁上方的按鈕（reviewBar），不另列卡片
     ACTS[k].push({ id: 'review', title: '今天要複習', icon: '🔁', src: `mindmap/${k}.html?review=1`, hidden: true });
   });
@@ -112,9 +112,11 @@
   ACTS.geo = GEO_UNITS.map(([id, t, g]) => ({ id, title: `${GEO_UNITS.filter(x => x[2] === g).findIndex(x => x[0] === id) + 1}. ${t}`, grp: g, icon: g === '地圖技能' ? '🧭' : g === '臺灣篇' ? '🏝️' : '🌐', desc: () => geoDesc(id), src: `geo/unit.html?u=${id}`, dk: `geo:${id}` }));
   // 🗺️ 歷史地圖（2026-11-08，geo/history.html）：世界史漫畫 42 話標在世界地圖上，點了開漫畫；不算單元完成（沒有 dk）
   const GEO_MK_UNITS = GEO_UNITS.map(([id, t, g]) => [id, t, `${g} 單元${NUMS[GEO_UNITS.filter(x => x[2] === g).findIndex(x => x[0] === id)]}`]);
-  ACTS.geo.push({ id: 'history', title: '🗺️ 歷史地圖', grp: '世界篇', icon: '🗺️', src: 'geo/history.html', hidden: true });   // 舊網址；入口在歷史漫畫
-  [7, 8, 9].filter(g => ANIM_SEGS.some(x => x.g === g)).forEach(g => ACTS.math.push({ id: 'anim-g' + g, title: '🎬 動畫教學', desc: () => animDesc(g), icon: '🎬', src: `math/anim.html?g=${g}`, grp: NUMS[g - 1] + '上', key: `g${g}a` }));   // key → KG.only：只出現在那座國中島
-  ANIM_SEGS.forEach(({ c, t }) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `🎬 ${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true }));
+  ACTS.geo.push({ id: 'history', title: '歷史地圖', grp: '世界篇', icon: '🗺️', src: 'geo/history.html', hidden: true });   // 舊網址；入口在歷史漫畫
+  [7, 8, 9].filter(g => ANIM_SEGS.some(x => x.g === g)).forEach(g => ACTS.math.push({ id: 'anim-g' + g, title: '動畫教學', desc: () => animDesc(g), icon: '🎬', src: `math/anim.html?g=${g}`, grp: NUMS[g - 1] + '上', key: `g${g}a` }));   // key → KG.only：只出現在那座國中島
+  // 單段動畫：不列卡片，島上的搜尋找得到（island.js segsOf；find＝單元名，key＝冊別碼 → 只在自己的島）
+  const animUn = u => { const b = u.slice(0, 3), R = (window.ANIM_REG || []).find(x => (x.units || {})[b]); return R ? R.units[b][u.slice(3) - 1][1] : (MATH_UNITS.find(x => x[0] === u) || [])[1] || ''; };
+  ANIM_SEGS.forEach(({ c, t, un }) => ACTS.math.push({ id: 'anim-' + c.toLowerCase(), title: `${c} ${t}`, icon: '🎬', src: `math/anim.html?id=${c}`, hidden: true, key: un[0].slice(0, 3), find: () => un.map(animUn).join(' ') }));
   // 數學五下起（2026-11-06，康軒）：每個單元一張卡 → iframe 開 math/grade.html?u=<單元>，每冊最後一張「總複習」（?r=<冊>）。
   // 要跟 math/grade.js 的 BOOKS、completion.js 的 MG_BOOKS 一致（只列已上線的冊；test/math-grade.test.js 會對）。2026-12-07 起五上也在這裡（舊頁面卡片照舊寫死在上面）。
   const KG = window.KidsGrades;   // 🎓 年級（grades.js；沒載入＝當五年級，畫面跟以前一樣）
