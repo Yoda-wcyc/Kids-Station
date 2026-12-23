@@ -26,16 +26,17 @@ const FIG = `const fig = s => { const R = s.getBoundingClientRect(), T = [...s.q
 const take = (tag, r) => { n += r.n; r.bad.forEach(b => fails.push(tag + ' ' + b)); };
 
 async function figures(w) {
-  await go('/math/grade.html?u=g5a1');
+  await go('/math/grade.html');   // 不帶參數＝載全部單元（2026-12-23 起單元頁只載自己的）
   take(w, await ev(FIG + `const bad = [], host = document.createElement('section'); let n = 0; document.querySelector('main.mg').appendChild(host);
     const put = (id, h) => { if (!/<svg/.test(h)) return; host.innerHTML = '<div class="card">' + h + '</div>'; host.querySelectorAll('svg').forEach(s => { n++; const b = fig(s); if (b.length) bad.push(id + '：' + b.slice(0, 3).join('、')); }); };
     for (const u in MG.UNITS) { MG.UNITS[u].cards.forEach((c, i) => put(u + ' 卡' + (i + 1), c.svg || ''));
       MG.bank(u).concat(MG.checks(u)).forEach(q => put(q.id, MG.html(q.q) + (q.svg || '') + (q.t === 'mc' || q.t === 'set' ? '<div class="opts">' + q.opts.map(o => '<button type="button" class="btn">' + MG.html(o) + '</button>').join('') + '</div>' : ''))); }
     return { n, bad }`));
   // 點格子題（國一）：圖是頁面自己畫的 → 真的進練習看每一題
-  await go('/math/grade.html?u=g7b13');
-  take(w + ' 點格子', await ev(FIG + `const qs = Object.keys(MG.UNITS).flatMap(u => MG.bank(u)).filter(q => q.t === 'grid'), bad = [], R = MG.round; document.querySelector('#go-prac').click(); MG.round = () => qs; (document.querySelector('#p-go') || document.querySelector('#go-prac')).click();
-    for (const q of qs) { await sleep(20); const s = document.querySelector('#p-card .g7grid'); if (!s) { bad.push(q.id + ' 沒畫出來'); break; } fig(s).forEach(b => bad.push(q.id + '：' + b)); s.setAttribute('data-sel', '0,0'); document.querySelector('#p-ok').click(); await sleep(20); const x = document.querySelector('#p-next'); if (!x) { bad.push(q.id + ' 卡住 ' + document.querySelector('#p-msg').textContent); break; } x.click(); } MG.round = R; return { n: qs.length, bad }`));
+  const gus = await ev(`return Object.keys(MG.UNITS).filter(u => MG.bank(u).some(q => q.t === 'grid'))`); ok(gus.length > 1, '有點格子題的單元 ' + gus);
+  for (const u of gus) { await go('/math/grade.html?u=' + u);
+  take(w + ' 點格子', await ev(FIG + `const qs = MG.bank('${u}').filter(q => q.t === 'grid'), bad = [], R = MG.round; document.querySelector('#go-prac').click(); MG.round = () => qs; (document.querySelector('#p-go') || document.querySelector('#go-prac')).click();
+    for (const q of qs) { await sleep(20); const s = document.querySelector('#p-card .g7grid'); if (!s) { bad.push(q.id + ' 沒畫出來'); break; } fig(s).forEach(b => bad.push(q.id + '：' + b)); s.setAttribute('data-sel', '0,0'); document.querySelector('#p-ok').click(); await sleep(20); const x = document.querySelector('#p-next'); if (!x) { bad.push(q.id + ' 卡住 ' + document.querySelector('#p-msg').textContent); break; } x.click(); } MG.round = R; return { n: qs.length, bad }`)); }
   await go('/math/fraction.html'); take(w + ' fraction', await ev(FIG + `return { n: 1, bad: fig(document.getElementById('nl')) }`));
 }
 async function steps(w) {
@@ -58,7 +59,7 @@ async function ext() {
     MG.pickRound = pick; return seen`);
   ok(r.ext === 1 && r.extTag === 1, '練習：延伸題有「延伸」標記 ' + JSON.stringify(r)); ok(r.norm === 1 && r.normTag === 0, '練習：一般題沒有標記 ' + JSON.stringify(r));
   // 錯題本：照舊格式存的延伸題 → 重做 3 次 → 畢業
-  await ev(`localStorage.clear(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); const m = MG.mkEntry(MG.byId('g5a2-gcd30')); KidsMistakes.record('math', m.id, false, m.p); return 1`);
+  await go('/math/grade.html'); await ev(`localStorage.clear(); localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'G5' })); const m = MG.mkEntry(MG.byId('g5a2-gcd30')); KidsMistakes.record('math', m.id, false, m.p); return 1`);
   for (let i = 1; i <= 3; i++) { await go('/math/grade.html?mistakes=1&x=' + i);
     const q = await ev(`const i = document.querySelector('#p-card input'); if (!i) return null; const tag = !!document.querySelector('#prac .ext'); i.value = '9'; document.querySelector('#p-ok').click(); await sleep(60); return { tag, left: KidsMistakes.list('math').length, fb: document.querySelector('#p-fb').textContent.slice(0, 6) }`);
     ok(q && q.tag && /答對/.test(q.fb) && q.left === (i < 3 ? 1 : 0), '錯題重做第 ' + i + ' 次 ' + JSON.stringify(q)); }

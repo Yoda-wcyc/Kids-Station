@@ -86,7 +86,7 @@ body{background:var(--bg)}
   <div id="kdone" hidden></div>
   <header class="mg-head">
     <h1 id="title">🔢 數學</h1>
-    <p class="muted" id="lede"></p>
+    <p class="muted" id="lede">題目下載中…</p>
   </header>
   <div class="mg-tabs" role="tablist" id="tabs" hidden>
     <button type="button" class="btn" role="tab" id="tab-learn" aria-selected="true"><span>📖</span> <span>看重點</span></button>
@@ -105,8 +105,11 @@ body{background:var(--bg)}
 <script src="../data/textbook-versions.js"></script>
 <script src="grade.js"></script>
 <script src="grade/g7-err.js"></script>
-<script src="grade/g7-ui.js"></script>
 <script src="grade/g8-ui.js"></script>
+<!-- 單元檔：<template> 裡的 script 瀏覽器不會下載，下面那段照網址挑這一頁要用的才載（2026-12-23；以前每次都載全部，約 1 MB）。
+     一行一支、照順序，寫法不變：exam.js（段考複習、出考卷）也是讀這份清單。 -->
+<template id="unit-files">
+<script src="grade/g7-ui.js"></script>
 <script src="grade/g5a1.js"></script>
 <script src="grade/g5a2.js"></script>
 <script src="grade/g5a3.js"></script>
@@ -211,6 +214,45 @@ body{background:var(--bg)}
 <script src="grade/g7w-a2.js"></script>
 <script src="grade/g7w-b1.js"></script>
 <script src="grade/g7w-b2.js"></script>
+</template>
+<script>
+/* 挑單元檔：?u＝那個單元、?r 和 ?mock＝整冊、?daily＝g5a8、?mistakes＝錯題本裡有的單元；都沒帶（孩子不會走到，給測試用）＝全部。
+   用 document.write：寫出來的 script 照順序跑完，才輪到下面的主程式（跟寫死在 HTML 一樣），主程式不用改成等下載。 */
+var MGL = (function () {
+  var q = new URLSearchParams(location.search), all = [].slice.call(document.getElementById('unit-files').content.querySelectorAll('script')), files = {}, bad = false, KM = window.KidsMistakes, mk = q.get('mistakes') === '1';
+  all.forEach(function (s) { var m = /^grade\/(g\d[ab]\d+)\.js/.exec(s.getAttribute('src')); if (m) files[m[1]] = 1; });
+  // 這一頁要用的單元（只回有檔案的；沒有的照舊顯示「找不到這個單元」）
+  function need() {
+    if (!['u', 'r', 'mock', 'daily', 'mistakes'].some(function (k) { return q.has(k); })) return Object.keys(files);
+    var us = [q.get('u') || ''].concat(MG.bookUnits(q.get('r') || ''), q.get('daily') === 'ops' ? 'g5a8' : []);
+    (q.get('mock') || '').split(',').forEach(function (b) { us = us.concat(MG.bookUnits(b)); });
+    if (mk) try { KM.list('math').forEach(function (e) { if (e.p && e.p.type === 'grade') us.push(String(e.p.qid).split('-')[0]); }); } catch (e) { }
+    return us.filter(function (u) { return files.hasOwnProperty(u); });
+  }
+  function want(src, us) {
+    var m = /^grade\/(g\d[ab]\d+|g7w-[ab]|g7-ui)/.exec(src), k = m && m[1];
+    if (!k) return us.indexOf('g7a6') >= 0;   // short-division.js、gcd-word.js：g7a6 借它們的應用題
+    if (k === 'g7-ui') return /^g[7-9]/.test(q.get('u')) && us.indexOf(q.get('u')) >= 0;   // 學頁元件：只有國中的單元頁用
+    if (/^g7w/.test(k)) return us.some(function (u) { return u.indexOf('g7' + k.slice(-1)) === 0; });   // 國一應用題：g7w-a*＝七上、g7w-b*＝七下
+    return us.indexOf(k) >= 0;
+  }
+  function msg(t, p) {
+    document.getElementById('title').textContent = t;
+    document.getElementById('lede').innerHTML = p + '<br><button type="button" class="btn primary big" id="mgl-retry" style="margin-top:10px">🔄 再試一次</button>';
+    document.getElementById('mgl-retry').onclick = function () { location.reload(); };
+  }
+  if (!window.MG || !window.EXUI || mk && !KM) bad = true;
+  else { var us = need(); all.forEach(function (s) { if (want(s.getAttribute('src'), us)) { s.setAttribute('onerror', 'MGL.miss()'); document.write(s.outerHTML); } }); }
+  setTimeout(function () { if (!window.MGPage && !bad) msg('🔢 數學', '網路有點慢，題目還在下載。可以再等一下，或按「再試一次」。'); }, 15000);
+  return {
+    has: function (u) { return files.hasOwnProperty(u); },
+    miss: function () { bad = true; },
+    // 少一支就整頁不開（不可以少題、也不可以把少題當成做完）
+    ok: function () { return !bad && need().every(function (u) { return MG.UNITS[u]; }); },
+    fail: function () { bad = true; msg('題目沒有下載完', '可能是網路斷了。做過的紀錄都還在，等網路好了再按「再試一次」。'); }
+  };
+})();
+</script>
 <script>
 (function () {
 'use strict';
@@ -228,6 +270,7 @@ body{background:var(--bg)}
    ?daily=ops（2026-12-07）：🧮 每日四則運算 5 題（五年級主年級的每日清單數學列）＝五上單元八 MG.UNITS.g5a8.daily(台北日期)，同一天固定同一組；
      走練習的畫面（第 4 題先選列式 setupOpts），每題記 KidsDaily.rec('math', ok, 'ops', 0, …)（學過 2 次也算；清單只數 ops），錯題照常收；這個分頁記做到第幾題（sessionStorage kids_ops_day，不新增 localStorage key），重新整理接著做。
      學習幣一輪（國一才送，Yoda 12-03 定）：練習一輪 practice_round 'math:grade'、單元測驗／總複習／段考模擬 'math:grade-test'（後端一輪 ≥80% 給 +5；前端 kids-coins.js MM_RE、後端 GAS 白名單要加）。 */
+if (!MGL.ok()) return MGL.fail();   // 有檔案沒下載到：說明＋再試一次（上面那段 script）
 var $ = function (id) { return document.getElementById(id); };
 var M = window.MG, H = M.H, html = M.html, esc = M.esc;
 var Q_ = new URLSearchParams(location.search), UID = Q_.get('u') || '', BID = Q_.get('r') || '', MK = Q_.get('mistakes') === '1';
@@ -270,7 +313,7 @@ function errHTML(Q, e) {
 function fixLink(f) {
   if (!f) return '';
   var m = /^(g\d[ab]\d+)#(.+)$/.exec(f);
-  if (m && !M.UNITS[m[1]]) return '';   // 國二、國三那個單元還沒做好：只給說明，不放連結
+  if (m && !MGL.has(m[1])) return '';   // 國二、國三那個單元還沒做好：只給說明，不放連結
   if (!m) return ' <a class="fix" href="' + esc(f) + '" target="_blank" rel="noopener">🔗 去練習</a>';
   var lab = /^steps-/.test(m[2]) ? '🎞️ 看步驟動畫' : /^w-/.test(m[2]) ? '🧩 開互動' : '📖 回看重點';
   if (m[1] === UID) return ' <a class="fix" href="#' + esc(m[2]) + '" data-fix="' + esc(m[2]) + '">' + lab + '</a>';

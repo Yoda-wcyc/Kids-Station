@@ -78,7 +78,7 @@ async function component(u, id, tag) {
 }
 
 async function run() {
-  const units = await (async () => { await size(820, 1180); await go('/math/grade.html?u=g7a1'); return ev(`return Object.keys(MG.UNITS).filter(u => /^g7/.test(u) && (MG.UNITS[u].learn || []).length).sort()`); })();
+  const units = await (async () => { await size(820, 1180); await go('/math/grade.html?mock=g7a,g7b'); return ev(`return Object.keys(MG.UNITS).filter(u => /^g7/.test(u) && (MG.UNITS[u].learn || []).length).sort()`); })();
   assert(units.length >= 1, 'units with learn: ' + units.join(','));
   const seen = new Set();
   for (const [w, h] of [[820, 1180], [1180, 820]]) {
