@@ -8,6 +8,7 @@
    - 學習幣：每題 KidsCoins.answer(ok,'english')；一篇做完一輪送 practice_round english:reading（GAS kids-2026-11-24-a）。
    - 每日統計：每題 KidsDaily.rec('english', ok, null, prev)（prev＝這題答對過幾次，本機 kids_en_reading.ok；≥ 2 不算）；
      第一次完成一篇 KidsDaily.finish('er', true) → dd 代碼 b＝每日清單「英文閱讀 1 篇」（不算英文 30 題）。
+     主年級五六年級做國中文章（j 級）＝先修：rec 多傳年級 → 不算每日清單「英文」、算先修加分（kids-daily.js PREP_EN_FROM）；主年級國一、國二照舊不傳；
    - 錯題庫：KidsMistakes.record('gept', 'er:<篇id>:<題id>', ok, {u:'r', s:題目})（英檢那一本、u＝'r'，英檢頁看不到）。
    - 進度：本機 kids_en_reading；只有 p（照順序完成到第幾篇）跟著同步（syncmerge.js pg 'R'），✓1／✓2、🔒 只在這台。
    國一 j 級（2026-12-03，G7_ENGLISH_SPEC §8-2）：目前檢視是 J1（KidsGrades.view()；沒有 grades.js 時讀 ke_settings.gview）→ 首頁只列 j 級、照七上／七下分組、不鎖順序；
@@ -58,10 +59,10 @@
   }
   function loggedOK() { var A = window.KidsAuth; try { return !A || !A.configured() || A.isLoggedIn(); } catch (e) { return true; } }
   // 一題有結果：本機答對次數、學習幣、每日統計（學過 2 次的舊題回 false → 顯示小提示）
-  function recAnswer(key, ok) {
+  function recAnswer(key, ok, a) {
     var s = ld(), prev = ER.bumpOk(s, key, ok); sv(s);
     try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'english'); } catch (e) { }
-    var c = null; try { c = window.KidsDaily ? KidsDaily.rec('english', !!ok, null, prev) : null; } catch (e) { }
+    var c = null; try { var KG = window.KidsGrades, tr = KG && KG.main() === 'G5' && ER.isJ(a) ? ER.jTerm(a.id).g : undefined; c = window.KidsDaily ? KidsDaily.rec('english', !!ok, null, prev, tr) : null; } catch (e) { }
     return c === false;
   }
   function mkRec(id, ok, p) { try { return window.KidsMistakes ? KidsMistakes.record(ER.MK_SUBJ, id, !!ok, p) : null; } catch (e) { return null; } }
@@ -265,7 +266,7 @@
   // ---------- 作答 ----------
   function onAnswer(i, ok) {
     var it = R.items[i], a = it.art || R.art, q = it.q;
-    it.old = recAnswer(ER.qKey(a, q), ok);
+    it.old = recAnswer(ER.qKey(a, q), ok, a);
     if (R.mk) { if (ok) R.ok++; if (mkRec(it.mk, ok) === 'graduated') R.grad++; }
     else mkRec(ER.mkId(a, q), ok, ok ? null : ER.mkP(a, q));
     paintCard(i);

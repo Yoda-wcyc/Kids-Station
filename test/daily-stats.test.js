@@ -463,16 +463,24 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ok(same(ab, { m: [5, 5], y: [5, 2] }) && n(ab, 'J1') === 2, 'the mark survives merge / normalize across devices ' + JSON.stringify(ab));
       const f = []; for (let i = 0; i < 90; i++) f.push(SM.ddDay(NOW - i * DAY) + 'b1c40,9d20e100,30j5l40m100,40p5r40y100,50z40,10'); const z = SM.normDd({ d0abcdefgh12345: f.reverse().join(';') }, NOW), days = Object.keys(SM.ddSum(z)).sort();
       ok(SM.bytes(z) <= SM.DD_MAX && days[days.length - 1] === today && days.length >= 14, 'prep math mark within the unchanged DD_MAX: ' + days.length + ' days'); }
-    // 先修英文不算國一英文（PREP_EN_FROM 起）：總數扣 z、「其中」扣 d／j／p 答錯數那一格；以前的日子、國二、五六年級不變
-    { const M = KD.PREP_EN_FROM, m0 = KD.shift(M, -1), G = [20, 20, 0, 5, 5, 0, 0, 0, 0, 10, 1, 0], L = (D, main, day, hx) => KD.checkDay(D, 0, G, null, day || M, main, null, hx).rows[0], show = r => r.n + '/' + r.subs.map(s => s.n).join();
+    // 先修英文不算國一英文（PREP_EN_FROM 起）：總數扣 z、「其中」扣 d／j／p 答錯數那一格；以前的日子、國二不變
+    { const M = KD.PREP_EN_FROM.J1, m0 = KD.shift(M, -1), G = [20, 20, 0, 5, 5, 0, 0, 0, 0, 10, 1, 0], L = (D, main, day, hx) => KD.checkDay(D, 0, G, null, day || M, main, null, hx).rows[0], show = r => r.n + '/' + r.subs.map(s => s.n).join();
       const D = { e: [30, 22], z: [12, 9], d: [14, 10], j: [6, 1], p: [5, 5], y: [12, 12] };
       ok(/^\d{6}$/.test(M) && show(L(D, 'J1')) === '18/10,1,5' && show(L(D, 'J1', m0)) === '30/14,6,5', 'J1: prep English out of the total and the sub-goals from PREP_EN_FROM; the day before unchanged ' + show(L(D, 'J1')));
-      ok(show(L(D, 'J2')) === '12/14,6,5' && show(L(D, 'G5')) === '30/14,6,5' && ['J2', 'G5'].every(x => JSON.stringify(L(D, x)) === JSON.stringify(L(D, x, m0))), 'J2 and G5 lists are not changed');
+      ok(show(L(D, 'J2')) === '12/14,6,5' && JSON.stringify(L(D, 'J2')) === JSON.stringify(L(D, 'J2', m0)), 'J2 list is not changed');
       ok(L({ e: [20, 20], z: [20, 20], d: [20, 0] }, 'J1').n === 0 && L({ e: [20, 20], z: [20, 20], d: [20, 0] }, 'J1').subs[0].n === 0 && L({ e: [3, 3], z: [5, 5] }, 'J1').n === 0 && L({ e: [20, 20] }, 'J1').n === 20, 'only prep English → 0; never below 0; no prep → every e');
       const nx = r => KD.checkDay({ e: [20, 20], z: [20, 20], m: [20, 20], b: [1, 1] }, 0, GJ, null, r, 'J1').allDone; ok(nx(m0) && !nx(M), 'finished days before PREP_EN_FROM stay finished');
       // 聽力：國二課本的聽力題同時在 e、z、hx 裡，只能扣一次
       const t0 = Date.parse('2026-12-24T10:00:00+08:00'), T = i => t0 + i * 1000, hear = [0, 1, 2].map(i => ({ id: 'tb:en-g8a-u1:li:x' + i, m: 'textbook', y: 'hear', ok: 1, t: T(i) })).concat([3, 4].map(i => ({ id: 'w:zz' + i + ':en2zh', m: 'words', y: 'hear', ok: 1, t: T(i) })));
-      const hx = KD.hearX(hear, {}, SM.ddDay(t0), SM.ddDay); ok(hx.e === 5 && hx.prep === 3 && show(L({ e: [15, 15], z: [7, 7], d: [8, 6] }, 'J1', M, hx)) === '6/4,0,0', '15 English = 5 listening (3 of them 國二課本) + 4 other prep + 6 own → 6 ' + show(L({ e: [15, 15], z: [7, 7], d: [8, 6] }, 'J1', M, hx))); }
+      const hx = KD.hearX(hear, {}, SM.ddDay(t0), SM.ddDay); ok(hx.e === 5 && hx.prep === 3 && show(L({ e: [15, 15], z: [7, 7], d: [8, 6] }, 'J1', M, hx)) === '6/4,0,0', '15 English = 5 listening (3 of them 國二課本) + 4 other prep + 6 own → 6 ' + show(L({ e: [15, 15], z: [7, 7], d: [8, 6] }, 'J1', M, hx)));
+      // 主年級五六年級：國二扣 z、國一扣 y 答錯數那一格；起算日另設，前一天不變
+      const F = KD.PREP_EN_FROM.G5, f0 = KD.shift(F, -1), g = (D, day, hx) => show(L(D, 'G5', day || F, hx)), P = { e: [30, 22], z: [5, 4], d: [14, 10], j: [6, 1], p: [5, 5], y: [20, 13] };   // 先修 20 題：國一英文 7、國二英文 5、數學 8
+      ok(/^\d{6}$/.test(F) && F >= KD.M8_FROM && g(P) === '18/10,1,5' && g(P, f0) === '30/14,6,5', 'G5: J1 and J2 English out of the total and the sub-goals from PREP_EN_FROM.G5; the day before unchanged ' + g(P));
+      ok(g({ e: [30, 30], d: [20, 20], j: [5, 5], p: [5, 5], y: [8, 8] }) === '30/20,5,5' && g({ e: [3, 3], z: [5, 5], y: [9, 0] }) === '0/0,0,0', 'G5: prep math only → English as before; never below 0');
+      const g5d = day => KD.checkDay({ e: [30, 30], d: [20, 0], j: [5, 0], p: [5, 0], y: [30, 0] }, 0, [30, 0, 0, 5, 5, 0, 0, 0, 0, 20, 0, 0], null, day, 'G5').rows[0].done; ok(g5d(f0) && !g5d(F), 'G5: a day finished with prep English before the start day stays finished');
+      // 聽力：國一 2 題、國二 3 題課本聽力同時在 e、z／y、hx 裡，只扣一次；舊版網頁記的 y 沒有這個數 → 不會倒加回去
+      const h5 = KD.hearX(hear.concat([5, 6].map(i => ({ id: 'tb:en-g7a-u1:li:x' + i, m: 'textbook', y: 'hear', ok: 1, t: T(i) }))), {}, SM.ddDay(t0), SM.ddDay);
+      ok(h5.e === 7 && h5.prep === 3 && h5.prep7 === 2 && g({ e: [20, 20], z: [4, 4], d: [8, 6], y: [7, 4] }, F, h5) === '11/4,0,0' && g({ e: [20, 20], z: [4, 4], y: [7, 7] }, F, h5) === '12/0,0,0', '20 English = 7 listening (3 國二 + 2 國一) + 1 國二 + 1 國一 + 11 own → 11 (old page: 12) ' + g({ e: [20, 20], z: [4, 4], d: [8, 6], y: [7, 4] }, F, h5)); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
     ok(KD.prepOf({}, [], {}) === null && same(KD.prepOf({}, ['J1'], { J1: '國一' }), { n: 0, track: 'J1', name: '國一', href: 'index.html#s/math' }) && KD.prepOf({ y: [8, 8] }, [], null).n === 8, 'prep row: only with a prep track or prep answers today');
     // 家長：每日紀錄「其中先修」、這週報告「🚀 國一先修」一列（本週／前週），題數不重複加

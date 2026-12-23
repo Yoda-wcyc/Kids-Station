@@ -190,7 +190,7 @@ ok(pos('syncmerge.js') > 0 && pos('kids-daily.js') > pos('syncmerge.js') && html
 ['s0', 'a1', 'a2', 'a3', 'a4', 'a5', 'j0', 'j1', 'j2', 'j3', 'j4', 'j5', 'j6'].forEach(k => ok(html.includes('data/' + k + '.js'), 'page loads data/' + k + '.js'));
 ok(pos('<script src="data/j0.js') > pos('data/a5.js') && pos('data/j3.js') > pos('<script src="data/j0.js') && html.search(/src="reading\.js/) > pos('data/j6.js') && pos('data/j6.js') > pos('data/j3.js') && pos('<script src="../grades.js') > pos('<script src="../kids-auth.js') && pos('<script src="../grades.js') < html.search(/src="reading\.js/), 'page: j0～j3 after a5, grades.js before reading.js');
 const js = fs.readFileSync(path.join(root, 'english-reading', 'reading.js'), 'utf8');
-ok(js.includes("KidsCoins.answer(!!ok, 'english')") && js.includes("KidsDaily.rec('english', !!ok, null, prev)") && js.includes("KidsDaily.finish('er', fresh)") && js.includes('KidsMistakes.record(ER.MK_SUBJ'), 'page: coins / daily / mistakes hooks');
+ok(js.includes("KidsCoins.answer(!!ok, 'english')") && js.includes("KidsDaily.rec('english', !!ok, null, prev, tr)") && js.includes("KG.main() === 'G5' && ER.isJ(a) ? ER.jTerm(a.id).g : undefined") && js.includes("KidsDaily.finish('er', fresh)") && js.includes('KidsMistakes.record(ER.MK_SUBJ'), 'page: coins / daily / mistakes hooks');
 ok(/id: 'reading', title: '英文閱讀測驗'[^\n]*href: 'english-reading\/index.html'/.test(fs.readFileSync(path.join(root, 'subjects.js'), 'utf8')), 'subjects.js: english harbour card');
 ok(fs.readFileSync(path.join(root, 'subjects.js'), 'utf8').includes("A('📰', '英文閱讀測驗 200 篇（從簡單的開始）', 'english-reading/index.html')"), 'subjects.js: 英文科頁「✏️ 練」的英文閱讀（2026-12-02，原 #en 入口卡）');
 

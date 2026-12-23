@@ -41,10 +41,10 @@
   const itemOf = id => { const m = /^(w|ph|g|p|tb):([^:]+):/.exec(id || ''); return m ? ITEM_P[m[1]] + m[2] : ''; };
   function hearX(log, agg, day, dayOf, learned) {
     const L = obj(learned), lAt = id => { const r = obj(L[itemOf(id)]), t = Date.parse(r.at); return r.at && isFinite(t) ? t : Infinity; };
-    const x = { e: 0, d: 0, j: 0, p: 0, prep: 0 }, n = new Map();   // prep＝其中國二英文題（題號認年級，同 grades.js trackOf）：主年級國一時已算在 z 裡，checkDay 不重複扣
+    const x = { e: 0, d: 0, j: 0, p: 0, prep: 0, prep7: 0 }, n = new Map();   // prep／prep7＝其中國二／國一英文題（題號認年級，同 grades.js trackOf）：先修時已經另外扣了，checkDay 不重複扣
     Object.keys(obj(agg)).forEach(id => { const g = obj(agg[id]); n.set(id, Math.max(+g.k || 0, g.fc != null ? 1 : 0)); });
     (Array.isArray(log) ? log : []).filter(e => e && e.id && isFinite(+e.t)).sort((a, b) => a.t - b.t).forEach(e => {
-      if (e.y === HEAR && dayOf(+e.t) === day && isNew(n.get(e.id) || 0) && !(lAt(e.id) <= +e.t)) { x.e++; if (/(^|[:-])g8[ab]/.test(e.id)) x.prep++; if (HEAR_K[e.m]) x[HEAR_K[e.m]]++; }
+      if (e.y === HEAR && dayOf(+e.t) === day && isNew(n.get(e.id) || 0) && !(lAt(e.id) <= +e.t)) { x.e++; if (/(^|[:-])g8[ab]/.test(e.id)) x.prep++; if (/(^|[:-])g7[ab]/.test(e.id)) x.prep7++; if (HEAR_K[e.m]) x[HEAR_K[e.m]]++; }
       if (e.ok) n.set(e.id, (n.get(e.id) || 0) + 1);
     });
     x[EN2] = x.e;   // 國二英文（z）：聽力題當時多半也記了 z；全扣＝只會多扣
@@ -61,7 +61,10 @@
   //   12-04 年級島：主年級 J2 時，國二島四區（單字、片語、文法、字根）主區的題也記 z（rec 第 7 參數＝題目 meta，enInIsl 判）＝國二英文列＝國二課本題＋國二島四區題；只改記法，不加欄位、不加代碼
   //   先修英文不算（PREP_EN_FROM 起，設成「上線那天的隔天」）：主年級國一做國二英文（課本、文法、字根＝有年級的題）→ 總數扣掉 z；「其中」單字、句型、片語扣掉記在 d／j／p 答錯數那一格的先修題數（這格以前一直是 0、沒人讀；同上面 y 的作法）。
   //   國二島的單字、片語不分年級、本來就不記先修 → 照算；國三沒有英文。報表（e）、加分列（y）照舊
-  const PREP_EN_FROM = '261224';
+  //   主年級五六年級做國一、國二英文（課本、文法、字根，加上英文閱讀的國中文章）也不算「英文」（起算日另設）：國二的扣 z；國一的沒有代碼 → 記在 y 的答錯數那一格（同先修數學的作法；五六年級的 y 這格以前一直是 0）；「其中」同上。
+  //   國一島、國二島的單字、片語、沒有冊別碼的舊文法和舊字根，遊戲、英檢 → 認不出年級，照算
+  //   shortcut: y 那一格國中主年級＝先修數學、五六年級＝國一英文，換主年級那天混在一起 → 只會少算、不會多算；要分開得加代碼
+  const PREP_EN_FROM = { J1: '261224', G5: '261224' };
   const PREP = 'y', EN2 = 'z', J1_FROM = '261203', GOAL_J1 = [20, 20, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], JHN = { J1: '國一', J2: '國二' };
   const MNAME = main => JHN[main] + '數學';   // 國中主年級的數學列名
   // 12-04 再追加（三座島各自獨立）：國中主年級的清單不列只在五六年級島的區（歷史漫畫、地理、財商）；國二主年級 M8_FROM 以前也不列數學
@@ -224,9 +227,9 @@
     D = obj(D); const F = obj(full), j1 = !!JHN[main] && day >= J1_FROM, H = obj(hx);
     const LN_GOAL = lnOf(goal);   // 12-07a：這一天的聽力題數（家長設的 10／20／30，蓋掉外面的預設 20；下面「🎧 英文聽力」那一列用）
     const c = k => Math.max(0, (D[k] || [0])[0] - (+H[k] || 0)), m = c('m'), x = c(MX);
-    const noPrep = main === 'J1' && day >= PREP_EN_FROM, e = Math.max(0, (D.e || [0])[0] - (+H.e || 0) - (noPrep ? (D[EN2] || [0])[0] - (+H.prep || 0) : 0));
+    const Y = D[PREP], pm = Y && day >= M8_FROM ? Y[0] - Y[1] : 0;   // y 答錯數那一格：國中主年級＝其中幾題是先修數學；五六年級＝其中幾題是國一英文
+    const noPrep = day >= PREP_EN_FROM[main], e = Math.max(0, (D.e || [0])[0] - (+H.e || 0) - (noPrep ? (D[EN2] || [0])[0] - (+H.prep || 0) + (main === 'G5' ? Math.max(0, pm - (+H.prep7 || 0)) : 0) : 0));
     const cs = k => (noPrep && D[k] ? Math.max(0, D[k][1] - (+H[k] || 0)) : c(k));   // 「其中」的題數；D[k][1]＝扣掉先修的
-    const Y = D[PREP], pm = Y && day >= M8_FROM ? Y[0] - Y[1] : 0;   // 其中幾題是先修數學（只有國中主年級會記）
     const row = (key, k, name, n, g, unit, extra) => Object.assign({ key, k, name, n, goal: g, unit, left: F[key] ? 0 : Math.max(0, g - n), done: n >= g || !!F[key], over: n > g, href: HREF[key === 'r' ? 'reading' : k] }, F[key] ? { full: true } : {}, extra);
     // 子目標（目標 0＝不設）：每個都到、總數也到才算這一列完成；沒到的那項當這一列的入口
     const withSubs = (r, gs) => {
@@ -691,8 +694,8 @@
       if (!SM || !code || !loggedIn()) return null;
       const dev = devId(), t = Date.now();
       let d = SM.ddAdd(ld(K, {}), dev, t, code, ok !== false);
-      if (sub) d = SM.ddAdd(d, dev, t, sub, !(subj === 'english' && track === 'J2' && mainT() === 'J1'));   // 國一的先修英文：記在答錯數那一格（見 PREP_EN_FROM）
-      if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, !(subj === 'math' && JHN[mainT()]));   // 國中主年級的先修數學：記在 y 的答錯數那一格（見 M8_FROM 上面的說明）
+      if (sub) d = SM.ddAdd(d, dev, t, sub, !(subj === 'english' && isPrepT(track)));   // 先修英文：記在答錯數那一格（見 PREP_EN_FROM）
+      if (fresh && isPrepT(track)) d = SM.ddAdd(d, dev, t, PREP, !(subj === 'math' ? JHN[mainT()] : subj === 'english' && track === 'J1'));   // 國中主年級的先修數學、五六年級的國一英文：記在 y 的答錯數那一格（見 M8_FROM、PREP_EN_FROM 上面的說明）
       if (fresh && subj === 'english' && (track === 'J2' || (mainT() === 'J2' && enInIsl(q, 'g8')))) d = SM.ddAdd(d, dev, t, EN2, ok !== false);   // 國二英文題（課本＋國二島四區）：主年級 J2 的清單英文只數這個
       localStorage.setItem(K, JSON.stringify(d));
       if (unit && unit.id) try {

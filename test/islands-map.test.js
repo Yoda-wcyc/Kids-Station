@@ -96,12 +96,18 @@ const QS = {
     // 註冊國三的孩子主年級也是 J2：清單照舊不列數學；註冊國二的照列
     const has = g => { const X = mk('J2'); X.st.kids_member = JSON.stringify({ grade: g }); return X.KDw._core.checkDay({ m: [5, 5] }, 0, KD.GOAL_J1, null, KD.M8_FROM, 'J2').rows.some(x => x.key === 'm'); };
     ok(has('J2') && !has('J3'), '註冊國三（主年級 J2）：清單沒有國二數學；註冊國二有'); }
-  // 先修英文：真的題庫認年級的題（課本、文法、字根）傳 track J2 → 國一的「國一英文」和「其中」都不算；e、z、y 照舊記；國二、五年級的紀錄跟以前一樣
+  // 先修英文：真的題庫認年級的題（課本、文法、字根）傳 track J2 → 國一的「國一英文」和「其中」都不算；e、z、y 照舊記；主年級五六年級做國一、國二英文也一樣；國二的紀錄跟以前一樣
   { const go = main => { const X = mk(main); X.sb.KidsGrades.isPrep = t => ['G5', 'J1', 'J2', 'J3'].indexOf(t) > ['G5', 'J1', 'J2', 'J3'].indexOf(main);
       [['word', 'J2'], ['word', 'J2', false], ['sentence', 'J2'], ['phrase', 'J2'], ['', 'J2'], ['word', 'J1'], ['sentence', 'J1'], ['word'], ['word', 'J2', true, 2]].forEach(([k, t, ok, old]) => X.KDw.rec('english', ok !== false, k, old || 0, t)); return X.sum(); };
     const a = go('J1'), show = (D, main, day) => { const r = KD.checkDay(D, 0, [20, 20, 0, 5, 5, 0, 0, 0, 0, 10, 1, 0], null, day, main).rows[0]; return r.name + r.n + ':' + r.subs.map(s => s.n).join(); };
-    ok(show(a, 'J1', KD.PREP_EN_FROM) === '國一英文3:2,1,0' && show(a, 'J1', '261223') === '國一英文8:4,2,1' && JSON.stringify(a) === '{"d":[4,2],"e":[8,7],"j":[2,1],"p":[1,0],"r":[1,1],"y":[5,5],"z":[5,4]}', '國一做國二英文：總數、其中都不算；e／y 照舊、沒有新代碼 ' + JSON.stringify(a));
-    ok(JSON.stringify(go('G5')).includes('"d":[4,4]') && JSON.stringify(go('J2')).includes('"d":[4,4]'), '五年級、國二主年級：紀錄跟以前一樣'); }
+    ok(show(a, 'J1', KD.PREP_EN_FROM.J1) === '國一英文3:2,1,0' && show(a, 'J1', '261223') === '國一英文8:4,2,1' && JSON.stringify(a) === '{"d":[4,2],"e":[8,7],"j":[2,1],"p":[1,0],"r":[1,1],"y":[5,5],"z":[5,4]}', '國一做國二英文：總數、其中都不算；e／y 照舊、沒有新代碼 ' + JSON.stringify(a));
+    ok(JSON.stringify(go('J2')).includes('"d":[4,4]'), '國二主年級：紀錄跟以前一樣');
+    const g5 = go('G5'); ok(show(g5, 'G5', KD.PREP_EN_FROM.G5) === '英文1:1,0,0' && show(g5, 'G5', '261223') === '英文8:4,2,1' && JSON.stringify(g5) === '{"d":[4,1],"e":[8,7],"j":[2,0],"p":[1,0],"r":[1,1],"y":[7,5],"z":[5,4]}', '五六年級做國一、國二英文：總數、其中都不算，只剩沒有年級的 1 題；e／y 題數照舊、沒有新代碼 ' + JSON.stringify(g5));
+    // 做到一半換主年級（同一天的紀錄混在一起）：每一列都不是負的，也不會比改之前（＝起算日前一天的算法）多
+    const mixD = (from, to) => { const X = mk(from), T = ['G5', 'J1', 'J2', 'J3']; let m = from; X.sb.KidsGrades.main = () => m; X.sb.KidsGrades.isPrep = t => T.indexOf(t) > T.indexOf(m);
+      [from, to].forEach(x => { m = x; T.forEach(t => { ['word', 'sentence', ''].forEach(k => t !== 'J3' && X.KDw.rec('english', true, k, 0, t)); X.KDw.rec('math', true, null, 0, t); }); X.KDw.rec('english', true, 'phrase', 0); }); return X.sum(); };
+    [['G5', 'J1'], ['G5', 'J2'], ['J1', 'G5'], ['J2', 'G5'], ['J1', 'J2']].forEach(([x, y]) => { const D = mixD(x, y), n = d => { const r = KD.checkDay(D, 0, [20, 20, 0, 5, 5, 0, 0, 0, 0, 10, 1, 0], null, d, y).rows[0]; return [r.n].concat(r.subs.map(s => s.n)); }, now = n('261225'), was = n('261223'), mm = KD.checkDay(D, 0, KD.GOAL_J1, null, '261225', y).rows.find(r => r.key === 'm').n;
+      ok(now.every((v, i) => v >= 0 && v <= was[i]) && mm >= 0 && mm <= D.m[0], '當天從 ' + x + ' 換到 ' + y + '：英文 ' + was + ' → ' + now + '，數學 ' + mm); }); }
   // 先修數學：主年級國一做國二、國三，國二做國三 → 照舊記 m（報表題數）＋y（加分列），清單的數學列不算；自己年級、低年級照算；英文先修不扣數學；五年級的紀錄跟以前一樣
   { const T = ['G5', 'J1', 'J2', 'J3'], play = (main, list) => { const X = mk(main); X.sb.KidsGrades.isPrep = t => T.indexOf(t) > T.indexOf(main); list.forEach(([s, t, ok, old]) => X.KDw.rec(s, ok !== false, null, old || 0, t)); const D = X.sum(), r = KD.checkDay(D, 0, KD.GOAL_J1, null, KD.M8_FROM, main).rows.find(x => x.key === 'm'); return { D, n: r && r.n, prep: (KD.prepOf(D, [], {}) || { n: 0 }).n }; };
     const a = play('J1', [['math', 'J1'], ['math', 'G5'], ['math'], ['math', 'J2'], ['math', 'J2', false], ['math', 'J3'], ['english', 'J2'], ['math', 'J2', true, 2]]), b = play('J2', [['math', 'J2'], ['math', 'J1'], ['math', 'J3'], ['math', 'J3', false]]), c = play('G5', [['math', 'J1'], ['math', 'J2', false]]);
