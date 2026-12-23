@@ -89,6 +89,18 @@ const QS = {
   const c = KD.checkDay(s, 0, KD.GOAL_J1, null, KD.J1_FROM, 'J2');
   ok(c.rows[0].name === '國二英文' && c.rows[0].n === 6 && !c.rows.some(r => r.key === 'm' || /數學|借用/.test(r.name)), '清單：國二英文 6 題（四區＋課本）；國二數學不借國一 → 不列數學 ' + c.rows.map(r => r.name + r.n).join());
   ok(Object.keys(s).every(k => 'edprz'.includes(k)), '只用既有代碼（e d p r z），沒有新代碼 ' + Object.keys(s));
+  // 國二數學：math/grade.js answer() 的呼叫法（track J2）→ 只記既有代碼 m；學過 2 次不算；M8_FROM 起清單「國二數學」就數它
+  { const B = mk('J2'), u = { id: 'mg:g8a1', name: '八上 單元一' }; [true, true, false].forEach(x => B.KDw.rec('math', x, null, 0, 'J2', u)); B.KDw.rec('math', true, null, 2, 'J2', u);
+    const s = B.sum(), r = KD.checkDay(s, 0, KD.GOAL_J1, null, KD.M8_FROM, 'J2').rows.find(x => x.key === 'm');
+    ok(s.m && s.m[0] === 3 && s.m[1] === 2 && Object.keys(s).sort().join() === 'm,r' && r && r.name === '國二數學' && r.n === 3 && r.goal === 20, '國二主年級做國二數學：清單 3/20（答錯算、舊題不算），沒有新代碼 ' + JSON.stringify([s, r]));
+    // 註冊國三的孩子主年級也是 J2：清單照舊不列數學；註冊國二的照列
+    const has = g => { const X = mk('J2'); X.st.kids_member = JSON.stringify({ grade: g }); return X.KDw._core.checkDay({ m: [5, 5] }, 0, KD.GOAL_J1, null, KD.M8_FROM, 'J2').rows.some(x => x.key === 'm'); };
+    ok(has('J2') && !has('J3'), '註冊國三（主年級 J2）：清單沒有國二數學；註冊國二有'); }
+  // 先修數學：主年級國一做國二、國三，國二做國三 → 照舊記 m（報表題數）＋y（加分列），清單的數學列不算；自己年級、低年級照算；英文先修不扣數學；五年級的紀錄跟以前一樣
+  { const T = ['G5', 'J1', 'J2', 'J3'], play = (main, list) => { const X = mk(main); X.sb.KidsGrades.isPrep = t => T.indexOf(t) > T.indexOf(main); list.forEach(([s, t, ok, old]) => X.KDw.rec(s, ok !== false, null, old || 0, t)); const D = X.sum(), r = KD.checkDay(D, 0, KD.GOAL_J1, null, KD.M8_FROM, main).rows.find(x => x.key === 'm'); return { D, n: r && r.n, prep: (KD.prepOf(D, [], {}) || { n: 0 }).n }; };
+    const a = play('J1', [['math', 'J1'], ['math', 'G5'], ['math'], ['math', 'J2'], ['math', 'J2', false], ['math', 'J3'], ['english', 'J2'], ['math', 'J2', true, 2]]), b = play('J2', [['math', 'J2'], ['math', 'J1'], ['math', 'J3'], ['math', 'J3', false]]), c = play('G5', [['math', 'J1'], ['math', 'J2', false]]);
+    ok(a.n === 3 && a.prep === 4 && JSON.stringify(a.D.m) === '[6,5]' && b.n === 2 && b.prep === 2 && JSON.stringify(b.D.m) === '[4,3]', '先修數學不算國一／國二數學，報表題數、對錯、加分列照舊 ' + JSON.stringify([a, b]));
+    ok(JSON.stringify(c.D) === '{"m":[2,1],"y":[2,2]}' && Object.keys(a.D).sort().join() === 'e,m,r,y,z', '五年級主年級做國中數學：紀錄跟以前一樣；沒有新代碼 ' + JSON.stringify(c.D)); }
   B = mk('J1'); B.KDw.rec('english', true, 'word', 0, undefined, null, QS.w8); B.KDw.rec('english', true, null, 0, undefined, null, QS.g8);
   ok(!B.sum().z && B.sum().e[0] === 2, '國一主年級：國二島的題不記 z（國一照舊數 e）');
   B = mk('J2'); B.KDw.rec('english', true, 'word', 0, undefined, null);   // 沒傳題目（遊戲、舊頁面）＝照舊不記 z

@@ -442,6 +442,27 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
       ok(t2 === '完成 0/2 項：國二英文 5/20、閱讀 —、📖 英文閱讀 0/1' && t1 === '完成 0/3 項：國一英文 5/20、國一數學 0/20、閱讀 —、📖 英文閱讀 0/1' && /數學 .*歷史 —、地理 —/.test(t5), 'parent label: JH main drops off-island subjects ' + [t2, t1, t5].join(' ｜ '));
       ok(f2.includes('國二英文') && !f2.includes('數學') && !f2.includes('借用') && /<input id="dgM" type="hidden" value="20">/.test(f2) && f2.includes('主年級是國二') && !f2.includes('其中乘法') && /id="dgR"[^>]*min="0"/.test(f2), 'J2 goal form: 國二英文；12-04 再追加：沒有數學那格、說明也不提數學（dgM 隱藏值照存）, reading min 0');
       ok(KD.goalForm(GJ, true, 'J1').includes('國一數學') && /id="dgM" type="number"/.test(KD.goalForm(GJ, true, 'J1')) && KD.goalForm(GJ, true).includes('數學有設「其中」'), 'J1／五年級表單照舊有數學'); }
+    // 國二數學（12-23 題庫上線）：M8_FROM 起國二清單多一列，同國一（20 題、直接數 m）；M8_FROM 以前的日子、五年級、國一都不變
+    { const M = KD.M8_FROM, m0 = KD.shift(M, -1), L = (D, day, main, g) => KD.checkDay(D, 0, g || KD.goalOn({}, day, main), null, day, main), names = c => c.rows.map(r => r.name + r.n + '/' + r.goal).join();
+      ok(/^\d{6}$/.test(M) && names(L({ z: [20, 20], m: [15, 9], b: [1, 1] }, M, 'J2')) === '國二英文20/20,國二數學15/20,📖 英文閱讀1/1' && !L({ z: [20, 20], m: [15, 9], b: [1, 1] }, M, 'J2').allDone && L({ z: [20, 20], m: [20, 9], b: [1, 1] }, M, 'J2').allDone, 'J2 from M8_FROM: 國二數學 n/20（答錯也算題數），做滿才全部完成 ' + names(L({ z: [20, 20], m: [15, 9], b: [1, 1] }, M, 'J2')));
+      const mr = main => { const r = Object.assign({}, L({ m: [12, 8], x: [6, 6], u: [3, 3] }, M, main).rows.find(x => x.key === 'm')); delete r.name; return JSON.stringify(r); };
+      ok(mr('J2') === mr('J1') && KD.checkText(L({ z: [5, 5], m: [4, 4] }, M, 'J2')).includes('、國二數學 4/20、') && !/歷史|地理/.test(KD.checkText(L({}, M, 'J2'))), 'J2 math row = J1 math row except the name; parent label shows it');
+      const old = { z: [20, 20], b: [1, 1] }; ok(L(old, m0, 'J2').allDone && L(old, m0, 'J2').total === 2 && !KD.checkText(L(old, m0, 'J2')).includes('數學'), 'J2 days before M8_FROM: finished lists stay finished');
+      ok(names(L({ e: [3, 3], m: [4, 4] }, M, 'J1')) === '國一英文3/20,國一數學4/20,📖 英文閱讀0/1' && ['J1', 'G5'].every(x => names(L({ e: [3, 3], m: [4, 4], f: [2, 2] }, M, x)) === names(L({ e: [3, 3], m: [4, 4], f: [2, 2] }, m0, x))), 'J1 and G5 lists are the same before and after M8_FROM');
+      ok(L({}, M, 'J2', [20, 35, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]).rows[1].goal === 35, 'J2: parent goal for math is used');
+      const f8 = KD.goalForm(GJ, true, 'J2', M), f0 = KD.goalForm(GJ, true, 'J2', m0), f7 = KD.goalForm(GJ, true, 'J1', M);
+      ok(/id="dgM" type="number"/.test(f8) && f8.replace(/國二/g, '國一') === f7 && /id="dgM" type="hidden"/.test(f0) && !f0.includes('數學'), 'J2 goal form from M8_FROM = J1 form with 國二; the day before: no math'); }
+    // 先修數學不算清單的數學列（M8_FROM 起）：y＝[先修題數, 不是數學的]，差的那幾題從 m 扣掉；M8_FROM 以前、五六年級、沒標數學的舊紀錄都照舊
+    { const M = KD.M8_FROM, m0 = KD.shift(M, -1), n = (D, main, day) => { const r = KD.checkDay(D, 0, GJ, null, day || M, main).rows.find(x => x.key === 'm'); return r && r.n; };
+      ok(n({ m: [25, 20], y: [12, 4] }, 'J1') === 17 && n({ m: [25, 20], y: [12, 4] }, 'J2') === 17 && n({ m: [5, 5], y: [9, 0] }, 'J1') === 0, 'prep math (8 of 12 prep questions) is not counted in 國一／國二數學; never below 0');
+      ok(n({ m: [20, 20], y: [20, 0] }, 'J1', m0) === 20 && KD.checkDay({ e: [20, 20], m: [20, 20], b: [1, 1], y: [20, 0] }, 0, GJ, null, m0, 'J1').allDone, 'days before M8_FROM: prep math still counts, finished lists stay finished');
+      ok(n({ m: [20, 20], y: [20, 20] }, 'J1') === 20 && n({ m: [20, 20] }, 'J1') === 20, 'records from old devices (y without the math mark) count as before');
+      ok(JSON.stringify(KD.checkDay({ m: [9, 9], f: [3, 3], y: [9, 0] }, 0, G4, null, M, 'G5')) === JSON.stringify(KD.checkDay({ m: [9, 9], f: [3, 3] }, 0, G4, null, M, 'G5')), 'G5 list never looks at y');
+      // 同步：兩台裝置合併、整理後標記都在；天天做滿也在原本的上限內
+      const a = add(add({}, 'a', NOW, 'm', true, 3), 'a', NOW, 'y', false, 3), b = add(add({}, 'b', NOW, 'm', true, 2), 'b', NOW, 'y', true, 2), ab = SM.ddSum(SM.normDd(SM.mergeDd(SM.mergeDd(a, b, NOW), a, NOW), NOW))[today];
+      ok(same(ab, { m: [5, 5], y: [5, 2] }) && n(ab, 'J1') === 2, 'the mark survives merge / normalize across devices ' + JSON.stringify(ab));
+      const f = []; for (let i = 0; i < 90; i++) f.push(SM.ddDay(NOW - i * DAY) + 'b1c40,9d20e100,30j5l40m100,40p5r40y100,50z40,10'); const z = SM.normDd({ d0abcdefgh12345: f.reverse().join(';') }, NOW), days = Object.keys(SM.ddSum(z)).sort();
+      ok(SM.bytes(z) <= SM.DD_MAX && days[days.length - 1] === today && days.length >= 14, 'prep math mark within the unchanged DD_MAX: ' + days.length + ' days'); }
     // 先修加分列：帳號有先修年級或今天有 y 才出現；不在 rows
     ok(KD.prepOf({}, [], {}) === null && same(KD.prepOf({}, ['J1'], { J1: '國一' }), { n: 0, track: 'J1', name: '國一', href: 'index.html#s/math' }) && KD.prepOf({ y: [8, 8] }, [], null).n === 8, 'prep row: only with a prep track or prep answers today');
     // 家長：每日紀錄「其中先修」、這週報告「🚀 國一先修」一列（本週／前週），題數不重複加
