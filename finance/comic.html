@@ -10,7 +10,7 @@
 <style>/* 手機直向（unit.html 裡 iframe 約 343 寬）：comic.css 的三顆按鈕加起來約 400 寬會被切掉 → 平分一列 */
 @media (max-width:480px) and (max-aspect-ratio:11/10){.cm-bot{gap:6px;padding-left:8px;padding-right:8px}.cm-bot .btn{flex:1 1 0;min-width:0!important;padding-left:4px;padding-right:4px;font-size:1rem;white-space:nowrap}}
 /* 手機直向：泡泡字原本只剩約 9px → 下面的 zoom() 一次放大一格；整寬（780）的格子寬度就是螢幕寬、放大不了，字再加大 */
-@media (max-width:600px) and (max-aspect-ratio:11/10){.cm-panel[style*="width:780px"] .cm-b span{font-size:1.25em}.cm-panel[style*="width:780px"] .cm-card p{font-size:29px}}</style>
+@media (max-width:600px) and (max-aspect-ratio:11/10){.cm-panel[style*="width:780px"] .cm-b span{font-size:1.25em}.cm-panel[style*="width:780px"] .cm-card p{font-size:29px}}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 <script src="../nocopy.js?v=0ddb862c72"></script>
 </head>
 <body>
@@ -20,12 +20,13 @@
      看完（最後一格按「看完了 ✓」）用 postMessage 告訴上一層。 -->
 <header class="cm-top"><span id="cm-ep"></span><span id="cm-count"></span><div class="cm-track"><div id="cm-bar"></div></div></header>
 <main id="cm-stage" aria-label="漫畫"><div id="cm-book"></div></main>
-<main id="cm-sheet" hidden></main>
+<main id="cm-sheet" hidden><p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 本公司 Yoda Research　本站程式、版面與自編內容，著作權屬 Yoda Research 或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p></main>
+<script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=acd456366d";document.head.append(yo)}</script>
 <footer class="cm-bot" id="cm-chrome"><button type="button" class="btn" id="cm-prev">◀ 上一格</button><button type="button" class="btn" id="cm-tts">🔊 朗讀</button><button type="button" class="btn" id="cm-next">下一格 ▶</button></footer>
 <script src="../quizkit.js?v=0545d84804"></script>
 <script src="../chinese/reading-core.js?v=cd10460e5f"></script>
 <script src="../comics/art.js?v=a26fd61e36"></script>
-<script src="../comics/comic.js?v=f819772510"></script>
+<script src="../comics/comic.js?v=fb861e7777"></script>
 <script>
 var FIN_U = (/[?&]u=(f[1-4]u[1-6])\b/.exec(location.search) || [])[1] || '';
 if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
@@ -73,5 +74,5 @@ if (FIN_U) document.write('<script src="data/' + FIN_U + '.js"><\/script>');
   if (window.visualViewport) visualViewport.addEventListener('resize', zoom);
 })();
 </script>
-</body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

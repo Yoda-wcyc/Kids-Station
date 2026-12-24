@@ -154,8 +154,9 @@
       if (r.render || r.result != null) renderSheet(false);
     });
     function renderSheet(top) {
-      const st = steps[cur];
+      const st = steps[cur], own = sheet.querySelector('[data-yoda-own]');   // 寫在頁面 HTML 的版權標註，重畫時留著
       sheet.innerHTML = st.kind === 'recap' ? recapHTML() : st.kind === 'where' ? whereHTML() : quizHTML();
+      if (own) sheet.append(own);
       if (top !== false) sheet.scrollTop = 0;
     }
 

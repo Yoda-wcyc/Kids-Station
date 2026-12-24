@@ -563,7 +563,7 @@
 
   // ---- 首頁 ----
   function renderTitle() {
-    const s = $('#scr-title'); s.innerHTML = '';
+    const s = $('#scr-title'), own = s.querySelector('[data-yoda-own]'); s.innerHTML = '';   // own＝寫在 index.html 的版權標註，重畫時留著
     s.append(
       h('div', { class: 't-scene', html: A.sceneSvg() }),
       h('div', { class: 't-hero', html: A.hero('sword') }),
@@ -573,7 +573,7 @@
         h('p', { class: 't-sub' }, '答對英文就是出招。打怪、撿材料，回島上蓋房子。'),
         h('button', { class: 'btn big', onclick: () => { au('unlock'); speak(' ', 0); go(S.cls ? 'hub' : 'class'); } }, '開始'),
         h('div', { class: 't-demo' },
-          h('div', { class: 'row t-row' }, h('a', { class: 'linkish', href: '../../#s/game' }, '← 回小朋友學習站')), soundSliders())));
+          h('div', { class: 'row t-row' }, h('a', { class: 'linkish', href: '../../#s/game' }, '← 回小朋友學習站')), soundSliders(), own)));
   }
 
   // ---- 選職業 ----

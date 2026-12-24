@@ -42,7 +42,7 @@ body{background:var(--bg)}
 .gi-mapc figcaption{margin:6px 4px 2px;font-weight:800;line-height:1.6}
 .gh-eps{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}
 .gh-eps .btn{min-height:44px;padding:6px 12px;font-size:.95rem}
-</style>
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 <script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
 <body>
@@ -63,6 +63,8 @@ body{background:var(--bg)}
   <section id="prac" hidden></section>
   <section id="exam" hidden></section>
 </main>
+<p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 本公司 Yoda Research　本站程式、版面與自編內容，著作權屬 Yoda Research 或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
+<script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=acd456366d";document.head.append(yo)}</script>
 
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
@@ -146,5 +148,5 @@ else if (Geo.UNIT_RE.test(GEO_U)) document.write('<script src="data/' + GEO_U + 
 /* 12-09a ?set=p1～p3｜t（每日清單的地理連結）：登入、章節鎖都載好了才開那一組（geo.js openSet；不對就停在 &tab= 的分頁）
    12-10f 開了就把 set= 從網址拿掉（replaceState）：結果畫面重新整理不再自動重開同一組、不再多回報一次「開始練習」（免費帳號會多扣額度） */
 try { var GEO_SET = (/[?&]set=([a-z0-9]+)/.exec(location.search) || [])[1]; if (window.GeoPage && !GEO_MK && GEO_SET && GeoPage.openSet(GEO_SET)) { var GEO_URL = new URL(location.href); GEO_URL.searchParams.delete('set'); history.replaceState(history.state, '', GEO_URL.pathname + GEO_URL.search + GEO_URL.hash); } } catch (e) { }</script>
-</body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

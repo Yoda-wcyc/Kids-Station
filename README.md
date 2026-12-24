@@ -90,6 +90,7 @@ completion.js     單元完成的唯一判定處（純函式，node test/complet
 kids-done.js      單元完成：補存紀錄 kids_done＋每個單元頁頁首橫幅（瀏覽器）
 map.html          🗺️ 課程地圖（首頁、帳號頁、各科卡片頁有入口）
 nocopy.js         全站禁止複製／剪下／貼上（2026-11-13 家長指令）：每一頁 <head> 都要載（新頁也要；smoke 會擋）；例外只給 data-copy-ok／data-paste-ok（分享網址、同步碼、天平題目代碼）；瀏覽器實測 node test/nocopy-browser.js
+yoda-own.js       版權標註的小程式（2026-12-24，跟 Yoda Research 網站同一份，不在這裡改）：標註文字直接寫在每頁 HTML 的 `[data-yoda-own]`；見下面「版權標註」
 ```
 
 紀錄存在瀏覽器 localStorage：`ke_progress`、`ke_mistakes`、`ke_settings`、`ke_log`、`ke_learned`、`ke_correct`、`ke_agg`（壓縮過的舊紀錄）；配對資訊 `ke_sync`（只在這台）。家長頁可以匯出／匯入 JSON 備份（含學會紀錄）。
@@ -387,6 +388,18 @@ paper/take.html#p=…     孩子線上作答：requireLogin＋startActivity，�
 - 改完跑 `node test/smoke.js`，看到 `OK` 就好。
 
 文法題：`fill` 的答案 `a` 一定要在 `opts`（4 個不重複）裡；`fix` 給 `wrong`、`right`、`why`。字根的 `parts` 合起來要等於單字。
+
+## © 版權標註（2026-12-24）
+
+每一頁都有一行 `[data-yoda-own]`（文字全站一樣，寫在 HTML 裡），新頁也要加；`migrate/` 三頁不加。`node test/own-mark.test.js` 會擋漏加、重複、文字不同、第三方授權文字被拿掉。
+
+- 標註後面那一小段載 `yoda-own.js`：只留「不在自己的網站上就跳提醒」，不會再加字；Scratch 講義和 `migrate/` 不載。
+- 一般頁：放在主容器後面（容器會整塊重畫，不能放裡面）。從首頁開科目（iframe）時看到的是內層那一行，首頁自己那行收起來（`subjects.css` 的 `html.frame-mode`），畫面上只有一行。
+- 漫畫（含 `finance/comic.html`、`geo/intro.html`）：放在 `#cm-sheet` 裡，看完那幾頁才看得到，`comic.js` 重畫時留著。
+- 心智圖三頁不能捲：`#mm` 縮短一點，標註排在下面（`mindmap.css`）；手機不縮 `#mm`，往下捲就看到標註。
+- 考卷列印：`print.js` 移到卷頭下面；多出來的 4mm 由第一頁上邊界補回（`print.css`），頁數不變。
+- 遊戲：放在開始畫面；Scratch 講義由 `_build/gen_handout.py` 加在頁尾（網站版才有）。
+- 標註不要放進題目、`data-say`、題庫資料：會被念出來，題號也會變。
 
 ## 部署
 

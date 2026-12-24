@@ -9,7 +9,7 @@
 (function (W) {
   'use strict';
   var D = W.document, KP = W.KidsPaper, EX = W.KidsExam;
-  var $ = function (id) { return D.getElementById(id); }, app = $('pr-app');
+  var $ = function (id) { return D.getElementById(id); }, app = $('pr-app'), own = D.querySelector('[data-yoda-own]');
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var L = function (i) { return String.fromCharCode(65 + i); };
   var ISL = { g5: '國小五、六年級', g7: '國中一年級', g8: '國中二年級', g9: '國中三年級' };
@@ -125,6 +125,7 @@
   // ---------- 開頁 ----------
   function main() {
     var h = W.location.hash, p = KP && KP.decode(h), raw = (/^#p=([^&]*)/.exec(h) || [])[1] || '';
+    app.after(own);
     ui.ready = false; ui.err = ''; ui.gate = ''; ui.answer = /[#&]answer=1(&|$)/.test(h);
     if (!p) return fail('這個考卷連結打不開', '連結可能不完整（複製時少了一段），或不是考卷連結。請回「我要出考卷」，從「最近出的考卷」重新打開，或重新出一份。');
     ui.paper = p;
@@ -138,6 +139,7 @@
       if (R.missing && EX.loadBad()) return fail('題庫沒有全部載到', '有 ' + R.missing + ' 題載不出來，可能是網路斷了。請確認網路後再試一次。', true);
       ui.R = R;
       app.innerHTML = (R.missing ? '<p class="pr-warn">⚠️ 有 ' + R.missing + ' 題在題庫裡找不到（題庫可能更新過），這份少了 ' + R.missing + ' 題，總分不到 100。建議重新出一份。</p>' : '') + (ui.answer ? keyHtml(p, R) : examHtml(p, R));
+      app.querySelector('.head,.sub').after(own);   // 版權標註放卷頭下面（高度見 print.css）
       [].forEach.call(app.querySelectorAll('details'), function (d) { d.open = true; });
       D.title = p.title + (ui.answer ? ' 答案卷' : '') + ' · 小朋友學習站';
       sw.hidden = false; sw.href = '#p=' + raw + (ui.answer ? '' : '&answer=1'); sw.textContent = ui.answer ? '看考卷' : '看答案卷';

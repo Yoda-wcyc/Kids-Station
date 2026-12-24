@@ -3,6 +3,10 @@
 html,body{height:100%}
 body{overflow:hidden;overscroll-behavior:none;font-size:19px}
 #mm{display:flex;flex-direction:column;height:100vh;height:100dvh}
+/* 版權標註：這頁不能捲，所以 #mm 縮短一點、標註排在下面。手機內容區本來就矮，不縮 #mm，往下捲才看到標註 */
+body{display:flex;flex-direction:column;height:100dvh}#mm{min-height:0}
+[data-yoda-own]{flex:none;box-sizing:border-box;width:100%;margin:0;padding:4px 12px calc(5px + env(safe-area-inset-bottom));font-size:12px;line-height:1.5;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted)}
+@media (max-width:700px),(max-height:500px){body{display:block;height:auto;overflow:hidden auto}#mm{overflow:hidden}}
 .mm-top{flex:none;background:var(--bg);border-bottom:2px solid var(--line);padding:6px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));padding-top:max(6px,env(safe-area-inset-top));z-index:30}
 .mm-row{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
 .mm-top h1{font-size:1.18rem;white-space:nowrap;margin:0}

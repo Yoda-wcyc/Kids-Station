@@ -7,7 +7,7 @@
 <link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../style.css?v=1e4e57fdea">
 <link rel="stylesheet" href="../chinese/reading.css?v=db2cbb45ab">
-<link rel="stylesheet" href="mindmap.css?v=9ad9be6d99">
+<link rel="stylesheet" href="mindmap.css?v=3acb880dfb">
 <style>
 /* 國一自然才有的畫面（G7_SCIENCE_SPEC §4-2 S3、S4、S7、S9）：圖表、SVG 選項、錯誤類型回饋、自選範圍、版本小字 */
 .qfig{margin:8px 0 12px;max-width:100%;overflow-x:auto}
@@ -27,13 +27,15 @@
 .sel-g legend{font-weight:800;padding:0 6px}
 .sel-u{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;line-height:1.4}
 .sel-u input{width:26px;height:26px;flex:none}
-</style>
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 <script src="../nocopy.js?v=0ddb862c72"></script>
 </head>
 <body data-subj="science" data-jh="sc">
 <!-- 國一自然心智圖（G7_SCIENCE_SPEC §1-1、S1）：?u=g7a1～g7b20 只開那一節；?mock=sel 段考模擬（自選範圍）；?mistakes=1／?review=1 錯題（全部年級的自然錯題，國一排前；&t=J1 只出國一）。
      引擎同 science.html（mindmap.js），g7 的紀錄寫 kids_jh_sc／kids_jh_sc_loc（data-jh="sc"），不寫 kids_mm_*。每節一檔 data/science/g7/<單元>.js；素養題組 g7lit-a.js、g7lit-b.js；互動元件 interactive7.js（S-U 包交件後補上）。 -->
 <div id="mm"></div>
+<p data-yoda-own>© 本公司 Yoda Research　本站程式、版面與自編內容，著作權屬 Yoda Research 或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
+<script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=acd456366d";document.head.append(yo)}</script>
 <!-- 年級登記檔（同 index.html 那一組）：直接開網址（不在首頁 iframe）也有 KidsGrades → 章節鎖照樣排出冊別；在 iframe 裡是自己一份，不影響首頁 -->
 <script src="../grades.js?v=e98ad311a1"></script><script src="../grades/j1-math.js?v=85735ce7bd"></script><script src="../grades/j1-english.js?v=b9fff84f36"></script><script src="../grades/j2-english.js?v=9917eddabf"></script>
 <script src="../grades/j1-chinese.js?v=4ab8ca257e"></script><script src="../grades/j2-chinese.js?v=8f23ffbf06"></script><script src="../grades/j1-social.js?v=3cee8b32fd"></script><script src="../grades/j1-science.js?v=d16c8249e7"></script>
@@ -113,5 +115,5 @@
 <script src="interactive.js?v=49e5b9ce32"></script>
 <script src="interactive7.js?v=c3d3270d31"></script>
 <script src="mindmap.js?v=aee0a3dac9"></script>
-</body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>
