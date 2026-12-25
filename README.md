@@ -396,7 +396,7 @@ paper/take.html#p=…     孩子線上作答：requireLogin＋startActivity，�
 - 標註後面那一小段載 `yoda-own.js`：只留「不在自己的網站上就跳提醒」，不會再加字；Scratch 講義和 `migrate/` 不載。
 - 一般頁：放在主容器後面（容器會整塊重畫，不能放裡面）。從首頁開科目（iframe）時看到的是內層那一行，首頁自己那行收起來（`subjects.css` 的 `html.frame-mode`），畫面上只有一行。
 - 漫畫（含 `finance/comic.html`、`geo/intro.html`）：放在 `#cm-sheet` 裡，看完那幾頁才看得到，`comic.js` 重畫時留著。
-- 心智圖三頁不能捲：`#mm` 縮短一點，標註排在下面（`mindmap.css`）；手機不縮 `#mm`，往下捲就看到標註。
+- 心智圖三頁不能捲：`#mm` 縮短一點，標註排在下面（`mindmap.css`）；手機（`max-width:700px` 或 `max-height:500px`）整頁可以捲：內容區自己一個畫面高，換模式自動捲過去（`toMain`），標註在最下面。瀏覽器實測 `node test/mindmap-phone-browser.js`。
 - 考卷列印：`print.js` 移到卷頭下面；多出來的 4mm 由第一頁上邊界補回（`print.css`），頁數不變。
 - 遊戲：放在開始畫面；Scratch 講義由 `_build/gen_handout.py` 加在頁尾（網站版才有）。
 - 標註不要放進題目、`data-say`、題庫資料：會被念出來，題號也會變。

@@ -1284,6 +1284,7 @@ function toast(m){ var t = $('#toast'); t.textContent = m; t.classList.add('on')
 function showModal(html){ $('#modal').innerHTML = html; $('#modal').hidden = false; $('#back').hidden = false; }
 function closeModal(){ $('#modal').hidden = true; if($('#pop').hidden) $('#back').hidden = true; }
 function showMap(){ $('#mapwrap').hidden = false; $('#panel').hidden = true; updateChrome(); }
+function toMain(){ var r = $('.mm-main').getBoundingClientRect(); window.scrollTo(0, window.scrollY + r.bottom - window.innerHeight); }   // 手機：頁首比畫面高，換模式就捲到內容區；其他裝置整頁不能捲，沒有作用
 function showPanel(){ $('#mapwrap').hidden = true; $('#panel').hidden = false; $('#panel').scrollTop = 0; updateChrome(); }
 function updateChrome(){
   var mapOn = !$('#mapwrap').hidden;
@@ -1319,7 +1320,7 @@ function enterMode(){
   else if(UI.mode === 'exam'){ showPanel(); renderExamHome(); }
   else if(UI.mode === 'card'){ showPanel(); startCards(); }
   else if(UI.mode === 'ia'){ showPanel(); startIA(); }
-  updateChrome();
+  updateChrome(); toMain();
 }
 var ACT = {
   layout:function(el){ UI.layout = el.dataset.v; saveUI(); updateChrome(); render(); if(archMap() && arch.level >= 2 && curItem()){ fit(false, AUTO_MIN); focusNode(curItem().id); } else fit(true, AUTO_MIN); },
@@ -1327,7 +1328,7 @@ var ACT = {
     if(!exLeaveOK()) return;
     if(m !== 'read' && m !== UI.mode && !gate(m, function(){ ACT.mode(el); })) return;   // 看重點免登入；其他三種開始時先登入
     var keep = (UI.mode === 'read' || UI.mode === 'cloze') && (m === 'read' || m === 'cloze'); UI.mode = m; saveUI();
-    if(keep){ closePop(); closeModal(); updateChrome(); render(); } else enterMode(); },
+    if(keep){ closePop(); closeModal(); updateChrome(); render(); toMain(); } else enterMode(); },
   unit:function(el){ if(!exLeaveOK()) return; UI.unit = +el.dataset.v; if(UI.mode !== 'read' && !loggedOK()) UI.mode = 'read'; saveUI(); expanded = new Set(); enterMode(); },
   expandAll:function(){ allDataNodes(unit()).forEach(function(x){ expanded.add(x.d.id); }); render(); fit(true, AUTO_MIN); },
   collapseAll:function(){ expanded = new Set(); render(); fit(true, AUTO_MIN); },
