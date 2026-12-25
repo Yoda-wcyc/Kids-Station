@@ -30,6 +30,6 @@ ok(/own = s\.querySelector\('\[data-yoda-own\]'\)/.test(read('game/hero-island/g
 [['gept/vocab/octanove-c1.js', 'Creative Commons Attribution-ShareAlike 4.0'], ['gept/vocab/cefrj.js', 'The copyright belongs to Tono Laboratory'], ['gept/gept.js', 'CC BY-SA 4.0'],
   ['geo/maps/tw.js', 'Natural Earth'], ['geo/maps/world.js', 'Natural Earth'], ['game/hero-world/assets/LICENSES.txt', 'MIT License'], ['game/kids-town/assets/LICENSES.txt', 'MIT License'], ['ailab/assets/LICENSES.txt', 'Apache License 2.0'],
   ['vendor/three-island.js', 'MIT'], ['nocopy.js', '全部 MIT'], ['finance/timemachine.js', '資料來源'], ['app.js', '著作權屬原作者與出版社'],
-  ['terms.html', '著作權屬於 Yoda Research 或合法授權人所有'], ['terms.html', '的名稱與著作權，屬於各自的權利人']]
+  ['terms.html', '著作權屬於尤達研究工作室（Yoda Research）或合法授權人所有'], ['terms.html', '的名稱與著作權，屬於各自的權利人']]
   .forEach(([f, t]) => ok(read(f).includes(t), `${f} 的「${t}」還在`));
 console.log(`own-mark: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
