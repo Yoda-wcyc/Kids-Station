@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(root, f), 'utf8').replace(/\?v=[0-9a-f]+/g, '');
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL own-mark:', m); } };
-const TEXT = '© 本公司 Yoda Research　本站程式、版面與自編內容，著作權屬 Yoda Research 或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。';
+const TEXT = '© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。';
 const SKIP = new Set(['node_modules', 'test', '_demo', 'src', '_build', '考卷', 'scratchpad', 'graphify-out', '.git', '.vercel', '.claude']);
 const pages = []; (function walk(d) { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const r = d + e.name; if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(r + '/'); } else if (r.endsWith('.html') && !e.name.startsWith('講義_')) pages.push(r); } })('');
 const NONE = /^migrate\//, NOJS = /^game\/scratch-td\//;   // NOJS＝有標註但不載 yoda-own.js：Scratch 講義（離線也能用的單檔）
@@ -18,6 +18,7 @@ pages.forEach(p => {
   const s = /<script>if\(window\.top===window\)\{window\.__yodaOwnNoMark=window\.__yodaOwnNoLine=1;[^<]*yo\.src="((?:\.\.\/)*yoda-own\.js)";document\.head\.append\(yo\)\}<\/script>/.exec(h);
   ok(js === 1 && s && s.index > m[0].index && path.posix.join(path.posix.dirname(p), s[1]) === 'yoda-own.js', p + ' 標註後面載 yoda-own.js（路徑對、iframe 裡不載）');
 });
+ok(read('yoda-own.js').includes("SHORT='© 尤達研究工作室（Yoda Research）版權所有'"), 'yoda-own.js 用登記的商號名稱');
 // 會重畫的三處：把 HTML 裡那一行留著
 ok(/own = sheet\.querySelector\('\[data-yoda-own\]'\)/.test(read('comics/comic.js')) && read('comics/comic.js').includes('if (own) sheet.append(own);'), 'comic.js 重畫時留著標註');
 ok(read('subjects.css').includes('html.frame-mode [data-yoda-own]{display:none}'), '從首頁開科目時，首頁那行收起來（看裡面那頁的）');

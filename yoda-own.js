@@ -2,11 +2,11 @@
    不連外、不存東西、不收集讀者資料。[data-yoda-own] 元素會填進版權標註，沒放就加在內容最下面。 */
 (function(){
   if(window.yodaOwn) return;
-  var SHORT='© 本公司 Yoda Research 版權所有';
+  var SHORT='© 尤達研究工作室（Yoda Research）版權所有';
   var TEXT=SHORT+'。歡迎分享連結，請勿整頁轉載；引用的新聞、數據、圖片與第三方素材，權利屬原作者。';
   var HOME=window.__yodaOwnHome||'https://yoda-research-next.vercel.app/';   // 正版網址，各站可在載入前自己指定
   // 自己的網域
-  var OWN=/^(yoda-wcyc\.github\.io|(yoda-research|yoda-ta-engine|kids|carhelp|crashledger)[a-z0-9-]*\.vercel\.app)$/;
+  var OWN=/^(yoda-wcyc\.github\.io|(yoda-research|yoda-ta-engine|kids)[a-z0-9-]*\.vercel\.app|([a-z0-9-]+\.)?yodaresearch\.com)$/;
   // 不算抄走：空字串(file://、srcdoc、blob:)、本機、純 IP、翻譯代理、網頁存檔、Claude 預覽
   var SKIP=/^$|^localhost$|\.(localhost|local|test)$|^[\d.]+$|^\[|\.translate\.goog$|\.googleusercontent\.com$|^web\.archive\.org$|(^|\.)(claude\.ai|claudeusercontent\.com)$/;
 
