@@ -227,6 +227,7 @@
     if (cssDone) return; cssDone = true;
     var s = document.createElement('style');
     s.textContent = '.gt-pill{position:fixed;z-index:2147482700;right:calc(12px + env(safe-area-inset-right));top:calc(var(--gt-top,8px) + env(safe-area-inset-top));pointer-events:none;padding:6px 14px;border-radius:999px;background:var(--card-2,rgba(255,248,236,.95));border:2px solid var(--line,#f0e2c8);color:var(--ink,#263445);font:800 20px/1.2 ' + FONT + ';font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(38,52,69,.2);white-space:nowrap}'
+      + '@media (max-width:600px){body:has(.scr.on .mats) .gt-pill{--gt-top:92px}}'   // 手機寬的勇者島：這一頁右上角有材料數量就移到頁首下面；戰鬥沒有材料、下面是血條，照舊
       + '.gt-pill.gt-low{background:var(--pri-soft,#ffe1d6);border-color:var(--pri,#ff8a3d)}'
       + '.gt-block{position:fixed;inset:0;z-index:2147482800;display:flex;align-items:center;justify-content:center;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:rgba(38,52,69,.72);font:20px/1.55 ' + FONT + ';color:var(--ink,#263445);box-sizing:border-box}'
       + '.gt-card{width:min(560px,100%);max-height:100%;overflow:auto;margin:auto;background:var(--card,#fff);border-radius:24px;border:3px solid var(--line,#f0e2c8);box-shadow:0 10px 30px rgba(0,0,0,.3);padding:22px 20px;text-align:center;box-sizing:border-box}'

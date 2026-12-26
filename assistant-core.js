@@ -353,15 +353,15 @@
       const toNext = (t, x) => (x && x.from ? Object.assign(t, { title: `挑戰〈${x.title}〉`, why: lockWhy(x), href: x.href }) : t);
       if (S.days != null && S.days > RULES.STALE_DAYS) {
         const u = LK(GR.pref(s.k, us.filter(x => x.status === 'doing')).sort((x, y) => y.pct - x.pct)[0] || GR.pref(s.k, us.filter(x => x.status === 'done')).slice(-1)[0]);
-        list.push(u && u.from ? { kind: 'stale', icon: '🔁', title: `${s.name}好久沒練了：挑戰〈${u.title}〉`, why: `上次練${s.name}是 ${S.days} 天前；${lockWhy(u)}`, href: u.href }
-          : { kind: 'stale', icon: '🔁', title: `複習${s.name}${u ? '：' + u.title : ''}`, why: `上次練${s.name}是 ${S.days} 天前，複習一輪會記得更牢`, href: u ? u.href : s.home });
+        list.push(u && u.from ? { kind: 'stale', icon: '🔁', title: `${s.name}好久沒練了：挑戰〈${u.title}〉`, why: `上次練${s.name}是 ${S.days} 天前；${lockWhy(u)}`, href: u.href, key: u.key }
+          : { kind: 'stale', icon: '🔁', title: `複習${s.name}${u ? '：' + u.title : ''}`, why: `上次練${s.name}是 ${S.days} 天前，複習一輪會記得更牢`, href: u ? u.href : s.home, key: u ? u.key : '' });
       }
       // ④ 進行到一半：最接近完成的那個
       const doing = LK(GR.pref(s.k, us.filter(x => x.status === 'doing')).sort((x, y) => y.pct - x.pct)[0]);   // 目前檢視年級的先
-      if (doing) { const miss = (doing.checklist || []).find(c => !c.ok); list.push(toNext({ kind: 'finish', icon: '🏁', title: `把〈${doing.title}〉完成`, why: `已經完成 ${doing.pct}%${miss ? '，還差：' + miss.label : ''}`, href: doing.href }, doing)); }
+      if (doing) { const miss = (doing.checklist || []).find(c => !c.ok); list.push(toNext({ kind: 'finish', icon: '🏁', title: `把〈${doing.title}〉完成`, why: `已經完成 ${doing.pct}%${miss ? '，還差：' + miss.label : ''}`, href: doing.href, key: doing.key }, doing)); }
       // ⑤ 還沒開始：照順序的下一個
       const todo = LK(us.find(x => x.status === 'todo') || (U._all[s.k] || []).find(x => x.status === 'todo'));
-      if (todo && !doing) list.push(toNext({ kind: 'start', icon: '🚀', title: `${isNew || !us.some(x => x.status !== 'todo') ? '從' : '開始'}〈${todo.title}〉${isNew || !us.some(x => x.status !== 'todo') ? '開始' : ''}`, why: isNew || !us.some(x => x.status !== 'todo') ? `${s.name}的第一個單元，從這裡出發` : `照順序，${s.name}的下一步是這個單元`, href: todo.href }, todo));
+      if (todo && !doing) list.push(toNext({ kind: 'start', icon: '🚀', title: `${isNew || !us.some(x => x.status !== 'todo') ? '從' : '開始'}〈${todo.title}〉${isNew || !us.some(x => x.status !== 'todo') ? '開始' : ''}`, why: isNew || !us.some(x => x.status !== 'todo') ? `${s.name}的第一個單元，從這裡出發` : `照順序，${s.name}的下一步是這個單元`, href: todo.href, key: todo.key }, todo));
       list.forEach(t => { t.pri = PRI[t.kind]; t.k = s.k; t.subj = s.name; t.min = t.kind === 'mistakes' || t.kind === 'review' ? clamp(Math.ceil(t.n * MINUTES.mkEach), MINUTES.mkMin, MINUTES.mkMax) : MINUTES[t.kind]; });
       list.sort((x, y) => x.pri - y.pri);
       if (list[0]) cand.push(list[0]);   // 同一科一天最多 1 項

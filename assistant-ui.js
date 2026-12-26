@@ -122,9 +122,11 @@
     return `<section class="td" id="td" aria-label="今天的清單"><div class="td-h"><b>今天（${esc(T.label)}）</b><span id="td-count">${T.doneN} / ${T.total} 完成</span></div>${T.rows.map(r => rowHtml(r, T.next && r.key === T.next.key)).join('')}${prepHtml(T.prep)}</section>`;
   }
   function bindPrep(el) { const p = el && el.querySelector('#td-prep'); if (p) p.onclick = () => { try { if (window.KidsGrades) KidsGrades.setView(p.dataset.track); } catch (e) { } }; }
-  // 主按鈕：英文、數學優先用小助理挑的那一項（錯題、複習也算題數）；閱讀一定要讀一篇，到閱讀列表
-  // 子目標還沒到：直接去那一頁（那裡做的題也算總數）；數學有子目標時只有那兩頁算，不用小助理挑的錯題；閱讀、歷史、地理用清單給的入口
-  const nextHref = (T, r) => { const n = T.next, c = n.key === 'r' || n.key === 'b' || n.key === 'L' || n.subLeft || (n.key === 'm' && (n.subs || []).length) ? null : r.tasks.find(t => t.k === n.k); return c ? c.href : n.href; };
+  // 主按鈕＝清單那一列的入口。只有入口是整科首頁的列（英文 #en、國一國二數學 #s/math）才換成小助理挑的那一項（錯題、複習也算題數），而且那一項要算進這一列；
+  //   指定頁面的列（四則運算、子目標還沒到、閱讀、歷史、地理、聽力、英文閱讀、財商）只有那一頁算，不換
+  const nextHref = (T, r) => { const n = T.next, c = /#(en|s\/math)$/.test(n.href) && r.tasks.find(t => t.k === n.k && counts(T, t)); return c ? c.href : n.href; };
+  // 小助理那一項算不算這一列（同 kids-daily.js checkDay）：比主年級高的單元＝先修，不算；國二英文只數國二的題（錯題混著共用單字，不一定算）
+  const counts = (T, t) => { const G = window.KidsGrades, tr = G && t.key ? G.trackOf(t.k, t.key) : ''; return t.k === 'english' && T.main === 'J2' ? tr === 'J2' : !(tr && G.isPrep(tr)); };
   // b＝英文閱讀 1 篇（2026-11-24）：k 是 english（學習島港口），但要直接去 english-reading/，不是英文的其他任務
   let partyDay = '';
   function mainHtml(T, r) {
