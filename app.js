@@ -157,7 +157,7 @@
     try { const K = window.KESync; if (K && K.hold) { if (/^#quiz/.test(h) && Q && !Q.result) K.hold('english'); else setTimeout(() => K.release('english'), 0); } } catch (e) { }
     if (/^#s\//.test(h) || (window.KidsRedirect && KidsRedirect(h))) return; // 科目頁、舊網址轉址（#en、#learn、#tb）由 subjects.js 負責
     const [p, sub, sub2] = h.slice(1).split('/');
-    const pages = { home: pHome, all: pHome, learn: pLearn, practice: pPractice, quiz: pQuiz, result: pResult, mistakes: pMistakes, parent: pParent, tb: pTb, listen: pListen, theme: pTheme };
+    const pages = { home: pHome, all: pHome, learn: pLearn, practice: pPractice, quiz: pQuiz, result: pResult, mistakes: pMistakes, parent: pParent, tb: pTb, listen: pListen, theme: pTheme, day: pDay };
     (pages[p] || pHome)(sub, sub2);
     window.scrollTo(0, 0);
   }
@@ -307,8 +307,12 @@
   }
 
   // ---------- 首頁（2026-12-02 新地圖）----------
-  // 第一層只有 4 個大按鈕：🎯 今天要做的（#assist，assistant-ui.js；沒登入＝#hs-guest）、📸 拍照批改、📕 我的錯題本、📚 全部科目（#all 學習島）；角落 🎮 遊樂園、👪 家長區
+  // 第一層只有 5 個大按鈕：🎯 今天要做的（#assist，assistant-ui.js；沒登入＝#hs-guest）、📸 拍照批改、⭐ 我今天完成了哪些（#day）、📕 我的錯題本、📚 全部科目（#all 學習島）；角落 🎮 遊樂園、👪 家長區
   const PHOTO_ON = false;   // 📸 拍照批改：上線時改成 true，首頁就會出現（入口 grading/index.html）
+  const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
+  // ⭐ 我今天完成了哪些學習和練習（12-26）：首頁 → #day、家長區 → #parent/day，同一個畫面（kids-daily.js dayHtml），網址後面可帶日子 /YYMMDD
+  const dayTile = (id, href) => big(id, 'c1', href, KI('star', '⭐'), '我今天完成了哪些學習和練習', '也可以選以前的日子來看', '');
+  function pDay(day) { app.innerHTML = top(KI('star', '⭐') + ' 完成了哪些學習和練習', '#home') + (window.KidsDaily ? KidsDaily.dayHtml(day) : ''); if (window.KidsDaily) KidsDaily.bindDay(app, '#day'); }
   function pHome() {
     const side = $('#home-side'), guest = $('#hs-guest'), corner = $('#home-corner'); if (!side) return;
     const A = window.KidsAuth, inn = !!(A && A.configured() && A.isLoggedIn()), KM = window.KidsMistakes;
@@ -316,11 +320,11 @@
     guest.innerHTML = guest.hidden ? '' : `<h2>🎯 今天要做什麼？</h2><p>登入後，這裡會有今天的清單：英文、數學、閱讀、歷史、地理，做完自動打勾。</p><a class="btn primary big" href="${esc(A.loginUrl(location.href))}">🔑 去登入</a>`;
     let due = 0, mk = islIds().length;   // 🏝️ 首頁＝主年級的島：題數照島算（同錯題本）
     try { if (KM) { due = KM.due('social', '', true).length + KM.due('science', '', true).length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k, '', true), 0); } } catch (e) { }
-    const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
     side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', KI('camera', '📸'), '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
+      + dayTile('ht-day', '#day')
       + big('ht-mistakes', 'c3', 'mistakes.html', KI('mistakes', '📕'), '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
       + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', KI('books', '📚'), '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
-    side.classList.toggle('n2', !PHOTO_ON);
+    side.classList.toggle('n2', PHOTO_ON);   // 直向 iPad：三顆排一排三個，四顆排兩排
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
     const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
     const park = !window.KidsGrades || KidsGrades.mainIsland() === 'g5';   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口
@@ -1086,6 +1090,8 @@
   let parentOk = false;
   // 從別頁按上一頁回來（bfcache 還原整頁，parentOk 還留著 true）＝當成重新整理：鎖回去
   window.addEventListener('pageshow', e => { if (e.persisted && parentOk) { parentOk = false; if (/^#parent(\/|$)/.test(location.hash)) render(); } });
+  // 放著過了半夜再回來看：沒指定日子的「完成了哪些」要換成新的今天
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /^#(parent\/)?day$/.test(location.hash) && $('#dayCard')) KEApp.render(); });
   // 12-16：#parent＝8 個圖示；#parent/<id>＝只畫那一類的卡（卡片內容不變，只重新分組）
   const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['paper', '📝', '我要出考卷', 'memo'], ['scope', '🔧', '範圍與上鎖', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
@@ -1149,16 +1155,16 @@
     $$('#jcList [data-jcdel]').forEach(b => { b.onclick = () => go(() => P.del(b.dataset.jcdel)); });
     $('#jcAll').onclick = () => go(() => P.delAll());
   }
-  function pParent(sub) {
+  function pParent(sub, sub2) {
     if (!parentOk) return pGate();
-    const g = PG.find(x => x[0] === sub), bar = `<div class="row wrap pg-top">${g ? '<a class="btn" id="pgBack" href="#parent">← 回家長區</a>' : ''}<button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
+    const g = PG.concat([['day', '⭐', '完成了哪些學習和練習', 'star']]).find(x => x[0] === sub), bar = `<div class="row wrap pg-top">${g ? '<a class="btn" id="pgBack" href="#parent">← 回家長區</a>' : ''}<button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
     if (!g) {
-      app.innerHTML = top('家長專區', '#home') + bar + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
+      app.innerHTML = top('家長專區', '#home') + bar + dayTile('pgDay', '#parent/day') + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
         const st = pgStatus(id);
         return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${KI(k, ic)}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
       }).join('')}</nav>`;
     } else {
-      const [html, bind] = PG_CAT[g[0]]();
+      const [html, bind] = PG_CAT[g[0]](sub2);
       app.innerHTML = top(`${KI(g[3], g[1])} ${g[2]}`, false) + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
       bind();
     }
@@ -1197,6 +1203,7 @@
       if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);
     }],
     account: pgAccount,
+    day: d => [window.KidsDaily ? KidsDaily.dayHtml(d) : '', () => { if (window.KidsDaily) KidsDaily.bindDay(app, '#parent/day'); }],
     settings: () => [voiceCard() + speakCard() + themeCard(), () => { bindVoice(); bindTheme(); }],
     photo: () => ['<section class="card" id="pgSoon"><p>拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p></section>', () => { }]
   };

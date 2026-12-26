@@ -37,7 +37,7 @@ html.frame-mode [data-yoda-own]{display:none}   /* 版權標註：裡面那頁�
 .hs-guest{text-align:center;border:3px solid var(--pri);border-radius:28px}.hs-guest p{margin:0 0 12px}
 .home-side{display:grid;gap:16px}
 .big-tile{display:flex;align-items:center;gap:16px;padding:14px 22px;border:var(--tile-border,0);border-radius:var(--r-tile,26px);text-decoration:none;color:var(--ink);box-shadow:var(--shadow-tile,0 5px 0 rgba(38,52,69,.15));min-height:120px;touch-action:manipulation}
-.big-tile.c2{background:var(--c2)}.big-tile.c3{background:var(--c3)}.big-tile.c4{background:var(--c4)}
+.big-tile.c2{background:var(--c2)}.big-tile.c3{background:var(--c3)}.big-tile.c4{background:var(--c4)}.big-tile.c1{background:var(--c1)}
 .big-tile:active{transform:translate(var(--press-x,0px),3px);box-shadow:var(--shadow-btn-press,none)}
 .big-tile .ti{font-size:3.2rem;line-height:1;flex:none}
 .big-tile b{display:block;font-size:1.5rem;line-height:1.25}
@@ -54,7 +54,10 @@ html.frame-mode [data-yoda-own]{display:none}   /* 版權標註：裡面那頁�
 .td-title{margin:0 0 10px;font-size:1.5rem}
 .td-today a.td-main{min-height:96px;font-size:1.5rem;border-radius:var(--r-btn,24px);box-shadow:var(--shadow-pri,0 5px 0 #d96a22)}
 @media (max-width:1000px){.home{grid-template-columns:1fr}.home-side{grid-template-columns:repeat(3,minmax(0,1fr))}.home-side.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .big-tile{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-height:220px;padding:14px 10px}.big-tile .ti{font-size:4rem}}
+  .big-tile{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-height:220px;padding:14px 10px}.big-tile .ti{font-size:4rem}
+  #pgDay{flex-direction:row;text-align:left;min-height:104px}}
+#pgDay{margin:0 0 14px}   /* 家長區那一顆自成一排，不排進 8 個圖示 */
+#dayIn{max-width:260px}
 @media (max-width:600px){.home-wrap{padding:12px 12px 32px}.home-side,.home-side.n2{grid-template-columns:1fr}.big-tile{flex-direction:row;text-align:left;min-height:104px}.big-tile .ti{font-size:3rem}
   .kas-card.td-today{padding:14px 12px}.td-today a.td-main{font-size:1.25rem;min-height:80px}}
 /* ---------- 全部科目 #all：直達列（學習島上面） ---------- */
