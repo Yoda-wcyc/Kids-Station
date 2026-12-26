@@ -1099,7 +1099,8 @@
           : `<p>請先 <a href="${esc(A ? A.loginUrl() : 'login.html')}">登入學習站帳號</a>，再回到這裡用帳號密碼重設家長密碼。</p>`}
           <p class="muted">家長密碼只鎖家長區（包括遊戲時間設定），小朋友練習、看錯題、做每日任務都不受影響。</p></details>`
       : `<h2>🔒 先設定家長密碼</h2><p>第一次進家長區，請設定一組 4～6 位數字的家長密碼，之後進家長區都要輸入。</p><div class="row wrap">${pinIn('pgPin1', '新密碼')}${pinIn('pgPin2', '再輸入一次')}<button class="btn primary" id="pgSet">設定並打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
-        <p class="muted">只存加密後的雜湊，只存在這台裝置；家長區的遊戲時間設定也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}</section>`;
+        <p class="muted">只存加密後的雜湊，只存在這台裝置；家長區的遊戲時間設定也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}
+      <a id="pgAlso" href="https://yodaresearch.com/?from=kids" target="_blank" rel="noopener" style="display:flex;align-items:center;min-height:44px;color:var(--link);font-size:.9rem">也做了：財經研究・吉他指法庫 →</a></section>`;
     const msg = t => { $('#pgMsg').textContent = t; }, open = () => { parentOk = true; render(); };
     if (on) {
       $('#pgGo').onclick = () => { if (P.verify($('#pgPin').value.trim())) open(); else { msg('密碼不對，再試一次'); $('#pgPin').value = ''; } };

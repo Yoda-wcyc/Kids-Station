@@ -5,6 +5,7 @@ const root = path.join(__dirname, '..'), read = f => fs.readFileSync(path.join(r
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL own-mark:', m); } };
 const TEXT = '© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。';
+const HOME = TEXT.replace('　本站', '　統一編號 61567360　本站');   // 首頁那行多了統一編號（純文字）
 const SKIP = new Set(['node_modules', 'test', '_demo', 'src', '_build', '考卷', 'scratchpad', 'graphify-out', '.git', '.vercel', '.claude']);
 const pages = []; (function walk(d) { for (const e of fs.readdirSync(path.join(root, d), { withFileTypes: true })) { const r = d + e.name; if (e.isDirectory()) { if (!SKIP.has(e.name)) walk(r + '/'); } else if (r.endsWith('.html') && !e.name.startsWith('講義_')) pages.push(r); } })('');
 const NONE = /^migrate\//, NOJS = /^game\/scratch-td\//;   // NOJS＝有標註但不載 yoda-own.js：Scratch 講義（離線也能用的單檔）
@@ -13,7 +14,7 @@ ok(pages.length >= 110, '頁數 ' + pages.length);
 pages.forEach(p => {
   const h = read(p), m = [...h.matchAll(/<p\b[^>]*\bdata-yoda-own\b[^>]*>([^<]*)<\/p>/g)], js = (h.match(/yoda-own\.js/g) || []).length;
   if (NONE.test(p)) return ok(!m.length && !js, p + ' 不該有標註');
-  ok(m.length === 1 && m[0][1] === TEXT, `${p} 要剛好一行標註、文字一字不差（${m.length} 行）`);
+  ok(m.length === 1 && m[0][1] === (p === 'index.html' ? HOME : TEXT), `${p} 要剛好一行標註、文字一字不差（${m.length} 行）`);
   if (NOJS.test(p)) return ok(!js, p + ' 不載 yoda-own.js');
   const s = /<script>if\(window\.top===window\)\{window\.__yodaOwnNoMark=window\.__yodaOwnNoLine=1;[^<]*yo\.src="((?:\.\.\/)*yoda-own\.js)";document\.head\.append\(yo\)\}<\/script>/.exec(h);
   ok(js === 1 && s && s.index > m[0].index && path.posix.join(path.posix.dirname(p), s[1]) === 'yoda-own.js', p + ' 標註後面載 yoda-own.js（路徑對、iframe 裡不載）');

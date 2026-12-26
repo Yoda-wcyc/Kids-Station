@@ -61,8 +61,15 @@ const FIT = `const els = [...document.querySelectorAll('#app *')].filter(e => e.
   const hit = ic.some((a, i) => ic.some((b, j) => i < j && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
   return { page: document.documentElement.scrollWidth <= innerWidth + 1, tiny, over, hit, rows: [...new Set(ic.map(r => Math.round(r.top)))].length, perRow: ic.filter(r => Math.round(r.top) === Math.round(ic[0].top)).length }`;
 
+// 密碼畫面最下面那行（首頁不能有）
+const ALSO = `const T = '也做了：財經研究・吉他指法庫 →', a = document.getElementById('pgAlso'), o = document.querySelector('[data-yoda-own]'); if (!a) return { on: document.body.textContent.includes('也做了：'), own: o.textContent.includes('統一編號 61567360') && !o.querySelector('a') && !o.closest('a') };
+  return { on: a === document.getElementById('pgGate').lastElementChild && a.textContent === T && a.getBoundingClientRect().height >= 44, attr: ['href', 'target', 'rel'].map(k => a.getAttribute(k)).join(' ') }`;
+const ALSO_OK = x => x.on && x.attr === 'https://yodaresearch.com/?from=kids _blank noopener';
+
 async function run() {
   await size(1180, 820);
+  await go('/index.html'); const a0 = await ev(ALSO); await ev(`document.getElementById('hs-parent').click(); return 1`); await sleep(400); const a1 = await ev(ALSO);
+  assert(a0.on === false && a0.own && ALSO_OK(a1), '全新瀏覽器：首頁沒有「也做了」、版權行有統一編號而且不是連結；按一下 👪 家長區 → 最下面有那行、屬性正確 ' + JSON.stringify([a0, a1]));
   await go('/index.html'); await ev(SEED); await go('/index.html#parent'); await ev(HOOK); await ev(`KEApp.render(); return 1`);
 
   // ---- 1. 還沒設密碼：先引導設定，看不到任何圖示 ----
@@ -163,6 +170,7 @@ async function run() {
   // ---- 6. 鎖上、密碼錯、Enter、離開再回來、重新整理、直接打開子路由都要重新輸入 ----
   await ev(`pgLock.click(); return 1`);
   assert(await ev(`return !!document.getElementById('pgPin') && !document.querySelector('.pgi')`), '按「鎖上家長區」→ 回到輸入密碼');
+  assert(ALSO_OK(await ev(ALSO)), '輸入密碼的畫面最下面也有「也做了」那行');
   const bad = await ev(`pgPin.value = '1111'; pgGo.click(); return { msg: pgMsg.textContent, open: !!document.querySelector('.pgi') }`);
   assert(/不對/.test(bad.msg) && !bad.open, '密碼錯 → 打不開 ' + JSON.stringify(bad));
   await ev(`pgPin.value = '2468'; pgPin.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })); return 1`);
