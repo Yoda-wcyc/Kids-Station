@@ -9,29 +9,29 @@ const eq = (a, b) => a[0] * b[1] === b[0] * a[1], cmp = (a, b) => Math.sign(a[0]
 const add = (a, b) => red([a[0] * b[1] + b[0] * a[1], a[1] * b[1]]);
 const txt = S.steps.map(s => s.t).join('\n'), k = S.key, F = ([n, d]) => `[[${n}/${d}]]`;
 
-// 動畫 1：7 個蛋糕、27 人。1 個切 27 份每人 1 份；7 個 → 7 份
-ok(k.cakes === 7 && k.people === 27, 'key = 期中題目');
-let pieces = 0; for (let c = 0; c < k.cakes; c++) pieces += 1;   // 每個蛋糕每人拿 1 份（1/27 個）
-ok(eq([pieces, k.people], k.share) && k.share[0] === 7 && k.share[1] === 27, 'share 7/27 by counting pieces');
-ok(txt.includes('[[1/27]]') && txt.includes('[[7/27]]') && txt.includes('27 份') && txt.includes('7 份'), 'step text: 27 份、[[1/27]]、7 份、[[7/27]]');
+// 動畫 1：6 條長麵包、25 人。1 條切 25 份每人 1 份；6 條 → 6 份
+ok(k.loaves === 6 && k.people === 25, 'key = 6 條、25 人');
+let pieces = 0; for (let c = 0; c < k.loaves; c++) pieces += 1;   // 每條麵包每人拿 1 份（1/25 條）
+ok(eq([pieces, k.people], k.share) && k.share[0] === 6 && k.share[1] === 25, 'share 6/25 by counting pieces');
+ok(txt.includes('[[1/25]]') && txt.includes('[[6/25]]') && txt.includes('25 份') && txt.includes('一共 6 份'), 'step text: 25 份、[[1/25]]、6 份、[[6/25]]');
 // 動畫 2：1/2＝2/4（每份再切一刀：分子分母 ×2）
 ok(eq(k.half, k.eq) && k.eq[0] === k.half[0] * 2 && k.eq[1] === k.half[1] * 2, '1/2 = 2/4');
 ok(txt.includes('[[1/2]]＝[[2/4]]') && txt.includes('4 份') && txt.includes('2 份'), 'step text: [[1/2]]＝[[2/4]]');
-// 動畫 3：2/3＋2/3＝4/3＞1＞4/6
+// 動畫 3：4/5＋4/5＝8/5＞1＞8/10
 const sum = add(k.add, k.add);
-ok(sum[0] === k.sum[0] && sum[1] === k.sum[1] && cmp(sum, [1, 1]) > 0, '2/3+2/3 = 4/3 > 1: ' + sum);
-ok(k.wrong[0] === k.add[0] * 2 && k.wrong[1] === k.add[1] * 2 && cmp(k.wrong, [1, 1]) < 0 && cmp(sum, k.wrong) > 0, 'wrong 4/6 (分子分母都加) < 1 < 4/3');
-ok(txt.includes(F(k.add) + '＋' + F(k.add)) && txt.includes(F(k.sum)) && txt.includes(F(k.wrong)) && txt.includes('超過 1') && txt.includes('比 1 小'), 'step text 2/3＋2/3、4/3、4/6');
-// 畫面：最後一步畫出 4/3 和 4/6 的塗色長度（1 整條＝270）
+ok(sum[0] === k.sum[0] && sum[1] === k.sum[1] && cmp(sum, [1, 1]) > 0, '4/5+4/5 = 8/5 > 1: ' + sum);
+ok(k.wrong[0] === k.add[0] * 2 && k.wrong[1] === k.add[1] * 2 && cmp(k.wrong, [1, 1]) < 0 && cmp(sum, k.wrong) > 0, 'wrong 8/10 (分子分母都加) < 1 < 8/5');
+ok(txt.includes(F(k.add) + '＋' + F(k.add)) && txt.includes(F(k.sum)) && txt.includes(F(k.wrong)) && txt.includes('超過 1') && txt.includes('比 1 小'), 'step text 4/5＋4/5、8/5、8/10');
+// 畫面：最後一步畫出 8/5 和 8/10 的塗色長度（1 整條＝240）
 const st = i => Object.assign({}, S.v0, ...S.steps.slice(0, i + 1).map(s => s.v));
 const A = require(path.join(__dirname, '..', 'math', 'anim.js')), last = S.draw(st(S.steps.length - 1), A.h);
-ok(last.includes('width="90"') && last.includes('width="180"') && /x="330"/.test(last), 'draw: 2/3 bars in 1/3 pieces, the "1" line at 330');
+ok(last.includes('width="48"') && last.includes('width="192"') && /x1="300"/.test(last), 'draw: 4/5 bars in 1/5 pieces, the "1" line at 300');
 
 // 練習：每題暴力法
 S.prac.forEach((P, i) => {
   const c = P.calc, tag = `prac ${i + 1}`, opt = j => (/\[\[(\d+)\/(\d+)\]\]/.exec(P.opts[j]) || []).slice(1).map(Number);
   if (c.f === 'div') {
-    ok(!(c.a === 7 && c.b === 27), tag + ' differs from the exam');
+    ok(!(c.a === k.loaves && c.b === k.people), tag + ' differs from the animation');
     let n = 0; for (let j = 0; j < c.a; j++) n += 1;   // a 個，每個切 b 份、每人 1 份
     const right = P.opts.map((_, j) => opt(j)).filter(f => eq(f, [n, c.b]));
     ok(right.length === 1 && eq(opt(P.ans), [n, c.b]), `${tag}: ${P.opts[P.ans]} = ${n}/${c.b}`);
@@ -45,7 +45,7 @@ S.prac.forEach((P, i) => {
     let s = [0, 1]; for (let j = 0; j < c.k; j++) s = add(s, c.a);
     const r = cmp(s, c.b), sym = r > 0 ? '＞' : r < 0 ? '＜' : '＝';
     ok(P.opts[P.ans] === sym, `${tag}: ${s} vs ${c.b} → ${sym}`);
-    ok(!(c.a[0] === 2 && c.a[1] === 3), tag + ' differs from the exam');
+    ok(!eq(c.a, k.add), tag + ' differs from the animation');
     ok(P.q.includes(F(c.a) + '＋' + F(c.a)) && P.q.includes(F(c.b)) && P.why.includes(F(s)), tag + ' text matches calc');
   } else ok(false, tag + ' unknown calc ' + c.f);
 });

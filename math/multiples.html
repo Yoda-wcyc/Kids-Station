@@ -144,39 +144,39 @@ body{background:var(--bg)}
       <div class="ttab-wrap"><table class="ttab" id="ttab" aria-label="乘法表"></table></div>
       <p id="tt-say" class="ex"></p>
       <p><b>怎麼判斷是不是倍數？</b>用除的：<b>整除（沒有餘數）</b>就是。</p>
-      <div class="ex">28 ÷ 14 ＝ 2，整除 → 28 是 14 的倍數 ✓<br>35 ÷ 14 ＝ 2 … 7，有餘數 → 35 不是 14 的倍數 ✗<br>7 比 14 小，7 是 14 的「因數」，不是倍數（倍數一定 ≥ 它自己）</div>
+      <div class="ex">75 ÷ 25 ＝ 3，整除 → 75 是 25 的倍數 ✓<br>90 ÷ 25 ＝ 3 … 15，有餘數 → 90 不是 25 的倍數 ✗<br>5 比 25 小，5 是 25 的「因數」，不是倍數（倍數一定 ≥ 它自己）</div>
     </div>
 
     <div class="card">
       <h2>② 2、5、10 的倍數：看個位數就知道</h2>
       <table class="rule">
-        <tr><th>2 的倍數</th><td>個位是 <b>0、2、4、6、8</b>（雙數）　例：1040、4008、5160</td></tr>
-        <tr><th>5 的倍數</th><td>個位是 <b>0 或 5</b>　例：105、825、2000</td></tr>
-        <tr><th>10 的倍數</th><td>個位是 <b>0</b>　例：1040、2000、5160</td></tr>
+        <tr><th>2 的倍數</th><td>個位是 <b>0、2、4、6、8</b>（雙數）　例：1730、2904、6450</td></tr>
+        <tr><th>5 的倍數</th><td>個位是 <b>0 或 5</b>　例：165、885、3800</td></tr>
+        <tr><th>10 的倍數</th><td>個位是 <b>0</b>　例：1730、3800、6450</td></tr>
         <tr><th>同時是 2 和 5</th><td>個位要是雙數，又要是 0 或 5 → 只剩 <b>0</b>（就是 10 的倍數）</td></tr>
         <tr><th>同時是 5 和 10</th><td>10 的倍數一定也是 5 的倍數 → 個位是 <b>0</b></td></tr>
-        <tr><th>⭐ 加分：3 的倍數</th><td>每一位數字<b>加起來</b>是 3 的倍數。例：105 → 1＋0＋5＝6 ✓；4008 → 4＋0＋0＋8＝12 ✓；825 → 8＋2＋5＝15 ✓</td></tr>
+        <tr><th>⭐ 加分：3 的倍數</th><td>每一位數字<b>加起來</b>是 3 的倍數。例：165 → 1＋6＋5＝12 ✓；2904 → 2＋9＋0＋4＝15 ✓；885 → 8＋8＋5＝21 ✓</td></tr>
       </table>
-      <div class="tester"><label for="t-in"><b>自己試試：</b></label><input class="num-in" id="t-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="7" value="5160" aria-label="輸入一個數"></div>
+      <div class="tester"><label for="t-in"><b>自己試試：</b></label><input class="num-in" id="t-in" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="7" value="6450" aria-label="輸入一個數"></div>
       <ul class="tres" id="t-res" aria-live="polite"></ul>
     </div>
 
     <div class="card">
       <h2>③ 一個範圍裡的倍數：先除，看商</h2>
-      <div class="ex">在 100～120 中，9 的倍數有哪些？<br>
-        100 ÷ 9 ＝ 11 … 1 → 9×11＝99 太小，從 <b>9×12＝108</b> 開始<br>
-        108、108＋9＝117，再加 9 是 126，超過 120 了，停 → 答：<b>108、117</b></div>
+      <div class="ex">在 130～150 中，8 的倍數有哪些？<br>
+        130 ÷ 8 ＝ 16 … 2 → 8×16＝128 太小，從 <b>8×17＝136</b> 開始<br>
+        136、136＋8＝144，再加 8 是 152，超過 150 了，停 → 答：<b>136、144</b></div>
       <p><b>定位板（■、★ 是要填的數字）：</b>要「最大」→ 空格填最大的 9，個位填<b>符合規則最大的</b>（2 的倍數填 8、5 的倍數填 5）；要「最小」→ 空格填 0，個位填 0。</p>
-      <div class="ex">1■2★ 是 5 的倍數 → 最大 1925、最小 1020<br>135● 是 2 的倍數 → ● 可以是 0、2、4、6、8；是 5 的倍數 → 0、5；是 10 的倍數 → 0</div>
+      <div class="ex">3■7★ 是 5 的倍數 → 最大 3975、最小 3070<br>482● 是 2 的倍數 → ● 可以是 0、2、4、6、8；是 5 的倍數 → 0、5；是 10 的倍數 → 0</div>
     </div>
 
     <div class="card">
       <h2>④ 列舉法找公倍數：兩排倍數，圈第一個一樣的</h2>
-      <div class="tester"><input class="num-in sm" id="lc-a" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="6" aria-label="第一個數"> 和 <input class="num-in sm" id="lc-b" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="8" aria-label="第二個數">
+      <div class="tester"><input class="num-in sm" id="lc-a" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="8" aria-label="第一個數"> 和 <input class="num-in sm" id="lc-b" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="20" aria-label="第二個數">
         <button type="button" class="btn primary" id="lc-go">列出來 ▶</button></div>
       <div class="helper" id="lc-rows"></div>
       <p id="lc-say" class="ex"></p>
-      <div class="warn">⚠️ 列倍數的時候，每一個乘法都要算對（8×4＝32，不是 36）。<br>⚠️ 最小公倍數要找「第一個」一樣的。5 和 15：15 本身就是 5 的倍數 → 最小公倍數就是 15。<br>⚠️ 從最小公倍數開始寫 3 個公倍數：它的 1 倍、2 倍、3 倍（78、156、234：78×3＝234）。</div>
+      <div class="warn">⚠️ 列倍數的時候，每一個乘法都要算對（8×4＝32，不是 36）。<br>⚠️ 最小公倍數要找「第一個」一樣的。6 和 18：18 本身就是 6 的倍數 → 最小公倍數就是 18。<br>⚠️ 從最小公倍數開始寫 3 個公倍數：它的 1 倍、2 倍、3 倍（68、136、204：68×3＝204）。</div>
     </div>
 
     <div class="card">
@@ -190,11 +190,11 @@ body{background:var(--bg)}
       <h2>⑥ 應用題：先判斷是哪一種</h2>
       <p>只有「每 □ 個一份」一種分法 → <b>用除法看商和餘數</b>；有兩種分法「都剛好」→ <b>找公倍數</b>。除完之後，判斷<b>商要不要 +1</b>：</p>
       <div class="kinds">
-        <div class="card"><h3>🟦 不超過，而且最接近</h3><p>700 顆以內、最接近 700，每 21 顆一袋：<br>700 ÷ 21 ＝ 33 … 7 → <b>商不用 +1</b>（再多一袋就超過）<br>21×33 ＝ 693 顆</p></div>
-        <div class="card"><h3>🟧 比它多，而且最接近</h3><p>比 850 張多、最接近，每 15 張一包：<br>850 ÷ 15 ＝ 56 … 10 → <b>商要 +1</b>（56 包還不到 850）<br>15×57 ＝ 15×50＋15×7 ＝ 750＋105 ＝ 855 張<br><small>剛好整除也要 +1：一樣多不算「比它多」</small></p></div>
-        <div class="card"><h3>🟩 在範圍裡，剛好分完</h3><p>150～170 人，每 28 人一班：<br>150 ÷ 28 ＝ 5 … 10 → <b>商 +1</b>，28×6 ＝ 168 人（168 沒超過 170 ✓）<br><small>也可以 170 ÷ 28 ＝ 6 … 2 → 商不用 +1 → 168</small></p></div>
-        <div class="card"><h3>🟪 最少要買幾包（無條件進位）</h3><p>需要 120 顆，每包 35 顆：<br>120 ÷ 35 ＝ 3 … 15 → 還差 15 顆也要買 → <b>商 +1</b>：4 包<br>35×4 ＝ 140 顆<br><small>剛好整除就不用 +1</small></p></div>
-        <div class="card"><h3>⭐ 兩種分法都剛好 → 公倍數</h3><p>每 30 塊或每 45 塊都剛好裝完，最少幾塊：<br>30 → 30、60、<b>90</b>；45 → 45、<b>90</b> → 最小公倍數 90 塊<br><small>長方形拼正方形：邊長＝長和寬的最小公倍數</small></p></div>
+        <div class="card"><h3>🟦 不超過，而且最接近</h3><p>560 顆以內、最接近 560，每 23 顆一袋：<br>560 ÷ 23 ＝ 24 … 8 → <b>商不用 +1</b>（再多一袋就超過）<br>23×24 ＝ 552 顆</p></div>
+        <div class="card"><h3>🟧 比它多，而且最接近</h3><p>比 460 張多、最接近，每 17 張一包：<br>460 ÷ 17 ＝ 27 … 1 → <b>商要 +1</b>（27 包還不到 460）<br>17×28 ＝ 17×20＋17×8 ＝ 340＋136 ＝ 476 張<br><small>剛好整除也要 +1：一樣多不算「比它多」</small></p></div>
+        <div class="card"><h3>🟩 在範圍裡，剛好分完</h3><p>190～220 人，每 32 人一班：<br>190 ÷ 32 ＝ 5 … 30 → <b>商 +1</b>，32×6 ＝ 192 人（192 沒超過 220 ✓）<br><small>也可以 220 ÷ 32 ＝ 6 … 28 → 商不用 +1 → 192</small></p></div>
+        <div class="card"><h3>🟪 最少要買幾包（無條件進位）</h3><p>需要 200 顆，每包 42 顆：<br>200 ÷ 42 ＝ 4 … 32 → 還差 32 顆也要買 → <b>商 +1</b>：5 包<br>42×5 ＝ 210 顆<br><small>剛好整除就不用 +1</small></p></div>
+        <div class="card"><h3>⭐ 兩種分法都剛好 → 公倍數</h3><p>每 50 塊或每 75 塊都剛好裝完，最少幾塊：<br>50 → 50、100、<b>150</b>；75 → 75、<b>150</b> → 最小公倍數 150 塊<br><small>長方形拼正方形：邊長＝長和寬的最小公倍數</small></p></div>
       </div>
       <p class="center"><button type="button" class="btn primary big" id="go-prac">✏️ 去練習 ▶</button></p>
     </div>
@@ -307,7 +307,7 @@ function sdBoard(a, b, hl) {
 }
 (function () {
   var out = '';
-  [[6, 8], [28, 42]].forEach(function (p) {
+  [[8, 20], [27, 45]].forEach(function (p) {
     var B = sdBoard(p[0], p[1], true); if (!B) return;
     out += '<div class="card" style="margin:0">' + B.html + '<p>' + p[0] + '、' + p[1] + ' 的最小公倍數 ＝ ' + B.divs.concat(B.last).join('×') + ' ＝ <b>' + B.lcm + '</b></p></div>';
   });

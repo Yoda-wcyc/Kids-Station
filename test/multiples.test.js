@@ -74,34 +74,40 @@ function correctAns(Q) {
 
 // ---------- 邊界：剛好整除 ----------
 {
-  // 不超過且最接近：700 ÷ 21 ＝ 33 … 7 → 693；剛好整除 → 就是 N 本身、商不 +1
-  let Q = M.build('wfloor', [0, 21, 700]);
-  ok(Q.ans[0] === 693 && Q.plus === false && Q.k === 33, 'wfloor 700/21 → 693（原卷）');
+  // 不超過且最接近：560 ÷ 23 ＝ 24 … 8 → 552；剛好整除 → 就是 N 本身、商不 +1
+  let Q = M.build('wfloor', [0, 23, 560]);
+  ok(Q.ans[0] === 552 && Q.plus === false && Q.k === 24, 'wfloor 560/23 → 552');
   Q = M.build('wfloor', [0, 25, 750]);
   ok(Q.ans[0] === 750 && Q.r === 0 && Q.k === 30 && !M.needPlus(Q, 750), 'wfloor exact: 750/25 → 750 itself, no +1');
-  // 比它多且最接近：850 ÷ 15 ＝ 56 … 10 → 855；剛好整除也要 +1（一樣多不算「比它多」）
-  Q = M.build('wover', [0, 15, 850]);
-  ok(Q.ans[0] === 855 && Q.k === 57 && M.needPlus(Q, 850), 'wover 850/15 → 855（原卷，15×57）');
+  // 比它多且最接近：460 ÷ 17 ＝ 27 … 1 → 476；剛好整除也要 +1（一樣多不算「比它多」）
+  Q = M.build('wover', [0, 17, 460]);
+  ok(Q.ans[0] === 476 && Q.k === 28 && M.needPlus(Q, 460), 'wover 460/17 → 476');
   Q = M.build('wover', [0, 15, 855]);
   ok(Q.ans[0] === 870 && Q.r === 0 && Q.k === 58 && M.needPlus(Q, 855) && /一樣多不算/.test(M.plusWhy(Q, 855)), 'wover exact: 855/15 → 870 (still +1), explains why');
-  // 無條件進位：120 ÷ 35 ＝ 3 … 15 → 4 包 140 顆；剛好整除不 +1
-  Q = M.build('wceil', [0, 35, 120]);
-  ok(same(Q.ans, [4, 140]) && M.needPlus(Q, 120), 'wceil 120/35 → 4 包 140 顆（原卷）');
+  // 無條件進位：200 ÷ 42 ＝ 4 … 32 → 5 包 210 顆；剛好整除不 +1
+  Q = M.build('wceil', [0, 42, 200]);
+  ok(same(Q.ans, [5, 210]) && M.needPlus(Q, 200), 'wceil 200/42 → 5 包 210 顆');
   Q = M.build('wceil', [0, 35, 140]);
   ok(same(Q.ans, [4, 140]) && !M.needPlus(Q, 140) && /不用多買/.test(M.plusWhy(Q, 140)), 'wceil exact: 140/35 → 4 包, no +1');
-  // 範圍：150～170、每 28 → 168；用 150 除要 +1、用 170 除不用 +1，兩種都對
-  Q = M.build('wrange', [0, 28, 150, 170]);
-  ok(Q.ans[0] === 168 && M.stepDiv(Q, 150, 28, 5, 10).ok && M.stepDiv(Q, 170, 28, 6, 2).ok && M.stepPlus(Q, 150, true).ok && M.stepPlus(Q, 170, false).ok && !M.stepPlus(Q, 170, true).ok && M.stepPlus(Q, 150, true).k === 6 && M.stepPlus(Q, 170, false).k === 6, 'wrange 150～170/28 → 168, either bound works');
+  // 範圍：190～220、每 32 → 192；用 190 除要 +1、用 220 除不用 +1，兩種都對
+  Q = M.build('wrange', [0, 32, 190, 220]);
+  ok(Q.ans[0] === 192 && M.stepDiv(Q, 190, 32, 5, 30).ok && M.stepDiv(Q, 220, 32, 6, 28).ok && M.stepPlus(Q, 190, true).ok && M.stepPlus(Q, 220, false).ok && !M.stepPlus(Q, 220, true).ok && M.stepPlus(Q, 190, true).k === 6 && M.stepPlus(Q, 220, false).k === 6, 'wrange 190～220/32 → 192, either bound works');
   ok(M.build('wrange', [0, 28, 140, 170]) === null && M.build('wrange', [0, 28, 150, 200]) === null, 'wrange: bound that is a multiple, or two multiples in range → rejected');
-  ok(M.build('lminmax', [0, 12, 110, 270]).ans.join() === '120,264', 'lminmax 110～270/12 → 120, 264（原卷）');
+  ok(M.build('lminmax', [0, 12, 110, 270]).ans.join() === '120,264', 'lminmax 110～270/12 → 120, 264');
   ok(M.build('lminmax', [0, 12, 108, 270]) === null, 'lminmax: bound that is a multiple → rejected (範圍含不含端點會有爭議)');
-  ok(M.build('lsquare', [0, 100, 60]).ans[0] === 300 && M.build('wlcm', [0, 30, 45]).ans[0] === 90 && M.build('wlcm', [1, 18, 27]).ans[0] === 54, 'lcm word problems: 300 cm, 90 塊, 54 個（原卷）');
-  ok(same(M.build('lcm', [5, 15]).ans, [15, 30, 45]) && same(M.build('lcm', [26, 39]).ans, [78, 156, 234]) && same(M.build('lcm', [24, 16]).ans, [48, 96, 144]), 'lcm: 5,15 → 15（較大的數本身）; 26,39 → 78,156,234; 24,16 → 48…');
-  ok(same(M.build('range', [9, 100, 120]).ans, [108, 117]), 'range 100～120 中 9 的倍數 → 108、117（原卷）');
-  ok(same(M.build('board', [2, 2, 3, 2, -1]).ans, [2328, 2320]) && same(M.build('board', [5, 1, -1, 2, -1]).ans, [1925, 1020]), 'board: 232▲ 2 的倍數 2328/2320; 1■2★ 5 的倍數 1925/1020（原卷）');
-  ok(same(M.build('circle', [14, 7, 28, 35, 70, 112]).ans, [1, 3, 4]), 'circle 14: 28, 70, 112（原卷）');
-  const six = [105, 1040, 4008, 2000, 825, 5160];
-  ok(same(M.build('both', [5, 0].concat(six)).ans, [0, 1, 3, 4, 5]) && same(M.build('both', [2, 5].concat(six)).ans, [1, 3, 5]) && same(M.build('both', [5, 10].concat(six)).ans, [1, 3, 5]), 'both: 5 / 2&5 / 5&10（原卷）');
+  ok(M.build('lsquare', [0, 100, 60]).ans[0] === 300 && M.build('wlcm', [0, 50, 75]).ans[0] === 150 && M.build('wlcm', [1, 18, 27]).ans[0] === 54, 'lcm word problems: 300 cm, 150 塊, 54 個');
+  ok(same(M.build('lcm', [6, 18]).ans, [18, 36, 54]) && same(M.build('lcm', [17, 68]).ans, [68, 136, 204]) && same(M.build('lcm', [22, 33]).ans, [66, 132, 198]), 'lcm: 6,18 → 18（較大的數本身）; 17,68 → 68,136,204; 22,33 → 66…');
+  ok(same(M.build('range', [8, 130, 150]).ans, [136, 144]), 'range 130～150 中 8 的倍數 → 136、144');
+  ok(same(M.build('board', [2, 2, 3, 2, -1]).ans, [2328, 2320]) && same(M.build('board', [5, 3, -1, 7, -1]).ans, [3975, 3070]), 'board: 232▲ 2 的倍數 2328/2320; 3■7★ 5 的倍數 3975/3070');
+  ok(same(M.build('circle', [14, 7, 28, 35, 70, 112]).ans, [1, 3, 4]), 'circle 14: 28, 70, 112');
+  const six = [165, 1730, 2904, 3800, 885, 6450];
+  ok(same(M.build('both', [5, 0].concat(six)).ans, [0, 1, 3, 4, 5]) && same(M.build('both', [2, 5].concat(six)).ans, [1, 3, 5]) && same(M.build('both', [5, 10].concat(six)).ans, [1, 3, 5]), 'both: 5 / 2&5 / 5&10');
+  // 教學頁：寫出來的每一條算式都算一次；例題的數字就是上面驗過的這幾組
+  const learn = require('fs').readFileSync(path.join(root, 'math', 'multiples.html'), 'utf8').split('id="learn"')[1].split('</section>')[0].replace(/<[^>]+>/g, ' ');
+  const div = [...learn.matchAll(/(\d+) ÷ (\d+) ＝ (\d+)(?: … (\d+))?/g)], mul = [...learn.matchAll(/(?<![\d＋])(\d+)×(\d+) ?＝ ?(\d+)(?![\d×])/g)];
+  ok(div.length === 8 && div.every(m => Math.floor(m[1] / m[2]) === +m[3] && m[1] % m[2] === +(m[4] || 0)), 'learn page: every ÷ is right (' + div.length + ')');
+  ok(mul.length >= 10 && mul.every(m => m[1] * m[2] === +m[3]), 'learn page: every × is right (' + mul.length + ')');
+  ok(['560 ÷ 23', '460 ÷ 17', '190 ÷ 32', '200 ÷ 42', '最小公倍數 150 塊', '136、144', '3975、最小 3070', '1730、2904、6450'].every(t => learn.includes(t)), 'learn page: examples = the ones checked above');
 }
 
 // ---------- 提示：乘法算錯給拆解；其他錯誤說清楚 ----------

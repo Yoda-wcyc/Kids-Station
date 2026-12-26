@@ -9,24 +9,24 @@ const gcf = (a, b) => { let g = 1; for (let i = 1; i <= Math.min(a, b); i++) if 
 const txt = S.steps.map(s => s.t).join('\n');
 const st = i => Object.assign({}, S.v0, ...S.steps.slice(0, i + 1).map(s => s.v));
 
-// 動畫：38×19 拼正方形、48×32 剪正方形、24 和 36 的公倍數
+// 動畫：26×13 拼正方形、60×40 剪正方形、22 和 33 的公倍數
 const k = S.key;
-ok(k.tile.join() === '38,19' && k.paper.join() === '48,32' && k.a === 24 && k.b === 36, 'key = 期中題目');
-ok(cms(38, 19, 1)[0] === k.side && k.side === 38, 'LCM(38,19) = 38 by brute force');
-ok(gcf(48, 32) === k.sq && k.sq === 16, 'GCF(48,32) = 16 by brute force');
-ok(cms(24, 36, 3).join() === k.cm.join() && k.cm.join() === '72,144,216', 'common multiples of 24,36 = 72,144,216');
-ok(k.side / 19 === 2 && k.side / 38 === 1, '38×38 = two 38×19 tiles');
-ok(k.cuts === (48 / 16 - 1) + (32 / 16 - 1) && k.pieces === (48 / 16) * (32 / 16) && st(S.steps.length - 1).cut === k.cuts, 'cuts 3 → 6 pieces of 16×16');
-// 數線上的倍數：k24、k36 跑到 216
-ok(st(5).k24 * 24 === 216 && st(5).k36 * 36 === 216, 'multiples rows end at 216');
-['38×19', '38×38', '48×32', '16×16', '72、144、216', '拼成大的找公倍，切成小的找公因'].forEach(s => ok(txt.includes(s), 'step text has ' + s));
+ok(k.tile.join() === '26,13' && k.paper.join() === '60,40' && k.a === 22 && k.b === 33, 'key = 26×13、60×40、22 和 33');
+ok(cms(26, 13, 1)[0] === k.side && k.side === 26, 'LCM(26,13) = 26 by brute force');
+ok(gcf(60, 40) === k.sq && k.sq === 20, 'GCF(60,40) = 20 by brute force');
+ok(cms(22, 33, 3).join() === k.cm.join() && k.cm.join() === '66,132,198', 'common multiples of 22,33 = 66,132,198');
+ok(k.side / 13 === 2 && k.side / 26 === 1, '26×26 = two 26×13 boards');
+ok(k.cuts === (60 / 20 - 1) + (40 / 20 - 1) && k.pieces === (60 / 20) * (40 / 20) && st(S.steps.length - 1).cut === k.cuts, 'cuts 3 → 6 pieces of 20×20');
+// 數線上的倍數：ka、kb 跑到 198
+ok(st(5).ka * 22 === 198 && st(5).kb * 33 === 198, 'multiples rows end at 198');
+['26×13', '26×26', '60×40', '20×20', '66、132、198', '拼成大的找公倍，切成小的找公因'].forEach(s => ok(txt.includes(s), 'step text has ' + s));
 
 // 練習：每題暴力法
-const EXAM = ['38,19', '19,38', '48,32', '32,48', '24,36', '36,24'];
+const USED = ['26,13', '13,26', '60,40', '40,60', '22,33', '33,22'];
 S.prac.forEach((P, i) => {
   const c = P.calc, want = c.f === 'lcm' ? [cms(c.a, c.b, 1)[0]] : c.f === 'gcd' ? [gcf(c.a, c.b)] : c.f === 'cm' ? cms(c.a, c.b, c.n) : null;
   ok(want && P.ans.join() === want.join(), `prac ${i + 1}: ${P.ans} vs ${want}`);
-  ok(EXAM.indexOf(c.a + ',' + c.b) < 0, `prac ${i + 1} numbers differ from the exam`);
+  ok(USED.indexOf(c.a + ',' + c.b) < 0, `prac ${i + 1} numbers differ from the animation`);
   ok(P.q.includes(String(c.a)) && P.q.includes(String(c.b)) && P.ans.every(x => P.why.includes(String(x))), `prac ${i + 1} text matches calc`);
 });
 
