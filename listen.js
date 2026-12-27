@@ -110,7 +110,13 @@
   // 今天做過的聽力題號（ke_log 裡 y＝'hear'、台北日期＝day）
   const heard = (log, day, dayOf) => new Set((Array.isArray(log) ? log : []).filter(e => e && e.y === Y && dayOf(+e.t) === day).map(e => e.id));
 
-  const core = { N, TOTAL, Y, build, heard, clash, seeded, counts, SIZE, pickExam, examSet, examOf, voices, todo, TF };
+  // 選圖題：每個選項都是「圖示 短字」（兩人一組的長選項不是）；回傳那一格圖的 HTML。📅 和同一隻動物光看圖分不出來 → 星期畫成日曆卡、N 隻就畫 N 隻（只用選項本來就有的字）
+  const isPic = opts => opts.every(o => /^\S+ \S+$/.test(o));
+  const picHtml = o => {
+    const [i, t] = o.split(' '), d = i === '📅' && /星期([一二三四五六日])$/.exec(t), n = /^([1-9])隻$/.exec(t);
+    return d ? `<span class="lx-cal"><small>星期</small><b>${d[1]}</b></span>` : n ? `<span class="lx-n">${i.repeat(+n[1])}</span>` : i;
+  };
+  const core = { isPic, picHtml, N, TOTAL, Y, build, heard, clash, seeded, counts, SIZE, pickExam, examSet, examOf, voices, todo, TF };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
   if (root.KE && root.KE.TYPES && !root.KE.TYPES[Y]) Object.defineProperty(root.KE.TYPES, Y, { value: '🎧 聽力' });   // 作答頁上方的題型小字（不列舉，跟國一 tb-pic 同一招）
   root.KidsListen = core;

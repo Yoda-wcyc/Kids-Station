@@ -109,6 +109,10 @@ select{min-height:48px;font:inherit;font-size:1rem;padding:6px 12px;border:2px s
 .opts.pic{grid-template-columns:repeat(3,1fr)}   /* 🎧 聽對話選圖：大圖示＋短中文 */
 .opts.duo .opt{word-break:keep-all;text-wrap:balance;white-space:pre-wrap}   /* 兩個人一組的選項太長：在兩個人之間換行，不把詞切開；中間隔 4 個半形空格（app.js），換行時不會留在第二行開頭 */
 .lxi{display:block;font-size:2.6rem;line-height:1.25}
+.lx-cal{display:block;width:72px;margin:0 auto 6px;border:2px solid #c0392b;border-radius:10px;overflow:hidden;background:#fff;color:#1f2a37;line-height:1.2}   /* 日曆卡：三個選項一樣的畫法，只有中間的字不同 */
+.lx-cal small{display:block;background:#c0392b;color:#fff;font-size:.9rem;padding:2px 0}
+.lx-cal b{display:block;font-size:2.4rem;padding:2px 0 4px}
+.lx-n{display:block;font-size:1.8rem;letter-spacing:2px;word-break:break-all}
 .opt{min-height:72px;border:var(--bw-opt) solid var(--btn-line);border-radius:var(--r-opt);background:var(--btn-bg);font:inherit;font-size:1.3rem;font-weight:600;color:var(--ink);cursor:pointer;padding:10px;box-shadow:var(--shadow-opt);touch-action:manipulation;word-break:break-word}
 .opt:active{transform:translate(var(--press-x),var(--press-y));box-shadow:var(--shadow-btn-press)}
 .opt.right{background:var(--opt-ok-bg);border-color:var(--ok);color:var(--opt-ok-ink);box-shadow:var(--shadow-ok)}

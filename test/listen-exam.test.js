@@ -56,6 +56,12 @@ ok(Math.max(...log.map(e => SM.bytes(e))) <= 140, 'ke_log 一筆 ≤ 140 B（實
 const O = require('./fixtures/syncmerge-old-1223.js'), doc = l => ({ cut: 0, log: l, agg: {}, learned: {}, mistakes: {} }), A = log.slice(0, 12), B = log.slice(8);
 const m1 = O.merge(O.normalize(doc(A)), O.normalize(doc(B))), m2 = SM.merge(SM.normalize(JSON.parse(JSON.stringify(m1))), SM.normalize(doc(A)));
 ok(m1.log.length === 20 && L.heard(m1.log, '261223', dayOf).size === 20 && L.heard(m2.log, '261223', dayOf).size === 20, '兩台各做一半、新舊網頁合併：20 題都在');
+// 選圖題：三個選項的圖不能有兩張一樣（12-27：65 題 📅、1 題 🐯 三張圖都一樣）；圖上的字只能是選項本來就有的
+{ const pics = Object.entries(D.LISTEN_EXAM).flatMap(([u, b]) => b.d.filter(q => L.isPic(q.o)).map(q => [u, q])), txt = h => h.replace(/<[^>]+>/g, '');
+  ok(pics.length === 542, '選圖題 542 題：' + pics.length);
+  const same = pics.filter(([, q]) => new Set(q.o.map(L.picHtml)).size !== 3); ok(!same.length, '圖一樣：' + same.map(([u, q]) => u + ' ' + q.n));
+  const cal = pics.filter(([, q]) => q.o[0].startsWith('📅')); ok(cal.length === 65 && cal.every(([, q]) => q.o.every(o => o.includes(txt(L.picHtml(o))) && txt(L.picHtml(o)).length === 3)), '星期 65 題都是日曆卡，字照選項');
+  ok(L.picHtml('🐯 3隻') === '<span class="lx-n">🐯🐯🐯</span>' && L.picHtml('📖 圖書館') === '📖' && !L.isPic(['Ben ➜ 📅 星期六　Kate ➜ 📅 星期日']), '隻數、一般圖示、兩人一組'); }
 // ⑤ 檢查工具：原題庫 0 個問題；故意弄壞每一種都要抓到
 ok(C.check(U3, b3, D).err.length === 0, '題庫檢查 0 個問題');
 const breakIt = (f, re, m) => { const b = JSON.parse(JSON.stringify(b3)); f(b); const e = C.check(U3, b, D).err; ok(e.some(s => re.test(s)), '抓得到：' + m); };
