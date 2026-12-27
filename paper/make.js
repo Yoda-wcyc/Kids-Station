@@ -89,7 +89,7 @@
     if (S.subj) {
       h += '<section class="card" id="pmScope"><h2>3. 範圍 <small class="pm-cnt" id="pmCnt">已選 ' + n + ' / ' + keys.length + ' 個單元</small></h2>'
         + '<div class="row wrap pm-tools"><button type="button" class="btn sm" id="pmAll">全選</button><button type="button" class="btn sm" id="pmNone">清除</button></div>'
-        + (lk ? '<p class="muted">🔒＝家長在「範圍與上鎖」鎖住的單元，預設不勾；要考也可以勾。「全選」不會勾鎖住的。</p>' : '')
+        + (lk ? '<p class="muted">🔒＝家長在「年級與範圍」鎖住的單元，預設不勾；要考也可以勾。「全選」不會勾鎖住的。</p>' : '')
         + S.sc.map(function (b, bi) {   // 地理的冊名是「臺灣篇」這種，legend 前面標「地理・」
           var open = b.units.filter(function (u) { return !u.locked; }), full = open.length > 0 && open.every(function (u) { return S.on[u.key]; });
           return '<fieldset class="pm-book"><legend>' + esc((b.units[0].kind === 'geo' ? '地理・' : '') + b.name) + '</legend>' + box('data-book="' + bi + '"' + (open.length ? '' : ' disabled'), full, '全選本冊', 'pm-all')

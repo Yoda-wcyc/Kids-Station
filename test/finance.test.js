@@ -47,7 +47,8 @@ fs.readdirSync(F).filter(f => f.endsWith('.html')).forEach(f => {
 { const h = readN(path.join(F, 'index.html')), D = ctx.window.FIN_DATA;
   const L = JSON.parse('[' + h.match(/var L = \[([\s\S]*?)\n  \];/)[1].replace(/\/\/[^\n]*/g, '').replace(/'/g, '"') + ']');
   ok(L.length === 4 && L.every((lv, i) => lv[1].every((t, j) => D['f' + (i + 1) + 'u' + (j + 1)] && D['f' + (i + 1) + 'u' + (j + 1)].title === t)) && L.reduce((n, lv) => n + lv[1].length, 0) === 20, 'index lists 20 units with the data titles');
-  ok(!/準備中<\/small><\/div>'[^\n]*unit\.html|READY/.test(h) && /'<a class="fh-u" href="unit\.html\?u=f'/.test(h), 'every unit is a link (no 準備中 gate)');
+  ok(!/準備中<\/small><\/div>'[^\n]*unit\.html|READY/.test(h) && /var id = 'f' \+ \(i \+ 1\) \+ 'u' \+ \(j \+ 1\);\n\s*return '<a class="fh-u" href="unit\.html\?u=' \+ id/.test(h), 'every unit is a link (no 準備中 gate)');
+  ok(/kids-home\.js/.test(h) && /finTimes\(kd, id\)/.test(h) && /syncmerge\.js[\s\S]*kids-daily\.js[\s\S]*var L = \[/.test(h), 'index: 有「← 回學習站」；做過的單元標已完成（先載 syncmerge、kids-daily）');
   ['jars.html', 'boss.html', 'stocktown.html', 'timemachine.html', 'scam.html'].forEach(f => ok(h.includes("['" + f + "'") && fs.existsSync(path.join(F, f)), 'index card links ' + f)); }
 // 單元頁接學習幣＋每日清單：syncmerge 在 head、資料之後載 kids-auth → kids-coins → kids-daily → sync（daily-stats.test 也會對）
 { const h = readN(path.join(F, 'unit.html')), at = s => h.indexOf(s);

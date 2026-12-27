@@ -77,6 +77,7 @@
   // 12-08b：單元頁講清楚算不算（清單只寫還差什麼，做的當下要知道）
   const nextHref = () => { try { return root.KidsDaily.finNext().replace(/^finance\//, ''); } catch (e) { return 'index.html'; } };
   const OLD = id => '<div class="fb no"' + (id ? ' id="' + id + '"' : '') + '>⭐ 這個單元你做過 2 次了，再做是複習，<b>不算今天的財商單元</b>。<a href="' + esc(nextHref()) + '">去做下一個單元 →</a></div>';
+  const homeBtn = () => (root.KidsDaily && root.KidsDaily.after ? root.KidsDaily.after('k', '../').btn : '');
   const stHtml = r => r === 'done' ? '<div class="fb ok">✅ 這個單元完成了！今天的「財商」算 1 單元。</div>' : r === 'old' ? OLD() : '';
   // 每題：學習幣有效分鐘＋每日紀錄（daily-stats.test 規定兩個一起；帶 prev＝這題答對過幾次，⭐ 學會了〔≥ 2〕不算今天的題數）＋錯題本（答錯收進、在錯題本裡的連對 3 次畢業）；回錯題本的結果（'graduated'…）
   const tick = (ok, q) => {
@@ -106,12 +107,13 @@
     if (!mk) {
       TABS.forEach(k => { $('tab-' + k).onclick = () => setTab(k); });
       $('recap').innerHTML = '<div id="fi-st"></div><h2>📌 重點卡</h2><ol class="fi-recap">' + u.recap.map(r => '<li><b>' + esc(r.h) + '</b>' + esc(r.t) + '</li>').join('') + '</ol>' +
-        '<div class="row"><button type="button" class="btn primary big" id="go-prac">看完了，去練習 ✏️</button></div>';
+        '<div class="row"><button type="button" class="btn primary big" id="go-exam">看完了，去考 📝（5 題對 ' + PASS + ' 題就完成）</button><button type="button" class="btn" id="go-prac">先練習 ✏️</button></div>';
       $('go-prac').onclick = () => { setTab('prac'); scrollTo(0, 0); };
+      $('go-exam').onclick = () => { setTab('exam'); scrollTo(0, 0); };
       window.addEventListener('message', ev => {
         const d = ev.data; if (!(ev.origin === location.origin && d && d.finComic === u.id && d.k === 'end' && frame && ev.source === frame.contentWindow)) return;
         const r = finStep(u.id, 'c');
-        $('fi-st').innerHTML = stHtml(r) || (r ? '' : '<div class="fb ok">看完漫畫了 ✓ 接著去 📝 考：5 題對 ' + PASS + ' 題，這個單元就完成。</div>');
+        $('fi-st').innerHTML = stHtml(r) || (r ? '' : '<div class="fb ok">看完漫畫了 ✓ 接著去 📝 考：5 題對 ' + PASS + ' 題，這個單元就完成。</div>') + (r ? '<div class="row">' + homeBtn() + '</div>' : '');
         $('recap').scrollIntoView({ behavior: 'smooth' });
       });
       // 做過 2 次的舊單元：一進來就說（kids-daily.js 在這支後面才載，等 load）
@@ -151,7 +153,7 @@
         if (i >= u.prac.length && mk) {   // 錯題重練一輪結束（同全站：送 practice_round finance:mistakes）
           const ok = sts.filter(s => s.right).length;
           coinRound('finance:mistakes', ok, u.prac.length);
-          box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.prac.length + '</p><p>' + (grad ? '🎓 有 ' + grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p>' +
+          box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.prac.length + '</p><p>' + (grad ? '🎓 有 ' + grad + ' 題錯題畢業了！' : '') + root.KidsMistakes.leftLine('finance') + '</p>' +
             '<div class="row"><a class="btn" href="../mistakes.html#explore">📕 回錯題本</a><a class="btn primary" href="' + esc(location.search) + '">🔁 再練錯題</a></div></div>' +
             '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + (s.right ? '' : '<br><span class="right">答案：' + esc(answer(s.q)) + '</span>') + '</div>').join('') + '</div>';
           return;
@@ -186,7 +188,7 @@
           box.innerHTML = '<div class="card center"><p class="res-tot">' + ok + ' / ' + u.exam.length + '</p><p>' + (pass ? (ok === u.exam.length ? '全對！你是小小巴菲特 🏅<br>' + esc((u.passMsg || '').replace(/^及格了！/, '')) : esc(u.passMsg || '及格了！🎉')) : '差一點！去 📕 錯題看看，再考一次。') + '</p>' +
             // 12-08b：算不算要講清楚（以前沒看漫畫只有灰色小字、不及格和舊單元什麼都沒說）
             (!pass ? '<div class="fb no" id="fi-need">測驗 5 題要對 ' + PASS + ' 題，這個單元才算完成（這次對 ' + ok + ' 題）。</div>' : fs ? stHtml(fs) : '<div class="fb no" id="fi-need">還差一步：看完 📖 學 的漫畫（最後一格按「看完了 ✓」），這個單元才算完成。</div>') +
-            '<div class="row">' + (pass && !fs ? '<button type="button" class="btn primary" id="x-learn">📖 去看漫畫</button>' : '') + '<button type="button" class="btn" id="x-again">🔁 再考一次</button></div></div>' +
+            '<div class="row">' + (pass && fs ? homeBtn() : '') + (pass && !fs ? '<button type="button" class="btn primary" id="x-learn">📖 去看漫畫</button>' : '') + '<button type="button" class="btn" id="x-again">🔁 再考一次</button></div></div>' +
             '<div class="card">' + sts.map((s, k) => '<div class="ri ' + (s.right ? 'ok' : 'no') + '"><span class="mk">' + (s.right ? '✓' : '✗') + '</span>' + (k + 1) + '. ' + esc(s.q.q) + '<br>' + (s.right ? '' : '<span class="right">答案：' + esc(answer(s.q)) + '</span><br>') + '<small>' + esc(s.q.why) + '</small></div>').join('') + '</div>';
           $('x-again').onclick = () => { started = false; start(); };
           if ($('x-learn')) $('x-learn').onclick = () => { setTab('learn'); scrollTo(0, 0); };

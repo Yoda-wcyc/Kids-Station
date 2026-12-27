@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>紙本錯題</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 body{background:var(--bg)}
 [hidden]{display:none!important}
@@ -56,7 +56,7 @@ body{background:var(--bg)}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="fracadd.js?v=3a1ef5ef41"></script>
 <script src="paper.js?v=c0798e8fd1"></script>
 <script>
@@ -75,7 +75,7 @@ function coinAnswer(ok) { try { if (window.KidsCoins) KidsCoins.answer(!!ok, 'ma
 function coinReport(c, n) { try { if (window.KidsCoins && n) KidsCoins.report({ type: 'practice_round', item: 'math:mistakes', correct: c, total: n }); } catch (e) { } }
 function authOK() { try { return !window.KidsAuth || KidsAuth.requireLogin('math'); } catch (e) { return true; } }
 function mkRec(Q, ok) { if (window.KidsDaily) KidsDaily.rec('math', ok, null, null, null, { id: 'math:paper', name: '紙本錯題類題' }); try { if (!window.KidsMistakes) return null; var m = P.mkEntry(Q, R.items[R.i].set); return KidsMistakes.record('math', m.id, ok, m.p); } catch (e) { return null; } }
-function back() { return '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>'; }
+function back() { return '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>'; }
 
 /* ================= 畫題目 ================= */
 function numIn(f, cls, mode) { return '<input class="num-in' + (cls ? ' ' + cls : '') + '" data-f="' + f + '" type="text" inputmode="' + (mode || 'numeric') + '" autocomplete="off" maxlength="10" aria-label="答案">'; }
@@ -179,7 +179,7 @@ function finish() {
   if (!R.sent) { R.sent = true; coinReport(R.ok, n); }
   $('q').hidden = true; $('end').hidden = false;
   $('end').innerHTML = '<p class="big">' + (R.ok === n ? '🏆' : '💪') + '</p><div class="score" id="end-score">' + R.ok + ' / ' + n + '</div>' +
-    (R.grad ? '<p>🎓 有 ' + R.grad + ' 題畢業了！</p>' : '') + (SET ? '<p>答錯的題目已經收進紙本錯題區。</p>' : '<p>同一題連續答對 3 次就會畢業喔！</p>') + '<div class="acts">' + back() + '</div>';
+    (R.grad ? '<p>🎓 有 ' + R.grad + ' 題畢業了！</p>' : '') + (SET ? '<p>答錯的題目已經收進紙本錯題區。</p>' : '<p>' + KidsMistakes.leftLine('math') + '</p>') + '<div class="acts">' + back() + '</div>';
 }
 function empty(t) { $('end').hidden = false; $('end').innerHTML = '<p id="p-empty">' + esc(t) + '</p><div class="acts">' + back() + '</div>'; }
 
@@ -215,11 +215,11 @@ if (ADD) {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

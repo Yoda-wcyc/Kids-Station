@@ -300,9 +300,9 @@
     const canBank = d.page.subject === 'math', picked = new Set();
     box.append(h('p', { class: 'muted' }, '頁型：', d.page.page_type === 'visual' ? '看圖頁' : '簡單頁', '（', d.page.page_type_reason, '）；這頁扣 ', r.settled, ' 點。', d.page.answer_source === 'answer_page' ? '對照家長拍的答案頁。' : 'AI 自己解題。'));
     box.append(h('h3', null, '❌ 錯題表'), wrong.length ? h('table', { class: 'tb' },
-      h('tr', null, ['題號', '題目', '他寫', '正確', '給孩子的說法', canBank ? '送錯題庫' : null].filter(Boolean).map(t => h('th', null, t))),
+      h('tr', null, ['題號', '題目', '他寫', '正確', '給孩子的說法', canBank ? '送錯題本' : null].filter(Boolean).map(t => h('th', null, t))),
       wrong.map(x => h('tr', null, h('td', null, x.it.qid), h('td', null, x.it.question), h('td', null, x.it.student_answer || '（空白）'), h('td', null, x.it.correct_answer), h('td', null, x.it.kid_message),
-        canBank && x.it.status === 'wrong' ? h('td', null, h('label', { class: 'ck' }, h('input', { type: 'checkbox', 'aria-label': '送進錯題庫 ' + x.it.qid, onchange: e => { e.target.checked ? picked.add(x.key) : picked.delete(x.key); } }))) : canBank ? h('td') : null)))
+        canBank && x.it.status === 'wrong' ? h('td', null, h('label', { class: 'ck' }, h('input', { type: 'checkbox', 'aria-label': '送進錯題本 ' + x.it.qid, onchange: e => { e.target.checked ? picked.add(x.key) : picked.delete(x.key); } }))) : canBank ? h('td') : null)))
       : h('p', null, '沒有錯題。'));
     box.append(h('h3', null, '🔎 值得注意'), d.patterns.length ? h('ul', null, d.patterns.map(t => h('li', null, t))) : h('p', { class: 'muted' }, '沒有特別的錯誤規律。'));
     box.append(h('h3', null, '💡 小提醒（不扣分）'), d.reminders.length ? h('ul', null, d.reminders.map(t => h('li', null, t))) : h('p', { class: 'muted' }, '沒有。'));
@@ -314,7 +314,7 @@
     })) : h('p', { class: 'muted' }, '沒有。'));
     if (canBank && wrong.some(x => x.it.status === 'wrong')) {
       const out = h('div');
-      box.append(h('h3', null, '📕 錯題庫'), h('p', { class: 'muted' }, '勾選上面的錯題，再按產生。預覽版只產生資料，還不會寫進錯題庫。'),
+      box.append(h('h3', null, '📕 錯題本'), h('p', { class: 'muted' }, '勾選上面的錯題，再按產生。預覽版只產生資料，還不會寫進錯題本。'),
         h('button', { type: 'button', class: 'btn', onclick: () => {
           const list = C.mistakesFrom(r.job_id, d, [...picked]); window.__pgMistakes = list; out.textContent = '';
           out.append(h('p', { class: 'msg ok' }, list.length ? '已產生 ' + list.length + ' 筆錯題資料（預覽版不寫入）' : '還沒勾選錯題'), list.length ? h('pre', { class: 'mk' }, JSON.stringify(list, null, 1)) : null);

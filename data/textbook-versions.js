@@ -140,17 +140,19 @@
     return PUB[code] + ' ' + v + (x ? '｜' + x + '：' + PUB[code] + '沒列（延伸）' : '');
   }
 
-  // ---------- 家長區卡（放在「🔧 範圍與上鎖」的 🎓 年級卡下面） ----------
+  // ---------- 家長區卡（放在「🔧 年級與範圍」的 🎓 年級卡下面） ----------
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function parentHtml() {
-    return '<section class="card" id="pg-tbv"><h2>📚 國中教科書版本</h2><p class="muted">選了版本，國一單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。國文會把選的那一版的冊排前面。段考範圍各校不同，請照學校公告。有登入同步就跟著帳號走，換裝置一樣。</p>'
+    // 主年級是五六年級、也沒選過版本：收起來（還用不到）
+    var fold = !!root.KidsGrades && root.KidsGrades.main() === 'G5' && !SUBJ.some(chosen);
+    return '<section class="card" id="pg-tbv"><details class="dg-how"' + (fold ? '' : ' open') + '><summary><b>📚 國中教科書版本</b>' + (fold ? '<small class="muted">（上國中再設就好）</small>' : '') + '</summary><p class="muted">選了版本，國一單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。國文會把選的那一版的冊排前面。段考範圍各校不同，請照學校公告。有登入同步就跟著帳號走，換裝置一樣。</p>'
       + SUBJ.map(function (k) {
         var c = chosen(k), wip = k === 'math' || k === 'english' ? !Object.keys(DATA[k]).length : !(root.KidsGrades && root.KidsGrades.ready(k));   // 國文、自然、社會：登記檔還沒 ready＝製作中
         return '<div class="row wrap tbv-row" role="group" aria-label="' + NAMES[k] + '版本"><b class="tbv-n">' + NAMES[k] + '</b>'
           + ['', 'k', 'h', 'n'].map(function (v) { var on = v === c; return '<button type="button" class="btn' + (on ? ' primary' : '') + '" data-tbv="' + k + ':' + v + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + (v ? PUB[v] : '不指定') + '</button>'; }).join('')
           + (wip ? '<small class="muted">（國一內容製作中）</small>' : '') + '</div>';
       }).join('')
-      + '<p class="muted"><small>「不指定」＝照 108 課綱，不標版本。版本對照來自各校公開的課程計畫，還沒跟課本目錄逐課核對。</small></p></section>';
+      + '<p class="muted"><small>「不指定」＝照 108 課綱，不標版本。版本對照來自各校公開的課程計畫，還沒跟課本目錄逐課核對。</small></p></details></section>';
   }
   function bindParent(rootEl, rerender) {
     if (!rootEl || !rootEl.querySelectorAll) return;

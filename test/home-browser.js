@@ -54,6 +54,21 @@ async function run() {
   const park = await ev(`document.querySelector('#hc-park summary').click(); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll('#hc-park .park-in a')].map(a => a.getAttribute('href'))`);
   assert(park.includes('game/hero-island/') && park.includes('game/hero-world/') && park.includes('game/kids-town/') && park.includes('#s/game/scratch-td'), '🎮 遊樂園：勇者島、方塊世界、小朋友鎮、Scratch 塔防 ' + JSON.stringify(park));
   await ev(`document.getElementById('hc-park').open = false; return 1`);
+  // 英文單字／句型／片語的「去練」：直接進第 1 題
+  for (const x of ['words', 'patterns', 'phrases']) { await go('/index.html#home'); await ev(HOOK); await ev(`location.hash = '#learn/${x}/go'; return 1`); await sleep(900); assert(await ev(`return location.hash === '#quiz' && /第 1 \\/ \\d+ 題/.test(document.getElementById('app').textContent)`), '去練 ' + x + '：直接第 1 題');
+    await ev(`document.querySelector('#app .top [data-go]').click(); return 1`); assert(await ev(`return location.hash`) === '#home', '去練 ' + x + '：左上箭頭回首頁'); }
+  // #learn/words/go/<主題>：只出這個主題（記到 words:<主題>）；沒有的主題照原本的挑法
+  for (const t of ['color', 'nope']) {
+    await go('/index.html#home'); await ev(HOOK); await ev(`location.hash = '#learn/words/go/${t}'; return 1`); await sleep(900);
+    const g = await ev(`const id = document.querySelector('.qcard').dataset.qid.split(':')[1], w = DATA_WORDS.find(w => KE.wordKey(w) === id); return [location.hash, w && w.tags[0]]`);
+    assert(g[0] === '#quiz' && g[1] && (t === 'nope' || g[1] === t), '去練單字主題 ' + t + ' → ' + g);
+  }
+  await ev(`location.hash = '#learn/words'; return 1`); await sleep(300); await ev(`document.getElementById('pw').click(); return 1`); await sleep(300);
+  assert(await ev(`return document.querySelector('#app .top [data-go]').dataset.go`) === '#practice', '從單字卡頁自己進去：箭頭照舊回練習設定');
+  // 數學記得上次那一冊：開六上單元 → 回清單還是六上
+  await go('/index.html#s/math/g6a2/practice'); await ev(`location.hash = '#s/math/practice'; return 1`); await sleep(500);
+  const bk = await ev(`return [...document.querySelectorAll('.book[open]')].map(d => d.dataset.g).join() + '|' + document.querySelector('.bk-jump .primary').textContent`); assert(bk === '📗 六上|六上', '數學回清單停在六上 ' + bk);
+  await ev(`const s = JSON.parse(localStorage.getItem('ke_settings')); delete s.mbook; localStorage.setItem('ke_settings', JSON.stringify(s)); return 1`); await go('/index.html#home'); await ev(HOOK); await sleep(300);
   await shot('home-landscape');
   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一的首頁沒有 🎮 入口；換回五六年級又出現
   const pk = await ev(`const has = () => !!document.getElementById('hc-park') && !!document.getElementById('hs-parent'); KidsGrades.setMain('J1'); await new Promise(r => setTimeout(r, 100)); const j1 = [KidsGrades.mainIsland(), !document.getElementById('hc-park'), !!document.getElementById('hs-parent')]; KidsGrades.setMain('G5'); location.hash = '#home'; await new Promise(r => setTimeout(r, 300)); return { j1, g5: has() }`);

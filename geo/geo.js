@@ -576,12 +576,13 @@
       //   12-08a 起開始時這一組還沒做完（run.open）也算：每日清單連過來的組做完一定打得到勾
       var setNew = run.open || safe(function () { return KidsDaily._core.geoSetNew(run.res); }) !== false, nOld = run.res.filter(function (x) { return x.old; }).length;
       safe(function () { if (window.KidsDaily && KidsDaily.finish) KidsDaily.finish('geo', setNew); });
+      var D = safe(function () { return KidsDaily.after('g', '../'); }) || { ok: false, line: '', btn: '' }, pri = D.ok ? '' : ' primary';
       var pass = pct >= PASS, list = run.mode === 'test' ? '<div class="card">' + run.res.map(function (x, i) {
         return '<div class="ri ' + (x.ok ? 'ok' : 'no') + '" data-ok="' + x.ok + '"><span class="mk">' + (x.ok ? '✔' : '✘') + '</span><b>(' + (i + 1) + ')</b> ' + esc(x.q.q) + (x.ok ? '' : '<br><span class="right">正解：' + esc(ansText(x.q)) + '</span><br>💡 ' + esc(x.q.why)) + '</div>';
       }).join('') + '</div>' : '';
       host.innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pass ? '🏆' : '💪') + '</p><p class="res-tot" id="g-score">' + (run.mode === 'test' ? pct + ' 分' : run.ok + ' / ' + n) + '</p><p>' +
-        (run.mode === 'test' ? (pass ? '🎉 ' + PASS + ' 分以上，過關！' : '💪 再練一下，' + PASS + ' 分就過關') + '　答對 ' + run.ok + ' / ' + n + ' 題' : '答對 ' + pct + '%' + (pass ? '，這一組過關！' : '，' + PASS + '% 就過關，再試一次')) + '</p><div class="row">' +
-        (run.mode === 'test' ? '<button type="button" class="btn primary big" data-redo="t">再考一次 ▶</button>' : '<button type="button" class="btn primary big" data-redo="' + run.g + '">再做一次 ▶</button>' + (run.g < 3 ? '<button type="button" class="btn" data-go="' + (run.g + 1) + '">第 ' + (run.g + 1) + ' 組 ▶</button>' : '<button type="button" class="btn" id="go-exam">📝 去單元測驗</button>') + '<button type="button" class="btn" id="g-home">回練習首頁</button>') +
+        (run.mode === 'test' ? (pass ? '🎉 ' + PASS + ' 分以上，過關！' : '💪 再練一下，' + PASS + ' 分就過關') + '　答對 ' + run.ok + ' / ' + n + ' 題' : '答對 ' + pct + '%' + (pass ? '，這一組過關！' : '，' + PASS + '% 就過關，再試一次')) + '</p>' + D.line + '<div class="row">' + (D.ok ? D.btn : '') +
+        (run.mode === 'test' ? '<button type="button" class="btn' + pri + ' big" data-redo="t">再考一次 ▶</button>' : '<button type="button" class="btn' + pri + ' big" data-redo="' + run.g + '">再做一次 ▶</button>' + (run.g < 3 ? '<button type="button" class="btn" data-go="' + (run.g + 1) + '">第 ' + (run.g + 1) + ' 組 ▶</button>' : '<button type="button" class="btn" id="go-exam">📝 去單元測驗</button>') + '<button type="button" class="btn" id="g-home">回練習首頁</button>') + (D.ok ? '' : D.btn) +
         '</div>' + (!setNew ? oldNote('這一組已經做完了（過關或做過 2 次），這次也沒有答對還沒學會的題，不算今天的「地理 1 組」，去做下一組吧') : nOld ? oldNote('這一組有 ' + nOld + ' 題你 ⭐ 學會了（同一題答對 2 次），不算題數') : '') + '</div>' + list;
       run = null; window.scrollTo(0, 0);
     }
@@ -625,7 +626,7 @@
      登入、練習額度在錯題庫按「只練錯題」時已經過了（同數學 grade.html）；學習幣、每日紀錄同練習（coinRec）；不送 practice_round（後端沒有 geo:mistakes 白名單）。 */
   function mkPage(doc) {
     var $ = function (id) { return doc.getElementById(id); }, host = $('prac'), run = null;
-    var back = '<a class="btn primary" target="_top" href="../index.html#s/geo/mistakes">📕 回錯題庫</a>';
+    var back = '<a class="btn primary" target="_top" href="../index.html#s/geo/mistakes">📕 回錯題本</a>';
     var qs = safe(function () { return KidsMistakes.list('geo').map(function (e) { return byId(e.id); }).filter(Boolean).slice(0, KidsMistakes.ROUND); }) || [];
     doc.title = '地理錯題練習'; $('title').textContent = '📕 地理錯題練習';
     $('lede').textContent = '答錯過的題目照原來的樣子再做一次。同一題連續答對 3 次就會畢業 🎓';
@@ -651,7 +652,7 @@
       if (++run.i < run.qs.length) return one();
       var n = run.qs.length;
       host.innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (run.ok === n ? '🏆' : '💪') + '</p><p class="res-tot" id="g-score">' + run.ok + ' / ' + n + '</p><p>' +
-        (run.grad ? '🎓 有 ' + run.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p><div class="row">' + back + '</div></div>';
+        (run.grad ? '🎓 有 ' + run.grad + ' 題錯題畢業了！' : '') + KidsMistakes.leftLine('geo') + '</p><div class="row">' + back + '</div></div>';
       run = null; window.scrollTo(0, 0);
     });
     one();

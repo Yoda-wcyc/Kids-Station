@@ -36,7 +36,7 @@ function doOne(S, href, main) {
   if (h === '#en') return KD.rec('english', true, null, 0, tk(main));
   if (h === '#mistakes') return KD.rec('english', true, null, 0);   // 最少的情況：共用單字（不分年級）
   if ((m = /^#tb\/([^/]+)\/learn$/.exec(h))) return KD.rec('english', true, null, 0, tk(KG.trackOf('english', 'tb:' + m[1])));
-  if ((m = /^#learn\/(words|patterns|phrases)$/.exec(h))) return KD.rec('english', true, { words: 'word', patterns: 'sentence', phrases: 'phrase' }[m[1]], 0);
+  if ((m = /^#learn\/(words|patterns|phrases)\/go$/.exec(h))) return KD.rec('english', true, { words: 'word', patterns: 'sentence', phrases: 'phrase' }[m[1]], 0);
   if (h === '#listen') { const L = JSON.parse(st.ke_log || '[]'); L.push({ id: 'w:x' + ++seq + ':hear', m: 'words', y: 'hear', ok: 1, t: Date.now() }); st.ke_log = JSON.stringify(L); return KD.rec('english', true, 'word', 0, tk(main)); }   // 聽力題照舊也記英文，清單再扣掉
   if (h === '#s/chinese/reading') return J('kids_done', v => { v.zh = Object.assign({}, v.zh, { ['zh1-' + String(++seq).padStart(2, '0')]: Date.now() }); });
   if (/^comics\/v\d+e\d+\.html$/.test(h)) return KD.finish('comic', true);
@@ -71,6 +71,8 @@ for (const main of ['G5', 'J1', 'J2']) {
         doOne(S, href, main); const good = amt() > was; Object.keys(S.st).forEach(k => delete S.st[k]); Object.assign(S.st, bak);
         if (!good) wrong.add(`${main} ${L.next.name}：小助理挑 ${t.href} 時，主按鈕連到 ${href}，做了不算`);
         else pass++;
+        const big = /id="td-next"[^>]*>[^<]*還差 (\d+)/.exec(S.box.innerHTML), note = /td-note">還差 (\d+)/.exec(S.box.innerHTML);
+        ok(big && (!note || note[1] === big[1]) && !!note === !sub, `${main} ${L.next.name}：大按鈕和那一列的「還差」不能是兩個數字 ${big && big[0].slice(-20)} | ${note && note[0]}`);
         const took = href === t.href.replace('index.html', ''); if (took) used++;
         ok(took ? !more.length : more.length === 1, `${main} ${L.next.name}：小助理那一項沒被主按鈕用掉就要在「其他任務」 ${href} ${more}`);
       }

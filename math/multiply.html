@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>乘法快算</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 body{background:var(--bg)}
 [hidden]{display:none!important}
@@ -81,7 +81,7 @@ body{background:var(--bg)}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="multiply.js?v=9a5727705a"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
@@ -246,7 +246,7 @@ function draw() {
   var h, W = Q.c != null, story = W ? '<p class="wq" id="wq" style="font-size:1.25rem;line-height:1.75;font-weight:700;text-align:left;margin:0 0 10px">' + esc(X.wordText(Q)) + '</p>' : '', u = W ? ' ' + esc(X.wordUnit(Q)) : '';
   if (W && Q.done) {
     h = story + '<div class="qbig">' + Q.a + ' × ' + Q.b + ' ＝ ' + (Q.a * Q.b) + u + '</div><p class="full" id="full">' + esc(X.full(Q.a, Q.b)) + '</p>' +
-      '<p>' + (Q.wrong ? '💪 這題收進 📕 錯題庫了，之後再練一次。' : '🎉 第一次就答對！') + '</p><div class="row"><button type="button" class="btn primary big" id="next">' + (R.idx + 1 < n ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
+      '<p>' + (Q.wrong ? '💪 這題收進 📕 錯題本了，之後再練一次。' : '🎉 第一次就答對！') + '</p><div class="row"><button type="button" class="btn primary big" id="next">' + (R.idx + 1 < n ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   } else if (W) {
     h = story + '<div class="qbig"><span>答：</span><input class="ans-in" id="ans" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="6" aria-label="答案"><span>' + u + '</span></div>' +
       (Q.showFull ? '<p class="full">' + esc(X.full(Q.a, Q.b)) + '</p>' : '') + '<div class="row"><button type="button" class="btn primary big" id="ok">確定</button>' +
@@ -254,7 +254,7 @@ function draw() {
   } else if (Q.done) {
     var more = R.idx + 1 < n;
     h = '<div class="qbig">' + Q.a + ' × ' + Q.b + ' ＝ ' + (Q.a * Q.b) + '</div><p class="full" id="full">' + esc(X.full(Q.a, Q.b)) + '</p>' +
-      '<p>' + (Q.wrong ? '💪 這題收進 📕 錯題庫了，之後再練一次。' : '🎉 第一次就答對！') + '</p><div class="row"><button type="button" class="btn primary big" id="next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
+      '<p>' + (Q.wrong ? '💪 這題收進 📕 錯題本了，之後再練一次。' : '🎉 第一次就答對！') + '</p><div class="row"><button type="button" class="btn primary big" id="next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   } else if (gridOn()) {
     h = '<div class="qbig">' + Q.a + ' × ' + Q.b + ' ＝ ？</div>' + gridHTML(Q.V) + '<p class="full" id="gfull"' + (Q.showFull ? '' : ' hidden') + '>' + esc(X.full(Q.a, Q.b)) + '</p>' +
       '<div class="row"><button type="button" class="btn primary big" id="ok">確定</button><button type="button" class="btn sm" id="tip">💡 看拆解</button><button type="button" class="btn sm" id="grid-off">改成直接寫答案</button></div>';
@@ -338,10 +338,10 @@ function end() {
     h = '<p class="big">' + (pass ? '🏆' : '💪') + '</p><p class="score" id="end-score">' + R.ok + ' / ' + n + '</p>' +
       '<div class="stat"><span id="end-acc">答對 ' + s.acc + '%</span><span>總共 ' + s.total.toFixed(1) + ' 秒</span><span id="end-avg">平均每題 ' + s.avg.toFixed(1) + ' 秒</span></div>' +
       '<p class="pass ' + (pass ? 'y' : 'n') + '" id="end-pass">' + (pass ? '✅ 達標：答對 90% 以上、平均 ' + lim + ' 秒內！' : '還差一點：要答對 90% 以上，而且平均每題 ' + lim + ' 秒內') + '</p>' +
-      (R.wrongList.length ? '<div class="wl"><b>答錯的題（已收進 📕 錯題庫）：</b><br>' + R.wrongList.map(function (w) { return esc(w.a + '×' + w.b + '：你寫 ' + w.v + '　→ ' + X.full(w.a, w.b)); }).join('<br>') + '</div>' : '');
-  } else h = '<p class="big">' + (R.ok === n ? '🏆' : '💪') + '</p><p class="score" id="end-score">' + R.ok + ' / ' + n + '</p><p>第一次就答對 ' + R.ok + ' 題' + (R.grad ? '，🎓 有 ' + R.grad + ' 題錯題畢業了！' : R.ok < n ? '；答錯的題在 📕 錯題庫。' : '！') + '</p>';
-  h += '<div class="row">' + (R.mk ? (MK ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore() : '<button type="button" class="btn primary big" id="home">回錯題重練</button>')
-    : '<button type="button" class="btn primary big" id="again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div>';
+      (R.wrongList.length ? '<div class="wl"><b>答錯的題（已收進 📕 錯題本）：</b><br>' + R.wrongList.map(function (w) { return esc(w.a + '×' + w.b + '：你寫 ' + w.v + '　→ ' + X.full(w.a, w.b)); }).join('<br>') + '</div>' : '');
+  } else h = '<p class="big">' + (R.ok === n ? '🏆' : '💪') + '</p><p class="score" id="end-score">' + R.ok + ' / ' + n + '</p><p>第一次就答對 ' + R.ok + ' 題' + (R.grad ? '，🎓 有 ' + R.grad + ' 題錯題畢業了！' : R.ok < n && !R.mk ? '；答錯的題收進 📕 錯題本了。' : '！') + '</p>' + (R.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '');
+  h += '<div class="row">' + (R.mk ? (MK ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore() : '<button type="button" class="btn primary big" id="home">回錯題重練</button>')
+    : '<button type="button" class="btn primary big" id="again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div>';
   $('end').innerHTML = h;
   window.scrollTo(0, 0);
 }
@@ -392,12 +392,12 @@ if (MK) {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <script>if (window.MXPage && MXPage.paintDone) MXPage.paintDone();</script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

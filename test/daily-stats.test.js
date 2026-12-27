@@ -148,7 +148,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     // 14 天外收進「展開全部」；未來日期不顯示
     let far = {}; for (const n of [0, 5, 20, 40]) far = SM.ddAdd(far, 'x', NOW - n * DAY, 'e', true);
     far = SM.mergeDd(far, { x: SM.ddDay(NOW + 3 * DAY) + 'e1' }, NOW);
-    const vf = view({ dd: far }), hf = KD.cardHtml(vf, today), split = hf.split('<details');
+    const vf = view({ dd: far }), hf = KD.cardHtml(vf, today), split = hf.slice(hf.indexOf('id="dlBox"')).split('<details id="dlMore"');
     ok(vf.rows[0].day === today && split.length === 2 && split[0].includes(`data-day="${day(5)}"`) && !split[0].includes(`data-day="${day(20)}"`) && split[1].includes(`data-day="${day(40)}"`), 'older than 14 days folded; future dates ignored');
     ok(!hf.includes('<details id="dlMore" open') && KD.cardHtml(vf, today, true).includes('<details id="dlMore" open'), 'expanded state kept');
   }
@@ -222,7 +222,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     ok(/^\d{6}e72,1j25p10$/.test(sd.iPad), 'compact: e72,1j25p10 ' + sd.iPad);
     let cs = KD.checkDay(SM.ddSum(sd)[today], 0, G), en = cs.rows[0];
     ok(en.n === 72 && en.goal === 100 && !en.done && en.subs.length === 2 && en.subs[0].n === 25 && en.subs[0].goal === 30 && !en.subs[0].done && en.subs[1].n === 10 && en.subs[1].done, 'english 72/100, 句型 25/30, 片語 10/10 ✓ ' + JSON.stringify(en.subs));
-    ok(en.left === 28 && en.subLeft === 5 && /#learn\/patterns$/.test(en.href) && /#learn\/phrases$/.test(en.subs[1].href), 'left = max(100-72, sub left); row goes to the unmet sub ' + en.href);
+    ok(en.left === 28 && en.subLeft === 5 && /#learn\/patterns\/go$/.test(en.href) && /#learn\/phrases\/go$/.test(en.subs[1].href), 'left = max(100-72, sub left); row goes to the unmet sub ' + en.href);
     ok(cs.total === 5 && cs.rows.map(r => r.key).join() === 'e,m,r,h,g', 'five items from 11/09');
     const full = { e: [100, 100], j: [29, 29], p: [10, 10], m: [30, 30], u: [20, 20], f: [10, 10], v: [1, 1], w: [1, 1] };
     cs = KD.checkDay(full, 2, G);
@@ -237,7 +237,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     for (let i = 0; i < 5; i++) { wd = SM.ddAdd(wd, 'iPad', NOW, 'e', true); wd = SM.ddAdd(wd, 'iPad', NOW, 'j', true); }
     ok(/^\d{6}d12e17,1j5$/.test(wd.iPad), 'compact: d12e17,1j5 ' + wd.iPad);
     en = KD.checkDay(SM.ddSum(wd)[today], 0, G3).rows[0];
-    ok(en.n === 17 && en.goal === 30 && !en.done && en.subs.map(s => s.name + s.n + '/' + s.goal + (s.done ? '✓' : '')).join() === '單字12/20,句型5/5✓,片語0/5' && en.left === 13 && en.subLeft === 13 && /#learn\/words$/.test(en.href), 'english 17/30: 單字 12/20、句型 5/5 ✓、片語 0/5 → goes to word cards ' + JSON.stringify(en.subs));
+    ok(en.n === 17 && en.goal === 30 && !en.done && en.subs.map(s => s.name + s.n + '/' + s.goal + (s.done ? '✓' : '')).join() === '單字12/20,句型5/5✓,片語0/5' && en.left === 13 && en.subLeft === 13 && /#learn\/words\/go$/.test(en.href), 'english 17/30: 單字 12/20、句型 5/5 ✓、片語 0/5 → goes to word practice ' + JSON.stringify(en.subs));
     ok(!KD.checkDay({ e: [40, 40], j: [5, 5], p: [5, 5], d: [19, 19] }, 0, G3).rows[0].done && KD.checkDay({ e: [30, 30], j: [5, 5], p: [5, 5], d: [20, 20] }, 0, G3).rows[0].done, '單字 19/20 → not done; 20＋5＋5 → english ✓');
     ok(!KD.checkDay({ e: [60, 60], j: [30, 30], p: [30, 30] }, 0, G3).rows[0].done && KD.checkDay({ e: [100, 100], j: [30, 30], p: [10, 10], d: [99, 99] }, 0, G).rows[0].done && !KD.checkDay({ e: [100, 100], d: [99, 99] }, 0, G).rows[0].subs.some(s => s.key === 'word'), 'lots of 句型片語 do not cover 單字; days before 11/24 have no 單字 sub-goal');
     const tw = KD.checkText(KD.checkDay({ e: [22, 20], d: [12, 12], j: [5, 5], p: [5, 5] }, 0, G3));
@@ -488,7 +488,7 @@ const view = o => KD.view(Object.assign({ today, ev: {} }, o));
     const vy = view({ dd: dy }), r0 = vy.rows[0];
     ok(r0.n === 10 && r0.prep === 6 && r0.subj.map(s => s.name).join() === '數學' && KD.cardHtml(vy, today).includes('其中 🚀 先修 6 題（加分，不算清單）'), 'daily row: y shown as 其中先修, not added to the total');
     const wk = KD.week(vy, today), wh = KD.weekHtml(wk, null);
-    ok(wk.prep === 6 && wk.prevPrep === 4 && wk.n === 10 && /<tr id="wkPrep"><td>🚀 國一先修[\s\S]*?<\/td><td>6<\/td><td>—<\/td><td>4<\/td><\/tr>/.test(wh) && !KD.weekHtml(KD.week(view({ dd: add({}, 'x', NOW, 'm', true, 3) }), today), null).includes('wkPrep'), 'weekly report: 🚀 國一先修 6 (prev 4); no row without prep ' + wk.prep);
+    ok(wk.prep === 6 && wk.prevPrep === 4 && wk.n === 10 && /<p id="wkPrep">🚀 國一先修做了 <b>6<\/b> 題（再前 7 天 4 題）/.test(wh) && !KD.weekHtml(KD.week(view({ dd: add({}, 'x', NOW, 'm', true, 3) }), today), null).includes('wkPrep'), 'weekly report: 🚀 國一先修 6 (prev 4); no row without prep ' + wk.prep);
     // 同步預算：y 只是 dd 多一個代碼，DD_MAX 不放寬；五項天天做滿＋每天先修 20 題 → 上限內、最新 14 天都在
     const fy = []; for (let i = 0; i < 90; i++) fy.push(SM.ddDay(NOW - i * DAY) + 'c12,2d20e100,10f10g10,2h5,1i10,1j30k1m40,6o2p10u20v1w1y20');
     const ny = SM.normDd({ d0abcdefgh12345: fy.reverse().join(';') }, NOW), ky = Object.keys(SM.ddSum(ny)).sort();

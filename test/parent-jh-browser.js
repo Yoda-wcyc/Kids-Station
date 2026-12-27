@@ -63,14 +63,14 @@ async function run() {
   await UNLOCK();
   await ONLY('pg-report');
   // 1＋3 這週報告各科表、本週學習摘要
-  const rp = await ev(`const T = s => (document.querySelector(s) || {}).innerText || ''; return { wk: T('#wkSubj'), kas: [...document.querySelectorAll('#kas-parent tr[data-k]')].map(r => r.dataset.k).join(), kasT: T('#kas-parent'), rep: T('#pg-report') }`);
+  const rp = await ev(`const T = s => (document.querySelector(s) || {}).innerText || ''; return { wk: T('#wkSubj'), kasT: T('#kas-parent'), rep: T('#pg-report') }`);
   assert(/國文/.test(rp.wk) && /數學/.test(rp.wk) && !/國語|社會/.test(rp.wk), '1 這週報告各科表：國二有國文、數學（12-23 起）、英文（國語改國文） ' + rp.wk.replace(/\s+/g, ' '));
-  assert(rp.kas === 'chinese,math,english' && /國文/.test(rp.kasT) && !/國語|社會|自然|AI/.test(rp.kasT), '1 本週學習摘要科目表：國文、數學、英文 ' + rp.kas);
-  assert(!/天平|臺灣的位置|閱讀素養/.test(rp.kasT), '1 建議今天做：沒有天平、社會臺灣的位置、國語閱讀 ' + (rp.kasT.split('建議今天做')[1] || '').replace(/\s+/g, ' ').slice(0, 200));
+  assert(!/國語|社會|自然|AI/.test(rp.wk + rp.kasT), '1 各科表、小助理的建議：沒有國二島還沒做的科 ' + rp.wk.replace(/\s+/g, ' '));
+  assert(!/天平|臺灣的位置|閱讀素養/.test(rp.kasT), '1 小助理的加分建議：沒有天平、社會臺灣的位置、國語閱讀 ' + (rp.kasT.split('想多練時可以做')[1] || '').replace(/\s+/g, ' ').slice(0, 200));
   assert(!/國語/.test(rp.rep), '3 這週報告整組沒有「國語」 ' + (rp.rep.match(/.{0,20}國語.{0,20}/g) || []).join(' | '));
-  // 6 最需要加強、各主題正確率
-  const wk6 = await ev(`const h = [...document.querySelectorAll('#pg-report h2')].find(x => /最需要加強/.test(x.textContent)); return { li: [...h.parentNode.querySelectorAll('li')].map(x => x.textContent), mod: [...document.querySelectorAll('#tt tbody tr')].map(r => r.cells[1].textContent) }`);
-  assert(wk6.li.length && wk6.li.every(x => !/（）/.test(x)) && wk6.li.some(x => /八上 Unit 1[^（]*（課本）/.test(x)), '6 最需要加強：括號填「課本」、沒有空括號 ' + wk6.li.join(' / '));
+  // 6 英文各主題正確率（12-27：「最需要加強的 5 個主題」併進來，最低的排前面）
+  const wk6 = await ev(`const R = [...document.querySelectorAll('#tt tbody tr')]; return { li: R.map(r => r.cells[0].textContent + '｜' + r.cells[1].textContent), acc: R.map(r => parseInt(r.cells[4].textContent, 10)), mod: R.map(r => r.cells[1].textContent) }`);
+  assert(wk6.li.some(x => /八上 Unit 1.*｜課本/.test(x)) && wk6.acc.every((x, i) => !i || x >= wk6.acc[i - 1]), '6 各主題正確率：課本題寫「課本」、從最低的排起 ' + wk6.li.join(' / '));
   assert(wk6.mod.length && wk6.mod.every(x => x.trim()), '6 各主題正確率：單元欄不空 ' + wk6.mod.join(','));
   const lk = await ev(`const a = document.querySelector('a[href="mistakes.html?all=1"]'); return a ? a.closest('.pg-cat').id + '｜' + a.textContent : ''`);
   assert(/^pg-report｜/.test(lk), '7 家長解鎖後：這週報告有錯題本全部的入口 ' + lk);
@@ -126,8 +126,8 @@ async function run() {
   // 五六年級主年級：摘要不變（6 科、國語、數學）
   await go('/index.html'); await ev(SEED('G5')); await ev(HOOK); await ev(RECS);
   await go('/index.html?s=3#parent'); await UNLOCK(); await ONLY('pg-report');
-  const g5 = await ev(`return { kas: [...document.querySelectorAll('#kas-parent tr[data-k]')].map(r => r.dataset.k).join(), kasT: document.getElementById('kas-parent').innerText, wk: document.getElementById('wkSubj').innerText }`);
-  assert(g5.kas === 'chinese,math,social,science,english,ai' && /國語/.test(g5.kasT) && /數學/.test(g5.wk) && /國語/.test(g5.wk), '五六年級主年級：摘要 6 科、國語，這週報告照列數學 ' + g5.kas);
+  const g5 = await ev(`return { wk: document.getElementById('wkSubj').innerText }`);
+  assert(/國語/.test(g5.wk) && /數學/.test(g5.wk), '五六年級主年級：各科表是國語、照列數學 ' + g5.wk.replace(/\s+/g, ' '));
   await shotEl('06-五六年級-這週報告與學習摘要', '#pg-report');
   assert(!errors.length, 'JS 錯誤 0 ' + errors.join(' | '));
 }

@@ -21,7 +21,7 @@
      頁面藏起來就停；連續失敗 40 秒、80 秒、最多 2 分鐘再試。
    - 合併到新資料：馬上重讀資料（KEApp.reloadData、'kesync-data' 事件），畫面重畫的 'kids-sync-updated' 事件（首頁＋同網域子框）
      作答中先不發（KESync.hold／release；英文作答頁由 app.js 掛），這一輪結束才發。
-   - 頁角（登入小元件旁）小雲朵：☁️ 已同步・剛剛／x 分鐘前、⏳ 上傳中、📴 離線（恢復後自動補傳）；點一下看最後同步時間。
+   - 頁角（登入小元件旁）小雲朵：☁️ 已存好（點一下看幾分鐘前存的）、⏳ 上傳中、📴 離線（恢復後自動補傳）；點一下看最後同步時間。
    2026-11-19 跨裝置進度對不上（家長：三台都按「立刻上傳並同步」還是不一樣；兩台 iPad 都是主畫面 App）：
    - 同步範圍加 pg（syncmerge.js：漫畫看過的話、動畫教學、作文完成、英檢成績／模擬考／寫作口說、社會自然單元測驗與段考模擬、
      素養題組、閃卡、應用題分級、國語閱讀／成語的最佳％與次數），本機 key 照舊、只是讀寫時轉成 pg；舊版會丟掉 pg，新版下次同步從本機補回。
@@ -512,7 +512,7 @@
       err: lastErr, dirty: dirty() || owe, lastUp: st.lastUp || null, lastDown: st.lastDown || null, tail: st.code ? String(st.code).slice(-2) : '', bytes: +st.bytes || 0, held: +st.held || 0, app: standalone() ? 'home' : 'browser', localOnly: localOnly() };
   }
 
-  // ---------- 頁角小雲朵（登入小元件旁）：☁️ 已同步・剛剛／⏳ 上傳中／📴 離線；點一下看最後同步時間 ----------
+  // ---------- 頁角小雲朵（登入小元件旁）：☁️ 已存好／⏳ 上傳中／📴 離線；點一下看最後同步時間 ----------
   let cloud = null, bubble = null, bubbleT = null, cssDone = false;
   function cloudCss() {
     if (cssDone) return; cssDone = true;
@@ -531,7 +531,7 @@
     if (lastErr) return { i: '⚠️', t: '沒同步', cls: 'ks-err', long: '沒同步：' + lastErr + (st.pending ? '。這台有紀錄還沒送出，不會不見' : '') };
     if (st.pending || pusher.pending()) return { i: '⏳', t: '上傳中', cls: 'ks-busy', long: '正在上傳學習紀錄…' };
     const ms = lastMs();
-    return { i: '☁️', t: ms ? SA.ago(ms) : '同步', cls: '', long: ms ? '已同步・' + SA.ago(ms) : '還沒有同步過' };
+    return { i: '☁️', t: ms ? '已存好' : '還沒存', cls: '', long: ms ? '學習紀錄已經存好・' + SA.ago(ms) : '還沒有同步過' };
   }
   function paintCloud() {
     if (!document.body) return;

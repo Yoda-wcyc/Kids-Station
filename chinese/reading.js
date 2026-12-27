@@ -172,7 +172,7 @@
     // ⭐ 學會了的題排到最後（2026-12-03）；「這篇做滿 2 次就不算」的舊規則照舊（old）
     R = { art: a, items: ZR.learnedLast(a.qs, function (q) { return okN(ZR.mkId(a, q)); }).map(function (q) { var it = newItem(q); if (ZR.isOpen(q) && old[q.id]) it.text = old[q.id]; return it; }), started: true, reported: false, last: 0, old: done2(a.id) };
     paintQs(); document.getElementById('jump').hidden = false;
-    if (again) document.getElementById('qs').scrollIntoView({ block: 'start' });
+    var q0 = document.getElementById('zq0'); if (q0) q0.scrollIntoView({ block: 'start' });   // 直接到第 1 題
   }
   function paintQs() {
     var Q = document.getElementById('qs'); if (!Q) return;
@@ -185,6 +185,8 @@
     Q.innerHTML = '<h2>✏️ 作答（' + R.items.filter(function (x) { return x.done; }).length + ' / ' + n + '）</h2>' + R.items.map(cardHTML).join('') + '<div id="zr-res"></div>';
     paintResult();
   }
+  function jumpBtn() { if (R && R.items) ZR.jumpBtn(R.items); }
+  window.addEventListener('scroll', jumpBtn, { passive: true });
   function paintHead() { var h = document.querySelector('#qs h2'); if (h && R.started && !MK) h.textContent = '✏️ 作答（' + R.items.filter(function (x) { return x.done; }).length + ' / ' + R.items.length + '）'; }
   function nextArt(cur) {
     var c = ARTS.filter(function (a) { return a.id !== cur && unlocked(a.lv) && !isDone(a.id); });
@@ -195,18 +197,18 @@
     if (!R.items.every(function (x) { return x.done; })) { el.innerHTML = ''; return; }
     if (MK) {
       var n = R.items.length;
-      el.innerHTML = '<div class="card zr-res result" id="mkResult"><div class="score">' + R.ok + ' / ' + n + '</div>' + (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '<p>同一題連續答對 3 次就會畢業喔！</p>') +
-        '<div class="btns"><a class="btn primary" href="../index.html#s/chinese/mistakes" target="_top">📕 回錯題庫</a></div></div>';
+      el.innerHTML = '<div class="card zr-res result" id="mkResult"><div class="score">' + R.ok + ' / ' + n + '</div>' + (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '') + '<p>' + KidsMistakes.leftLine('chinese') + '</p>' +
+        '<div class="btns"><a class="btn primary" href="../index.html#s/chinese/mistakes" target="_top">📕 回錯題本</a></div></div>';
       return;
     }
-    var g = R.grade, nx = nextArt(R.art.id);
+    var g = R.grade, nx = nextArt(R.art.id), D = window.KidsDaily && KidsDaily.after ? KidsDaily.after('r', '../') : { ok: false, line: '', btn: '' };
     el.innerHTML = '<div class="card zr-res result" id="zr-result" data-pass="' + (g.pass ? 1 : 0) + '"><div class="party">' + (g.pass ? '🎉' : '💪') + '</div><div class="score">' + g.ok + ' / ' + g.n + '</div>' +
       '<p>自動判分題答對 ' + g.pct + '%・想一想 ' + (g.openDone ? '都寫了 ✅' : '還沒寫完') + '</p>' +
-      (g.pass ? '<p><b>完成這篇了！</b></p>' : '<p>差一點點：自動判分題答對 ' + ZR.PASS + '% 以上、想一想都寫了，才算完成這篇。回去再讀一次文章，再試試看！</p>') +
-      '<div class="btns"><button type="button" class="btn" data-z="again">🔁 再做一次</button><a class="btn" href="reading.html">📚 文章列表</a>' + (g.pass && nx ? '<a class="btn primary" href="reading.html?a=' + nx.id + '">下一篇 ▶</a>' : '') + '</div></div>';
+      (g.pass ? '<p><b>完成這篇了！</b></p>' : '<p>差一點點：自動判分題答對 ' + ZR.PASS + '% 以上、想一想都寫了，才算完成這篇。回去再讀一次文章，再試試看！</p>') + D.line +
+      '<div class="btns">' + D.btn + '<button type="button" class="btn' + (g.pass || D.ok ? '' : ' primary') + '" data-z="again">🔁 再做一次</button><a class="btn" href="reading.html">📚 文章列表</a>' + (g.pass && nx ? '<a class="btn' + (D.ok ? '' : ' primary') + '" href="reading.html?a=' + nx.id + '">下一篇 ▶</a>' : '') + '</div></div>';
   }
   function finishIfDone() {
-    paintHead();
+    paintHead(); jumpBtn();
     if (R.reported || !R.items.every(function (x) { return x.done; })) return;
     R.reported = true;
     if (MK) { coinRound('chinese:mistakes', R.ok, R.items.length); paintResult(); return; }
@@ -234,7 +236,7 @@
   function mkList() { return KidsMistakes.list('chinese', '', true).filter(function (e) { return !/^jc:/.test(e.id); }); }   // 📙 國中國文（jc:）的錯題在 chinese/jh/jh.html?mistakes=1 練
   function mkView() {
     document.title = '國語錯題練習｜小朋友學習站';
-    var back = '<a class="btn" href="../index.html#s/chinese/mistakes" target="_top">← 回錯題庫</a>';
+    var back = '<a class="btn" href="../index.html#s/chinese/mistakes" target="_top">← 回錯題本</a>';
     if (window.KidsAuth && !loggedOK()) {
       box.innerHTML = '<div class="zr-wrap">' + top('📕 國語錯題練習', back) + '<div class="card center"><p>要先登入，才可以練錯題喔！</p><button type="button" class="btn primary" data-z="mkLogin">🔑 登入後開始</button></div></div>';
       return;
@@ -276,7 +278,7 @@
     else if (a === 'mkLogin') { if (gate(function () { mkView(); })) mkView(); }
     else if (a === 'toArt') { var art = document.getElementById('art'); if (art) art.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (a === 'toQs') {
-      var j = R && R.items ? R.items.findIndex(function (x) { return !x.done; }) : -1, el = document.getElementById('zq' + (j < 0 ? (R ? R.last : 0) : j)) || document.getElementById('qs');
+      var j = R && R.items ? R.items.findIndex(function (x) { return !x.done; }) : -1, el = (j < 0 && document.getElementById('zr-result')) || document.getElementById('zq' + (j < 0 ? (R ? R.last : 0) : j)) || document.getElementById('qs');
       if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } else if (a === 'open') {
       var c = z.closest('.zr-q'), n = +c.getAttribute('data-i'), item = R.items[n], ta = c.querySelector('textarea');

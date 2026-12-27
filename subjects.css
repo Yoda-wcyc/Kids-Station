@@ -7,7 +7,7 @@
 .nb-back{min-height:48px;white-space:nowrap}
 .nb-t{flex:1 1 auto;min-width:0;font-size:1.3rem;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 「我」：🪙（kids-coins.js）⭐（這裡）👋／🔑（kids-auth.js）排右邊 */
-.me-star{display:inline-flex;align-items:center;min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card-2,#fff8ec);font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 0 var(--line)}
+.me-star{display:inline-flex;align-items:center;font-family:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:44px;padding:4px 14px;border-radius:999px;border:2px solid var(--line);background:var(--card-2,#fff8ec);font-size:1rem;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 2px 0 var(--line)}
 #subjects .subj-in .kc-badge{order:2}#subjects .subj-in .me-star{order:3}#subjects .subj-in .ka-chip{order:4}
 body.has-subjects .top{top:var(--subj-h)}
 #subject{max-width:980px;margin:0 auto;padding:12px 16px 40px}
@@ -95,7 +95,9 @@ body.home-page #all-row{display:flex}
 /* 單元卡：一樣大、說明最多兩行；冊別可收合 */
 .tiles-even{grid-auto-rows:1fr}
 .tiles-even .tile small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-align:center}
-.book{margin:0 0 8px}
+.book{margin:0 0 8px;scroll-margin-top:90px}
+.bk-jump{display:flex;gap:8px;margin:0 0 12px}
+.bk-jump .btn{flex:1 1 0;min-width:0;min-height:48px;padding:6px 4px}
 summary.tiles-h{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700;background:var(--card,#fff);border:var(--bw,2px) solid var(--card-line,var(--line));border-radius:14px;padding:6px 14px;margin:0 0 10px;list-style-position:inside}
 summary.tiles-h::after{content:'▾';margin-left:auto;color:var(--muted)}
 .book[open]>summary.tiles-h::after{content:'▴'}

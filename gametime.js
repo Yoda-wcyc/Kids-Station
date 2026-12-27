@@ -45,6 +45,13 @@
     if (l > 0) return '🎮 剩 ' + Math.ceil(l / 60) + ' 分';
     return lockOf(s, 0) === 'cap' ? '🎮 明天再玩' : '🎮 用學習幣換';
   }
+  // 學習島遊樂園說明卡那一句：還剩幾分鐘、怎麼再換（數字都從 status 來）；不知道＝''
+  function cardText(s) {
+    if (!valid(s) || !s.enabled) return '';
+    if (lockOf(s, 0) === 'cap') return '今天已經玩滿 ' + Math.round(s.dailyCapSec / 60) + ' 分鐘，明天再來玩。';
+    var l = left(s, 0);
+    return (l > 0 ? '還可以玩 ' + Math.ceil(l / 60) + ' 分鐘。用完了' : '遊戲時間用完了，') + '進遊戲裡可以用 ' + s.blockCoins + ' 枚學習幣換 ' + fmt(s.blockSec).replace(/ 分$/, ' 分鐘') + (s.bonusGrantedToday ? '。' : '；做完今天的清單，再送 ' + Math.round(bonusSec(s) / 60) + ' 分鐘。');
+  }
   // 每日清單送時間：這個帳號今天問過了沒（kids_gt_bonus＝'帳號|台北日期'；快取說今天領過也算）
   function bonusDue(stored, mid, day, cachedS) { return !!mid && stored !== mid + '|' + day && !(cachedS && cachedS.bonusGrantedToday); }
   // 每日清單送幾秒：後端 status 的 dailyBonusSec（＝GT_DAILY_BONUS_SEC）；舊後端沒給才用預設（只寫這一處）
@@ -197,7 +204,7 @@
     return { start: start, refresh: refresh, tick: tick, hide: hide, online: online, flush: flush, ask: ask, no: no, yes: yes, state: state, adopt: adopt, cached: cached, cache: cache };
   }
 
-  var core = { valid: valid, left: left, lockOf: lockOf, packs: packs, fmt: fmt, clock: clock, tpeDay: tpeDay, rollDay: rollDay, entryText: entryText, bonusDue: bonusDue, bonusSec: bonusSec, grantText: grantText, jwtSub: jwtSub, NOT_DEPLOYED: NOT_DEPLOYED, REPORT_SEC: REPORT_SEC, USE_MAX: USE_MAX, make: make };
+  var core = { valid: valid, left: left, lockOf: lockOf, packs: packs, fmt: fmt, clock: clock, tpeDay: tpeDay, rollDay: rollDay, entryText: entryText, cardText: cardText, bonusDue: bonusDue, bonusSec: bonusSec, grantText: grantText, jwtSub: jwtSub, NOT_DEPLOYED: NOT_DEPLOYED, REPORT_SEC: REPORT_SEC, USE_MAX: USE_MAX, make: make };
   if (typeof module !== 'undefined' && module.exports) module.exports = core;
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
 
@@ -354,6 +361,7 @@
       function (e) { peekBusy = false; if (e && NOT_DEPLOYED[e.code] === 1) { store.del('kids_gt_status'); emitChange(); } return null; });
   }
   function entry() { return loggedIn() ? entryText(cachedStatus()) : ''; }
+  function card() { return loggedIn() ? cardText(cachedStatus()) : ''; }
   var bonusBusy = false, bonusAt = 0;
   function dailyDone(day) {
     try {
@@ -378,23 +386,27 @@
   }
   function bindParent(root) {
     var box = root && root.querySelector('#gtBody'); if (!box) return;
-    var say = function (t, ok) { var m = box.querySelector('#gtMsg'); if (m) { m.textContent = t; m.style.color = ok ? 'var(--ok-ink,#1f7a45)' : ''; } };
+    var say = function (t, ok) { var m = box.querySelector('#gtMsg'); if (m) { m.textContent = t; m.style.color = ok ? 'var(--ok-ink,#1f7a45)' : ok === false ? 'var(--no-ink,#b4232a)' : ''; } };
     var paint = function (s) {
+      var wasOpen = (box.querySelector('#gtMore') || {}).open;
       var u = Math.round(s.todayUsedSec / 60), l = Math.floor(left(s, 0) / 60);
-      box.innerHTML = (s.enabled ? '<p>今天已玩 <b>' + u + '</b> 分，今天還能玩 <b>' + l + '</b> 分（存著的遊戲時間 ' + fmt(s.balanceSec) + '；每天最多 ' + Math.round(s.dailyCapSec / 60) + ' 分）。</p>'
+      box.innerHTML = (s.enabled ? '<p>今天已玩 <b>' + u + '</b> 分，今天還能玩 <b>' + l + '</b> 分。</p>'
           : '<p>今天已玩 <b>' + u + '</b> 分（現在不收費：只記錄玩了多久，不扣學習幣、不扣存著的時間）。</p>')
-        + '<p class="muted">小朋友用花用罐的學習幣買：' + s.blockCoins + ' 幣＝' + fmt(s.blockSec) + '（一次 1～4 包）；完成每日清單送 ' + fmt(bonusSec(s)) + '；用剩的留到隔天。</p>'
-        + '<div class="row wrap"><label class="ck"><input type="checkbox" id="gtOn"' + (s.enabled ? ' checked' : '') + '> 要用學習幣買遊戲時間（關掉＝三個遊戲都不限時間）</label></div>'
-        + '<div class="row wrap"><label>每天上限 <input type="number" class="code-in" id="gtCap" min="0" max="240" step="5" inputmode="numeric" value="' + Math.round(s.dailyCapSec / 60) + '" aria-label="每天上限（分鐘）"> 分鐘</label>'
-        + '<label>加送 <input type="number" class="code-in" id="gtGrant" min="0" max="120" step="5" inputmode="numeric" value="0" aria-label="加送時間（分鐘）"> 分鐘</label></div>'
+        + '<div class="row wrap"><label>每天上限 <input type="number" class="code-in" id="gtCap" min="0" max="240" step="5" inputmode="numeric" value="' + Math.round(s.dailyCapSec / 60) + '" aria-label="每天上限（分鐘）"> 分鐘</label></div>'
+        + '<details class="dg-how" id="gtMore"><summary>說明：遊戲時間怎麼來、多送幾分鐘</summary>'
+        + '<p>孩子做題賺學習幣，' + s.blockCoins + ' 枚換 ' + fmt(s.blockSec) + '，一次最多換 ' + fmt(PACKS * s.blockSec) + '；做完當天的清單，再送 ' + fmt(bonusSec(s)) + '。沒玩完的會存起來，現在存著 ' + fmt(s.balanceSec) + '。存得再多，一天也只能玩到「每天上限」。</p>'
+        + '<div class="row wrap"><label class="ck"><input type="checkbox" id="gtOn"' + (s.enabled ? ' checked' : '') + '> 要用學習幣換遊戲時間（關掉＝三個遊戲都不限時間）</label></div>'
+        + '<div class="row wrap"><label>這次多送 <input type="number" class="code-in" id="gtGrant" min="0" max="120" step="5" inputmode="numeric" value="0" aria-label="加送時間（分鐘）"> 分鐘</label></div><p class="muted">按儲存送一次，不是每天都送。沒玩完的會留到明天。</p></details>'
         + '<div class="row wrap"><input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="gtPin" placeholder="家長密碼" aria-label="家長密碼"><button class="btn primary" id="gtSave">儲存</button></div>'
         + '<p class="muted" id="gtMsg" role="status" aria-live="polite"></p>';
+      box.querySelector('#gtMore').open = !!wasOpen;
       box.querySelector('#gtSave').onclick = save;
     };
     var save = function () {
       var b = box.querySelector('#gtSave'), pin = box.querySelector('#gtPin').value.trim(), cap = +box.querySelector('#gtCap').value, grant = +box.querySelector('#gtGrant').value || 0;
       if (!(Math.floor(cap) === cap && cap >= 0 && cap <= 240)) return say('每天上限要 0～240 分鐘。');
       if (!(Math.floor(grant) === grant && grant >= 0 && grant <= 120)) return say('加送一次最多 120 分鐘。');
+      if (!pin) { box.querySelector('#gtPin').focus(); return say('還沒儲存。請先輸入家長密碼。', false); }
       var P = W.KSParentPin;
       if (!P || !P.verify(pin)) return say(P && P.lockLeft && P.lockLeft() ? '密碼錯太多次，15 分鐘後再試。' : '家長密碼不對。');
       var body = { token: token(), pin: pin, enabled: box.querySelector('#gtOn').checked, dailyCapMin: cap };
@@ -422,6 +434,6 @@
     });
   }
 
-  W.KidsGameTime = { game: GAME, entryText: entry, peek: peek, dailyDone: dailyDone, parentHtml: parentHtml, bindParent: bindParent, toast: toast, _core: core, _ctl: function () { return ctl; } };
+  W.KidsGameTime = { game: GAME, entryText: entry, cardText: card, peek: peek, dailyDone: dailyDone, parentHtml: parentHtml, bindParent: bindParent, toast: toast, _core: core, _ctl: function () { return ctl; } };
   if (GAME) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootGame); else bootGame(); }
 })(typeof window !== 'undefined' ? window : globalThis);

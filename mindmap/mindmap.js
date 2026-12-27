@@ -902,7 +902,7 @@ function renderQuiz(){
   } else if(q.type === 'tf'){
     body = '<div class="opts">' + [true, false].map(function(v){ var cls = ''; if(it.done){ if(v === q.a) cls = ' right'; else if(v === it.pick) cls = ' wrong'; } return '<button class="opt' + cls + '" data-act="qtf" data-v="' + v + '"' + (it.done ? ' disabled' : '') + '>' + (v ? '⭕ 對' : '❌ 錯') + '</button>'; }).join('') + '</div>';
   } else if(q.type === 'order'){
-    body = '<div class="placed">' + (it.placed.length ? it.placed.map(function(ii, k){ return '<button class="chip on" data-act="qoBack" data-v="' + k + '"' + (it.done ? ' disabled' : '') + '>' + (k + 1) + '. ' + esc(q.items[ii]) + '</button>'; }).join('') : '<span class="muted">依序點下面的卡片 👇（點上面的可以拿回來）</span>') + '</div>' +
+    body = '<div class="placed">' + (it.placed.length ? it.placed.map(function(ii, k){ return '<button class="chip on" data-act="qoBack" data-v="' + k + '"' + (it.done ? ' disabled' : '') + '>' + (k + 1) + '. ' + esc(q.items[ii]) + '</button>'; }).join('') : '<span class="muted">用點的，不用拖：照順序一張一張點下面的卡片 👇（點錯了，再點上面那張就拿回來）</span>') + '</div>' +
       '<div class="pool">' + it.pool.map(function(ii){ var used = it.placed.indexOf(ii) >= 0; return '<button class="chip' + (used ? ' used' : '') + '" data-act="qoPick" data-v="' + ii + '"' + (it.done ? ' disabled' : '') + '>' + esc(q.items[ii]) + '</button>'; }).join('') + '</div>' +
       (it.done ? '' : '<div class="share-row"><button class="mm-b" data-act="qoReset">↩ 重來</button><button class="mm-b on" data-act="qoCheck"' + (it.placed.length < q.items.length ? ' disabled' : '') + '>✅ 確定</button></div>');
   } else if(q.type === 'match'){
@@ -954,7 +954,7 @@ function litKind(st){ var k = []; st.body.forEach(function(b){ var t = b.table ?
 function litProg(id){ return lsGet(LKEY, {})[SUBJ + ':' + id] || {}; }
 function renderLitHome(){
   LT = null; var u = unit(), sets = litSets(u);
-  $('#panel').innerHTML = '<div class="mm-wrap"><h2>🧩 素養題組・' + esc(unitLabel(u)) + '</h2><p class="muted">讀一段資料（表格、圖、紀錄或短文），回答 4 題：讀出資料 → 比較 → 推論 → 應用。答錯的題會進錯題庫；這裡不算進單元完成，想練就練！</p>' +
+  $('#panel').innerHTML = '<div class="mm-wrap"><h2>🧩 素養題組・' + esc(unitLabel(u)) + '</h2><p class="muted">讀一段資料（表格、圖、紀錄或短文），回答 4 題：讀出資料 → 比較 → 推論 → 應用。答錯的題會進錯題本；這裡不算進單元完成，想練就練！</p>' +
     (sets.length ? '<div class="lit-grid">' + sets.map(function(st, i){ var pr = litProg(st.id);
       return '<button class="lit-card' + (pr.n ? (pr.best === 100 ? ' done' : ' tried') : '') + '" data-act="litGo" data-v="' + i + '"><small>第 ' + (i + 1) + ' 組・' + litKind(st).join('＋') + '</small><b>' + esc(st.title) + '</b><span>' + (pr.n ? (pr.best === 100 ? '✅ 全對過' : '🟡 最佳 ' + pr.best + '%') : '⚪ 還沒做') + '</span></button>'; }).join('') + '</div>'
       : '<p>這個單元還沒有素養題組。</p>') + '</div>';
@@ -1042,7 +1042,7 @@ function renderCards(){
   if(FC.i >= n){
     var ok = FC.items.filter(function(x){ return x.ans === true; }).length, no = FC.items.filter(function(x){ return x.ans === false; }).length;
     P.innerHTML = '<div class="mm-wrap"><div class="card result center" id="fcResult"><div class="party">🃏</div><div class="score">記得 ' + ok + ' 張・再想想 ' + no + ' 張</div>' +
-      '<p>按「再想想」的卡收進錯題庫，隔 1 天、3 天、7 天會出現在「🔁 今天要複習」；到期都記得就畢業 🎓</p>' +
+      '<p>按「再想想」的卡收進錯題本，隔 1 天、3 天、7 天會出現在「🔁 今天要複習」；到期都記得就畢業 🎓</p>' +
       '<div class="share-row"><button class="mm-b on" data-act="fcAgain">🔁 再來一輪</button><button class="mm-b" data-act="mode" data-v="read">📖 回去看重點</button></div></div></div>';
     return;
   }
@@ -1140,7 +1140,7 @@ function mkFillHTML(it){
   }).join('');
 }
 function mkBack(){ return '../index.html#s/' + SUBJ + (RVMODE ? '' : '/mistakes' + (ONLY ? '-' + ONLY : '')); }
-function mkBackLab(){ return RVMODE ? '← 回' + CFG.name : '📕 回錯題庫'; }
+function mkBackLab(){ return RVMODE ? '← 回' + CFG.name : '📕 回錯題本'; }
 
 /* ---------- 📄 單元測驗／📝 段考模擬（2026-11-01）----------
    組卷與判分在 exam.js（MMExam）：單元測驗 25 題、段考模擬 30 題（兩單元），配分 100；新題在 data/<科>/exam1-4.js，另一半從練習題庫挑，避開最近 7 天做過的題。
@@ -1170,7 +1170,7 @@ function selName(k){ var m = /^(\S+) (\d+)$/.exec(k); return m ? m[1] + ' 第 ' 
 function selPicked(){ return [].slice.call(document.querySelectorAll('#panel [data-sel]:checked')).map(function(x){ return x.value; }); }
 function renderSelHome(){
   var html = '<div class="mm-wrap"><h2>📝 ' + CFG.name + '段考模擬（自選範圍）</h2><p class="ex-hint">康軒計畫表的段考週：七上 第一次約在 2-2、第二次約在 4-1、第三次在學期末；七下 第一次約在 2-3～2-4、第二次約在 4-2、第三次在學期末。範圍請照學校公告。</p>' +
-    '<ul class="ex-rules"><li>先勾要考的節（照學校公告的範圍），出 25 題、每題 4 分：22 題由易到難、勾到的節輪流出，最後 1 組題組（3 題）。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題庫；這裡不算進單元完成，也不記分數。</li></ul>' +
+    '<ul class="ex-rules"><li>先勾要考的節（照學校公告的範圍），出 25 題、每題 4 分：22 題由易到難、勾到的節輪流出，最後 1 組題組（3 題）。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題本；這裡不算進單元完成，也不記分數。</li></ul>' +
     '<label class="ex-timer-opt"><input type="checkbox" id="exTimed"> ⏱️ 限時 ' + MOCK_MIN + ' 分鐘（時間到自動交卷）</label>' +
     '<div class="sel-box">' + selGroups().map(function(g){ return '<fieldset class="sel-g"><legend>' + esc(selName(g.k)) + '</legend>' + g.us.map(function(u){ return '<label class="sel-u"><input type="checkbox" data-sel value="' + esc(u.id) + '"' + (SELU.indexOf(u.id) >= 0 ? ' checked' : '') + '> ' + esc(unitLabel(u)) + '・' + esc(u.title) + '</label>'; }).join('') + '</fieldset>'; }).join('') + '</div>' +
     '<button class="mm-b big on" id="selGo" data-act="exGo" data-v="sel" style="width:100%;min-height:60px"' + (SELU.length ? '' : ' disabled') + '>📝 開始考試</button></div>';
@@ -1182,12 +1182,12 @@ function renderExamHome(){
   if(MSEL) return renderSelHome();
   var html = '<div class="mm-wrap">';
   if(MOCK){
-    html += '<h2>📝 ' + CFG.name + '段考模擬</h2><ul class="ex-rules"><li>兩個單元一份（社會五下、六上的單元三～五，和六下的單元一～三，是三個單元一份），每份 30 題、滿分 100 分（前 20 題每題 3 分、後 10 題每題 4 分）。</li><li>題目由易到難，最後是題組：先讀一段資料再回答。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題庫；這裡不算進單元完成。</li></ul>' +
+    html += '<h2>📝 ' + CFG.name + '段考模擬</h2><ul class="ex-rules"><li>兩個單元一份（社會五下、六上的單元三～五，和六下的單元一～三，是三個單元一份），每份 30 題、滿分 100 分（前 20 題每題 3 分、後 10 題每題 4 分）。</li><li>題目由易到難，最後是題組：先讀一段資料再回答。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題本；這裡不算進單元完成。</li></ul>' +
       '<label class="ex-timer-opt"><input type="checkbox" id="exTimed"> ⏱️ 限時 ' + MOCK_MIN + ' 分鐘（時間到自動交卷）</label>' +
       '<div class="lit-grid">' + mockPairs().map(function(p, i){ return exCard('mock-' + p.map(function(x){ return x.id; }).join('-'), p.map(unitLabel).join('＋'), p.map(function(x){ return x.title; }).join('、'), 'mock:' + i); }).join('') + '</div>';
   } else {
     var u = unit();
-    html += '<h2>📄 單元測驗・' + esc(unitLabel(u)) + '</h2><ul class="ex-rules"><li>25 題、每題 4 分，滿分 100 分：選擇 15 題、是非 5 題、配對或排序 2 題、題組 1 組（3 題）。</li><li>題目由易到難；大約一半是新題，一半從練習題裡挑（最近一週做過的會先避開）。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題庫；這裡不算進單元完成。</li></ul>' +
+    html += '<h2>📄 單元測驗・' + esc(unitLabel(u)) + '</h2><ul class="ex-rules"><li>25 題、每題 4 分，滿分 100 分：選擇 15 題、是非 5 題、配對或排序 2 題、題組 1 組（3 題）。</li><li>題目由易到難；大約一半是新題，一半從練習題裡挑（最近一週做過的會先避開）。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題本；這裡不算進單元完成。</li></ul>' +
       (exOn(u) ? '<div class="lit-grid">' + exCard(u.id, unitLabel(u), u.title, 'unit') + '</div>' : '<p>這個單元還沒有測驗卷。</p>');
   }
   $('#panel').innerHTML = html + '</div>';
@@ -1261,7 +1261,7 @@ function exResultHTML(){
   var rec = '<div class="ex-sg"><b>📌 建議回去複習</b>' + (sg.length ? '<ul>' + sg.map(function(x){ var u = unitById(x.u);
       return '<li><span>' + esc((u ? unitLabel(u) + ' › ' : '') + x.path.join(' › ')) + '（錯 ' + x.n + ' 題）</span> <a class="mm-b sm" href="?u=' + encodeURIComponent(x.u) + (x.id ? '&focus=' + encodeURIComponent(x.id) : '') + '">📖 去看重點</a></li>'; }).join('') + '</ul>'
     : '<p>全部答對，沒有要特別複習的地方 🎉</p>') + '</div>';
-  return '<div class="card result center" id="exResult"><div class="party">' + (S.score >= 90 ? '🏆' : S.score >= 70 ? '🎉' : '💪') + '</div><div class="score">' + S.score + ' 分</div><p>答對 ' + S.right + ' / ' + S.total + ' 題' + (wrong ? '・答錯的 ' + wrong + ' 題已經收進 📕 錯題庫（下面標紅的就是）' : '') + '</p>' + rec +
+  return '<div class="card result center" id="exResult"><div class="party">' + (S.score >= 90 ? '🏆' : S.score >= 70 ? '🎉' : '💪') + '</div><div class="score">' + S.score + ' 分</div><p>答對 ' + S.right + ' / ' + S.total + ' 題' + (wrong ? '・答錯的 ' + wrong + ' 題已經收進 📕 錯題本（下面標紅的就是）' : '') + '</p>' + rec +
     '<div class="share-row"><button class="mm-b on" data-act="exAgain">🔁 再考一次（換題）</button><button class="mm-b" data-act="exHome">回測驗</button></div></div>';
 }
 document.addEventListener('click', function(e){   // 作答：選擇／是非（data-ex）、排順序／配對（quizkit 的 data-qk）
@@ -1430,7 +1430,7 @@ function init(){
   fcSwipeInit();
   window.addEventListener('pagehide', sayStop);
   if(MKMODE){   // 📕 只練錯題／🔁 今天要複習：不顯示單元列／模式列，只出錯題（複習＝只出到期的）
-    var hm = $('.mm-home'); hm.href = mkBack(); hm.textContent = RVMODE ? '← 回' + CFG.name : '← 回錯題庫'; hm.target = '_top';
+    var hm = $('.mm-home'); hm.href = mkBack(); hm.textContent = RVMODE ? '← 回' + CFG.name : '← 回錯題本'; hm.target = '_top';
     $('.mm-top h1').textContent = RVMODE ? '🔁 ' + CFG.name + '今天要複習' : '📕 ' + CFG.name + '錯題練習' + (ONLY && D.units[0] ? '・' + unitLabel(D.units[0]) : '');
     document.title = CFG.name + (RVMODE ? '今天要複習' : '錯題練習') + '｜小朋友學習站';
     if(gateMk()) startMk(); else { showPanel(); $('#panel').innerHTML = '<div class="mm-wrap"><p>要先登入，才可以練錯題喔！</p><button class="mm-b on" data-act="mkAgain">🔑 登入後開始</button></div>'; }

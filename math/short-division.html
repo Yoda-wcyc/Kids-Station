@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>短除法：最大公因數・最小公倍數</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 :root{--g:#2477c9;--g-bg:#d6ecff;--l:#d2601a;--l-bg:#ffe1c4;--bfs:clamp(30px,4.2vw + 12px,46px)}
 body{background:var(--bg)}
@@ -185,7 +185,7 @@ body{background:var(--bg)}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="short-division.js?v=17afc65cb7"></script>
 <script src="gcd-word.js?v=1adbfc61d9"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
@@ -456,7 +456,7 @@ function tryRender(focus) {
       '<div class="sd-ans"><label for="in-a">' + nameOf(ph) + ' ＝</label><input class="num-in" id="in-a" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="7"><button type="button" class="btn primary big" id="try-ok-a" data-k="' + ph + '">確定</button></div>';
   else {
     var P = Q.P, more = T.idx + 1 < T.items.length;
-    a = '<p>' + (Q.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題庫。' : '🎉 一次就全對！') + '</p>' +
+    a = '<p>' + (Q.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題本。' : '🎉 一次就全對！') + '</p>' +
       (Q.mode !== 'lcm' ? '<p class="sd-f g">最大公因數 ＝ ' + (Q.divs.length ? times(Q.divs) + ' ＝ ' : '') + P.gcd + '</p>' : '') +
       (Q.mode !== 'gcd' ? '<p class="sd-f l">最小公倍數 ＝ ' + times(Q.divs.concat(row)) + ' ＝ ' + P.lcm + '</p>' : '') +
       (Q.mode === 'both' ? '<p class="sd-f c">檢查：' + P.gcd + '×' + P.lcm + ' ＝ ' + (P.gcd * P.lcm) + ' ＝ ' + Q.nums[0] + '×' + Q.nums[1] + ' ✓</p>' : '') +
@@ -549,9 +549,9 @@ function tryEnd() {
   var eqLeft = mkLeft('eq'), wLeft = mkLeft('gcdword');
   $('try-q').hidden = true; $('try-end').hidden = false;
   $('try-end').innerHTML = '<p class="big">' + (T.ok === n ? '🏆' : '💪') + '</p><p class="score" id="try-score">' + T.ok + ' / ' + n + '</p><p>一次就全對 ' + T.ok + ' 題' +
-    (T.grad ? '，🎓 有 ' + T.grad + ' 題錯題畢業了！' : (T.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！')) + '</p><div class="row">' +
-    (T.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + (wLeft ? '<a class="btn" id="mk-word" href="short-division.html?mistakes=word">接著練應用題錯題（' + wLeft + ' 題）▶</a>' : '') + (eqLeft ? '<a class="btn" href="balance.html?mistakes=1">接著練天平錯題 ▶</a>' : '') + mkMore()
-      : '<button type="button" class="btn primary big" id="try-again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div>';
+    (T.grad ? '，🎓 有 ' + T.grad + ' 題錯題畢業了！' : (T.ok < n && !T.mk ? '；答錯的題收進 📕 錯題本了。' : '！')) + '</p>' + (T.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '') + '<div class="row">' +
+    (T.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + (wLeft ? '<a class="btn" id="mk-word" href="short-division.html?mistakes=word">接著練應用題錯題（' + wLeft + ' 題）▶</a>' : '') + (eqLeft ? '<a class="btn" href="balance.html?mistakes=1">接著練天平錯題 ▶</a>' : '') + mkMore()
+      : '<button type="button" class="btn primary big" id="try-again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div>';
 }
 $('try').addEventListener('click', function (e) {
   var b = e.target.closest('button'); if (!b) return;
@@ -705,7 +705,7 @@ function wRender(focus) {
     a += '<div class="row"><button type="button" class="btn primary big" id="w-ok-a">確定</button></div>';
   } else {
     var more = W.idx + 1 < W.items.length;
-    a = '<p>' + (Q.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題庫。' : '🎉 這一題全對！') + '</p>' +
+    a = '<p>' + (Q.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題本。' : '🎉 這一題全對！') + '</p>' +
       '<p class="sd-f c" id="w-sol">' + esc(p.sol) + '</p>' +
       '<div class="row"><button type="button" class="btn primary big" id="w-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   }
@@ -843,9 +843,9 @@ function wEnd() {
   var gLeft = mkLeft('gcd'), eqLeft = mkLeft('eq');
   $('w-q').hidden = true; $('w-end').hidden = false;
   $('w-end').innerHTML = '<p class="big">' + (W.ok === n ? '🏆' : '💪') + '</p><p class="score" id="w-score">' + W.ok + ' / ' + n + '</p><p>一次就全對 ' + W.ok + ' 題' +
-    (W.grad ? '，🎓 有 ' + W.grad + ' 題錯題畢業了！' : (W.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！')) + '</p><div class="row">' +
-    (W.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + (gLeft ? '<a class="btn" id="mk-gcd" href="short-division.html?mistakes=1">接著練短除法錯題 ▶</a>' : '') + (eqLeft ? '<a class="btn" href="balance.html?mistakes=1">接著練天平錯題 ▶</a>' : '') + mkMore()
-      : '<button type="button" class="btn primary big" id="w-again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div>';
+    (W.grad ? '，🎓 有 ' + W.grad + ' 題錯題畢業了！' : (W.ok < n && !W.mk ? '；答錯的題收進 📕 錯題本了。' : '！')) + '</p>' + (W.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '') + '<div class="row">' +
+    (W.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + (gLeft ? '<a class="btn" id="mk-gcd" href="short-division.html?mistakes=1">接著練短除法錯題 ▶</a>' : '') + (eqLeft ? '<a class="btn" href="balance.html?mistakes=1">接著練天平錯題 ▶</a>' : '') + mkMore()
+      : '<button type="button" class="btn primary big" id="w-again">再來一輪 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div>';
 }
 $('word').addEventListener('click', function (e) {
   var t = e.target.closest('[data-ti],[data-wk],[data-u],[data-wlv],[data-wcat],button'); if (!t) return;
@@ -950,7 +950,7 @@ if (MKW) {
   else {
     $('w-q').hidden = true;
     $('w-start').className = 'card center sd-mk';
-    $('w-start').innerHTML = '<p id="mk-empty">目前沒有應用題錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>';
+    $('w-start').innerHTML = '<p id="mk-empty">目前沒有應用題錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>';
   }
 }
 if (MK) {
@@ -973,7 +973,7 @@ if (MK) {
   else {
     $('try-q').hidden = true;
     $('try-start').className = 'card center sd-mk';
-    $('try-start').innerHTML = '<p id="mk-empty">目前沒有短除法錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>';
+    $('try-start').innerHTML = '<p id="mk-empty">目前沒有短除法錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>';
   }
 }
 })();
@@ -981,12 +981,12 @@ if (MK) {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <script>if (window.SDPage && SDPage.paintDone) SDPage.paintDone();</script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

@@ -86,7 +86,7 @@ const rd = f => fs.readFileSync(path.join(root, f), 'utf8');
 const idx = rd('index.html'), app = rd('app.js'), sj = rd('subjects.js');
 ok(idx.indexOf('src="data/textbook-versions.js"') > 0 && idx.indexOf('src="data/textbook-versions.js"') < idx.indexOf('src="subjects.js"'), 'index.html 在 subjects.js 前載入 textbook-versions.js');
 ok(/\['subject', 'gview', 'gtrack', 'tbn', 'tbv'\]/.test(app), 'app.js saveSettings 不蓋掉 tbv／tbn');
-ok(/KidsVersions\.parentHtml\(\)/.test(app) && /KidsVersions\.bindParent\(app, render\)/.test(app), 'app.js 家長區「範圍與上鎖」放版本卡');
+ok(/KidsVersions\.parentHtml\(\)/.test(app) && /KidsVersions\.bindParent\(app, render\)/.test(app), 'app.js 家長區「年級與範圍」放版本卡');
 ok(/V\.label\(k,/.test(sj) && /kids-versions-changed/.test(sj), 'subjects.js 單元標題掛版本標籤、聽 kids-versions-changed 重畫');
 const syncJs = rd('sync.js');
 ok(/tbv: 'ke_settings'/.test(syncJs) && /filter\(k => k !== PG_KEYS\.tbv\)/.test(syncJs), 'sync.js：ke_settings 經 pg 讀寫（只認 tbv／tbn），但不進 WATCH（語速、科目改了不觸發同步）');

@@ -135,8 +135,8 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   ok(keys(g7, 'math') === 'math-J1' && mj.n === 2 && mj.label === '數學・國一（七上・七下）' && mj.go === 'math/grade.html?mistakes=1&t=J1' && mj.items.map(x => x.id).join() === 'mg:g7a3-eq05,mg:g7b1-x01', '島 g7：數學只剩國一（畢業的不列）: ' + keys(g7, 'math'));
   ok(keys(g7, 'english') === 'english-J1,english,gept-e,gept-i,reading' && grp(g7, 'english', 'english-J1').go === 'index.html#mistakes/go&t=J1' && grp(g7, 'english', 'english').n === 2, '島 g7：本島的組排前面 → 共用（單字主組、英檢、閱讀）: ' + keys(g7, 'english'));
   ok(tab(g7, 'chinese').total === 0 && tab(g7, 'chinese').groups.length === 1 && tab(g7, 'social').total === 0 && g7.due === 0 && !tab(g7, 'explore') && g7.tabs.length === 5 && tab(g5, 'explore') && grp(g5, 'explore', 'finance').n === 1, '島 g7：國語、社會（五年級）不列、不算今天要複習；12-04 再追加：地理、AI、財商只在五六年級島 → 國一島沒有 🧩 探索分頁');
-  // 篩選列：只有各島（沒有「全部」），題數只算有年級的（12-04 地理算五六年級島 → g5 多 1；12-04 再追加：AI、財商也只在五六年級島 → 再多 2）
-  ok(g5.grades.show && g5.grades.cur === 'g5' && g5.grades.list.map(x => x.t + ':' + x.c).join() === 'g5:13,g7:3' && !g5.grades.list.some(x => x.t === '' || x.n === '全部') && g7.grades.cur === 'g7', '篩選列 五六年級島｜國一島（拿掉全部）: ' + JSON.stringify(g5.grades.list));
+  // 篩選列：只有各島（沒有「全部」），題數＝換到那座島各分頁加起來（12-27：不分年級的單字、英檢也算；12-04 地理算五六年級島 → g5 多 1；12-04 再追加：AI、財商也只在五六年級島 → 再多 2）
+  ok(g5.grades.show && g5.grades.cur === 'g5' && g5.grades.list.map(x => x.t + ':' + x.c).join() === [g5, g7].map(d => d.grades.cur + ':' + d.tabs.reduce((s, t) => s + t.total, 0)).join() && g5.grades.list[0].c > 13 && !g5.grades.list.some(x => x.t === '' || x.n === '全部') && g7.grades.cur === 'g7', '篩選列 五六年級島｜國一島（拿掉全部）: ' + JSON.stringify(g5.grades.list));
   ok(g5.grades.list[0].n === '五六年級島' && g5.grades.list[1].n === '國一島', '篩選列用島名');
   ok(B({}).grades.cur === KG.island() && B({ island: 'J9' }).grades.cur === KG.island(), '沒給／不認得的島 → 目前所在的島');
   // 家長：island:'*' 看全部
@@ -157,7 +157,7 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
   // app.js 英文錯題重練：沒帶 &t= 時照島篩（inIsl）、不再 KG.order；換島重畫；家長頁的錯題數照舊算全部
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), pm = app.slice(app.indexOf('function pMistakes'), app.indexOf('// ---------- 家長 ----------'));
   ok(/KM\._core\.inIsl\(KG, 'english', id\)/.test(pm) && !/KG\.order/.test(pm) && /addEventListener\('kids:island', \(\) => \{ if \(location\.hash === '#mistakes'\) pMistakes\(''\)/.test(app), 'app.js #mistakes：照島篩、聽 kids:island 重畫');
-  ok(/錯題庫 \$\{mistakeIds\(\)\.length\} 題/.test(app), 'app.js 家長頁：錯題數照舊算全部（mistakeIds 不篩島）');
+  ok(/錯題[庫本] \$\{mistakeIds\(\)\.length\} 題/.test(app), 'app.js 家長頁：錯題數照舊算全部（mistakeIds 不篩島）');
   ok(/addEventListener\('kids:island', render\)/.test(html), 'mistakes.html：聽 kids:island 重畫');
 }
 
@@ -174,7 +174,7 @@ ok(fs.readFileSync(path.join(root, 'gept', 'gept.js'), 'utf8').includes("arg('mi
     const B2 = o => H.build({ kids: {}, ke: k2 }, Object.assign({ now: NOW, en: { byId: b2, types, canSpeak: false }, grades: KG }, o));
     const d2 = B2({ island: 'g8' }), e2 = grp(d2, 'english', 'english-J2');
     ok(KG.TRACKS.join() === 'G5,J1,J2' && e2 && e2.n === 1 && e2.label === '國二英文課本' && e2.go === 'index.html#mistakes/go&t=J2' && tab(d2, 'english').groups[0].key === 'english-J2' && !grp(d2, 'english', 'english-J1'), 'J2（國二島）: 國二英文課本另成一組排最前 → #mistakes/go&t=J2；國一課本不列');
-    ok(d2.grades.show && d2.grades.list.map(x => x.t + ':' + x.c).join() === 'g5:0,g7:1,g8:1' && d2.grades.cur === 'g8' && !grp(B2({ island: 'g7' }), 'english', 'english-J2') && grp(B2({ island: 'g7' }), 'english', 'english-J1').n === 1, 'J2: 篩選列多「國二島」；國一島不列國二組 ' + JSON.stringify(d2.grades.list));
+    ok(d2.grades.show && d2.grades.list.map(x => x.t + ':' + x.c).join() === 'g5:2,g7:3,g8:3' && d2.grades.cur === 'g8' && !grp(B2({ island: 'g7' }), 'english', 'english-J2') && grp(B2({ island: 'g7' }), 'english', 'english-J1').n === 1, 'J2: 篩選列多「國二島」；國一島不列國二組 ' + JSON.stringify(d2.grades.list));
     // 12-04 正式站實測：國中文法（g:g8b-…）、字根（r:g7b-…）不混進「英文課本」，各自一組；家長看全部（'*'）一樣分組
     const k3 = Object.assign({}, k2, { 'g:g8b-should-must:12': { c: 0, w: 1, t: 996, u: 996 }, 'r:g8a-uni:word': { c: 0, w: 1, t: 997, u: 997 }, 'r:g7b-famous:word': { c: 0, w: 1, t: 998, u: 998 } });
     const b3 = Object.assign({}, b2, { 'g:g8b-should-must:12': { type: 'mc', title: 'should' }, 'r:g8a-uni:word': { type: 'root-word', title: 'uniform' }, 'r:g7b-famous:word': { type: 'root-word', title: 'famous' } });

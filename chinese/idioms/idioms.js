@@ -209,7 +209,7 @@
     R.items = qsOf().map(function (q) { var it = newItem(q, R.owner); if (CY.isOpen(q) && old[q.id]) it.text = old[q.id]; return it; });
     R.started = true; R.reported = false; R.last = 0; R.old = done2(R.id);
     paintQs(); var j = document.getElementById('jump'); if (j) j.hidden = false;
-    if (again) document.getElementById('qs').scrollIntoView({ block: 'start' });
+    var q0 = document.getElementById('zq0'); if (q0) q0.scrollIntoView({ block: 'start' });   // 直接到第 1 題
   }
   function paintQs() {
     var Q = document.getElementById('qs'); if (!Q) return;
@@ -232,18 +232,21 @@
   function paintResult() {
     var el = document.getElementById('zr-res'); if (!el) return;
     if (!R.items.length || !allDone(R.items)) { el.innerHTML = ''; return; }
-    var g = R.grade || CY.grade(R.items), test = R.kind === 'test';
+    var g = R.grade || CY.grade(R.items), test = R.kind === 'test', D = window.KidsDaily && KidsDaily.after ? KidsDaily.after('r', '../../') : { ok: false, line: '', btn: '' };
     el.innerHTML = '<div class="card zr-res result" id="zr-result" data-pass="' + (g.pass ? 1 : 0) + '"><div class="party">' + (g.pass ? '🎉' : '💪') + '</div><div class="score">' + g.ok + ' / ' + g.n + '</div>' +
       '<p>自動判分題答對 ' + g.pct + '%' + (test ? '' : '・想一想 ' + (g.openDone ? '都寫了 ✅' : '還沒寫完')) + '</p>' +
-      (g.pass ? '<p><b>' + (test ? '通過測驗了！' : '完成了！') + '</b></p>' : '<p>差一點點：答對 ' + ZR.PASS + '% 以上' + (test ? '' : '、想一想都寫了') + '，才算' + (test ? '通過' : '完成') + '。再試試看！</p>') +
-      '<div class="btns"><button type="button" class="btn" data-z="again">🔁 再做一次</button><a class="btn" href="' + LIST + '">🐉 成語列表</a>' + nextBtn(g) + '</div></div>';
+      (g.pass ? '<p><b>' + (test ? '通過測驗了！' : '完成了！') + '</b></p>' : '<p>差一點點：答對 ' + ZR.PASS + '% 以上' + (test ? '' : '、想一想都寫了') + '，才算' + (test ? '通過' : '完成') + '。再試試看！</p>') + D.line +
+      '<div class="btns">' + D.btn + '<button type="button" class="btn' + (g.pass || D.ok ? '' : ' primary') + '" data-z="again">🔁 再做一次</button><a class="btn" href="' + LIST + '">🐉 成語列表</a>' + nextBtn(g, D.ok) + '</div></div>';
   }
-  function nextBtn(g) {
+  function nextBtn(g, homeMain) {
     if (!g.pass || R.kind !== 'idiom') return '';
     var nx = PUB.filter(function (it) { return it.id > R.id && !isDone(it.id) && CY.unlocked(it.lv, PUB, isDone); })[0];
-    return nx ? '<a class="btn primary" href="' + q2('i', nx.id) + '">下一個：' + esc(nx.word) + ' ▶</a>' : '';
+    return nx ? '<a class="btn' + (homeMain ? '' : ' primary') + '" href="' + q2('i', nx.id) + '">下一個：' + esc(nx.word) + ' ▶</a>' : '';
   }
+  function jumpBtn() { if (R && R.items) ZR.jumpBtn(R.items); }
+  window.addEventListener('scroll', jumpBtn, { passive: true });
   function finishIfDone() {
+    jumpBtn();
     if (R.reported || !allDone(R.items)) return;
     R.reported = true;
     var g = CY.grade(R.items), s = store(), p = s[R.id] || {}, now = Date.now();
@@ -305,7 +308,7 @@
     else if (a === 'tstart') startTest(false);
     else if (a === 'again') { if (R.kind === 'test') startTest(true); else startRound(true); }
     else if (a === 'toArt') { var art = document.getElementById('art'); if (art) art.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
-    else if (a === 'toQs') { var j = R && R.items ? R.items.findIndex(function (x) { return !x.done; }) : -1, el = document.getElementById('zq' + (j < 0 ? (R.last || 0) : j)) || document.getElementById('qs'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    else if (a === 'toQs') { var j = R && R.items ? R.items.findIndex(function (x) { return !x.done; }) : -1, el = (j < 0 && document.getElementById('zr-result')) || document.getElementById('zq' + (j < 0 ? (R.last || 0) : j)) || document.getElementById('qs'); if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
     else if (a === 'open') {
       var cc = z.closest('.zr-q'), n = +cc.getAttribute('data-i'), item = R.items[n], ta = cc.querySelector('textarea');
       item.text = ta ? ta.value : item.text;

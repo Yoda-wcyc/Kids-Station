@@ -455,7 +455,7 @@ function gateCheck(qid) {
 /* ---------- ✏️ 練習（一題一題） ---------- */
 function pHome() {
   P = null;
-  $('prac').innerHTML = '<div class="card center"><h2>✏️ 練習</h2><p>一輪 ' + M.ROUND + ' 題，由簡單到難。先出還沒答對過的、再出錯題，答錯會看到解說、收進 📕 錯題庫。<br>一輪答對 ' + M.PASS + '% 以上就算練習過關。</p><button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button></div>';
+  $('prac').innerHTML = '<div class="card center"><h2>✏️ 練習</h2><p>一輪 ' + M.ROUND + ' 題，由簡單到難。先出還沒答對過的、再出錯題，答錯會看到解說、收進 📕 錯題本。<br>一輪答對 ' + M.PASS + '% 以上就算練習過關。</p><button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button></div>';
 }
 function pStart() {
   if (U && window.KidsLock && KidsLock.gate('mg:' + UID, { retry: pStart, alt: [{ label: '📝 去做單元測驗', fn: function () { setTab('exam'); } }] })) return;   // 這一輪練滿 2 次就鎖（kids-lock.js，12-03）：只擋練習；📝 單元測驗、錯題照樣能做
@@ -498,7 +498,7 @@ function pCheck() {
   Array.prototype.forEach.call(card.querySelectorAll('.g7grid'), function (x) { x.setAttribute('data-lock', '1'); });
   $('p-msg').textContent = '';
   var more = P.idx + 1 < P.items.length;
-  $('p-row').outerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="p-fb">' + (ok ? '🎉 答對了！' : '✘ ' + esc(r.ok ? '答案算對了，但列式選錯，這題先收進錯題庫。' : r.msg) + errHTML(Q, e) + '<br>正確答案：<b>' + html(M.ansText(Q)) + '</b>') +
+  $('p-row').outerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '" id="p-fb">' + (ok ? '🎉 答對了！' : '✘ ' + esc(r.ok ? '答案算對了，但列式選錯，這題先收進錯題本。' : r.msg) + errHTML(Q, e) + '<br>正確答案：<b>' + html(M.ansText(Q)) + '</b>') +
     '<br>💡 ' + html(Q.why) + (Q.bar ? H.bars(Q.bar) : '') + oldNote(Q) + '</div><div class="row"><button type="button" class="btn primary big" id="p-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   try { $('p-next').focus({ preventScroll: true }); } catch (e) { }
 }
@@ -506,10 +506,10 @@ function pEnd() {
   var n = P.items.length, pct = n ? Math.round(P.ok / n * 100) : 0;
   if (P.daily) { opsSave(n); P.sent = true; }
   if (!P.mk && !P.sent) { P.sent = true; doneRec(UID + 'q', pct); if (G7) coinReport('math:grade', P.ok, n); }
-  $('prac').innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pct >= M.PASS ? '🏆' : '💪') + '</p><p class="res-tot" id="p-score">' + P.ok + ' / ' + n + '</p><p>答對 ' + pct + '%' + (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！') + '</p><div class="row">' +
-    (P.daily ? '<a class="btn primary" target="_top" href="../index.html">🏠 回首頁看清單</a><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>'
-      : P.mk ? '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore()
-      : '<button type="button" class="btn primary big" id="p-go">再來一輪 ▶</button><button type="button" class="btn" id="go-exam">📝 去單元測驗</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div></div>';
+  $('prac').innerHTML = '<div class="card center"><p style="font-size:3rem;margin:0">' + (pct >= M.PASS ? '🏆' : '💪') + '</p><p class="res-tot" id="p-score">' + P.ok + ' / ' + n + '</p><p>答對 ' + pct + '%' + (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n && !P.mk ? '；答錯的題收進 📕 錯題本了。' : '！') + '</p>' + (P.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '') + '<div class="row">' +
+    (P.daily ? '<a class="btn primary" target="_top" href="../index.html">🏠 回首頁看清單</a><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>'
+      : P.mk ? '<a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore()
+      : '<button type="button" class="btn primary big" id="p-go">再來一輪 ▶</button><button type="button" class="btn" id="go-exam">📝 去單元測驗</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div></div>';
   window.scrollTo(0, 0);
 }
 $('prac').addEventListener('click', function (e) {
@@ -542,7 +542,7 @@ function eKey() { return BK ? BK.id + 'R' : UID + 't'; }
 function eHome() {
   E = null; var b = bestOf(eKey()), n = BK ? M.REVIEW_N : M.TEST_N;
   $('exam').innerHTML = '<div class="card center"><h2>' + (BK ? '📝 ' + BK.name + '總複習' : '📝 單元測驗') + '</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= M.PASS ? ' ✅' : '') + '</p>' : '') +
-    '<p>' + n + ' 題' + (BK ? '，從' + BK.name + '每個單元抽' : '，從這個單元的題庫抽') + '，題目不重複、由簡單到難。寫完按「交卷」才看分數和每題解說，答錯的題會收進 📕 錯題庫。<b>' + M.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" id="e-go">開始 ▶</button>' +
+    '<p>' + n + ' 題' + (BK ? '，從' + BK.name + '每個單元抽' : '，從這個單元的題庫抽') + '，題目不重複、由簡單到難。寫完按「交卷」才看分數和每題解說，答錯的題會收進 📕 錯題本。<b>' + M.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" id="e-go">開始 ▶</button>' +
     (G7 ? '<p style="margin:14px 0 0"><a class="btn" href="grade.html?mock=' + (BK ? BK.id : M.bookOf(UID).book.id) + '">📝 段考模擬（自己選範圍）</a></p>' : '') + '</div>';
 }
 function eStart() {
@@ -561,7 +561,7 @@ function eRender(qs) {
 /* 段考模擬（E8，?mock=g7a[,g7b]）：勾節（章可以整章勾）→ MG.mock 25 題；不算完成、不上鎖、不存分數（每題照樣記 rec、錯題） */
 function mHome() {
   E = null;
-  $('exam').innerHTML = '<div class="card"><h2>📝 段考模擬</h2><p>勾選段考範圍（照學校公布的範圍；可以整章勾，也可以只勾幾節），出 ' + M.MOCK_N + ' 題（含 1 組素養題組），交卷才看分數和解說。<b>不算單元完成、不存分數</b>，答錯的題一樣收進 📕 錯題庫。</p>' +
+  $('exam').innerHTML = '<div class="card"><h2>📝 段考模擬</h2><p>勾選段考範圍（照學校公布的範圍；可以整章勾，也可以只勾幾節），出 ' + M.MOCK_N + ' 題（含 1 組素養題組），交卷才看分數和解說。<b>不算單元完成、不存分數</b>，答錯的題一樣收進 📕 錯題本。</p>' +
     MOCK.map(function (b) {
       var bk = M.BOOKS.filter(function (x) { return x.id === b; })[0];
       return '<fieldset class="mk-bk"><legend>📗 ' + esc(bk.name) + '</legend>' + M.chapters(b).map(function (c) {
@@ -589,7 +589,7 @@ function eSubmit() {
   if (G7) coinReport('math:grade-test', right, items.length);
   var qs = items.map(function (x) { return x.Q; });
   $('exam').innerHTML = '<div class="card center"><p class="res-tot" id="e-score">' + score + ' 分</p><p>' + (E.mock ? '段考模擬（不存分數）' : score >= M.PASS ? '🎉 ' + M.PASS + ' 分以上，過關！' : '💪 再練一下，' + M.PASS + ' 分就過關') + '　答對 ' + right + ' / ' + items.length + ' 題</p>' +
-    '<div class="row"><button type="button" class="btn primary big" id="e-go">' + (E.mock ? '重選範圍 ▶' : '再考一次 ▶') + '</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div></div>' +
+    '<div class="row"><button type="button" class="btn primary big" id="e-go">' + (E.mock ? '重選範圍 ▶' : '再考一次 ▶') + '</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a></div></div>' +
     '<div class="card">' + items.map(function (x, i) {
       return ctxBefore(qs, i) + '<div class="ri ' + (x.r.ok ? 'ok' : 'no') + '" data-ok="' + x.r.ok + '"><span class="mk">' + (x.r.ok ? '✔' : '✘') + '</span><b>(' + (i + 1) + ')</b> ' + html(x.Q.q) +
         (x.r.ok ? '' : '<br><span class="yours">你的答案：' + html(yours(x.Q, x.v)) + (x.r.msg ? '（' + esc(x.r.msg) + '）' : '') + '</span>' + errHTML(x.Q, x.r.e) + '<br><span class="right">正解：' + html(M.ansText(x.Q)) + '</span><br>💡 ' + html(x.Q.why) + (x.Q.bar ? H.bars(x.Q.bar) : '')) + '</div>';
@@ -649,22 +649,22 @@ if (MK) {
   $('lede').textContent = '答錯過的題目再做一次。同一題連續答對 3 次就會畢業 🎓';
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過
-  if (items.length) pQ(); else $('prac').innerHTML = '<div class="card center"><p id="mk-empty">目前沒有這幾冊的數學錯題 🎉</p><div class="row"><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore() + '</div></div>';
+  if (items.length) pQ(); else $('prac').innerHTML = '<div class="card center"><p id="mk-empty">目前沒有這幾冊的數學錯題 🎉</p><div class="row"><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore() + '</div></div>';
 } else if (DAILY) {
   document.title = '每日四則運算 5 題';
   $('title').textContent = '🧮 今天的四則運算 5 題';
-  $('lede').innerHTML = '5 種題型各 1 題（五上單元八 整數四則運算），同一天都是這 5 題。答錯會看到解說、收進 📕 錯題庫。<span class="pend">待課本核對</span>';
+  $('lede').innerHTML = '5 種題型各 1 題（五上單元八 整數四則運算），同一天都是這 5 題。答錯會看到解說、收進 📕 錯題本。<span class="pend">以學校課本為準</span>';
   $('prac').hidden = false; $('prac').innerHTML = '<div class="card center"><p>題目準備中…</p></div>';
   document.addEventListener('DOMContentLoaded', dStart);   // 等 kids-auth.js 載入再檢查登入（同 ?tab=）
 } else if (BK && M.ready(BK.id)) {
   document.title = BK.name + '數學總複習';
   $('title').textContent = '📝 ' + BK.name + '數學總複習';
-  $('lede').innerHTML = BK.units.map(function (x, i) { return (G7 ? x[2] : '單元' + '一二三四五六七八九十'.charAt(i)) + ' ' + esc(x[1]); }).join('、') + '<span class="pend">待課本核對</span>';
+  $('lede').innerHTML = BK.units.map(function (x, i) { return (G7 ? x[2] : '單元' + '一二三四五六七八九十'.charAt(i)) + ' ' + esc(x[1]); }).join('、') + '<span class="pend">以學校課本為準</span>';
   $('exam').hidden = false; eHome();
 } else if (U) {
   var b = M.bookOf(UID);
   document.title = b.title;
-  $('title').innerHTML = '🔢 ' + esc(M.label(UID)) + '　' + esc(b.title) + '<span class="pend">' + esc(U.pending || '') + '</span>';
+  $('title').innerHTML = '🔢 ' + esc(M.label(UID)) + '　' + esc(b.title) + '<span class="pend">' + (U.pending ? '以學校課本為準' : '') + '</span>';
   $('lede').textContent = '先看重點（有例題和為什麼），再練習 15 題一輪，最後考單元測驗 20 題。';
   $('tabs').hidden = false; $('learn').innerHTML = learnHTML(); $('learn').hidden = false; if (G7) mountLearn();
   // ?tab=prac|practice|test 直接開練習／單元測驗（learn＝預設看重點）；等 kids-auth.js 載入再切，登入檢查跟按分頁鈕一樣

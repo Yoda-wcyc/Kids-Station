@@ -73,8 +73,8 @@
     var tk = function (t) { return KG ? { track: t } : null; };
     var trOf = function (k, id) { try { return KG ? KG.trackOf(TSUBJ[k] || k, id) || '' : ''; } catch (e) { return ''; } };
     var inI = function (k, id, isl) { return isl === '*' || KM.inIsl(KG, TSUBJ[k] || k, id, isl); };
-    // cnt：這份清單要不要算進篩選列的各島題數（同一題只算一次；不分年級的不算）
-    var keep = function (k, cnt) { return function (e) { if (cnt && trOf(k, e.id)) ISL.forEach(function (x) { if (inI(k, e.id, x.id)) seen[x.id] = (seen[x.id] || 0) + 1; }); return inI(k, e.id, I); }; };
+    // cnt：這份清單要不要算進篩選列的各島題數（不分年級的每座島都算：跟換到那座島看到的總題數一樣）
+    var keep = function (k, cnt) { return function (e) { if (cnt) ISL.forEach(function (x) { if (inI(k, e.id, x.id)) seen[x.id] = (seen[x.id] || 0) + 1; }); return inI(k, e.id, I); }; };
     var kids = {}; try { kids = KM.normAll(raw.kids); } catch (e) { kids = {}; }
     var live = function (k) { return KM.liveList(kids[k]).filter(keep(k, 1)); };
     var hub = 'index.html#s/';

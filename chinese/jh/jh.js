@@ -223,7 +223,7 @@
     var live = R.items.filter(function (x) { return !x.gone; }), g = JC.grade(live);
     if (EXAM() && !R.sub) return '<div class="card center"><p>全部寫完了，檢查好就交卷。</p><button type="button" class="btn primary big" data-j="submit" id="jc-submit">📮 交卷</button></div>';
     var again = R.mode === 'mk' ? '<a class="btn primary" href="jh.html?mistakes=1">🔁 再練一輪</a>' : R.mode === 'mock' ? '<a class="btn" href="jh.html' + (PREVIEW ? '?preview=1' : '') + '">📙 回國文</a>' : '<button type="button" class="btn" data-j="again">🔁 再做一次</button>';
-    var msg = R.mode === 'mk' ? (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') : R.mode === 'gen' ? '對照課文練習不影響完成度。' : g.pass ? '過關了！🎉' : '答對 ' + JC.PASS + '% 以上才算過關，再試一次！';
+    var msg = R.mode === 'mk' ? ((R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '') + KidsMistakes.leftLine('chinese')) : R.mode === 'gen' ? '對照課文練習不影響完成度。' : g.pass ? '過關了！🎉' : '答對 ' + JC.PASS + '% 以上才算過關，再試一次！';
     return '<div class="card zr-res result" id="jc-result" data-pct="' + g.pct + '"><div class="score">' + g.ok + ' / ' + g.n + '</div><p>' + (R.mode === 'test' || R.mode === 'mock' ? g.pct + ' 分' : '答對 ' + g.pct + '%') + '・' + msg + '</p><div class="btns">' + again + '</div></div>';
   }
   function finish() {

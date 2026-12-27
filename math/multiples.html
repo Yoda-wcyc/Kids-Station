@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>倍數與公倍數</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 :root{--g:#2477c9;--g-bg:#d6ecff;--l:#d2601a;--l-bg:#ffe1c4}
 body{background:var(--bg)}
@@ -222,7 +222,7 @@ body{background:var(--bg)}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="short-division.js?v=17afc65cb7"></script>
 <script src="multiply.js?v=9a5727705a"></script>
 <script src="multiples.js?v=1f75dd5120"></script>
@@ -392,7 +392,7 @@ function pStartHTML() {
   var desc = { circle: '點選哪些數是 N 的倍數。', both: '同時是 2 和 5、5 和 10 的倍數（看個位數）。', fill: '範圍內的倍數、定位板最大／最小、末位填數。', lcm: '最小公倍數＋從它開始的 3 個公倍數（可以開列舉、短除輔助）。',
     word: '每題分步：選方法 → 除法算式與商餘 → 商要不要 +1 → 乘法 → 回答與單位。', lit: '範圍裡最多／最少、長方形拼正方形。' }[S.group];
   var lvn = (S.group === 'word' || S.group === 'lit') && !S.only ? '<p class="muted" id="p-lvnote">' + esc(wlNote()) + '</p>' : '';
-  return '<h2>✏️ 練習</h2>' + g + w + '<p>' + desc + '<br>一輪 ' + ROUND + ' 題，第一次就答對才算分；答錯的題會收進 📕 錯題庫。</p>' + lvn + '<button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button>';
+  return '<h2>✏️ 練習</h2>' + g + w + '<p>' + desc + '<br>一輪 ' + ROUND + ' 題，第一次就答對才算分；答錯的題會收進 📕 錯題本。</p>' + lvn + '<button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button>';
 }
 function pHome() { P = null; $('p-start').hidden = false; $('p-q').hidden = true; $('p-end').hidden = true; $('p-start').className = 'card center'; $('p-start').innerHTML = pStartHTML(); }
 function pStart() {
@@ -419,7 +419,7 @@ function pRender(focus) {
   var a;
   if (st.done) {
     var more = P.idx + 1 < P.items.length;
-    a = '<p>' + (st.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題庫。' : '🎉 第一次就答對！') + '</p>' +
+    a = '<p>' + (st.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題本。' : '🎉 第一次就答對！') + '</p>' +
       '<p><b>正解：</b>' + esc(M.answerText(Q)) + '</p><ol class="steps">' + keyStepsOf(Q).map(function (s) { return '<li>' + esc(s) + '</li>'; }).join('') + '</ol>' +
       '<div class="row"><button type="button" class="btn primary big" id="p-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   } else if (isWord(Q)) a = stepHTML(Q);
@@ -528,9 +528,9 @@ function pEnd() {
   }
   $('p-q').hidden = true; $('p-end').hidden = false;
   $('p-end').innerHTML = '<p class="big">' + (P.ok === n ? '🏆' : '💪') + '</p><p class="score" id="p-score">' + P.ok + ' / ' + n + '</p><p>第一次就答對 ' + P.ok + ' 題（' + pct + '%）' +
-    (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！') + '</p><div class="row">' +
-    (P.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore(['eq', 'gcd', 'gcdword', 'multiply', 'fraction'])
-      : '<button type="button" class="btn primary big" id="p-again">再來一輪 ▶</button><button type="button" class="btn" id="p-home">換題型</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div>';
+    (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n && !P.mk ? '；答錯的題收進 📕 錯題本了。' : '！') + '</p>' + (P.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '') + '<div class="row">' +
+    (P.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore(['eq', 'gcd', 'gcdword', 'multiply', 'fraction'])
+      : '<button type="button" class="btn primary big" id="p-again">再來一輪 ▶</button><button type="button" class="btn" id="p-home">換題型</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div>';
   window.scrollTo(0, 0);
 }
 $('prac').addEventListener('click', function (e) {
@@ -579,7 +579,7 @@ function eStartHTML() {
     papers.map(function (p) { return pick('e-' + p.id, '📄', p.title, '紙本練習卷的題目、數字、配分，一模一樣；應用題、素養題要一步一步寫做法。', p.id, p.ready); }).join('') +
     '</div><p class="muted" style="font-size:1rem;line-height:1.7">' +
     M.EXAM.map(function (s) { return s.no + '. ' + esc(s.title) + '（' + esc(s.note) + '）'; }).join('<br>') +
-    '</p><p>寫完按「交卷」才會看到分數、每題對錯和正解。答錯的題會收進 📕 錯題庫。<b>任何一份考卷考到 80 分以上，就算考試過關。</b></p>';
+    '</p><p>寫完按「交卷」才會看到分數、每題對錯和正解。答錯的題會收進 📕 錯題本。<b>任何一份考卷考到 80 分以上，就算考試過關。</b></p>';
 }
 function eHome() { E = null; $('e-start').hidden = false; $('e-paper').hidden = true; $('e-result').hidden = true; $('e-start').innerHTML = eStartHTML(); window.scrollTo(0, 0); }
 // 單位下拉：常用單位＋這一題的單位
@@ -656,7 +656,7 @@ function eSubmit() {
   var again = E.paper ? '再考一次（同一回）▶' : '再考一次（換題）▶';
   var h = '<div class="card center">' + (E.paper ? '<p class="muted" style="margin:0">📄 ' + esc(E.paper.title) + '</p>' : '') + '<p class="res-tot" id="e-score">' + R.total + ' 分</p><p>' + (R.total >= 80 ? '🎉 80 分以上，過關！' : '💪 再練一下，80 分就過關') + '　全對 ' + right + ' / ' + qs.length + ' 題</p><div class="res-sec">' +
     R.secs.map(function (s) { return '<span>' + CIRC[s.no - 1] + ' ' + s.got + '／' + s.max + '</span>'; }).join('') + '</div>' +
-    '<div class="row" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn primary big" id="e-again">' + again + '</button><button type="button" class="btn" id="e-menu">換一份考卷</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div></div>';
+    '<div class="row" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn primary big" id="e-again">' + again + '</button><button type="button" class="btn" id="e-menu">換一份考卷</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a></div></div>';
   R.secs.forEach(function (s, si) {
     var S0 = E.secs[si];
     h += '<div class="card ex-sec"><h3>' + CIRC[s.no - 1] + ' ' + esc(s.title) + ' <small>' + s.got + '／' + s.max + ' 分</small></h3>' + (S0.rule ? '<p class="ex-rule">📏 配分：' + esc(S0.rule) + '</p>' : '');
@@ -726,7 +726,7 @@ if (MK) {
   if (items.length) pQ();
   else {
     $('p-q').hidden = true; $('p-start').className = 'card center mk-mark';
-    $('p-start').innerHTML = '<p id="mk-empty">目前沒有倍數錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore(['eq', 'gcd', 'gcdword', 'multiply', 'fraction']);
+    $('p-start').innerHTML = '<p id="mk-empty">目前沒有倍數錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore(['eq', 'gcd', 'gcdword', 'multiply', 'fraction']);
   }
 }
 })();
@@ -734,12 +734,12 @@ if (MK) {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <script>if (window.MULPage && MULPage.paintDone) MULPage.paintDone();</script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

@@ -32,7 +32,7 @@
     if (q.type === 'mc') return '<div class="opts one">' + st.ord.map(function (oi) { var c = d ? (oi === q.a ? ' right' : oi === st.pick ? ' wrong' : '') : ''; return btn('opt' + c, 'mc', oi, d, (d && oi === q.a ? '✓ ' : d && oi === st.pick ? '✗ ' : '') + esc(q.opts[oi])); }).join('') + '</div>';
     if (q.type === 'tf') return '<div class="opts">' + [true, false].map(function (v) { var c = d ? (v === q.a ? ' right' : v === st.pick ? ' wrong' : '') : ''; return btn('opt' + c, 'tf', v, d, v ? '⭕ 對' : '❌ 錯'); }).join('') + '</div>';
     if (q.type === 'order') {
-      return '<div class="placed">' + (st.placed.length ? st.placed.map(function (ii, k) { return btn('chip on', 'oBack', k, d, (k + 1) + '. ' + esc(q.items[ii])); }).join('') : '<span class="muted">依序點下面的卡片 👇（點上面的可以拿回來）</span>') + '</div>' +
+      return '<div class="placed">' + (st.placed.length ? st.placed.map(function (ii, k) { return btn('chip on', 'oBack', k, d, (k + 1) + '. ' + esc(q.items[ii])); }).join('') : '<span class="muted">用點的，不用拖：照順序一張一張點下面的卡片 👇（點錯了，再點上面那張就拿回來）</span>') + '</div>' +
         '<div class="pool">' + st.pool.map(function (ii) { return btn('chip' + (st.placed.indexOf(ii) >= 0 ? ' used' : ''), 'oPick', ii, d, esc(q.items[ii])); }).join('') + '</div>' +
         (d ? '' : '<div class="qk-row">' + btn('btn', 'oReset', 0, false, '↩ 重來') + btn('btn primary', 'oCheck', 0, st.placed.length < q.items.length, '✅ 確定') + '</div>');
     }

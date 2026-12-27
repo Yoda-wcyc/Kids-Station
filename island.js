@@ -283,7 +283,7 @@
     // 🦉：停在下一個任務的島旁邊；全部完成就到燈塔慶祝
     const ok = D.Q.next || (all ? (D.L.on.indexOf('geo') < 0 ? D.L.on[0] : 'geo') : null);
     if (ok && D.L.on.indexOf(ok) >= 0) {
-      const I = BY[ok], ox = I.x - I.rx * 1.02, oy = I.y - I.ry * 0.9;
+      const I = BY[ok], ox = I.x - I.rx * 0.3, oy = I.y - I.ry * 0.35;   // 站在自己那座島上，不要疊到隔壁島
       top += `<a class="isl-owl" id="isl-owl" href="${esc(owlHref())}" aria-label="${all ? '🦉 今天的清單全部完成了！' : '🦉 接著做：' + esc((D.T && D.T.next && D.T.next.name) || '')}"><g transform="translate(${f1(ox)} ${f1(oy)})"><g class="isl-bob"><circle r="27" fill="#fff" stroke="#8a6236" stroke-width="3"/>${txt(0, 10, '🦉', 30, '#000')}`
         + `<rect x="20" y="-44" width="${all ? 98 : 76}" height="26" rx="13" fill="#1f2a37"/>${txt(all ? 69 : 58, -26, all ? '全部完成！' : '接著做！', 14, '#fff', ' font-weight="700"')}</g></g></a>`;
     }
@@ -333,10 +333,16 @@
     const desc = a => { try { return typeof a.desc === 'function' ? a.desc() : a.desc || ''; } catch (e) { return ''; } };
     const nd = r => { try { return G.KidsDaily.need(r); } catch (e) { return ''; } };   // 總題數到了、「其中」沒到：寫出還差哪幾項（kids-daily.js need）
     const quest = rs.map(r => `<a class="isl-quest ${r.done ? 'done' : ''}" href="${esc(strip(((r.subs || []).find(x => !x.done) || r).href))}">${r.full ? '🎉 這裡全部學會了' : r.done ? '✓ 今天的任務完成了' : '！ 今天的任務'}：${esc(r.name)} ${r.full ? '（沒有新的可以學，今天算完成）' : r.n + ' / ' + r.goal + ' ' + esc(r.unit)}${nd(r) ? '（還要：' + esc(nd(r)) + '）' : ''}${r.done ? '' : ' ▶'}</a>`).join('');
-    card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${quest}`
-      + `<ol class="isl-acts">${xs.map((a, i) => { const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
-      + `<div class="isl-cf"><a class="isl-b" href="${S.home ? esc(S.home) : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a><button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
+    // 遊樂園沒有科目頁（傳送門就在這張卡上）：不放「打開…頁」，改寫還能玩幾分鐘、怎麼再換
+    const gt = k === 'game' && G.KidsGameTime && G.KidsGameTime.cardText ? G.KidsGameTime.cardText() : '';
+    // 數學單元很多：上面先選冊（記得上次那一冊），清單只留那一冊
+    const bks = k === 'math' ? [...new Set(xs.map(a => a.grp).filter(Boolean))] : [], MB = G.KidsMathBook, bk = bks.length > 1 && MB && bks.indexOf(MB.get()) >= 0 ? MB.get() : '';
+    const jump = bks.length > 1 && MB ? `<div class="isl-bk" role="group" aria-label="選哪一冊">${bks.map(g => `<button type="button" class="isl-b${g === bk ? ' on' : ''}" data-bk="${esc(g)}" aria-pressed="${g === bk}">${esc(g)}</button>`).join('')}</div>` : '';
+    card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${gt ? `<p id="isl-gt">🎮 ${esc(gt)}</p>` : ''}${quest}`
+      + jump + `<ol class="isl-acts">${xs.map((a, i) => { if (bk && a.grp && a.grp !== bk) return ''; const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
+      + `<div class="isl-cf">${k === 'game' ? '' : `<a class="isl-b" href="${S.home ? esc(S.home) : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a>`}<button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
     card.setAttribute('aria-label', S.n + '島說明');
+    card.querySelectorAll('[data-bk]').forEach(b => { b.onclick = () => { MB.set(b.dataset.bk); cardHtml(k); }; });
   }
 
   // ---------- 清單＋搜尋 ----------

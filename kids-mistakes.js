@@ -117,6 +117,12 @@
     if (spaced) live.due = dayIdx(now) + IV[live.c];
     return 'counted';
   }
+  // 重練結果那一行：cs＝這一輪做過、還沒畢業的題各連續答對幾次 → 「有 2 題再答對 1 次就畢業，有 1 題再答對 3 次就畢業」
+  function leftText(cs) {
+    var n = {}; cs.forEach(function (c) { var k = GRAD - (c || 0); n[k] = (n[k] || 0) + 1; });
+    var t = Object.keys(n).sort().map(function (k) { return '有 ' + n[k] + ' 題再答對 ' + k + ' 次就畢業'; }).join('，');
+    return t && '📕 ' + t + '（同一題要連續答對 ' + GRAD + ' 次）';
+  }
   // 某一種題（id 開頭 pre）還在錯題庫裡的最多留 max 題：最舊答錯的（t 小的）蓋墓碑擠掉（墓碑才會同步到別台、不被救回來）；回傳擠掉幾題
   function cap(book, pre, max, now) {
     var ids = Object.keys(book).filter(function (k) { return k.indexOf(pre) === 0 && !book[k].d; })
@@ -218,7 +224,7 @@
     return (nm ? nm + '・' : '') + { p: '練習', t: '單元測驗', x: '補充題' }[m[2]] + '第 ' + (+m[3]) + ' 題';
   }
 
-  var core = { C5: C5, c5Unit: c5Unit, c5Q: c5Q, c5P: c5P, inIsl: inIsl, s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
+  var core = { C5: C5, c5Unit: c5Unit, c5Q: c5Q, c5P: c5P, inIsl: inIsl, s7Badge: s7Badge, s7Text: s7Text, gradeUlist: gradeUlist, SUBJ: SUBJ, GRAD: GRAD, MAX_DEL: MAX_DEL, MAX_FA: MAX_FA, MAX_GEPT: MAX_GEPT, MAX_FIN: MAX_FIN, ROUND: ROUND, SPACED: SPACED, IV: IV, SEED_DAYS: SEED_DAYS, canon: canon, normBook: normBook, normAll: normAll, mergeBook: mergeBook, mergeAll: mergeAll, mark: mark, leftText: leftText, cap: cap, liveList: liveList, dueList: dueList, isDue: isDue, dayIdx: dayIdx, hash: hash, plain: plain, unitOf: unitOf, LCM_T: LCM_T, hasPaper: hasPaper, seed: seed };
   if (typeof module !== 'undefined' && module.exports) { module.exports = { _core: core }; return; }
 
   // ================= 瀏覽器：存取 =================
@@ -237,8 +243,12 @@
     if (r === 'added' && subj === 'gept') cap(b, '', MAX_GEPT, now());   // 全民英檢：未畢業最多 100 題
     if (r === 'added' && subj === 'finance') cap(b, '', MAX_FIN, now());   // 財商：未畢業最多 60 題
     if (r) saveAll(a);
+    if (r) { if (shown) { seen = {}; shown = false; } (seen[subj] = seen[subj] || {})[id] = 1; }
     return r;
   }
+  // 這一輪（上次看結果之後）做過、還在錯題本的題還差幾次；社會、自然是隔天複習，不用這一行
+  var seen = {}, shown = false;
+  function leftLine(subj) { shown = true; return spaced(subj) ? '' : leftText(list(subj).filter(function (e) { return (seen[subj] || {})[e.id]; }).map(function (e) { return e.c; })); }
   // 紙本錯題・異分母（math/paper.js FA_ROWS → fracadd 錯題，規則見 _core seed）：要 PAPER＋FA 都載入（首頁、paper.html）；paper.js 載入時和打開數學錯題庫時各跑一次
   // 紙本錯題・線對稱（2026-11-24，paper.js MG_ROWS → grade 錯題 'mg:g5a7-pp<n>'）：同一套規則，p 照抄在每一行（首頁沒載 grade.js）
   function seedPaper() {
@@ -360,7 +370,7 @@
       var u = e.p.u && ulab[e.p.u] ? '<small class="muted">' + ulab[e.p.u] + '</small> ' : '';
       return '<li data-id="' + esc(e.id) + '"><span class="badge">' + esc(badgeOf(k, e.p)) + '</span> ' + u + '<span>' + ((k === 'math' && e.p.type === 'fraction' && frItem(e.p.v)) || (k === 'math' && e.p.type === 'fracadd' && frItem(e.p.v, /^[+-]{1,2}$/.test(e.p.op) ? e.p.op : '+')) || esc(textOf(k, e.p, e.id))) + '</span> <span class="dots">' + dots(e.c) + '</span> <small class="muted">錯 ' + e.w + ' 次' + (sp ? '・' + dueText(e) : '') + '</small>' + (k === 'chinese' && e.p.why ? '<details class="mk-why"><summary>' + (e.p.art ? '看短文和解說' : '看解說') + '</summary>' + (e.p.art ? '<p><b>' + esc(e.p.art.title) + '</b></p>' + e.p.art.text.split('\n').map(function (x) { return '<p>' + esc(x) + '</p>'; }).join('') : '') + '<p>💡 ' + esc(e.p.why) + '</p></details>' : '') + '</li>';
     }, ulist = k === 'math' ? gradeUlist(o.ulist || o.units, G.KidsGrades) : o.ulist || o.units;
-    box.innerHTML = '<header class="top"><a class="btn" href="#s/' + k + '">← 回' + esc(o.n) + '</a><h1>📕 ' + esc(o.n) + '錯題庫</h1></header>' +
+    box.innerHTML = '<header class="top"><a class="btn" href="#s/' + k + '">← 回' + esc(o.n) + '</a><h1>📕 ' + esc(o.n) + '錯題本</h1></header>' +
       '<div class="card"><p>' + (sp ? '答錯的題目（還有閃卡按「再想想」的）會來這裡，隔 <b>1 天、3 天、7 天</b>各複習一次；到期都答對就畢業離開 🎓' : '答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓') + '</p>' + filt +
       '<button class="btn primary big" id="mk-go" type="button"' + (goN ? '' : ' disabled') + '>只練錯題（' + Math.min(goN, ROUND) + ' 題）</button>' +
       (jcN ? ' <button class="btn primary big" id="mk-go-' + JH[2] + '" type="button">' + JH[1] + '（' + Math.min(jcN, ROUND) + ' 題）</button>' : '') +
@@ -402,15 +412,15 @@
     var items = list('ai').slice(0, ROUND).filter(function (e) { return e.p && Array.isArray(e.p.opts) && e.p.opts.length && e.p.opts[e.p.c] != null; });
     var R = { i: 0, ok: 0, grad: 0, items: shuffle(items), done: false, picked: null, reported: false };
     G.KidsMistakes._ai = R;   // 測試用
-    function head() { return '<header class="top"><a class="btn" href="#s/ai/mistakes">← 回錯題庫</a><h1>📕 AI 錯題練習</h1></header>'; }
+    function head() { return '<header class="top"><a class="btn" href="#s/ai/mistakes">← 回錯題本</a><h1>📕 AI 錯題練習</h1></header>'; }
     function draw() {
       if (!R.items.length) { box.innerHTML = head() + '<p class="center muted">目前沒有錯題 🎉</p>'; return; }
       if (R.i >= R.items.length) {
         var n = R.items.length;
         if (!R.reported) { R.reported = true; try { if (window.KidsCoins) KidsCoins.report({ type: 'practice_round', item: 'ai:mistakes', correct: R.ok, total: n }); } catch (e) { } }
         box.innerHTML = head() + '<div class="card center result" id="mk-result"><div class="party">' + (R.ok === n ? '🏆' : '💪') + '</div><div class="score">' + R.ok + ' / ' + n + '</div>' +
-          (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '<p>同一題連續答對 3 次就會畢業喔！</p>') +
-          '<a class="btn primary" href="#s/ai/mistakes">📕 回錯題庫</a></div>';
+          (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '') + '<p>' + leftLine('ai') + '</p>' +
+          '<a class="btn primary" href="#s/ai/mistakes">📕 回錯題本</a></div>';
         return;
       }
       var e = R.items[R.i], p = e.p, ans = R.picked != null;
@@ -438,5 +448,5 @@
     draw();
   }
 
-  G.KidsMistakes = { _core: core, KEY: KEY, SUBJ: SUBJ, GRAD: GRAD, ROUND: ROUND, SPACED: SPACED, now: now, record: record, c5Load: c5Load, seedPaper: seedPaper, list: list, count: count, due: due, loadAll: loadAll, page: page, aiPlay: aiPlay, hash: hash, plain: plain, mathType: mathType, mathCount: mathCount, mathMore: mathMore };
+  G.KidsMistakes = { _core: core, KEY: KEY, SUBJ: SUBJ, GRAD: GRAD, ROUND: ROUND, SPACED: SPACED, now: now, record: record, leftLine: leftLine, c5Load: c5Load, seedPaper: seedPaper, list: list, count: count, due: due, loadAll: loadAll, page: page, aiPlay: aiPlay, hash: hash, plain: plain, mathType: mathType, mathCount: mathCount, mathMore: mathMore };
 })(typeof window !== 'undefined' ? window : globalThis);

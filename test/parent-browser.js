@@ -45,12 +45,13 @@ async function shotFull(name) {
 }
 // 12-16 家長區 8 類（#parent/<id>）；點圖示＝改 hash（不重新整理，家長區保持打開）
 const IDS = ['report', 'goals', 'gametime', 'paper', 'scope', 'account', 'settings', 'photo'];
-const NAMES = ['學習狀況', '每日目標', '遊戲時間', '我要出考卷', '範圍與上鎖', '帳號與裝置', '小設定', '拍照批改'];
+const NAMES = ['學習狀況', '每日目標', '遊戲時間', '我要出考卷', '年級與範圍', '帳號與裝置', '小設定', '拍照批改'];
 const hash = async h => { await ev(`location.hash = ${JSON.stringify(h)}; return 1`); await sleep(350); };
 const cat = id => hash('#parent/' + id);
+// 12-27 學習狀況改版：打開只看到 #wkCard，其他在「看更多」（#pgMore）裡；「最需要加強的 5 個主題」併進英文各主題正確率（最低的排前面）、英文 7 天長條併進 #wkReport 的長條
 // 原本 6 組裡的每一張卡（12-16 前家長頁全部展開時的 section.card＋每日目標 #dgBox＋即將推出 #pgSoon；用部署版 app.js 數過＝22 個）＋新的 📝 出考卷卡
 const EXPECT = {
-  report: ['wkCard', 'rgCard', 'kas-parent', '最需要加強的 5 個主題', 'dailyCard', '英文最近 7 天做題數', '各主題正確率', '學會紀錄'],
+  report: ['wkCard', 'wkReport', 'rgCard', 'kas-parent', 'dailyCard', '英文各主題正確率', '學會紀錄'],
   goals: ['dgBox'], gametime: ['gtParent'], paper: ['pgPaper'], scope: ['pg-grade', 'pg-tbv', 'wscope', 'kl-parent'],
   account: ['pgLinks', '☁️ 裝置同步', '🔒 家長密碼', '備份與重設', 'jcText'], settings: ['🔊 語音設定', 'spcard', 'ktCard'], photo: ['pgSoon'] };
 const CARDS = `const c = document.querySelector('.pg-cat'); return [...c.querySelectorAll('section.card, #dgBox, #pgSoon')].map(x => x.id || ((x.querySelector('h2') || {}).textContent || x.className + ':' + x.textContent.slice(0, 30)).split('（')[0])`;
@@ -81,7 +82,7 @@ async function run() {
   const ic = await ev(`return [...document.querySelectorAll('#pgIcons .pgi')].map(a => [a.id, a.getAttribute('href'), a.querySelector('b').textContent, a.querySelector('.pgi-st').textContent, a.classList.contains('pgi-soon'), !!a.querySelector('.pgi-dot')])`);
   assert(ic.length === 8 && ic.every((x, i) => x[0] === 'pgi-' + IDS[i] && x[1] === '#parent/' + IDS[i] && x[2] === NAMES[i]) && await ev(`return KSParentPin.verify('2468') && !document.querySelector('.pg-cat')`), '設好密碼 → 先看到 8 個圖示（順序、名稱、連到 #parent/<id>），還沒有任何卡 ' + JSON.stringify(ic.map(x => x[2])));
   const st = Object.fromEntries(ic.map(x => [x[0].slice(4), x[3]]));
-  assert(/^錯題本 \d+ 題$/.test(st.report) && /^今天完成 \d+ \/ \d+ 項$/.test(st.goals) && st.gametime && st.paper === '還沒出過' && /^(沒有上鎖|\d+ 個單元上鎖)$/.test(st.scope) && st.account && /^語速 \d\.\d×$/.test(st.settings) && st.photo === '即將推出', '每個圖示下面一行狀態 ' + JSON.stringify(st));
+  assert(/^錯題本 \d+ 題$/.test(st.report) && /^英文 \d+ 題，一共 \d+ 項$/.test(st.goals) && st.gametime && st.paper === '還沒出過' && /^(沒有上鎖|\d+ 個單元上鎖)$/.test(st.scope) && st.account && /^語速 \d\.\d×$/.test(st.settings) && st.photo === '即將推出', '每個圖示下面一行狀態 ' + JSON.stringify(st));
   assert(ic[7][4] && !ic.slice(0, 7).some(x => x[4]) && !ic[0][5], '📸 拍照批改是灰色（即將推出）；這週沒卡住＝學習狀況沒有紅點');
   const pp = await ev(`localStorage.setItem('kids_papers', JSON.stringify([{ id: 'a' }, { id: 'b' }, { id: 'c' }])); KEApp.render(); const t = document.querySelector('#pgi-paper .pgi-st').textContent; localStorage.setItem('kids_papers', 'x'); KEApp.render(); const bad = document.querySelector('#pgi-paper .pgi-st').textContent; localStorage.removeItem('kids_papers'); KEApp.render(); return [t, bad]`);
   assert(pp[0] === '已出 3 份' && pp[1] === '還沒出過', '📝 狀態讀 kids_papers 份數；壞資料＝還沒出過 ' + pp);
@@ -93,9 +94,11 @@ async function run() {
   await ev(`document.getElementById('pgi-report').click(); return 1`); await sleep(350);
   const r0 = await ev(`return { h: location.hash, back: (document.getElementById('pgBack') || {}).textContent, href: (document.getElementById('pgBack') || {}).getAttribute && pgBack.getAttribute('href'), icons: document.querySelectorAll('.pgi').length, cat: document.querySelector('.pg-cat').id, title: document.querySelector('.top h1').textContent }`);
   assert(r0.h === '#parent/report' && r0.back === '← 回家長區' && r0.href === '#parent' && !r0.icons && r0.cat === 'pg-report' && r0.title === '📊 學習狀況', '點 📊 → #parent/report：上面「← 回家長區」、只畫這一類 ' + JSON.stringify(r0));
-  const r = await ev(`const w = document.getElementById('wkReport'); return { t: w.textContent, bars: [...document.querySelectorAll('#wkBars .day b')].map(b => +b.textContent), subj: [...document.querySelectorAll('#wkSubj tbody tr')].map(t => t.textContent) }`);
+  const r = await ev(`const w = document.getElementById('wkReport'); return { t: w.textContent, bars: [...document.querySelectorAll('#wkBars .day b')].map(b => +b.textContent), subj: [...document.querySelectorAll('#wkSubj tbody tr')].map(t => [...t.cells].slice(0, 4).map(c => c.textContent).join('|')), acc: [...document.querySelectorAll('#wkAcc tbody tr')].map(t => t.textContent),
+    top: [...document.querySelectorAll('.pg-cat > *')].filter(x => x.offsetParent && !x.matches('style')).map(x => x.id), open: document.getElementById('pgMore').open, stuck: !!document.getElementById('wkStuck') }`);
+  assert(r.top.join() === 'wkCard,pgMore' && !r.open && !r.stuck, '打開只看到「這一週」＋收起來的「看更多」；沒有卡住就沒有那一塊 ' + JSON.stringify(r.top));
   assert(/練習了 2 天（再前 7 天是 1 天）/.test(r.t) && /已經連續練習 2 天/.test(r.t) && /一共做了 8 題，比再前 7 天多 2 題/.test(r.t) && /答錯 1 題/.test(r.t) && /英文學會了 1 個/.test(r.t), '這週報告白話句子 ' + r.t.slice(0, 200));
-  assert(r.bars.length === 7 && r.bars[6] === 4 && r.bars[5] === 4 && r.subj.some(s => /^英文416$/.test(s)) && r.subj.some(s => /^數學400$/.test(s)), '每天做幾題長條、各科題數／答錯／前 7 天 ' + JSON.stringify(r));
+  assert(r.bars.length === 7 && r.bars[6] === 4 && r.bars[5] === 4 && r.acc.some(s => /^英文475%$/.test(s)) && r.acc.some(s => /^數學4100%$/.test(s)) && r.subj.includes('英文|1|1|6') && r.subj.includes('數學|1|0|0'), '每天做幾題長條、各科題數與答對率、練了幾天／答錯／前 7 天 ' + JSON.stringify(r));
   await shot('parent-landscape');
 
   // ---- 3. 每一類只放自己的卡：合起來＝原本 6 組的卡＋新的出考卷卡，沒有漏、沒有重複；舊功能照舊 ----
@@ -103,19 +106,19 @@ async function run() {
   for (const id of IDS) { await cat(id); await ev(OPEN_ALL); got[id] = await ev(CARDS); }
   const all = [].concat(...Object.values(got)), want = [].concat(...Object.values(EXPECT));
   assert(IDS.every(id => got[id].length === EXPECT[id].length && EXPECT[id].every(k => got[id].some(g => g.startsWith(k)))), '每一類的卡＝對照表 ' + JSON.stringify(got));
-  assert(all.length === want.length && all.length === 24 && new Set(all).size === all.length, '8 類卡片加總 24＝原本 22＋出考卷 1＋畫面風格 1，沒有重複 ' + all.length);
+  assert(all.length === want.length && all.length === 23 && new Set(all).size === all.length, '8 類卡片加總 23，沒有重複 ' + all.length);
   const where = {};
   for (const id of IDS) {
     await cat(id); await ev(OPEN_ALL);
     Object.assign(where, await ev(`const G = sel => document.querySelector(sel) ? ${JSON.stringify(id)} : undefined;
       const h2 = re => [...document.querySelectorAll('h2')].some(h => re.test(h.textContent)) ? ${JSON.stringify(id)} : undefined;
-      const o = { kas: G('#kas-parent'), weak: h2(/最需要加強的 5 個主題/), daily: G('#dailyCard'), enWeek: h2(/英文最近 7 天做題數/), tt: G('#tt'), lt: G('#lt'), mk: G('#pgMk a[href="mistakes.html?all=1"]'),
+      const o = { kas: G('#kas-parent'), daily: G('#dailyCard'), more: G('#pgMore #wkReport'), tt: G('#tt'), lt: G('#lt'), mk: G('#pgMk a[href="mistakes.html?all=1"]'),
         goal: G('#dgBox'), scope: G('#wsc'), lock: G('#kl-parent'), soon: G('#pgSoon'), gt: G('#gtParent'), exam: G('#pgExam[href="exam.html"]'), make: G('#pgMake[href="paper/make.html"]'),
         sync: G('.sync-card'), pin: G('.pin-card'), exp: G('#exp'), imp: G('#imp'), rst: G('#rst'), jc: G('#jcText'), voice: G('input[name="accent"]'), tryv: G('#tryv'), speak: G('#spcard'),
         l0: G('#pgLinks a[href="account.html"]'), l1: G('#pgLinks a[href="subscribe.html"]'), l2: G('#pgLinks a[href="terms.html"]'), l3: G('#pgLinks a[href="support.html"]'), share: G('#pgLinks [data-share]') };
       Object.keys(o).forEach(k => { if (o[k] === undefined) delete o[k]; }); return o`));
   }
-  assert(['kas', 'weak', 'daily', 'enWeek', 'tt', 'lt', 'mk'].every(k => where[k] === 'report') && await ev(`return 1`), '📊 學習狀況：本週學習摘要、最需要加強、錯題本、每日紀錄、英文 7 天、各主題正確率、學會紀錄 ' + JSON.stringify(where));
+  assert(['kas', 'daily', 'more', 'tt', 'lt', 'mk'].every(k => where[k] === 'report') && await ev(`return 1`), '📊 學習狀況：看更多裡有跟前 7 天比、小助理的建議、錯題本、每日紀錄、各主題正確率、學會紀錄 ' + JSON.stringify(where));
   assert(where.goal === 'goals' && where.gt === 'gametime' && where.scope === 'scope' && where.lock === 'scope' && where.soon === 'photo' && where.exam === 'paper' && where.make === 'paper', '🎯 每日目標、🎮 遊戲時間、🔧 單字卡範圍＋已上鎖單元、📝 出考卷大按鈕＋段考複習、📸 即將推出');
   assert(['sync', 'pin', 'exp', 'imp', 'rst', 'jc', 'l0', 'l1', 'l2', 'l3', 'share'].every(k => where[k] === 'account') && ['voice', 'tryv', 'speak'].every(k => where[k] === 'settings'), '⚙️ 帳號與裝置：同步、家長密碼、備份三鍵、課文、帳號／訂閱／條款／客服／分享；🔊 小設定：語音、說說看');
   await cat('paper');
@@ -130,9 +133,13 @@ async function run() {
   const sc = await ev(`wsc.value = 'lv:3'; wsc.dispatchEvent(new Event('change')); return JSON.parse(localStorage.getItem('ke_settings') || '{}').wordScope`);
   await ev(`wsc.value = ''; wsc.dispatchEvent(new Event('change')); return 1`);
   await cat('goals');
+  const ng = await ev(`const was = localStorage.getItem('kids_daily_goal'), v = dgE.value; dgE.value = '15'; dgSave.click(); await new Promise(r => setTimeout(r, 200)); const m = dgMsg, r = { t: m.textContent, no: m.matches('.fb.no[role="alert"]'), at: document.activeElement.id, inv: dgW.getAttribute('aria-invalid'), by: m.previousElementSibling.contains(dgW), same: localStorage.getItem('kids_daily_goal') === was, keep: dgE.value }; dgE.value = v; return r`);
+  assert(/還沒存。其中單字 20＋句型 5＋片語 5＝30，比英文 15 多/.test(ng.t) && ng.no && ng.at === 'dgW' && ng.inv === 'true' && ng.by && ng.same && ng.keep === '15', '每日目標存不進去：紅字講哪一格、為什麼，游標帶到那一格，數字不自動改 ' + JSON.stringify(ng));
+  const live = await ev(`const f = v => { dgE.value = v; dgE.dispatchEvent(new Event('input', { bubbles: true })); return [dgMsg.className, !!document.querySelector('#dgBox [aria-invalid]')].join(); }; return [f('30'), f('15'), f(''), f('30')]`);
+  assert(JSON.stringify(live) === '["muted,false","fb no,true","fb no,true","muted,false"]', '每日目標邊改邊檢查：改對紅框馬上消失、比「其中」少先提示 ' + JSON.stringify(live));
   const beh = await ev(`dgB.value = '0'; dgSave.click(); await new Promise(r => setTimeout(r, 200)); const dg = JSON.parse(localStorage.getItem('kids_daily_goal') || '{}'); const k = Object.keys(dg).sort().pop();
-    return { dg: dg[k] && dg[k].split(',')[11], h: location.hash, cat: document.querySelector('.pg-cat').id, open: document.getElementById('dgBox').open }`);
-  assert(beh.dg === '0' && sc === 'lv:3' && beh.h === '#parent/goals' && beh.cat === 'pg-goals' && beh.open, '改每日目標（英文閱讀 0）會存、重畫後還在 🎯 這一類；單字範圍改得到 ' + JSON.stringify([beh, sc]));
+    return { dg: dg[k] && dg[k].split(',')[11], h: location.hash, cat: document.querySelector('.pg-cat').id, open: document.getElementById('dgBox').open, ok: dgMsg.matches('.fb.ok') && /已儲存/.test(dgMsg.textContent) }`);
+  assert(beh.dg === '0' && sc === 'lv:3' && beh.h === '#parent/goals' && beh.cat === 'pg-goals' && beh.open && beh.ok, '改每日目標（英文閱讀 0）會存、重畫後還在 🎯 這一類；單字範圍改得到 ' + JSON.stringify([beh, sc]));
   await cat('report'); await ev(OPEN_ALL);
   assert(await ev(`const th = document.querySelector('#lt th'); th.click(); return !!document.querySelector('#lt th')`), '學會紀錄表點標題排序（sortTable 在 📊 這一類綁）');
   await cat('settings');

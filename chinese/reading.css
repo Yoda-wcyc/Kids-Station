@@ -68,7 +68,10 @@ body{font-size:20px}
 .zr-res{text-align:center}
 .zr-res .score{font-size:2rem;font-weight:800}
 .zr-res .btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:10px}
-.zr-jump{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;z-index:40;background:color-mix(in srgb,color-mix(in srgb,#ffc561 12%,var(--card,#fff)) 95%,transparent);padding:6px;border-radius:18px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+/* 貼在畫面最下面一整條、不透明：不會浮在字和選項中間；捲到題目時留出這一條的高度 */
+.zr-jump{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:8px;z-index:40;background:var(--card,#fff);border-top:2px solid var(--line);padding:8px 12px max(8px,env(safe-area-inset-bottom))}
+.zr-jump .btn{flex:1 1 0;max-width:280px}
+.zr-q{scroll-margin:10px 0 80px}
 .zr-jump[hidden]{display:none}
 .zr-mk-art summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;color:color-mix(in srgb,#128dfc 46%,var(--ink,#263445))}
 .zr-mk-art .zr-art{font-size:19px;padding:12px 14px;margin-top:6px}

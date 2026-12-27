@@ -190,7 +190,7 @@
     if (R.mode === 'test') put('done', U.id + 't', g.pct);
     if (R.mode === 'mock' && R.full) put('done', R.key, g.pct);
     coinRound(R.mode === 'mk' ? 'social:mistakes' : 'social:quiz', g.ok, g.n);
-    var msg = R.mode === 'mk' ? (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') : R.mode === 'extra' ? '補充包不算單元完成。'
+    var msg = R.mode === 'mk' ? (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '答對的題過幾天再考一次；隔 1 天、3 天、7 天都答對就畢業。') : R.mode === 'extra' ? '補充包不算單元完成。'
       : R.mode === 'mock' && !R.full ? '自選範圍的成績不記最高分（全勾才記）。' : g.pass ? '🎉 ' + S7.PASS + (exam ? ' 分' : '%') + '以上，過關！' : '💪 ' + S7.PASS + (exam ? ' 分' : '%') + '就過關，再試一次';
     var again = R.mode === 'mk' ? '<a class="btn primary big" href="unit.html?mistakes=1' + keep + '">🔁 再練一輪</a>' : R.mode === 'mock' ? '<a class="btn primary big" href="unit.html?mock=' + MID + keep + '">🔁 再考一次</a><a class="btn" href="' + home + '">回國一社會</a>'
       : '<button type="button" class="btn primary big" data-s="redo">再做一次 ▶</button>' + (R.mode === 'prac' && R.g < 3 ? '<button type="button" class="btn" data-s="go" data-v="' + (R.g + 1) + '">第 ' + (R.g + 1) + ' 組 ▶</button>' : R.mode === 'prac' ? '<button type="button" class="btn" data-s="tab" data-v="test">📝 去單元測驗</button>' : '');
@@ -241,7 +241,7 @@
     ids.forEach(function (id) { var m = S7.QID_RE.exec(id), mm = S7.MQID_RE.exec(id), f = m ? 'data/' + m[1] + '.js' : mm ? 'data/mock-' + mm[1] + '.js' : ''; if (f && need.indexOf(f) < 0) need.push(f); });
     Promise.all(need.map(loadJs)).then(function () {
       var items = ids.map(function (id) { var x = S7.byId(id), m = S7.QID_RE.exec(id); return x ? { q: x.q, set: x.set, uid: m ? m[1] : '' } : null; }).filter(Boolean);
-      box.innerHTML = '<div class="zr-wrap">' + top('📕 國一社會錯題', backList()) + '<p class="muted">答錯的題目照原來的樣子再做一次；同一題連續答對 3 次就畢業 🎓</p><section id="qs"></section></div>';
+      box.innerHTML = '<div class="zr-wrap">' + top('📕 國一社會錯題', backList()) + '<p class="muted">答錯的題目照原來的樣子再做一次；隔 1 天、3 天、7 天各答對一次就畢業 🎓</p><section id="qs"></section></div>';
       if (!items.length) { $('qs').innerHTML = '<div class="card center"><p id="s7-mkempty">目前沒有國一社會錯題 🎉</p></div>'; return; }
       begin('mk', items);
     });

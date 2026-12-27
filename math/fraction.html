@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>分數比較大小</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 :root{--a:#2477c9;--a-bg:#d6ecff;--b:#d2601a;--b-bg:#ffe1c4}
 body{background:var(--bg)}
@@ -201,7 +201,7 @@ body{background:var(--bg)}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="fraction.js?v=0ae3275327"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
@@ -312,7 +312,7 @@ function wlLevel() { try { return window.WL ? WL.level('frc') : 3; } catch (e) {
 function wlNote() { try { return window.WL ? WL.note('frc') : ''; } catch (e) { return ''; } }
 function pStartHTML() {
   var g = '<div class="selbar c" id="p-groups" role="group" aria-label="題型"><span class="lab">題型</span>' + PGROUPS.map(function (x, i) { return '<button type="button" class="btn sm" data-g="' + x[0] + '" aria-pressed="' + (x[0] === S.group) + '">' + CIRC[i] + ' ' + x[1] + '</button>'; }).join('') + '</div>';
-  return '<h2>✏️ 練習</h2>' + g + '<p>' + DESC[S.group] + '<br>一輪 ' + ROUND + ' 題，第一次就答對才算分；答錯的題會收進 📕 錯題庫。</p>' + (S.group === 'word' ? '<p class="muted" id="p-lvnote">' + esc(wlNote()) + '</p>' : '') + '<button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button>';
+  return '<h2>✏️ 練習</h2>' + g + '<p>' + DESC[S.group] + '<br>一輪 ' + ROUND + ' 題，第一次就答對才算分；答錯的題會收進 📕 錯題本。</p>' + (S.group === 'word' ? '<p class="muted" id="p-lvnote">' + esc(wlNote()) + '</p>' : '') + '<button type="button" class="btn primary big" id="p-go">開始這一輪 ▶</button>';
 }
 function pHome() { P = null; $('p-start').hidden = false; $('p-q').hidden = true; $('p-end').hidden = true; $('p-start').className = 'card center'; $('p-start').innerHTML = pStartHTML(); }
 function pStart() {
@@ -362,7 +362,7 @@ function pRender(focus) {
   if (st.log.length) a += '<ul class="log">' + st.log.map(function (s) { return '<li>✔ ' + s + '</li>'; }).join('') + '</ul>';
   if (st.done) {
     var more = P.idx + 1 < P.items.length;
-    a += '<p>' + (st.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題庫。' : '🎉 第一次就答對！') + '</p><ol class="steps">' + F.steps(Q).map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+    a += '<p>' + (st.wrong ? '💪 完成了！這題有答錯的地方，已經收進 📕 錯題本。' : '🎉 第一次就答對！') + '</p><ol class="steps">' + F.steps(Q).map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
       '<div class="row"><button type="button" class="btn primary big" id="p-next">' + (more ? '下一題 ▶' : '看結果 🏁') + '</button></div>';
   } else if (!st.filled) a += fillHTML(Q, true) + '<div class="row"><button type="button" class="btn primary big" id="p-fill">確定</button></div>';
   else a += (Q.fill ? '<p><b>② 比大小：</b></p>' : '') + signsHTML(false, '');
@@ -399,9 +399,9 @@ function pEnd() {
   }
   $('p-q').hidden = true; $('p-end').hidden = false;
   $('p-end').innerHTML = '<p class="big">' + (P.ok === n ? '🏆' : '💪') + '</p><p class="score" id="p-score">' + P.ok + ' / ' + n + '</p><p>第一次就答對 ' + P.ok + ' 題（' + pct + '%）' +
-    (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n ? '；答錯的題在 📕 錯題庫等你復仇。' : '！') + '</p><div class="row">' +
-    (P.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore()
-      : '<button type="button" class="btn primary big" id="p-again">再來一輪 ▶</button><button type="button" class="btn" id="p-home">換題型</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a>') + '</div>';
+    (P.grad ? '，🎓 有 ' + P.grad + ' 題錯題畢業了！' : P.ok < n && !P.mk ? '；答錯的題收進 📕 錯題本了。' : '！') + '</p>' + (P.mk ? '<p>' + KidsMistakes.leftLine('math') + '</p>' : '') + '<div class="row">' +
+    (P.mk ? '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore()
+      : '<button type="button" class="btn primary big" id="p-again">再來一輪 ▶</button><button type="button" class="btn" id="p-home">換題型</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a>') + '</div>';
   window.scrollTo(0, 0);
 }
 $('prac').addEventListener('click', function (e) {
@@ -430,7 +430,7 @@ function eStartHTML() {
   var b = bestOf('test');
   return '<h2>📝 考試（100 分）</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= 80 ? ' ✅' : '') + '</p>' : '') + '<p class="muted" style="font-size:1rem;line-height:1.7">' +
     F.PAPER.map(function (s) { return CIRC[s.no - 1] + ' ' + esc(s.title) + '（' + s.items.length + ' 題，' + esc(s.note) + '）'; }).join('<br>') +
-    '</p><p>寫完按「交卷」才會看到分數、每題對錯和正解。答錯的題會收進 📕 錯題庫。<b>考到 80 分以上，就算考試過關。</b></p><button type="button" class="btn primary big" id="e-go">開始考試 ▶</button>';
+    '</p><p>寫完按「交卷」才會看到分數、每題對錯和正解。答錯的題會收進 📕 錯題本。<b>考到 80 分以上，就算考試過關。</b></p><button type="button" class="btn primary big" id="e-go">開始考試 ▶</button>';
 }
 function eHome() { E = null; $('e-start').hidden = false; $('e-paper').hidden = true; $('e-result').hidden = true; $('e-start').innerHTML = eStartHTML(); window.scrollTo(0, 0); }
 function eStart() {
@@ -472,7 +472,7 @@ function eSubmit() {
   if (!E.sent) { E.sent = true; coinReport('math:fraction-test', right, n); doneRec('fr', 'test', R.total); }
   var h = '<div class="card center"><p class="res-tot" id="e-score">' + R.total + ' 分</p><p>' + (R.total >= 80 ? '🎉 80 分以上，過關！' : '💪 再練一下，80 分就過關') + '　答對 ' + right + ' / ' + n + ' 題</p><div class="res-sec">' +
     R.secs.map(function (s) { return '<span>' + CIRC[s.no - 1] + ' ' + s.got + '／' + s.max + '</span>'; }).join('') + '</div>' +
-    '<div class="row" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn primary big" id="e-again">再考一次 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題庫</a></div></div>';
+    '<div class="row" style="justify-content:center;display:flex;gap:10px;flex-wrap:wrap"><button type="button" class="btn primary big" id="e-again">再考一次 ▶</button><a class="btn" target="_top" href="../index.html#s/math/mistakes">📕 錯題本</a></div></div>';
   R.secs.forEach(function (s) {
     h += '<div class="card ex-sec"><h3>' + CIRC[s.no - 1] + ' ' + esc(s.title) + ' <small>' + s.got + '／' + s.max + ' 分</small></h3>';
     s.items.forEach(function (it, j) {
@@ -535,7 +535,7 @@ if (MK) {
   if (items.length) pQ();
   else {
     $('p-q').hidden = true; $('p-start').className = 'card center mk-mark';
-    $('p-start').innerHTML = '<p id="mk-empty">目前沒有分數錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + mkMore();
+    $('p-start').innerHTML = '<p id="mk-empty">目前沒有分數錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + mkMore();
   }
 }
 })();
@@ -543,12 +543,12 @@ if (MK) {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <script>if (window.FRCPage && FRCPage.paintDone) FRCPage.paintDone();</script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

@@ -48,6 +48,9 @@ async function t(name, fn) { await fn(); n++; }
     assert.strictEqual(C.entryText(ST({ balanceSec: 700 })), '🎮 剩 12 分');
     assert.strictEqual(C.entryText(ST({ balanceSec: 0 })), '🎮 用學習幣換');
     assert.strictEqual(C.entryText(ST({ todayUsedSec: 3600 })), '🎮 明天再玩');
+    assert.strictEqual(C.cardText(ST({ balanceSec: 900 })), '還可以玩 15 分鐘。用完了進遊戲裡可以用 15 枚學習幣換 5 分鐘；做完今天的清單，再送 10 分鐘。');
+    assert.strictEqual(C.cardText(ST({ balanceSec: 0, bonusGrantedToday: true })), '遊戲時間用完了，進遊戲裡可以用 15 枚學習幣換 5 分鐘。');
+    assert.strictEqual(C.cardText(ST({ todayUsedSec: 3600 })), '今天已經玩滿 60 分鐘，明天再來玩。'); assert.strictEqual(C.cardText(ST({ enabled: false })), ''); assert.strictEqual(C.cardText(null), '');
     assert.strictEqual(C.entryText(ST({ enabled: false })), ''); assert.strictEqual(C.entryText(null), '');
     const day = C.tpeDay(Date.parse('2026-12-02T10:00:00Z')), c = { day, s: ST({ todayUsedSec: 3600, bonusGrantedToday: true }) };
     assert.strictEqual(C.rollDay(c, Date.parse('2026-12-02T15:00:00Z')).todayUsedSec, 3600, '同一天（台北 23:00）不歸零');

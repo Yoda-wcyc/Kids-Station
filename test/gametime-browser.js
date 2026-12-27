@@ -114,8 +114,8 @@ async function run() {
   assert(/小朋友鎮/.test(park) && !/試玩/.test(park) && !/小朋友鎮（試玩）/.test(await ev('return document.body.innerHTML')), `首頁遊樂園入口「${park.replace(/\s+/g, ' ').trim()}」沒有（試玩）`);
   // 家長區卡片：停收費時照樣看得到今天玩了幾分；每日清單送幾分照後端 dailyBonusSec
   MODES.off = ST({ enabled: false, balanceSec: 0, todayUsedSec: 180, dailyBonusSec: 900 }); MODE = 'off';
-  const pt = await until(`let d = document.getElementById('gtTest'); if (!d) { d = document.createElement('div'); d.id = 'gtTest'; d.innerHTML = KidsGameTime.parentHtml(); document.body.appendChild(d); KidsGameTime.bindParent(d); } const t = d.querySelector('#gtBody').innerText; return /今天已玩/.test(t) ? t : null`, 12000, 'parent card');
-  assert(/今天已玩 3 分/.test(pt) && /不收費/.test(pt) && /完成每日清單送 15 分/.test(pt), '家長區：停收費顯示「今天已玩 3 分（現在不收費…）」、每日清單送 15 分（照 dailyBonusSec 900）');
+  const pt = await until(`let d = document.getElementById('gtTest'); if (!d) { d = document.createElement('div'); d.id = 'gtTest'; d.innerHTML = KidsGameTime.parentHtml(); document.body.appendChild(d); KidsGameTime.bindParent(d); } const m = d.querySelector('#gtMore'); if (m) m.open = true; const t = d.querySelector('#gtBody').innerText; return /今天已玩/.test(t) ? t : null`, 12000, 'parent card');
+  assert(/今天已玩 3 分/.test(pt) && /不收費/.test(pt) && /做完當天的清單，再送 15 分/.test(pt), '家長區：停收費顯示「今天已玩 3 分（現在不收費…）」、每日清單送 15 分（照 dailyBonusSec 900）');
   MODE = 'has';
   // 沒登入：跟全站一樣先登入
   await go('/game/kids-town/index.html?out=1');

@@ -249,6 +249,8 @@ a.tile{text-decoration:none}
 .dl-foot{margin:10px 0 0;font-size:.8rem}
 .dl-check{margin-top:2px;font-size:.9rem;color:var(--muted)}.dl-check.ok{color:var(--ok-ink,#145c38);font-weight:700}
 .dg{margin-top:10px;border-top:1px solid var(--line)}.dg>summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
+.dg-how>summary,.kl-redo>summary{cursor:pointer;padding:10px 0}.dg-how ul{margin:0;padding-left:1.2em}.dg input[aria-invalid]{border-color:var(--no);background:var(--no-bg)}.dg .fb{margin:10px 0;padding:12px 14px;font-weight:700}
+#dayTodo{margin:10px 0}#dayTodo ul{margin:4px 0;padding-left:1.2em}
 .dg-row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}.dg-f{display:inline-flex;align-items:center;gap:6px}
 .dg-f input,.dg-f select{width:5em;min-height:48px;font:inherit;padding:4px 8px;border:2px solid var(--line);border-radius:12px;background:var(--btn-bg);color:var(--ink)}
 
@@ -271,7 +273,7 @@ b.syl[data-syl]{display:inline-block}   /* 字根例字在 .say 裡：inline-blo
 .pgi-soon{background:var(--card-2,#f3f3f3);border-color:var(--line,#e2e2e2);box-shadow:0 4px 0 var(--line,#e2e2e2);filter:grayscale(1);opacity:.75}
 @media (max-width:560px){.pgi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pgi{min-height:130px}}
 .pg-cat h3{font-size:1.05rem;margin:16px 0 8px}
-.pg-more>summary{cursor:pointer;font-weight:700;margin:4px 0 12px}
+.pg-more>summary{cursor:pointer;font-weight:700;margin:4px 0 12px;padding:12px 6px}
 .pg-top{justify-content:flex-end;margin:0 0 10px}
 #pgBack{margin-right:auto}
 #wkCard .wk7 small{font-size:11px}   /* 家長區字不小於 11px（kids-daily.js 的 7 格 .78rem 裡的 small 只有 10px） */

@@ -59,6 +59,9 @@ svg[data-z=chinese] .isl-i:not([data-k=chinese]),svg[data-z=math] .isl-i:not([da
 .isl-ch p{margin:4px 0 0;font-size:1.02rem;line-height:1.5;color:var(--muted,#3c4a5a)}
 .isl-quest{display:flex;align-items:center;min-height:48px;margin:10px 0 0;padding:6px 14px;border-radius:14px;background:var(--pri-soft,#fff1e4);border:2px solid var(--pri,#ff8a3d);color:var(--pri-soft-ink,#7a3300);font-weight:800;text-decoration:none;line-height:1.35}
 .isl-quest.done{background:var(--ok-bg,#e6f8ee);border-color:var(--ok,#2fb36d);color:var(--ok-ink,#145c38)}
+.isl-bk{display:flex;gap:8px;margin:10px 0 0}
+.isl-bk .isl-b{flex:1 1 0;min-width:0;padding-left:4px;padding-right:4px;justify-content:center}
+.isl-bk .isl-b.on{background:var(--pri);border-color:var(--pri);color:var(--pri-ink,#fff)}
 .isl-acts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
 .isl-acts a{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 10px;border:2px solid var(--line,#efe2c8);border-radius:14px;background:var(--card-2,#fffdf8);color:var(--ink,#1f2a37);text-decoration:none}
 .isl-acts a:active{background:var(--pri-soft,#fff4e2)}

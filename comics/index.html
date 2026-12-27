@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E4DFCC">
 <title>時光搖搖車 世界史漫畫目錄</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <link rel="stylesheet" href="comic.css?v=ae42a05a5d">
 <script src="../nocopy.js?v=0ddb862c72"></script>
 </head>
@@ -16,7 +16,7 @@
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 <script src="catalog.js?v=8418e7f2d1"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script>
 /* 目錄頁：7 冊可收合；ready 的話是連結，還沒做的灰色「製作中」（不給連結，不會有壞連結）。收合狀態記在本機。 */
 (function () {
@@ -24,7 +24,7 @@
   const C = window.COMIC_CATALOG, esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let st = {}; try { st = JSON.parse(localStorage.getItem('kids_comic_cat') || '{}'); } catch (e) { st = {}; }
   const n = C.vols.reduce((a, v) => a + v.eps.filter(e => e.ready).length, 0);
-  document.getElementById('cat').innerHTML = `<p class="cm-eyebrow">THE TEN-DOLLAR TIME RIDE</p><h2>阿凱和小禾的世界史旅行</h2><p class="cm-lead">從古文明坐到今天：7 冊、42 話，照時代順序。每一話看完有重點、地圖和 5 題小測驗。${n === 42 ? '42 話全部可以看了。' : `現在上架 ${n} 話，其他還在製作中。`}</p>`
+  document.getElementById('cat').innerHTML = `<p class="cm-eyebrow">THE TEN-DOLLAR TIME RIDE</p><h2>阿凱和小禾的世界史旅行</h2><p class="cm-lead">從古文明坐到今天：7 冊、42 話，大致照時代順序。每一話看完有重點、地圖和 5 題小測驗。${n === 42 ? '42 話全部可以看了。' : `現在上架 ${n} 話，其他還在製作中。`}</p>`
     + C.vols.map(v => {
       const ready = v.eps.some(e => e.ready), open = st[v.no] != null ? st[v.no] : ready;
       return `<details class="cm-vol-box" data-v="${v.no}"${open ? ' open' : ''}><summary><b>第 ${v.no} 冊　${esc(v.t)}</b><small>${esc(v.span)}${ready ? '' : '・製作中'}</small></summary><ol class="cm-eps">`

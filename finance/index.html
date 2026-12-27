@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小小巴菲特</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 body{background:var(--bg)}
 .fh{max-width:1000px;margin:0 auto;padding:12px 16px calc(48px + env(safe-area-inset-bottom))}
@@ -16,8 +16,9 @@ body{background:var(--bg)}
 .fh-u small{color:var(--muted);font-weight:400}
 a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
 .fh-u.off{opacity:.55}
+.fh-ok{color:var(--ok-ink,#145c38)}
 </style>
-<script src="../nocopy.js?v=0ddb862c72"></script>
+<script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
 <body>
 <main class="fh">
@@ -29,11 +30,16 @@ a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
 </main>
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
+<script src="../syncmerge.js?v=221a3d8fd9"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script>
 (function () {
   // ⭐ 這科學會了幾題（2026-12-03）：kids_fin_step.ok 每題答對過幾次（finance.js），≥ 2＝學會了；同 subjects.js starsBy().finance
   var ok = {}; try { ok = (JSON.parse(localStorage.getItem('kids_fin_step') || '{}') || {}).ok || {}; } catch (e) { }
   document.getElementById('fh-star').innerHTML = '⭐ 這科學會了 ' + Object.keys(ok).filter(function (k) { return +ok[k] >= 2; }).length + ' 題 <small class="muted" style="font-weight:400">（同一題答對 2 次就算學會，不用自己按）</small>';
+  // ✅ 已完成＝看完漫畫＋測驗過關至少 1 次（kids_done，finance.js 記的；同每日清單「財商 1 單元」）
+  var kd = {}; try { kd = JSON.parse(localStorage.getItem('kids_done') || '{}') || {}; } catch (e) { }
+  var times = function (id) { try { return KidsDaily._core.finTimes(kd, id); } catch (e) { return 0; } };
   var L = [
     // 標題跟 data/f*u*.js 的 title 一樣（test/finance.test.js 會對）
     ['錢從哪裡來', ['需要 vs 想要', '工作換錢', '東西為什麼有價格', '零用錢三個罐子']],
@@ -43,7 +49,8 @@ a.fh-u{border-color:var(--pri);box-shadow:0 3px 0 #f3c39c}
   ];
   document.getElementById('levels').innerHTML = L.map(function (lv, i) {
     return '<section class="card"><h2>第 ' + (i + 1) + ' 級　' + lv[0] + '</h2><div class="fh-lv">' + lv[1].map(function (t, j) {
-      return '<a class="fh-u" href="unit.html?u=f' + (i + 1) + 'u' + (j + 1) + '">' + (j + 1) + '. ' + t + '<small>📖 學 ✏️ 練 📝 考</small></a>';
+      var id = 'f' + (i + 1) + 'u' + (j + 1);
+      return '<a class="fh-u" href="unit.html?u=' + id + '">' + (j + 1) + '. ' + t + '<small>' + (times(id) ? '<b class="fh-ok">✅ 已完成</b>' : '📖 學 ✏️ 練 📝 考') + '</small></a>';
     }).join('') + '</div></section>';
   }).join('') + '<section class="card"><h2>🎮 動手玩</h2><div class="fh-lv">' + [
     ['jars.html', '🫙 三個罐子', '用真的學習幣：花用、存錢、分享'], ['', '⛄ 雪球銀行', '準備中'], ['boss.html', '🍋 小小老闆', '開一家小店：算成本、定價和利潤'],

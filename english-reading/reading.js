@@ -221,11 +221,16 @@
     if (R.g) { paintResult(); return; }
     Q.innerHTML = qCard(R.items[R.i], R.i, R.items.length);
   }
+  // 上下排的時候文章黏在上面：把這一題捲到文章下面，題目不會被文章蓋住（左右兩欄不用捲）
+  function toQ() {
+    var Q = $('er-qs'), A = $('er-art'); if (!Q || !A || A.getBoundingClientRect().right <= Q.getBoundingClientRect().left) return;
+    Q.style.scrollMarginTop = A.offsetHeight + 8 + 'px'; Q.scrollIntoView({ block: 'start' });
+  }
   function startRound() {
     if (!gate(startRound)) return;
     R = { art: R.art, items: R.art.qs.map(function (q) { return prep(q); }), i: 0, started: true, reported: false };
     Array.prototype.forEach.call(document.querySelectorAll('.er-ev'), function (el) { el.classList.remove('er-ev'); });
-    paintQs();
+    paintQs(); toQ();
   }
   function finishRound() {
     if (R.reported) return; R.reported = true;
@@ -237,11 +242,11 @@
     paintResult();
   }
   function paintResult() {
-    var Q = $('er-qs'), g = R.g, a = R.art, nx = nextOf(a, ld());
+    var Q = $('er-qs'), g = R.g, a = R.art, nx = nextOf(a, ld()), D = window.KidsDaily && KidsDaily.after ? KidsDaily.after('b', '../') : { ok: false, line: '', btn: '' }, pri = D.ok ? '' : ' primary';
     Q.innerHTML = '<div class="card center result er-res" id="er-result" data-pass="' + (g.pass ? 1 : 0) + '"><div class="party">' + (g.pass ? '🎉' : '💪') + '</div><div class="score">' + g.ok + ' / ' + g.n + '</div>' +
-      (g.pass ? '<p><b>完成這篇了！</b>' + (R.fresh ? '' : '（這篇之前就完成過，不重複計算）') + '</p>' : '<p>差一點點！答對 ' + need(a) + ' 題以上才算完成。看看文章裡綠色標起來的句子，再試一次！</p>') +
-      '<div class="btns">' + (g.pass ? (nx ? '<a class="btn primary big" id="er-next" href="index.html?a=' + nx.id + '">下一篇 ▶</a>' : '<p>🎉 全部讀完了！</p>') : '<button type="button" class="btn primary big" id="er-again" data-er="again">🔁 再做一次</button>') +
-      '<a class="btn" href="index.html">📰 閱讀首頁</a></div></div>';
+      (g.pass ? '<p><b>完成這篇了！</b>' + (R.fresh ? '' : '（這篇之前就完成過，不重複計算）') + '</p>' : '<p>差一點點！答對 ' + need(a) + ' 題以上才算完成。看看文章裡綠色標起來的句子，再試一次！</p>') + D.line +
+      '<div class="btns">' + (D.ok ? D.btn : '') + (g.pass ? (nx ? '<a class="btn' + pri + ' big" id="er-next" href="index.html?a=' + nx.id + '">下一篇 ▶</a>' : '<p>🎉 全部讀完了！</p>') : '<button type="button" class="btn' + pri + ' big" id="er-again" data-er="again">🔁 再做一次</button>') +
+      (D.ok ? '' : D.btn) + '<a class="btn" href="index.html">📰 閱讀首頁</a></div></div>';
     try { Q.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) { }
   }
 
@@ -260,7 +265,7 @@
   }
   function mkResult() {
     if (R.reported || !R.items.every(function (x) { return x.done; })) return; R.reported = true;
-    $('er-mkres').innerHTML = '<div class="card center result" id="er-mkresult"><div class="score">' + R.ok + ' / ' + R.items.length + '</div>' + (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '<p>同一題連續答對 3 次就會畢業喔！</p>') + '<div class="btns"><a class="btn primary" href="index.html">📰 閱讀首頁</a></div></div>';
+    $('er-mkres').innerHTML = '<div class="card center result" id="er-mkresult"><div class="score">' + R.ok + ' / ' + R.items.length + '</div>' + (R.grad ? '<p>🎓 有 ' + R.grad + ' 題錯題畢業了！</p>' : '') + '<p>' + KidsMistakes.leftLine('gept') + '</p>' + '<div class="btns"><a class="btn primary" href="index.html">📰 閱讀首頁</a></div></div>';
   }
 
   // ---------- 作答 ----------
@@ -286,7 +291,7 @@
     if (z && !z.disabled) {
       var act = z.getAttribute('data-er');
       if (act === 'start' || act === 'again') startRound();
-      else if (act === 'next') { sayStop(); if (R.i + 1 >= R.items.length) finishRound(); else { R.i++; paintQs(); } }
+      else if (act === 'next') { sayStop(); if (R.i + 1 >= R.items.length) finishRound(); else { R.i++; paintQs(); toQ(); } }
       else if (act === 'fold') { var pn = z.closest('.er-art'); toggleFold(pn, !pn.classList.contains('fold')); }
       else if (act === 'tts') { var pa = z.closest('.er-art'), aa = artOf(pa); if (saying) sayStop(); else if (aa) sayUnits(pa, aa, ER.units(aa).map(function (u, j) { return j; }), z); }
       else if (act === 'sayq') { var c = z.closest('.er-q'), q = R.items[+c.getAttribute('data-i')].q; sayStop(); if (TTS) TTS.speak(q.q, 'N'); }

@@ -2,7 +2,7 @@
    - 首頁：index.html 的 #assist（#home 的「🎯 今天要做的」，登入後才顯示）。① 一顆接著做 ② 今天的清單 ③ 今天做了＋一句鼓勵 ④ 其他任務（收合）；其他大按鈕在 app.js pHome。開頁先讓首頁畫完，閒下來才算。
      科目頁的「🎯 今天的〇〇」條在 subjects.js。
    - 完整頁：assistant.html 的 #kas-page（KidsAssistantUI.page(el)）。
-   - 家長頁「本週學習摘要」：app.js #parent 呼叫 KidsAssistantUI.parentHtml()。
+   - 家長頁「🦉 小助理的建議」：app.js #parent 呼叫 KidsAssistantUI.parentHtml()；各科完成幾關、錯題本：kids-daily.js 呼叫 parentRows()。
    只讀學習紀錄；唯一會寫的是 localStorage kids_assist_ui（上一句鼓勵語，讓鼓勵語不連續重複；不是學習紀錄、不同步）。
    需要先載入 syncmerge.js、completion.js、kids-done.js、assistant-core.js（英文課本單元還要 engine.js＋data/*.js）。 */
 (function () {
@@ -99,8 +99,9 @@
   const SUBI = { word: '🔤', sentence: '💬', phrase: '🔗', mul: '✖️', fracadd: '➕' };
   const subLine = r => (r.subs || []).map(s => `${s.name} ${s.n}/${s.goal}${s.full ? ' 🎉 全部學會了' : s.done ? ' ✓' : ''}`).join('・');
   function rowHtml(r, cur) {
+    // 子目標還沒到：大按鈕寫的是子目標的「還差」（英文單字還差 10 題），這一列就不再寫另一個「還差」
     // full＝這一項全部學過 2 次、沒有新的可學（2026-11-21）：算達成
-    const side = r.full ? '<span class="td-note td-full">🎉 這裡全部學會了</span>' : r.done ? (r.over ? '<span class="td-note">今天超標了 🎉</span>' : '') : `<span class="td-note">${cur && r.left ? `還差 ${r.left} ${r.unit}` : ''}</span><span class="btn td-go">${r.n ? '繼續' : '開始'}</span>`;
+    const side = r.full ? '<span class="td-note td-full">🎉 這裡全部學會了</span>' : r.done ? (r.over ? '<span class="td-note">今天超標了 🎉</span>' : '') : `<span class="td-note">${cur && r.left && !(r.subs || []).some(s => !s.done) ? `還差 ${r.left} ${r.unit}` : ''}</span><span class="btn td-go">${r.n ? '繼續' : '開始'}</span>`;
     // 12-07b：總題數到了、「其中」沒到（英文 30 / 30 卻沒打勾）→ 寫出還差哪幾項，不只給灰色小字
     //   12-08b 財商（k）：還沒算 1 單元就寫還差哪一步（看完漫畫／測驗對 4 題）
     //   12-11b 沒有「其中」的列（地理、閱讀、歷史、聽力…）：need() 有字就寫（下一組／下一話、閱讀怎樣才算）；有「其中」的照舊，總數沒到只寫小字
@@ -117,7 +118,7 @@
     return `<div class="td-subs" data-key="${r.key}">${r.subs.map(s => s.done ? `<span class="td-s ok" data-sub="${s.key}">${esc(s.name)} ${s.full ? '🎉 全部學會了' : s.n + '/' + s.goal + ' ✓'}</span>` : go(s.href, `${SUBI[s.key] || ''} ${esc(s.name)} ${s.n}/${s.goal} 去練 ▶`, s.key)).join('')}</div>`;
   }
   // 🚀 先修加分列（GRADE_SWITCH_SPEC §2-3）：不在清單裡、不算完成數；點了切到先修檢視再去數學
-  const prepHtml = P => P ? `<a class="td-strip td-prep" id="td-prep" data-track="${esc(P.track)}" href="${esc(link(P.href))}"><span>🚀 <b>${esc(P.name)}先修</b>：今天 <b>${P.n}</b> 題</span><small class="td-home">加分，不算清單 ▶</small></a>` : '';
+  const prepHtml = P => P ? `<a class="td-strip td-prep" id="td-prep" data-track="${esc(P.track)}" href="${esc(link(P.href))}"><span>🚀 <b>${esc(P.name)}先修</b>：今天 <b>${P.n}</b> 題</span><small class="td-home">提早學，不算今天的清單 ▶</small></a>` : '';
   function listHtml(T) {
     return `<section class="td" id="td" aria-label="今天的清單"><div class="td-h"><b>今天（${esc(T.label)}）</b><span id="td-count">${T.doneN} / ${T.total} 完成</span></div>${T.rows.map(r => rowHtml(r, T.next && r.key === T.next.key)).join('')}${prepHtml(T.prep)}</section>`;
   }
@@ -176,7 +177,7 @@
   function subjCard(s) {
     return `<a class="kas-sub st-${s.status}" href="${esc(link(s.href))}" data-k="${s.k}" data-status="${s.status}"><span class="kas-sub-h"><span>${s.icon} ${esc(s.name)}</span><span class="kas-pill">${esc(s.statusText)}</span></span>`
       + `<span class="kas-bar" role="presentation"><i style="width:${Math.max(0, Math.min(100, s.pct))}%"></i></span>`
-      + `<dl class="kas-dl"><dt>完成度</dt><dd>${s.pct}%（${s.unitsDone}/${s.unitsTotal} 個單元）</dd><dt>錯題庫</dt><dd>${s.mistakes} 題</dd><dt>最後練習</dt><dd>${dayText(s)}</dd></dl></a>`;
+      + `<dl class="kas-dl"><dt>完成度</dt><dd>${s.pct}%（${s.unitsDone}/${s.unitsTotal} 個單元）</dd><dt>錯題本</dt><dd>${s.mistakes} 題</dd><dt>最後練習</dt><dd>${dayText(s)}</dd></dl></a>`;
   }
   function weakLi(w) {
     return `<li class="kas-w" data-sol="${esc(w.sol)}" data-k="${esc(w.k)}"><h3>${w.icon} ${esc(w.title)}：${esc(w.text)}</h3>${w.extra ? `<p class="kas-x">${esc(w.extra)}</p>` : ''}`
@@ -222,23 +223,25 @@
     document.body.setAttribute('data-rendered', String(Date.now()));
   }
 
-  // ---------- 家長頁：本週學習摘要（簡單版） ----------
+  // ---------- 家長頁：小助理的建議 ----------
   // 12-04e：照主年級那座島（不是孩子目前在的島）；國中主年級只列這個年級做好的科和單元（assistant-core gradeOf only），五六年級不變
+  function parentSum() {
+    const s = snapshot(); if (s.grade) Object.assign(s.grade, { view: window.KidsGrades.main(), only: true });
+    return KA.parentSummary(KA.analyze(Object.assign(s, { nick: '' })));
+  }
+  // 各科完成幾關、錯題本幾題 → kids-daily.js weekHtml 併進「各科」那張表（練習天數用同步過的每日紀錄算；activity() 的天數只看這台，不放家長頁）
+  function parentRows() { try { const o = {}; parentSum().rows.forEach(x => { o[x.k] = { name: x.name, goals: x.goals, mistakes: x.mistakes }; }); return o; } catch (e) { return null; } }
   function parentHtml() {
     try {
-      const s = snapshot(); if (s.grade) Object.assign(s.grade, { view: window.KidsGrades.main(), only: true });
-      const r = KA.analyze(Object.assign(s, { nick: '' })), P = KA.parentSummary(r);
+      const P = parentSum();
       css();
-      return `<section class="card" id="kas-parent"><h2>📋 本週學習摘要（最近 7 天）</h2>`
-        // 2026-12-02：「練習幾天、連續幾天…」那一行拿掉（跟上面 📊 這週報告重複、天數算法不同），以這週報告為準
-        + `<div class="tblwrap"><table class="kas-tbl"><thead><tr><th>科目</th><th>練習天數</th><th>完成關卡</th><th>錯題庫</th><th>狀態</th></tr></thead><tbody>`
-        + P.rows.map(x => `<tr data-k="${x.k}"><td>${x.icon} ${esc(x.name)}</td><td class="n">${x.days}</td><td class="n">${x.goals}</td><td class="n">${x.mistakes}</td><td>${esc(x.status)}</td></tr>`).join('') + '</tbody></table></div>'
+      return `<section class="card" id="kas-parent"><h2>🦉 小助理的建議</h2>`
         + (P.town && P.town.week.n ? `<p id="kas-parent-town">🏘️ 小朋友鎮：這 7 天 <b>${P.town.week.n}</b> 題（算每日英文 ${P.town.week.counted} 題、聊天 ${P.town.week.chat} 句）・今天 ${P.town.today.n} 題${P.town.today.n ? '：' + townItems(P.town.today) : ''}</p>` : '')
-        + `<h3>弱點前 3 名</h3>${P.weak.length ? `<ol>${P.weak.map(w => `<li>${esc(w.title)}（${esc(w.text)}）— 建議：${esc(w.step)}</li>`).join('')}</ol>` : '<p class="muted">目前沒有錯題特別多的地方。</p>'}`
-        + `<h3>建議今天做</h3>${P.advice.length ? `<ol>${P.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ol>` : '<p class="muted">今天的任務都完成了。</p>'}`
+        + `${P.weak.length ? `<h3>常常錯在哪、怎麼練</h3><ol>${P.weak.map(w => `<li>${esc(w.title)}（${esc(w.text)}）— 建議：${esc(w.step)}</li>`).join('')}</ol>` : ''}`
+        + `<h3>想多練時可以做（加分）</h3><p class="muted">這是小助理給孩子的加分建議，不是今天的清單；先把清單做完就好。</p>${P.advice.length ? `<ol>${P.advice.map(a => `<li>${esc(a)}</li>`).join('')}</ol>` : '<p class="muted">現在沒有要加練的。</p>'}`
         + `<p class="muted"><a href="assistant.html">🦉 打開學習小助理完整頁</a>（各科進度、弱點解法、進步比較）</p></section>`;
     } catch (e) { return ''; }
   }
 
-  window.KidsAssistantUI = { renderHome, page, parentHtml, snapshot, analyze };
+  window.KidsAssistantUI = { renderHome, page, parentHtml, parentRows, snapshot, analyze };
 })();

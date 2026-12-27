@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小小巴菲特</title>
-<link rel="stylesheet" href="../style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="../style.css?v=90c7b5fe3b">
 <style>
 body{background:var(--bg)}
 [hidden]{display:none!important}
@@ -17,6 +17,7 @@ body{background:var(--bg)}
 .fi-tabs{display:flex;gap:10px;margin:10px 0 14px}
 .fi-tabs .btn{flex:1 1 0;min-height:56px;font-size:1.05rem;padding-left:6px;padding-right:6px}
 .fi-frame{display:block;width:100%;height:70vh;height:min(calc(min(100vw - 32px, 968px) * 1.325 + 116px), 80vh);border:0;border-radius:16px;background:color-mix(in srgb,#8d700c 14%,var(--card,#fff));box-shadow:0 3px 10px rgba(0,0,0,.12)}   /* 直向：高＝漫畫一頁（寬×1060/800）＋上下工具列 116px，最多 80vh；不再比漫畫高 */
+@media(min-width:601px) and (max-aspect-ratio:1/1){.fi-frame{height:calc(min(100vw - 32px, 968px) * .93)}}   /* 直向平板：也是一次放大一格（comic.html zoom），不用一整頁高，「下一格」才在畫面裡；.93＝留在直向版（寬高比 < 1.1） */
 @media(min-aspect-ratio:1/1){.fi-frame{height:max(420px,calc(100vh - 270px))}}   /* 橫向：漫畫一次放大一格、按鈕在右邊一欄（comic.css 橫向版） */
 .fi-recap{margin:0;padding-left:1.4em;line-height:1.9}
 .fi-recap li{margin:6px 0}.fi-recap b{color:color-mix(in srgb,#ff6f0b 74%,var(--ink,#263445));margin-right:.5em}
@@ -58,9 +59,9 @@ body{background:var(--bg)}
 </main>
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
-<script src="../quizkit.js?v=0545d84804"></script>
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
-<script src="finance.js?v=45c0880a21"></script>
+<script src="../quizkit.js?v=df602bd030"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
+<script src="finance.js?v=c275ef6c80"></script>
 <script>
 /* 💰 小小巴菲特 單元頁（2026-12-02 上架 20 單元；規格 kids-member/docs/FINANCE_SPEC.md §2、§6）。?u=f1u1［&tab=prac|exam|mk］；單元資料照網址只載這一個。
    錯題重練 ?mistakes=1［&u=f1u1］：照全站錯題本（kids_mistakes.finance）載有錯題的單元資料檔。 */
@@ -71,8 +72,8 @@ var FIN_MK = /[?&]mistakes=1\b/.test(location.search), FIN_U = (/[?&]u=(f[1-4]u[
 <script>window.FinUnit = FIN_MK ? FinPage.mistakes(window.FIN_DATA || {}, FIN_U) : FinPage.page(window.FIN_DATA && FIN_DATA[FIN_U]);</script>
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>

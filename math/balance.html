@@ -440,7 +440,7 @@ footer .share-row{margin:14px 0 0}
 
   <section class="sec" id="word-sec" aria-labelledby="word-h">
     <h2 id="word-h">📝 應用題</h2>
-    <p class="sub">讀故事，用 x 表示不知道的數：先選出對的算式，再算出 x。答錯的題會收進 📕 錯題庫。（應用題是加強練習，不算在單元完成條件裡）</p>
+    <p class="sub">讀故事，用 x 表示不知道的數：先選出對的算式，再算出 x。答錯的題會收進 📕 錯題本。（應用題是加強練習，不算在單元完成條件裡）</p>
     <div class="box" id="bw-box"></div>
   </section>
 
@@ -584,7 +584,7 @@ footer .share-row{margin:14px 0 0}
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
 
-<script src="../kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="../kids-mistakes.js?v=3e6a154156"></script>
 <script src="balance-word.js?v=06163b98ed"></script>
 <script src="word-level.js?v=f34fb6bb02"></script>
 <script>
@@ -1503,8 +1503,8 @@ function mkBar(){
   if (n && done >= n){
     var ok = S.list.filter(function(it){ return S.mkDone[it.q]; }).length;
     if (!S.mkSent){ S.mkSent = true; if (window.KidsCoins) KidsCoins.report({ type:'practice_round', item:'math:mistakes', correct:ok, total:n }); }
-    bar.innerHTML = '<p class="mk-h">🏁 錯題練完了！一次就算對 <b>' + ok + ' / ' + n + '</b> 題。' + (S.mkGrad ? '🎓 有 ' + S.mkGrad + ' 題錯題畢業了！' : '同一題連續算對 3 次就會畢業喔！') + '</p>' +
-      '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + gcdMore();
+    bar.innerHTML = '<p class="mk-h">🏁 錯題練完了！一次就算對 <b>' + ok + ' / ' + n + '</b> 題。' + (S.mkGrad ? '🎓 有 ' + S.mkGrad + ' 題錯題畢業了！' : '') + KidsMistakes.leftLine('math') + '</p>' +
+      '<a class="btn primary" id="mk-back" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + gcdMore();
     return;
   }
   var nextK = -1; S.list.forEach(function(it, k){ if (nextK < 0 && k !== S.idx && !(it.q in S.mkDone)) nextK = k; });
@@ -1830,7 +1830,7 @@ function bwRender(msg, bad){
   else {
     h += '<p class="h2-sub">✔ 算式：<b>' + esc(Q.eq) + '</b></p>';
     if (BWS.step === 1) h += '<p class="h2-sub">② 算出 <var>x</var>：</p><div class="try-row"><span class="try-x"><var>x</var> =</span><input class="try-in" id="bw-in" type="text" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="x 等於多少"><button type="button" class="btn primary" id="bw-go">確定</button></div>';
-    else h += '<p>' + (BWS.wrong ? '💪 完成了！這題已經收進 📕 錯題庫。' : '🎉 第一次就答對！') + '　答：<b id="bw-ans">' + Q.x + ' ' + esc(Q.unit) + '</b></p><ol class="h2-sub">' + bwSolve(Q).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
+    else h += '<p>' + (BWS.wrong ? '💪 完成了！這題已經收進 📕 錯題本。' : '🎉 第一次就答對！') + '　答：<b id="bw-ans">' + Q.x + ' ' + esc(Q.unit) + '</b></p><ol class="h2-sub">' + bwSolve(Q).map(function(t){ return '<li>' + esc(t) + '</li>'; }).join('') + '</ol>' +
       '<div class="row"><button type="button" class="btn primary" id="bw-next">下一題 ▶</button></div>';
   }
   $('bw-box').innerHTML = h + '<p class="try-msg' + (bad ? ' bad' : '') + '" id="bw-msg" role="status" aria-live="polite">' + esc(msg || '') + '</p>';
@@ -1893,7 +1893,7 @@ if (MK){
   document.querySelector('header h1').textContent = '📕 數學錯題練習';
   if (!mkl.length){
     Array.prototype.forEach.call(document.querySelector('main.wrap').children, function(el){ if (el.tagName !== 'HEADER' && el !== mkb) el.hidden = true; });
-    mkb.innerHTML = '<p class="mk-h" id="mk-empty">目前沒有錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題庫</a>' + gcdMore();
+    mkb.innerHTML = '<p class="mk-h" id="mk-empty">目前沒有錯題 🎉</p><a class="btn primary" target="_top" href="../index.html#s/math/mistakes">📕 回錯題本</a>' + gcdMore();
   }
   S.list = mkl;
 }
@@ -1915,12 +1915,12 @@ try {
 <script src="../kids-auth.js?v=b6b959af20"></script>
 <script src="../kids-coins.js?v=d082aa086c"></script>
 <script src="../syncmerge.js?v=221a3d8fd9"></script>
-<script src="../kids-daily.js?v=ceef909e5c"></script>
+<script src="../kids-daily.js?v=9c215e3ce3"></script>
 <script src="../completion.js?v=8ac3d24cc2"></script>
 <script src="../kids-done.js?v=e2d8bc58bb"></script>
-<script src="../kids-lock.js?v=30f6ee5271"></script>
+<script src="../kids-lock.js?v=7beab82ab6"></script>
 <script src="../syncauto.js?v=d7ed49f73e"></script>
-<script src="../sync.js?v=dc7603e239"></script>
+<script src="../sync.js?v=255c0dff71"></script>
 <script>
 /* 頁首：這個單元學完了沒（completion.js 判定；📕 錯題練習不顯示） */
 if (window.KidsDone && !/[?&]mistakes=/.test(location.search)) KidsDone.mount(document.getElementById('kdone'), 'math:balance', { title: '天平解方程式' });

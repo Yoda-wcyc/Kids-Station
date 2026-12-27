@@ -135,7 +135,7 @@
       return `<section class="card pin-card"><h2>🔒 家長密碼</h2>
         <p>狀態：<b>${on ? '已設定' : '未設定'}</b>（4–6 位數字${timeOn ? "；勇者島遊戲時間到了，要輸入這組密碼才能延長" : ""}）</p>
         <div class="row wrap">${(on ? [['pinold', '舊密碼']] : []).concat([['pin1', '新密碼'], ['pin2', '再輸入一次']]).map(pin).join('')}<button class="btn primary" id="pinsave">${on ? '修改密碼' : '設定密碼'}</button></div>
-        <p class="muted">只存加密後的雜湊，不存密碼本身；${auth() ? '登入後存在帳號裡，換裝置登入同一個帳號也是這組（沒網路時用這台記住的）。' : '還沒登入：只存在這台裝置。'}</p>
+        <p class="muted">網站不會存你的密碼原文；${auth() ? '登入後存在帳號裡，換裝置登入同一個帳號也是這組（沒網路時用這台記住的）。' : '還沒登入：只存在這台裝置。'}</p>
         ${timeOn ? `<h3>勇者島 遊戲時間</h3>
         ${T ? `<p>${esc(T.day)}：${T.plan === 'paid' ? '付費會員（每天 60 分）' : '未付費（每天 10 分）'}，今天已玩 ${mm(T.used || 0)}${T.inf ? '，今日無限' : T.ext ? `，已延長 ${Math.round(T.ext / 60)} 分` : ''}</p>` : '<p class="muted">還沒玩過勇者島。</p>'}
         ${log.length ? `<ul>${log.map(x => `<li>${esc(x.date)}：${x.minutes === 'inf' ? '今日無限' : '+' + esc(x.minutes) + ' 分'}（${esc(at(x.at))}）</li>`).join('')}</ul>` : '<p class="muted">沒有延長紀錄。</p>'}` : ''}</section>`;

@@ -32,7 +32,13 @@ const dv = (day, x) => KD.dayView(Object.assign({}, base, x), day), rep = (day, 
   ok(v.miss && /有些題目看不到是哪個單元/.test(t), '數學有 5 題是別台做的 → 一句說明');
   ok(sub(v, '英文').done.map(x => x.key).join() === 'e,L' && sub(v, '數學').done.length === 1 && sub(v, '地理').done.length === 1 && sub(v, '國語').done[0].key === 'r', '完成的項目掛在那一科 ' + JSON.stringify(v.subj.map(s => [s.name, s.done.map(d => d.key)])));
   ok(/清單 ✓ 英文・✓ 🎧 英文聽力/.test(t) && /✓ 閱讀 2 篇/.test(t) && /✓ 地理 1 組/.test(t), t);
-  ok(/清單沒做完：歷史 0\/1 話、📖 英文閱讀 0\/1 篇、財商 0\/1 單元/.test(t) && !v.unsure.length, '沒做完的一行 ' + t);
+  ok(/清單沒做完： ?歷史 0\/1 話 ?📖 英文閱讀 0\/1 篇 ?財商 0\/1 單元/.test(t) && !v.unsure.length, '沒做完的一行 ' + t);
+}
+// 先寫做完的、再列沒做完的；0 項就不寫那行
+{
+  const h = KD.dayBody(dv(dOf(3))), z = KD.dayBody(dv(today, { dd: {}, log: [], done: {}, range: {} }));
+  ok(/id="dayDone"><b>✓ 英文　✓ 🧮 四則運算　/.test(h), '第一行＝做完的項目 ' + h.slice(0, 400));
+  ok(h.indexOf('id="dayDone"') > 0 && h.indexOf('id="dayDone"') < h.indexOf('id="dayTodo"') && !/dayDone/.test(z), '做完的在前面；0 項不寫');
 }
 // ---- 跟家長報告同一天的數字一致（題數、答對率、清單幾項）----
 [0, 3, 40].forEach(k => {
@@ -104,13 +110,22 @@ ok(KD.isDay('261226') && !KD.isDay('260231') && !KD.isDay('abc') && !KD.isDay(''
     ok(type('0002-12-23') === '0002-12-23,0' && type('0202-12-23') === '0202-12-23,0' && type('2026-12-23') === '2026-12-23,1' && urls[0] === '#day/261223' && type('') === '2026-12-26,2' && urls[1] === '#day', '打年份 ' + urls);
     el['#dayPrev'].onclick(); ok(el['#dayIn'].value === '2026-12-25' && urls[2] === '#day/261225' && !el['#dayNext'].disabled, '◀');
   }
+  // 結果頁共用（after）：真的打勾才說完成；國中主年級、沒登入只給按鈕
+  {
+    const F = (n, x) => { st.kids_daily = JSON.stringify(add({}, 'iPad', 0, 'v', n, 0)); Object.assign(st, x); return K.after('h', '../'); }, keep = Object.assign({}, st);
+    const no = F(0), yes = F(1);
+    ok(!no.ok && !no.line && /href="\.\.\/index\.html"/.test(no.btn) && !/primary/.test(no.btn), '歷史還沒做：不說完成 ' + JSON.stringify(no));
+    ok(yes.ok && /今天的「歷史」完成了/.test(yes.line) && /primary/.test(yes.btn), '歷史做完：說完成、主按鈕回首頁 ' + JSON.stringify(yes));
+    const j = F(0, { ke_settings: '{"gtrack":"J1"}' }); ok(j.ok && !j.line && /primary/.test(j.btn), '國中：只給按鈕 ' + JSON.stringify(j));
+    Object.keys(st).forEach(k => delete st[k]); Object.assign(st, keep); writes.length = 0;
+  }
   inn = false; const g = K.dayHtml(dOf(3)); ok(/登入以後/.test(g) && /href="login\.html\?back=/.test(g) && !/dayIn|練了/.test(g), '沒登入');
   ok(!writes.length, '只讀，不寫 localStorage ' + writes);
 }
 // ---- 接線 ----
 {
   const a = read('app.js');
-  ok(a.split('我今天完成了哪些學習和練習').length >= 3 && a.includes("dayTile('ht-day', '#day')") && a.includes("dayTile('pgDay', '#parent/day')") && a.includes('day: pDay }'), '首頁、家長區兩顆同樣的按鈕');
+  ok(a.split('我今天完成了哪些學習和練習').length >= 3 && a.includes("dayTile('ht-day', '#day')") && a.includes("dayTile('pgDay', '#parent/day', todayDone())") && a.includes('day: pDay }'), '首頁、家長區兩顆同樣的按鈕');
   ok(/function pParent\(sub, sub2\) \{\n\s*if \(!parentOk\) return pGate\(\);/.test(a), '家長區先過密碼');
 }
 console.log('day-done: ' + n + ' checks passed');

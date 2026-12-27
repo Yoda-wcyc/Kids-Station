@@ -253,7 +253,7 @@
       if (R.setId) { if (R.n && W.KidsLock) KidsLock.bump(R.setId);   /* 做過幾次：做完一組就算（12-03 起不看分數） */ saveBest(R.setId, R.ok, R.n); coinRound(R.ok, R.n); }
       var p = R.n ? Math.round(R.ok / R.n * 100) : 0;
       root.innerHTML = head(esc(R.title), R.back) + '<section class="card center"><p class="gp-big">' + (p >= 80 ? '🏆' : '💪') + '</p><p class="gp-big" id="gp-res">' + R.ok + ' / ' + R.n + '</p>' +
-        (MK ? '<p>' + (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '同一題連續答對 3 次就會畢業喔！') + '</p>' : '<p>' + (p >= 80 ? '很棒！' : '再練一次會更好！') + (R.wrong.length ? '答錯的題收進 📕 錯題了。' : '') + '</p>') +
+        (MK ? '<p>' + (R.grad ? '🎓 有 ' + R.grad + ' 題錯題畢業了！' : '') + KidsMistakes.leftLine('gept') + '</p>' : '<p>' + (p >= 80 ? '很棒！' : '再練一次會更好！') + (R.wrong.length ? '答錯的題收進 📕 錯題了。' : '') + '</p>') +
         '<div class="gp-row">' + (R.setId ? '<a class="btn primary" href="practice.html?set=' + R.setId + '">再練一次</a>' : '') + '<a class="btn" href="index.html?lv=' + lv + '">回準備區</a>' + (R.wrong.length && !MK ? '<a class="btn" href="practice.html?mistakes=1&lv=' + lv + '">📕 練錯題</a>' : '') + '</div></section>';
       R = null;
     }

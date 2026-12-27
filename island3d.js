@@ -249,7 +249,7 @@
           tag(`<a class="i3-pin" href="${esc(IS.hrefOf(cur, a))}" aria-label="${i + 1}. ${esc(a.title)}">${i + 1}</a>`, c.X + Math.cos(t) * c.rx * 0.82, H + 0.4, c.Z + Math.sin(t) * c.rz * 0.78); }); }
       const ok = Q.next || (Q.all ? (KEYS().indexOf('geo') < 0 ? KEYS()[0] : 'geo') : null);
       if (ok && KEYS().indexOf(ok) >= 0) { const c = C3(ok), all = Q.all;
-        tag(`<a class="i3-owl" href="${esc(IS.owlHref())}" aria-label="${all ? '🦉 今天的清單全部完成了！' : '🦉 接著做：' + esc((D.T && D.T.next && D.T.next.name) || '')}"><span class="i3-o">🦉</span><b>${all ? '全部完成！' : '接著做！'}</b></a>`, c.X - c.rx * 1.0, H + 2, c.Z - c.rz * 0.6); }
+        tag(`<a class="i3-owl" href="${esc(IS.owlHref())}" aria-label="${all ? '🦉 今天的清單全部完成了！' : '🦉 接著做：' + esc((D.T && D.T.next && D.T.next.name) || '')}"><span class="i3-o">🦉</span><b>${all ? '全部完成！' : '接著做！'}</b></a>`, c.X, H + 1.2, c.Z); }   // 站在自己那座島的正中間：站在左後方會疊到隔壁島（英文的貓頭鷹看起來停在 AI 島）
       dirty = true;
     }
     ov.addEventListener('click', e => {
@@ -363,13 +363,13 @@
     const onHome = () => document.body.classList.contains('home-page');
     const tmp = new T.Vector3();
     function project() {
-      const sp = [];   // 島名＋廣場牌：投影後互相推開（手機寬的地圖很擠，不推會疊在一起）
+      const sp = [];   // 島名＋廣場牌＋貓頭鷹：投影後互相推開（手機寬的地圖很擠，不推會疊在一起）
       tags.forEach(t => { tmp.copy(t.v).project(cam); const vis = tmp.z < 1 && tmp.x > -1.3 && tmp.x < 1.3 && tmp.y > -1.3 && tmp.y < 1.3;
         if (!vis) { t.el.style.visibility = 'hidden'; return; }
         const x = (tmp.x + 1) / 2 * W, y = (1 - tmp.y) / 2 * Hh;
         t.el.style.visibility = '';
-        if (t.ax === 't' && /\bi3-(lb|pl)\b/.test(t.el.className)) { if (t.W !== W) { t.W = W; t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }   // 字級跟著寬度變，寬度變了才重量
-          t.x = x - t.w / 2; t.y = y; t.in = x >= 0 && x <= W && y >= 0 && y <= Hh; sp.push(t); return; }
+        if (/\bi3-(lb|pl|owl)\b/.test(t.el.className)) { if (t.W !== W) { t.W = W; t.w = t.el.offsetWidth; t.h = t.el.offsetHeight; }   // 字級跟著寬度變，寬度變了才重量
+          t.x = x - t.w / 2; t.y = t.ax === 't' ? y : y - t.h; t.in = x >= 0 && x <= W && y >= 0 && y <= Hh; sp.push(t); return; }
         t.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) ${t.ax === 't' ? 'translate(-50%,0)' : t.ax === 'l' ? 'translate(0,-50%)' : 'translate(-50%,-100%)'}`; });
       // 兩兩重疊就沿著疊得少的方向各退一半（留 2px 縫）；錨點在畫面內的不准推出地圖邊
       for (let n = 0; n < 30; n++) { let moved = false;

@@ -375,6 +375,8 @@
       + `<div class="kl-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${d}" aria-label="這冊解鎖進度：${t} 章裡有 ${d} 章這一輪練滿 2 次">${cells}</div>`
       + `<p class="kl-sm">全部練滿，整冊一起解鎖${d < t ? `：再練 ${t - d} 章，這冊就全部解鎖` : ''}</p></div>`;
   }
+  // 家長頁「這冊重來」：先講按了會怎樣，鈕收在裡面，滑畫面時不會誤按。restartPath 只把這一輪的次數歸 0（kids_done.n、國中的 b），題數、對錯、錯題都在別的紀錄
+  const redoHtml = btns => `<details class="kl-redo"><summary>想整冊重新練一輪？</summary><p class="muted">按「這冊重來」，這一冊每一章的「練了幾次」會歸零，鎖住的也一起打開。做過的題數、答對率、錯題本都不會不見。按了要再輸入家長密碼才算數。</p>${btns}</details>`;
   // 鎖住的卡（12-03）：「這章已經練 2 次了，先去練這幾章：」＋這冊解鎖進度＋還沒滿的章（照順序，最多 5 個）＋請家長解鎖
   //   opts.alt＝[{label, fn}]（同一頁還能做的：單元測驗、錯題）；opts.go(u)＝同一頁換過去（不換網址）；opts.retry()＝家長解鎖後接著做
   function cardHtml(st, opts) {
@@ -481,9 +483,9 @@
   function parentHtml() {
     let L = []; try { L = lockedList(); } catch (e) { }
     const books = {}; L.forEach(x => { if (x.book.id && !books[x.book.id]) books[x.book.id] = x.book; });
-    return `<section class="card" id="kl-parent"><h2>🔒 已上鎖單元（${L.length}）</h2><p class="muted">同一個單元這一輪練滿 2 次（做完一輪練習就算，不看分數）就會鎖住；同一冊每一章都練滿 2 次，整冊一起解鎖、重新開始一輪。錯題重練、單元測驗、段考模擬、🔁 今天要複習不算也不鎖。段考前要複習可以在這裡解鎖（再 2 次），或整冊重來；都要家長密碼，會同步到其他裝置。</p>`
+    return `<section class="card" id="kl-parent"><h2>🔒 練滿 2 次、自動上鎖的單元（${L.length}）</h2><p>這是系統自動鎖的，不是家長手動鎖。</p><p class="muted">同一個單元練完 2 次就先鎖住，讓孩子去練別章；整冊每一章都練滿 2 次，就全部打開。鎖住時，錯題、單元測驗、段考模擬照樣能做。還沒學會、或段考前想再練，按「解鎖」就能再練 2 次（要家長密碼）。</p>`
       + (L.length ? `<ul class="list">${L.map(x => `<li><span>${esc(x.title)}</span> <span class="kl-b kl-lk">✓${x.n} 🔒</span> <button type="button" class="btn" data-kl-unlock="${esc(x.key)}">🔓 解鎖</button></li>`).join('')}</ul>`
-        + `<div class="row wrap">${Object.values(books).map(b => `<button type="button" class="btn" data-kl-restart="${esc(b.id)}">🔄 這冊重來：${esc(b.name || b.id)}（${b.done}/${b.total}）</button>`).join('')}</div>` : '<p class="muted" id="kl-none">目前沒有上鎖的單元。</p>')
+        + redoHtml(`<div class="row wrap">${Object.values(books).map(b => `<button type="button" class="btn" data-kl-restart="${esc(b.id)}">🔄 這冊重來：${esc(b.name || b.id)}（${b.done}/${b.total}）</button>`).join('')}</div>`) : '<p class="muted" id="kl-none">目前沒有上鎖的單元。</p>')
       + '<div class="kl-pinbox" id="kl-ppin"></div></section>';
   }
   // 家長頁按鈕（kids-daily 的熱度圖、上面的清單共用）：data-kl-unlock="<單元>"、data-kl-restart="<冊 id>"；按了先問家長密碼
@@ -505,6 +507,6 @@
       if (key) gate(key);
     } catch (e) { }
   }
-  Object.assign(KL, { state, badge, isLocked, offCls, cardHtml, barHtml, bindGo, gate, close, bump, unlockKey, restartPath, askPin, parentHtml, bindParent, lockedList, auto, css, abs, _snap: snap });
+  Object.assign(KL, { state, badge, isLocked, offCls, cardHtml, barHtml, redoHtml, bindGo, gate, close, bump, unlockKey, restartPath, askPin, parentHtml, bindParent, lockedList, auto, css, abs, _snap: snap });
   if (document.body) auto(); else document.addEventListener('DOMContentLoaded', auto);
 })(typeof window !== 'undefined' ? window : globalThis);

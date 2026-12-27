@@ -106,5 +106,11 @@ const a1 = S.find(a => a.lv === 1), p = ZR.mkP(a1, a1.qs[0]);
 ok(ZR.mkId(a1, a1.qs[0]) === 'zh1-01:q1' && p.a === 'zh1-01' && p.q === 'q1' && p.ans === '仁愛國小' && JSON.stringify(p).length < 600, 'mistake entry: id = 篇:題, small p');
 
 }
+// 底部那顆（jumpBtn）：題目區＝下一題還沒寫的、還在文章＝回到題目、全寫完＝看結果而且不是主按鈕
+{ const cls = new Set(['btn', 'primary']), b = { textContent: '', classList: { toggle: (c, on) => (on ? cls.add(c) : cls.delete(c)) } }; let top = 900;
+  const old = [global.document, global.innerHeight]; global.innerHeight = 1000; global.document = { querySelector: () => b, getElementById: () => ({ getBoundingClientRect: () => ({ top }) }) };
+  const go = (t, items) => { top = t; ZR.jumpBtn(items); return b.textContent.replace(/^\S+ /, '') + (cls.has('primary') ? '*' : ''); };
+  ok([go(900, [{ done: true }, {}]), go(-50, [{ done: true }, {}]), go(-50, [{ done: true }, { done: true }])].join() === '回到題目*,下一題還沒寫的*,看結果', 'jumpBtn: ' + b.textContent);
+  [global.document, global.innerHeight] = old; }
 console.log(`chinese-reading${ONE != null ? ' set' + ONE : ''}: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

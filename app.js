@@ -24,8 +24,8 @@
     try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* 空間不足或私密模式 */ }
     if (SYNCED.includes(k) && window.KESync) KESync.touch(); // 有變動 → 3 秒後同步
   }
-  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）、nocopy.js 寫 theme（🎨 畫面風格）：存檔時以磁碟上最新的為準，不要蓋掉
-  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbn', 'tbv'].concat('j1done').concat('theme').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
+  // 科目列（subjects.js）也會寫 ke_settings.subject、grades.js 寫 gview／gtrack（🎓 年級）、data/textbook-versions.js 寫 tbv（📚 教科書版本）、nocopy.js 寫 theme（🎨 畫面風格）、subjects.js 寫 mbook（數學上次打開哪一冊）：存檔時以磁碟上最新的為準，不要蓋掉
+  function saveSettings() { const cur = load('ke_settings', {}) || {}; ['subject', 'gview', 'gtrack', 'tbn', 'tbv'].concat('j1done').concat('theme', 'mbook').forEach(k => { S.settings[k] = cur[k]; if (S.settings[k] === undefined) delete S.settings[k]; }); save('ke_settings', S.settings); }
   const KEYS = ['ke_progress', 'ke_mistakes', 'ke_settings', 'ke_log', 'ke_learned', 'ke_correct', 'ke_agg', 'kids_daily'];
   let S;
   function loadAll() {
@@ -147,11 +147,11 @@
   const islIds = () => { const KM = window.KidsMistakes; return mistakeIds().filter(id => !KM || KM._core.inIsl(window.KidsGrades, 'english', id)); };
 
   // ---------- 路由 ----------
-  let rendered = '', Q = null, redraw = null;
+  let rendered = '', cameFrom = '', Q = null, redraw = null;
   function go(h) { if (location.hash !== h) location.hash = h; render(); }
   window.addEventListener('hashchange', () => { if (location.hash !== rendered) render(); });
   function render() {
-    const h = location.hash || '#home'; rendered = h; redraw = null; stopRec(); hearStop();
+    const h = location.hash || '#home'; if (h !== rendered) cameFrom = rendered; rendered = h; redraw = null; stopRec(); hearStop();
     if (!/^#parent(\/|$)/.test(h)) parentOk = false;   // 離開家長區就鎖回去
     // 自動同步（sync.js）：英文作答中先不重畫別台合併進來的紀錄，這一輪結束（離開作答頁）才重畫
     try { const K = window.KESync; if (K && K.hold) { if (/^#quiz/.test(h) && Q && !Q.result) K.hold('english'); else setTimeout(() => K.release('english'), 0); } } catch (e) { }
@@ -295,6 +295,7 @@
     return true;
   }
   function startQuiz(cfg) {
+    if (cfg && GO.from) cfg.from = GO.from;
     if (cfg && cfg.tb) return startTb(cfg.tb, cfg.mode, cfg.back, cfg.oral, cfg.kind); // 課本專屬題／考試「再一次」：重新隨機組題（kind：國一會考小考／段考模擬）
     if (cfg && cfg.listen) return startListen(true, cfg.ids);   // 🎧 聽力「再練一次」＝今天這 20 題再聽一次；ids＝只練答錯的
     if (tierLocked(cfg)) return;
@@ -311,7 +312,7 @@
   const PHOTO_ON = false;   // 📸 拍照批改：上線時改成 true，首頁就會出現（入口 grading/index.html）
   const big = (id, cls, href, ic, t, d, tag) => `<a class="big-tile ${cls}" id="${id}" href="${href}"><span class="ti">${ic}</span><span><b>${t}</b><small>${d}</small>${tag ? `<span class="tag">${tag}</span>` : ''}</span></a>`;
   // ⭐ 我今天完成了哪些學習和練習（12-26）：首頁 → #day、家長區 → #parent/day，同一個畫面（kids-daily.js dayHtml），網址後面可帶日子 /YYMMDD
-  const dayTile = (id, href) => big(id, 'c1', href, KI('star', '⭐'), '我今天完成了哪些學習和練習', '也可以選以前的日子來看', '');
+  const dayTile = (id, href, st) => big(id, 'c1', href, KI('star', '⭐'), '我今天完成了哪些學習和練習', (st || '') + '也可以選以前的日子來看', '');
   function pDay(day) { app.innerHTML = top(KI('star', '⭐') + ' 完成了哪些學習和練習', '#home') + (window.KidsDaily ? KidsDaily.dayHtml(day) : ''); if (window.KidsDaily) KidsDaily.bindDay(app, '#day'); }
   function pHome() {
     const side = $('#home-side'), guest = $('#hs-guest'), corner = $('#home-corner'); if (!side) return;
@@ -322,7 +323,7 @@
     try { if (KM) { due = KM.due('social', '', true).length + KM.due('science', '', true).length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k, '', true), 0); } } catch (e) { }
     side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', KI('camera', '📸'), '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
       + dayTile('ht-day', '#day')
-      + big('ht-mistakes', 'c3', 'mistakes.html', KI('mistakes', '📕'), '我的錯題本', '全部科目的錯題都在這', due ? `今天要複習 ${due} 題` : mk ? `${mk} 題等你復仇` : '目前沒有錯題 🎉')
+      + big('ht-mistakes', 'c3', 'mistakes.html', KI('mistakes', '📕'), '我的錯題本', '同一題連續答對 3 次就消失', due ? `今天要複習 ${due} 題` : mk ? `現在有 ${mk} 題` : '目前沒有錯題 🎉')
       + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', KI('books', '📚'), '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', PHOTO_ON);   // 直向 iPad：三顆排一排三個，四顆排兩排
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
@@ -347,7 +348,18 @@
   const SCOPE_LV = { 'lv:1': '只背等級 1', 'lv:2': '只背等級 2', 'lv:3': '只背等級 3', 'lv:4': '只背國中（lv4）' };
   const scopeName = sc => !sc ? '自動（照目前的島，由易到難）' : sc === '*' ? '不分年級（全部的字）' : sc === 'tb' ? '課本單元的字' : SCOPE_LV[sc] || srcLabel(sc.slice(4));
   const ZONE_NAME = { '': '新字', r: '複習', x: '延伸' };
+  let GO = {};   // /go 按下練習鍵的那一刻：from＝作答頁左上箭頭回哪裡、tag＝只練這個主題
+  const DAY_BTN = { words: '#pw', patterns: '#pgo', phrases: '#phgo' };
+  // #learn/words/go（patterns、phrases 同）：首頁「接著做」「去練」直接出題＝清掉上次的篩選、按這頁自己的練習鍵；網址先換回這頁，按上一頁不會又開始（同 #mistakes/go）
+  // #learn/words/go/food：只練這個主題（kids_daily_range 單元 id words:food 的後半）；沒有這個主題＝照原本的挑法
   function pLearn(sub, sub2) {
+    if (sub2 === 'go' && DAY_BTN[sub]) {
+      const tag = rendered.split('/')[3] || '';
+      Object.assign(LF, { tag: '', src: '', q: '', page: 0, z: '' }); Object.assign(PHF, { lv: '', tag: '', z: '' }); PLV.lv = ''; LS[sub] = '';
+      rendered = '#learn/' + sub; history.replaceState(null, '', rendered); pLearn(sub);
+      const b = $(DAY_BTN[sub]); GO = { from: /^#(island|s\/)/.test(cameFrom) ? cameFrom : '#home', tag }; if (b) b.click(); GO = {};
+      return;
+    }
     if (sub === 'words') return pWords(sub2);   // #learn/words/<來源>：從全民英檢準備區直接開某個來源（moe1200、moe800、gept1）
     if (sub === 'roots') return pRoots();
     if (sub === 'grammar') return pGrammar();
@@ -375,7 +387,7 @@
     // 卡片照 lv2:lv3:lv4 = 3:2:1 交錯排（KE.lvWeave）；按了「學會了」的卡留在原位（不會一按就跳到最後一頁），要只看沒學會的用上面的「未學會」
     const pick = () => KE.lvWeave(all.filter(w => (!LF.tag || (w.tags || []).includes(LF.tag)) && qOk(w) && lfPass('words', KE.wordItemId(w))), 0, KE.zoneCycle(z));
     // 🎯／🎤：照順序取前 10 個還有新題（學過不到 2 次）的字，由易到難；都學過了就用前 10 個；一回一個字最多一題（oneWord）
-    const fresh = () => { const L = pick(), f = L.filter(w => !isL(KE.wordItemId(w)) && ['listen', 'zh2en', 'en2zh', 'spell', 'type'].some(t => !E.old.has(`w:${KE.wordKey(w)}:${t}`))); return (f.length ? f : L).slice(0, 10); };
+    const fresh = () => { let L = pick(); const t = L.filter(w => ((w.tags || [])[0] || 'other') === GO.tag); if (t.length) L = t; const f = L.filter(w => !isL(KE.wordItemId(w)) && ['listen', 'zh2en', 'en2zh', 'spell', 'type'].some(t => !E.old.has(`w:${KE.wordKey(w)}:${t}`))); return (f.length ? f : L).slice(0, 10); };
     const draw = () => {
       const L = pick(), pages = Math.max(1, Math.ceil(L.length / PAGE));
       LF.page = Math.min(LF.page, pages - 1);
@@ -516,7 +528,7 @@
     // 做過幾次（kids-lock.js，12-03 新規則）：這一課這一輪練滿 2 次就鎖（教學、單字卡、練習都不進；📝 考試照樣能考），帶去同一冊還沒滿的課；直接打網址（#tb/<單元>/…）也一樣
     const lk = window.KidsLock && KidsLock.state('tb:' + u.id);
     if (lk && lk.locked && tab !== 'test') { const lo = { local: 1, noBack: 1, alt: [{ label: '📝 去做單元測驗', fn: () => go('#tb/' + u.id + '/test') }].concat(u.write ? [{ label: '✍️ 完整句子書寫', fn: () => startTb(u.id, 'write', rendered) }] : []), retry: render }; app.innerHTML = top(esc(u.title), '#s/english/learn') + `<div class="kl-inline">${KidsLock.cardHtml(lk, lo)}</div>`; KidsLock.bindGo(app, lk, lo); return; }
-    app.innerHTML = top(esc(u.title), '#s/english/' + tab) + `<div id="kdb" hidden></div><p class="tb-theme"><span class="en say">${esc(u.theme)}</span> <small>${esc(u.themeZh || '')}</small>${u.draft ? '<br><small class="tb-draft">依學校課程計畫整理，待課本核對</small>' : ''}</p>
+    app.innerHTML = top(esc(u.title), '#s/english/' + tab) + `<div id="kdb" hidden></div><p class="tb-theme"><span class="en say">${esc(u.theme)}</span> <small>${esc(u.themeZh || '')}</small>${u.draft ? '<br><small class="tb-draft">依學校課程計畫整理，以學校課本為準</small>' : ''}</p>
       <nav class="tb-tabs" role="tablist">${TB_TABS.map(([k, t]) => `<button type="button" role="tab" class="tb-tab${k === tab ? ' on' : ''}" aria-selected="${k === tab}" data-go="#tb/${esc(u.id)}/${k}">${t}</button>`).join('')}</nav><div id="tbbody"></div>`;
     if (window.KidsDone) KidsDone.mount($('#kdb'), 'tb:' + u.id, { title: '' });   // 頁首：這個單元學完了沒（completion.js 判定）
     const body = $('#tbbody');
@@ -661,7 +673,7 @@
   // 📝 考試：模擬段考 20 題（每題 5 分），每次隨機組合；不給提示、答完才看結果；錯題進英文錯題庫；送 english:test
   function tbTest(u, body) {
     const back = rendered;
-    body.innerHTML = `<section class="card"><h2>📝 模擬段考：${esc(u.title)}</h2><ul class="rules"><li>共 20 題，每題 5 分，滿分 100 分。</li><li>一、聽力 4 題　二、選擇 5 題　三、填空 3 題　四、重組 3 題　五、中翻英 3 題　六、回答問句 2 題</li><li>考試中不給提示、不說對錯，全部答完才看分數和每一題的正確答案。</li><li>答錯的題目會收進 🩹 錯題庫，可以再練。</li></ul><button class="btn primary big" id="tbtest">📝 開始考試</button></section>`;
+    body.innerHTML = `<section class="card"><h2>📝 模擬段考：${esc(u.title)}</h2><ul class="rules"><li>共 20 題，每題 5 分，滿分 100 分。</li><li>一、聽力 4 題　二、選擇 5 題　三、填空 3 題　四、重組 3 題　五、中翻英 3 題　六、回答問句 2 題</li><li>考試中不給提示、不說對錯，全部答完才看分數和每一題的正確答案。</li><li>答錯的題目會收進 🩹 錯題本，可以再練。</li></ul><button class="btn primary big" id="tbtest">📝 開始考試</button></section>`;
     $('#tbtest').onclick = () => startTb(u.id, 'test', back);
     // 國一：🏁 會考風格小考（本單元）＋本冊 📝 段考模擬（範圍讀 G7.MOCKS）
     if (tbTrack(u.id) !== 'G5') {
@@ -674,7 +686,7 @@
     }
     if (!u.oral) return;
     const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'tboralcard';
-    sec.innerHTML = `<h2>🎤 口語對話考試（${esc(u.oral.title.replace(/口語對話考試$/, '').trim())}）</h2><ul class="rules"><li>電腦當考官，會唸一句英文；你按 🎤，用英文回答。</li><li>共 20 題，由易到難：難度 1（簡短問答）8 題 → 難度 2（照提示回答）8 題 → 難度 3（小對話）4 題，每題 5 分。</li><li>說到關鍵句型就算對，___ 的地方可以自由說；沒說對可以重講，每題最多 3 次。</li><li>答錯的題目會收進 🩹 錯題庫。</li></ul>${canSpeak ? '<button class="btn primary big" id="tboral">🎤 開始口語考試</button>' : `<p class="muted">🎤 ${esc(NO_SPEAK_MSG)}</p>`}`;
+    sec.innerHTML = `<h2>🎤 口語對話考試（${esc(u.oral.title.replace(/口語對話考試$/, '').trim())}）</h2><ul class="rules"><li>電腦當考官，會唸一句英文；你按 🎤，用英文回答。</li><li>共 20 題，由易到難：難度 1（簡短問答）8 題 → 難度 2（照提示回答）8 題 → 難度 3（小對話）4 題，每題 5 分。</li><li>說到關鍵句型就算對，___ 的地方可以自由說；沒說對可以重講，每題最多 3 次。</li><li>答錯的題目會收進 🩹 錯題本。</li></ul>${canSpeak ? '<button class="btn primary big" id="tboral">🎤 開始口語考試</button>' : `<p class="muted">🎤 ${esc(NO_SPEAK_MSG)}</p>`}`;
     body.appendChild(sec);
     const ob = $('#tboral'); if (ob) ob.onclick = () => startTb(u.id, 'test', back, true);
   }
@@ -689,7 +701,7 @@
       const mine = a.skip ? '（沒有作答）' : String(a.input == null ? '' : a.input) || '（空白）';
       return head + `<li class="${a.ok ? 'ok' : 'no'}"><b>${i + 1}. ${a.ok ? '✓' : '✗'}</b> <span class="badge">${KE.TYPES[q.type]}</span> <span class="${q.en ? 'en' : ''}">${esc(q.prompt)}</span>${a.ok ? '' : `<div>你的答案：<span class="en">${esc(mine)}</span></div>`}<div>正確答案：<b class="say en${enText(q.answer) ? ' syl' : ''}" data-say="${esc(q.speakText || q.answer)}">${esc(q.answer)}</b> 🔊</div></li>`;
     }).join('');
-    app.innerHTML = top('📝 考試結果', Q.cfg.back) + `<div class="card center result"><div class="party">${score >= 90 ? '🎉🏅🎉' : '📝'}</div><div class="score">${score} 分</div><p>答對 ${r.ok} / ${r.tot} 題・${msg}</p>${r.wrong.length ? `<p class="muted">答錯的 ${r.wrong.length} 題已經收進 🩹 錯題庫</p>` : ''}${oldLine()}</div>
+    app.innerHTML = top('📝 考試結果', Q.cfg.back) + `<div class="card center result"><div class="party">${score >= 90 ? '🎉🏅🎉' : '📝'}</div><div class="score">${score} 分</div><p>答對 ${r.ok} / ${r.tot} 題・${msg}</p>${r.wrong.length ? `<p class="muted">答錯的 ${r.wrong.length} 題已經收進 🩹 錯題本</p>` : ''}${oldLine()}</div>
       <section class="card"><h2>每一題的對錯</h2><ul class="tb-res">${rows}</ul></section>
       <div class="row wrap"><button class="btn primary big" id="again">再考一次（換新題目）</button>${r.wrong.length ? '<button class="btn big" id="redo">練答錯的題目</button>' : ''}<button class="btn big" data-go="${esc(Q.cfg.back)}">回課本</button></div>`;
     $('#again').onclick = () => startQuiz(Q.cfg);
@@ -706,7 +718,7 @@
       <section class="card"><h2>1. 選單元</h2>${mods.map(m => `<div class="mod"><label class="ck"><input type="checkbox" name="mod" value="${m}" ${L.mods.includes(m) ? 'checked' : ''}> ${KE.MODULES[m]}</label><details><summary>選主題</summary>${topicChecks(m, L)}</details></div>`).join('')}</section>
       <section class="card"><h2>2. 選題型</h2><div class="wrap">${types.map(y => `<label class="ck"><input type="checkbox" name="typ" value="${y}" ${L.offY.includes(y) ? '' : 'checked'}> ${KE.TYPES[y]}</label>`).join('')}<label class="ck${canSpeak ? '' : ' off'}"><input type="checkbox" name="typ" value="speak" ${canSpeak && L.speak ? 'checked' : ''} ${canSpeak ? '' : 'disabled'}> ${KE.TYPES.speak}</label></div><p class="muted" id="spnote">${canSpeak ? '🎤 說說看：可以只選它，也可以跟其他題型一起練（單字、片語、文法、句型都有）。要用麥克風，第一次會請爸爸媽媽同意。' : '🎤 ' + NO_SPEAK_MSG}</p></section>
       <section class="card" id="wauto"><h2>3. 單字</h2><p class="muted">不用選：單字會自動由易到難，先出還沒學會的字${wordScope() ? `（爸爸媽媽設定的範圍：${esc(scopeName(wordScope()))}）` : ''}</p></section>
-      <section class="card"><h2>4. 題數和錯題</h2>${radios('count', [['10', '10 題'], ['20', '20 題'], ['30', '30 題']], L.count)}${radios('ratio', [['0', '不加錯題'], ['0.3', '加 30% 錯題'], ['1', '只練錯題']], L.ratio)}<p class="muted">錯題庫目前有 ${islIds().length} 題</p><p class="muted" id="typednote">每回最後至少 3 題打字（含 2 題中翻英）</p></section>
+      <section class="card"><h2>4. 題數和錯題</h2>${radios('count', [['10', '10 題'], ['20', '20 題'], ['30', '30 題']], L.count)}${radios('ratio', [['0', '不加錯題'], ['0.3', '加 30% 錯題'], ['1', '只練錯題']], L.ratio)}<p class="muted">錯題本目前有 ${islIds().length} 題</p><p class="muted" id="typednote">每回最後至少 3 題打字（含 2 題中翻英）</p></section>
       ${voiceCard()}<button class="btn primary big wide" id="start">開始 🚀</button>`;
     bindVoice();
     $('#start').onclick = () => {
@@ -727,8 +739,8 @@
     // 裝置不支援：提示＋「先跳過」（不算對錯、不算進解鎖、這回合不重出）
     if (!canSpeak) return `<div class="card center" id="spno"><p>🎤 ${NO_SPEAK_MSG}</p></div><div class="row"><button class="btn big" id="spwaive">先跳過 ➜</button></div>`;
     const st = spkState(q), n = st.tries.length, last = n ? st.tries[n - 1].heard : null;
-    // 練習這組：跳過＝算答錯、等一下重排再出；裝置問題（連續 2 次網路／麥克風錯誤）→ 多一顆「這題先跳過」（這次不算進解鎖）
-    return `<div class="row wrap"><button class="btn primary big" id="mic">🎤 ${n ? '再試一次' : '按我說說看'}</button><button class="btn" id="skip">${Q.drill ? '跳過（算答錯，等一下再來）' : Q.exam ? '跳過（算答錯）' : '跳過'}</button><button class="btn" id="spwaive" ${st.dev >= 2 ? '' : 'hidden'}>這題先跳過（裝置有狀況，這次不算）</button></div>
+    // 練習這組：跳過＝算答錯、等一下重排再出；裝置問題（連續 2 次網路／麥克風錯誤）→ 多一顆「麥克風壞了，這題不算」（這次不算進解鎖）
+    return `<div class="row wrap"><button class="btn primary big" id="mic">🎤 ${n ? '再試一次' : '按我說說看'}</button><button class="btn" id="skip">🙈 我不會說，跳過${Q.drill ? '（算答錯，等一下再來）' : Q.exam ? '（算答錯）' : ''}</button><button class="btn" id="spwaive" ${st.dev >= 2 ? '' : 'hidden'}>🔧 麥克風壞了，這題不算</button></div>
       <p class="center" id="heard" role="status" aria-live="polite">${n ? `我聽到的是：「<b class="en">${esc(last || '（聽不清楚）')}</b>」，再試一次！` : (q.oral ? '按 🎤 之後，用英文回答考官' : '按 🎤 之後，大聲說出上面的英文')}</p><p class="muted center" id="tries">${n ? `還可以試 ${SPEAK_TRIES - n} 次` : `每題可以試 ${SPEAK_TRIES} 次`}</p>${n ? '' : `<p class="muted center" id="micallow">${MIC_ALLOW}</p>`}`;
   }
   function bindMic(q) {
@@ -760,7 +772,7 @@
         if (got) return;
         const st = spkState(q), code = err || 'no-speech';
         st.dev = DEVICE_ERRS.includes(code) ? (st.dev || 0) + 1 : 0;
-        say(esc(speakErr(code)) + (st.dev >= 2 ? '<br>一直不行的話，可以按「這題先跳過」。' : ''));
+        say(esc(speakErr(code)) + (st.dev >= 2 ? '<br>一直不行的話，可以按「🔧 麥克風壞了，這題不算」。' : ''));
         const w = $('#spwaive'); if (w && st.dev >= 2) w.hidden = false;
       };
       try {
@@ -801,9 +813,9 @@
     // 國一短文題組（rd）：題目上面放短文；照英文閱讀的版面，一句一個 span，練習時點一句念一句（考試不念），答完標出答案依據那一句
     if (q.passage) body = `<div class="card tb-rd"><b class="en">${esc(q.passage.title)}</b><p class="en" style="line-height:1.8">${q.passage.body.map((s, i) => `<span class="${Q.exam ? '' : 'say'}" data-s="${i}">${esc(s)}</span>`).join(' ')}</p>${Q.exam ? '' : '<small class="muted">👆 點一句英文，就會念那一句</small>'}</div>` + body;
     const off = Q.off || 0;   // 🎧 聽力接著做：前面今天已經做過的題數（顯示「第 13 / 20 題」）
-    app.innerHTML = (Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」${drillLine()}</p>`
+    app.innerHTML = (Q.drill ? top('練習這組', Q.drill.back) + `<p class="drill-note">「${esc(E.itemInfo(Q.drill.itemId).item)}」<small class="muted">${drillLine()}</small></p>`
       : Q.cfg && Q.cfg.listen ? top('🎧 英文聽力', Q.cfg.back)
-      : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : Q.cfg.mode === 'write' ? '✍️ 完整句子書寫' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : tbName(Q.cfg))}${Q.exam ? `・${esc(q.sec || '')}（每題 ${+(q.pts || 5).toFixed(1)} 分，答完才看結果）` : ''}</p>` : top('練習中', '#practice')) + `<div class="bar"><i style="width:${(off + Q.i) / (off + n) * 100}%"></i></div><p class="count">第 ${off + Q.i + 1} / ${off + n} 題</p>
+      : Q.cfg && Q.cfg.tb ? top(Q.cfg.oral ? '🎤 口語對話考試' : Q.exam ? '📝 考試' : Q.cfg.mode === 'write' ? '✍️ 完整句子書寫' : '✏️ 課本專屬題', Q.cfg.back) + `<p class="drill-note">${esc(Q.cfg.oral ? ((E.tbUnit(Q.cfg.tb) || {}).oral || {}).title || '' : tbName(Q.cfg))}${Q.exam ? `・${esc(q.sec || '')}（每題 ${+(q.pts || 5).toFixed(1)} 分，答完才看結果）` : ''}</p>` : top('練習中', (Q.cfg && Q.cfg.from) || '#practice')) + `<div class="bar"><i style="width:${(off + Q.i) / (off + n) * 100}%"></i></div><p class="count">第 ${off + Q.i + 1} / ${off + n} 題</p>
       <div class="card qcard" data-qid="${esc(q.id)}"><div class="qtype">${q.kind || KE.TYPES[q.type]}</div><div class="prompt ${q.en ? 'en say' : q.lx === 't' ? 'en' : ''}">${esc(q.prompt)}</div>${q.sub ? `<div class="sub ${q.subEn ? 'en' : ''}">${esc(q.sub)}</div>` : ''}${Q.exam && q.hear ? '<p class="muted" id="hear2">🎧 自動播 2 次，不能重播，仔細聽</p>' : q.play ? `<button class="btn sound" id="play">🔊 ${q.type === 'speak' && !q.oral ? '聽示範' : '再聽一次'}</button>` : ''}${q.listen ? '<button class="btn sound" id="slow">🐢 慢慢念</button>' : ''}${q.oral ? `<button class="btn sm" id="oralen">👀 看英文題目</button><div class="sub en" id="oraltext" hidden>${esc(q.speakText)}</div>` : ''}</div>
       ${body}<div id="fb"></div>`;
     const p = $('#play'); if (p) p.onclick = () => (q.parts ? hear(q, 1) : speak(q.speakText));
@@ -952,25 +964,32 @@
     if (window.KidsCoins && !(Q.cfg && Q.cfg.mode === 'write' && !writePaid(Q.cfg.tb))) KidsCoins.report({ type: 'practice_round', item: 'english:' + (Q.drill ? 'drill' : Q.cfg && Q.cfg.mode === 'write' ? 'textbook' : (Q.cfg && Q.cfg.mode) || 'practice'), correct: ok, total: tot });
     go('#result');
   }
-  const drillLine = () => { const p = E.progress(Q.drill.itemId, E.old); return `⭐ 學會 ${p.done}/${p.total} 題${p.complete ? '（全部學會了！）' : `，還差 ${p.total - p.done} 題（同一題答對 2 次就學會）`}`; };
+  const drillLine = () => { const p = E.progress(Q.drill.itemId, E.old); return `⭐ 已學會 ${p.done}/${p.total}`; };
   const wrongList = r => r.wrong.length ? `<section class="card"><h2>答錯過的題目（點一下聽聽看）</h2><ul class="list">${[...new Map(r.wrong.map(q => [q.id, q])).values()].map(q => `<li><span class="badge">${KE.TYPES[q.type]}</span> <span class="say" data-say="${esc(q.speakText || q.answer)}">${esc(q.title)} 🔊</span></li>`).join('')}</ul></section>` : '';
   function pDrillResult() {
     const d = Q.drill, p = E.progress(d.itemId, E.old), info = E.itemInfo(d.itemId);
-    app.innerHTML = top('這組練完了', d.back) + `<div class="card center result ${p.complete ? 'gate-pass' : ''}"><div class="party">${p.complete ? '⭐🎉⭐' : '💪'}</div><div class="score">⭐ ${p.done} / ${p.total}</div>
-      <p>「<b>${esc(info.item)}</b>」${p.complete ? '每一題都學會了！⭐ 學會了' : `還差 ${p.total - p.done} 題（同一題答對 2 次就學會，再練一次看看）`}</p></div>${wrongList(Q.result)}
+    app.innerHTML = top('這組練完了', d.back) + `<div class="card center result ${p.complete ? 'gate-pass' : ''}"><div class="party">${p.complete ? '⭐🎉⭐' : '💪'}</div><p>「<b>${esc(info.item)}</b>」</p><div class="score">答對 ${Q.result.ok} / ${Q.result.tot} 題</div>
+      <p class="muted">⭐ 學會 ${p.done}/${p.total}${p.complete ? '，每一題都學會了！' : '（同一題答對 2 次才算學會，再練一次看看）'}</p></div>${wrongList(Q.result)}
       <div class="row wrap"><button class="btn primary big" data-go="${esc(d.back)}">回去學習頁</button>${p.complete ? '' : `<button class="btn big" data-drill="${esc(d.itemId)}">繼續練習這組</button>`}</div>`;
   }
   // 這一回有幾題是 ⭐ 學會了的題（不算今天的題數）：結果頁一行小字＋去學新的
   const oldLine = () => (Q && Q.oldN && window.KidsDaily ? KidsDaily.oldNote('#practice', '這一回有 ' + Q.oldN + ' 題是 ⭐ 學會了的題（同一題答對 2 次），不算今天的題數，去學新的吧') : '');
+  // 只練錯題：做過、還在錯題本的題還要再答對幾次
+  const mkLeft = () => { if (!Q.cfg || Q.cfg.mode !== 'mistakes' || !window.KidsMistakes) return ''; const ids = [...new Set(Q.answers.filter(a => !a.skip).map(a => a.q.id))], t = KidsMistakes._core.leftText(mistakeIds().filter(id => ids.includes(id)).map(id => S.mistakes[id].c)); return t ? `<p>${t}</p>` : ''; };
+  // 今天的清單還差英文哪一項 → 主按鈕接著做；沒有就回首頁看清單
+  function dayNext() {
+    let n = null, s = null; try { n = KidsDaily.today().next; s = n && (n.subs || []).find(x => !x.done); } catch (e) { }
+    return s && n.key === 'e' ? `<button class="btn primary big" id="daynext" data-go="${esc(s.href.replace('index.html', ''))}">接著做：英文${esc(s.name)}（還差 ${s.left} 題）</button>` : '<button class="btn primary big" id="daynext" data-go="#home">回首頁看今天的清單</button>';
+  }
   function pResult() {
     if (!Q || !Q.result) return go('#home');
     if (Q.exam) return pExamResult();
     if (Q.drill) return pDrillResult();
     const r = Q.result, msg = r.stars === 3 ? '超級厲害！🏆' : r.stars === 2 ? '做得很好！👍' : '多練幾次會更棒！💪';
-    const ln = Q.cfg && Q.cfg.listen, lnG = ln ? lnT() : 0, lnN = ln ? Math.min(heardToday().size, lnG) : 0;   // 🎧 聽力：結果頁寫今天做了幾題、回聽力頁
-    app.innerHTML = top(ln ? '🎧 聽力結果' : '練習結果', ln ? '#listen' : '#s/english/practice') + `<div class="card center result"><div class="stars" aria-label="成績 ${r.stars} / 3 座獎盃">${'🏆'.repeat(r.stars)}<span style="opacity:.25;filter:grayscale(1)">${'🏆'.repeat(3 - r.stars)}</span></div><div class="score">${r.ok} / ${r.tot}</div><p>${msg}</p>${ln ? `<p id="lnDone">🎧 今天的聽力：${lnN} / ${lnG} 題${lnN >= lnG ? ' ✅ 完成了！' : ''}</p>` : ''}${Q.graduated ? `<p>🎓 有 ${Q.graduated} 題錯題畢業了！</p>` : ''}${oldLine()}</div>
-      ${wrongList(r)}
-      <div class="row wrap"><button class="btn primary big" id="again">再練一次</button>${r.wrong.length ? '<button class="btn big" id="redo">練答錯的題目</button>' : ''}${ln ? '<button class="btn big" data-go="#s/english/practice">回英文</button>' : Q.cfg && Q.cfg.back ? `<button class="btn big" data-go="${esc(Q.cfg.back)}">回課本</button>` : '<button class="btn big" data-go="#home">回首頁</button>'}</div>`;
+    const ln = Q.cfg && Q.cfg.listen, lnG = ln ? lnT() : 0, lnN = ln ? Math.min(heardToday().size, lnG) : 0, plain = !ln && !(Q.cfg && Q.cfg.back);   // 🎧 聽力：結果頁寫今天做了幾題、回聽力頁
+    app.innerHTML = top(ln ? '🎧 聽力結果' : '練習結果', ln ? '#listen' : '#s/english/practice') + `<div class="card center result"><div class="stars" aria-label="成績 ${r.stars} / 3 座獎盃">${'🏆'.repeat(r.stars)}<span style="opacity:.25;filter:grayscale(1)">${'🏆'.repeat(3 - r.stars)}</span></div><div class="score">${r.ok} / ${r.tot}</div><p>${msg}</p>${ln ? `<p id="lnDone">🎧 今天的聽力：${lnN} / ${lnG} 題${lnN >= lnG ? ' ✅ 完成了！' : ''}</p>` : ''}${Q.graduated ? `<p>🎓 有 ${Q.graduated} 題錯題畢業了！</p>` : ''}${mkLeft()}${oldLine()}</div>
+      ${plain ? '' : wrongList(r)}
+      <div class="row wrap">${plain ? dayNext() : ln && lnN >= lnG ? '<button class="btn primary big" data-go="#home">🏠 回首頁看清單</button>' : ''}<button class="btn ${plain || (ln && lnN >= lnG) ? '' : 'primary '}big" id="again">再練一次</button>${r.wrong.length ? '<button class="btn big" id="redo">練答錯的題目</button>' : ''}${ln ? (lnN >= lnG ? '' : '<button class="btn big" data-go="#home">🏠 回首頁看清單</button>') + '<button class="btn big" data-go="#s/english/practice">回英文</button>' : Q.cfg && Q.cfg.back ? `<button class="btn big" data-go="${esc(Q.cfg.back)}">回課本</button>` : ''}</div>${plain ? wrongList(r) : ''}`;
     $('#again').onclick = () => startQuiz(ln ? { listen: true } : Q.cfg);
     const rd = $('#redo'); if (rd) rd.onclick = () => startQuiz(ln ? { listen: true, ids: r.wrong.map(q => q.id) } : { ids: r.wrong.map(q => q.id), mode: 'redo' });
   }
@@ -984,7 +1003,7 @@
     if (m) { history.replaceState(null, '', '#mistakes'); rendered = '#mistakes'; pMistakes('', m[1], m[2]); const b = $('#onlym'); if (b && !b.disabled) b.click(); return; }
     const kindOk = id => (k ? id.indexOf(k + ':') === 0 : !t || t === 'any' || !/^[gr]:/.test(id));
     const ids = mistakeIds().filter(id => (t ? tr(id) === (t === 'any' ? '' : t) : !KM || KM._core.inIsl(KG, 'english', id)) && kindOk(id)).sort((a, b) => S.mistakes[b].t - S.mistakes[a].t);   // &t=any＝只出不分年級的（錯題本國中島的英文主組）
-    app.innerHTML = top('錯題庫', '#s/english/mistakes') + `<div class="card"><p>答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓</p><button class="btn primary big" id="onlym" ${ids.length ? '' : 'disabled'}>只練錯題（${ids.length} 題）</button></div>
+    app.innerHTML = top('錯題本', '#s/english/mistakes') + `<div class="card"><p>答錯的題目會來這裡。同一題<b>連續答對 3 次</b>就會畢業離開 🎓</p><button class="btn primary big" id="onlym" ${ids.length ? '' : 'disabled'}>只練錯題（${ids.length} 題）</button></div>
       ${ids.length ? `<ul class="list card">${ids.map(id => { const m = E.byId[id], s = S.mistakes[id]; return `<li><span class="badge">${KE.TYPES[m.type]}</span> <span>${esc(m.title)}</span> <span class="dots">${'●'.repeat(s.c)}${'○'.repeat(3 - s.c)}</span> <small class="muted">錯 ${s.w} 次</small></li>`; }).join('')}</ul>` : '<p class="center muted">太棒了，目前沒有錯題！🎉</p>'}`;
     $('#onlym').onclick = () => startQuiz({ ids, count: 30, mode: 'mistakes' });
   }
@@ -1013,14 +1032,14 @@
     const A = window.KidsAuth;
     if (A && A.isLoggedIn && A.isLoggedIn()) return `<section class="card sync-card"><h2>☁️ 裝置同步（iPad ↔ 電腦）</h2><p><b>已改用帳號自動同步</b>：同一個帳號登入的 iPad、電腦，紀錄會自動合併。</p><div class="row wrap"><button class="btn primary" id="snow">🔄 立即同步</button><a class="btn" href="account.html">帳號頁</a></div>
       <p class="sync-status">${esc(P.statusText())}</p>${syncSize(P)}
-      <p class="muted">會同步：作答紀錄、學會紀錄、錯題庫；語音速度等設定每台各自保存。登出後這台就不再同步（紀錄會留在這台）。</p></section>`;
+      <p class="muted">會同步：作答紀錄、學會紀錄、錯題本；語音速度等設定每台各自保存。登出後這台就不再同步（紀錄會留在這台）。</p></section>`;
     const code = P.code();
     return `<section class="card sync-card"><h2>☁️ 裝置同步（iPad ↔ 電腦）</h2>${code
       ? `<p>這台已開啟同步，同步碼：<b class="sync-code">${esc(code)}</b></p><div class="row wrap"><button class="btn" id="scopy">📋 複製同步碼</button><button class="btn" id="sshare">🔗 傳送同步連結</button><button class="btn primary" id="snow">🔄 立即同步</button><button class="btn danger" id="soff">取消同步</button></div>`
       : `<p>在第一台按「產生同步碼」，再到另一台輸入同一組同步碼（或打開同步連結），兩台的紀錄就會自動合在一起。</p><div class="row wrap"><button class="btn primary" id="sgen">產生同步碼</button></div>
         <div class="row wrap"><input id="scode" class="code-in" data-paste-ok placeholder="輸入同步碼 ABCD-EFGH" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="輸入同步碼"><button class="btn" id="spair">連線</button></div>`}
       <p class="sync-status">${esc(P.statusText())}</p>${syncSize(P)}
-      <p class="muted">會同步：作答紀錄、學會紀錄、錯題庫；語音速度等設定每台各自保存。⚠️ 拿到同步碼的人都看得到練習紀錄（只有練習資料，沒有姓名等個人資料），請不要公開分享。</p></section>`;
+      <p class="muted">會同步：作答紀錄、學會紀錄、錯題本；語音速度等設定每台各自保存。⚠️ 拿到同步碼的人都看得到練習紀錄（只有練習資料，沒有姓名等個人資料），請不要公開分享。</p></section>`;
   }
   function bindSync() {
     const P = window.KESync; if (!P) return;
@@ -1083,7 +1102,7 @@
       return false;
     }).map(([v, t, ws]) => [v, t, ws.length]).concat([['*', scopeName('*'), D.words.length]]);
     return `<section class="card" id="wscope"><h2>🔤 單字卡範圍</h2><select id="wsc" aria-label="單字卡範圍">${opts.map(([v, t, n]) => `<option value="${esc(v)}" ${v === sel ? 'selected' : ''}>${esc(t)}（${n} 字）</option>`).join('')}</select>
-      <p class="muted">預設「自動」：孩子不用選，只出目前這座島的新字，每一級裡由易到難、先出還沒學會的字（五六年級島含等級 1；國一、國二島的複習字、延伸字在單字卡的「複習」「延伸」分頁，不混進自動出題）。想只背課本、某一級或某一個來源的字，在這裡選：實際範圍＝這座島 ∩ 你選的範圍（括號是這座島的字數；換到沒有這個範圍的島會先照島出，設定不會改）。「不分年級」＝全部的字、不看島。學會紀錄和錯題都留著，錯題庫照樣可以練。</p></section>`;
+      <p class="muted">不用改也可以：「自動」會照孩子的年級，從簡單的新字開始出。想只背課本、某一級或某個來源的字，再來這裡選，只會出這個年級裡符合的字（括號是有幾個字）。「不分年級」＝全部的字都出。改了，學會的字和錯題都還在。</p></section>`;
   }
   // ---------- 家長區（2026-12-02 新地圖第 4 階段）----------
   // 先驗家長密碼（parent-pin.js 的 ks_parent_pin，跟勇者島同一組）；沒設過＝先設定。打開後只在這一頁有效：離開 #parent、重新整理、按「鎖上」就鎖回去
@@ -1093,19 +1112,19 @@
   // 放著過了半夜再回來看：沒指定日子的「完成了哪些」要換成新的今天
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /^#(parent\/)?day$/.test(location.hash) && $('#dayCard')) KEApp.render(); });
   // 12-16：#parent＝8 個圖示；#parent/<id>＝只畫那一類的卡（卡片內容不變，只重新分組）
-  const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['paper', '📝', '我要出考卷', 'memo'], ['scope', '🔧', '範圍與上鎖', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
+  const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['paper', '📝', '我要出考卷', 'memo'], ['scope', '🔧', '年級與範圍', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
   const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
   function pGate() {
     const P = window.KSParentPin, on = P.isSet(), A = window.KidsAuth, inA = !!(A && A.isLoggedIn()), m = (inA && A.member()) || {};
     app.innerHTML = top('家長專區', '#home') + `<section class="card pg-gate" id="pgGate">${on
-      ? `<h2>🔒 請輸入家長密碼</h2><p class="muted">家長的報告、設定、帳號都在這裡。</p><div class="row wrap">${pinIn('pgPin', '家長密碼')}<button class="btn primary" id="pgGo">打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
+      ? `<h2>🔒 請輸入家長密碼</h2><p class="muted">家長的報告、設定、帳號都在這裡。離開家長區會自動鎖上，回來要再輸入一次。</p><div class="row wrap">${pinIn('pgPin', '家長密碼')}<button class="btn primary" id="pgGo">打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
         <details id="pgForgot"><summary>忘記家長密碼？</summary>${inA
           ? `<p>輸入登入學習站用的帳號 email 和密碼，確認是家長，就可以重新設定家長密碼。學習紀錄不會動。</p><div class="row wrap"><input type="email" class="code-in pg-mail" id="pgEmail" autocomplete="username" placeholder="帳號 email" aria-label="帳號 email" value="${esc(m.email || '')}"><input type="password" class="code-in pg-mail" id="pgAcct" autocomplete="current-password" placeholder="帳號密碼" aria-label="帳號密碼"><button class="btn" id="pgReset">確認並重設</button></div><p class="muted" id="pgMsg2" role="status" aria-live="polite"></p>`
           : `<p>請先 <a href="${esc(A ? A.loginUrl() : 'login.html')}">登入學習站帳號</a>，再回到這裡用帳號密碼重設家長密碼。</p>`}
           <p class="muted">家長密碼只鎖家長區（包括遊戲時間設定），小朋友練習、看錯題、做每日任務都不受影響。</p></details>`
       : `<h2>🔒 先設定家長密碼</h2><p>第一次進家長區，請設定一組 4～6 位數字的家長密碼，之後進家長區都要輸入。</p><div class="row wrap">${pinIn('pgPin1', '新密碼')}${pinIn('pgPin2', '再輸入一次')}<button class="btn primary" id="pgSet">設定並打開</button></div><p class="muted" id="pgMsg" role="status" aria-live="polite"></p>
-        <p class="muted">只存加密後的雜湊，只存在這台裝置；家長區的遊戲時間設定也用這組密碼。忘記的話可以用學習站帳號密碼重設。</p>`}
+        <p class="muted">改遊戲時間也用這組密碼。忘記了，可以用學習站的帳號密碼重設。</p>`}
       <a id="pgAlso" href="https://yodaresearch.com/?from=kids" target="_blank" rel="noopener" style="display:flex;align-items:center;min-height:44px;color:var(--link);font-size:.9rem">也做了：財經研究・吉他指法庫 →</a></section>`;
     const msg = t => { $('#pgMsg').textContent = t; }, open = () => { parentOk = true; render(); };
     if (on) {
@@ -1157,19 +1176,21 @@
   }
   function pParent(sub, sub2) {
     if (!parentOk) return pGate();
-    const g = PG.concat([['day', '⭐', '完成了哪些學習和練習', 'star']]).find(x => x[0] === sub), bar = `<div class="row wrap pg-top">${g ? '<a class="btn" id="pgBack" href="#parent">← 回家長區</a>' : ''}<button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
+    const g = PG.concat([['day', '⭐', '完成了哪些學習和練習', 'star']]).find(x => x[0] === sub), bar = `<div class="row wrap pg-top"><button class="btn" id="pgLock">🔒 鎖上家長區</button></div>`;
     if (!g) {
-      app.innerHTML = top('家長專區', '#home') + bar + dayTile('pgDay', '#parent/day') + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
+      app.innerHTML = top('家長專區', '#home') + bar + dayTile('pgDay', '#parent/day', todayDone()) + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
         const st = pgStatus(id);
         return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${KI(k, ic)}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
       }).join('')}</nav>`;
     } else {
       const [html, bind] = PG_CAT[g[0]](sub2);
-      app.innerHTML = top(`${KI(g[3], g[1])} ${g[2]}`, false) + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
+      // 「← 回家長區」放進黏在上面的標題列：往下滑也找得到
+      app.innerHTML = top(`${KI(g[3], g[1])} ${g[2]}`, false).replace('<header class="top">', '<header class="top"><a class="btn" id="pgBack" href="#parent">← 回家長區</a>') + bar + `<div class="pg-cat" id="pg-${g[0]}">${html}</div>`;
       bind();
     }
     $('#pgLock').onclick = () => { parentOk = false; render(); };
   }
+  const todayDone = () => { try { const c = window.KidsDaily.today(); return `今天完成 ${c.doneN} / ${c.total} 項，`; } catch (e) { return ''; } };
   // 圖示下面那一行狀態
   function pgStatus(id) {
     const KD = window.KidsDaily, KM = window.KidsMistakes, GT = window.KidsGameTime;
@@ -1179,7 +1200,7 @@
         // 「⚠️ 可能卡住了」有列出項目＝報告裡有 <ul id="wkStuck">（kids-daily.js weekBoardHtml）
         return { t: `錯題本 ${n} 題`, dot: !!KD && /<ul class="wk-st" id="wkStuck">/.test(KD.reportHtml()) };
       }
-      if (id === 'goals') { const c = KD.today(); return { t: `今天完成 ${c.doneN} / ${c.total} 項` }; }
+      if (id === 'goals') { const c = KD.today(), r = c.rows[0]; return { t: `${r.name} ${r.goal} ${r.unit}，一共 ${c.total} 項` }; }
       if (id === 'gametime') return { t: (GT && GT.entryText().replace(/^🎮\s*/u, '')) || '看設定' };
       if (id === 'paper') { const p = load('kids_papers', []); return { t: Array.isArray(p) && p.length ? `已出 ${p.length} 份` : '還沒出過' }; }
       if (id === 'scope') { const n = window.KidsLock.lockedList().length; return { t: n ? `${n} 個單元上鎖` : '沒有上鎖' }; }
@@ -1208,31 +1229,24 @@
     photo: () => ['<section class="card" id="pgSoon"><p>拍照批改考卷、批改紀錄和點數，<b>即將推出</b>。</p></section>', () => { }]
   };
   function pgReport() {
-    const days = [];
-    for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(ymd(d)); }
-    const cnt = {}, per = {};
+    const per = {};
     S.log.forEach(l => {
-      const k = ymd(new Date(l.t)); cnt[k] = (cnt[k] || 0) + 1;
       const p = per[l.k] || (per[l.k] = { k: l.k, n: 0, ok: 0 }); p.n++; p.ok += l.ok;
     });
     // 壓縮過的舊紀錄（每題一筆）也算進各主題
     const agg = S.agg.agg || {};
     Object.keys(agg).forEach(id => { const m = E.byId[id]; if (!m) return; const p = per[m.tkey] || (per[m.tkey] = { k: m.tkey, n: 0, ok: 0 }); p.n += agg[id].n || 0; p.ok += agg[id].k || 0; });
-    const mx = Math.max(1, ...days.map(d => cnt[d] || 0));
     const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || (p.k.split(':')[0] === 'textbook' ? '課本' : ''), n: p.n, ok: p.ok, acc: p.ok / p.n }));
-    const weak = rows.filter(r => r.n >= 3).sort((a, b) => a.acc - b.acc).slice(0, 5);
     const pct = x => Math.round(x * 100) + '%';
     const KD = window.KidsDaily;
     return [`${KD ? KidsDaily.reportHtml() : ''}
-      ${KD && KidsDaily.rangeHtml ? KidsDaily.rangeHtml() : ''}
-      ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}
-      <section class="card"><h2>最需要加強的 5 個主題</h2>${weak.length ? `<ol>${weak.map(r => `<li>${esc(r.label)}${r.mod ? `（${esc(r.mod)}）` : ' '}— 正確率 ${pct(r.acc)}，做了 ${r.n} 題</li>`).join('')}</ol>` : '<p class="muted">每個主題做滿 3 題後就會出現。</p>'}<p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（三座島全部）</a></p></section>
-      <details class="pg-more" id="pgMore"><summary>看完整：每日學習紀錄、各主題正確率、學會紀錄</summary>
+      <details class="pg-more" id="pgMore"><summary>看更多：跟前 7 天比、每一章練多少、每天的紀錄</summary>
+      <p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（全部的島）</a></p>
+      ${KD ? KidsDaily.moreHtml() + KidsDaily.rangeHtml() : ''}
       ${KD ? KidsDaily.html(true) : ''}
-      <section class="card"><h2>英文最近 7 天做題數</h2><div class="week">${days.map(d => `<div class="day"><div class="col"><i style="height:${(cnt[d] || 0) / mx * 100}%"></i></div><b>${cnt[d] || 0}</b><small>${d.slice(5)}</small></div>`).join('')}</div>
-        <p class="muted">累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・🏆 ${S.progress.stars}・錯題庫 ${mistakeIds().length} 題</p></section>
-      <section class="card"><h2>各主題正確率（點標題排序）</h2><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
-      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section></details>`, () => {
+      <section class="card"><h2>英文各主題正確率（從最低的排起）</h2><p class="muted">從開始到現在，點標題可以換排法。累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・🏆 ${S.progress.stars}・英文錯題本 ${mistakeIds().length} 題</p><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
+      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section>
+      ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}</details>`, () => {
       $('#pgMk a').onclick = () => { try { sessionStorage.setItem('ks_parent_all', String(Date.now())); } catch (e) { } };   // 錯題本全部：解鎖中才有這顆，給 mistakes.html 一張 1 分鐘、用一次的票（不同步）
       if (KD) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render);   // 練習範圍熱度圖（rgCard）也有解鎖、這冊重來鈕
       sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);

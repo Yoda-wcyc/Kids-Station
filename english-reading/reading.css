@@ -62,6 +62,9 @@ tr.er-s.er-ev td { background: color-mix(in srgb,#0abf45 22%,var(--card,#fff)); 
 .er-mkart summary { cursor: pointer; color: color-mix(in srgb,#2f95fd 58%,var(--ink,#263445)); font-weight: 700; margin-bottom: 4px; }
 .er-res .btns, .er-lock .btn { margin-top: 8px; }
 
+/* 手機：文章只佔上面四成，題目和選項留在下面 */
+@media (max-width: 600px) { .er-art.sticky { max-height: 40vh; } }
+
 /* 寬螢幕（iPad 橫放、電腦）：左右兩欄，文章整篇看得到 */
 @media (min-width: 1000px) {
   .er-wrap { max-width: 1180px; }

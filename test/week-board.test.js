@@ -35,7 +35,7 @@ const hear20 = d => Array.from({ length: 20 }, (_, i) => ({ t: at(d, 19) + i * 1
   ok(b.cells.length === 7 && b.cells.every(c => c.st === 'ok') && b.okDays === 7, '正常的一週：7 格都 ✓ ' + JSON.stringify(b.cells));
   ok(b.stuck.length === 0, '正常的一週：卡關清單是空的（沒有誤報） ' + JSON.stringify(b.stuck));
   const h = KD.weekBoardHtml(b);
-  ok(/這週沒有看到卡住的跡象/.test(h) && /7 天完成 7 天/.test(h), '正常的一週：畫面寫「沒有看到卡住」、完成 7 天');
+  ok(!/wkStuck|可能卡住/.test(h) && /7 天完成 7 天/.test(h), '正常的一週：整塊「可能卡住了」不出現、完成 7 天');
   // 各科題數＋答對率
   const by = {}; b.subj.forEach(s => { by[s.k] = s; });
   ok(by.english.n === 230 && by.english.pct === Math.round((27 * 7 + 20) / 230 * 100) && by.math.n === 95 && by.math.pct === 80 && by.geo.pct === 90, '各科題數、答對率 ' + JSON.stringify(b.subj));
@@ -75,6 +75,9 @@ const hear20 = d => Array.from({ length: 20 }, (_, i) => ({ t: at(d, 19) + i * 1
   ok(!/<script/i.test(h) && KD.weekBoardHtml(Object.assign({}, b, { stuck: [{ kind: 'x', text: '<b>x', act: '"y' }] })).includes('&lt;b&gt;x'), '名稱、句子都有跳脫');
   // 今天還沒過完：英文只有今天＋昨天 30/30 → 「還要」只算昨天 1 天，不報
   let d2 = {}; ['261209', '261210'].forEach(d => { d2 = add(d2, d, 'e', 30); d2 = add(d2, d, 'd', 30); });
+  { // 第一天用：以前的日子留空，不說沒練習
+    const nw = KD.weekBoard({ dd: add({}, TODAY, 'e', 1), log: [], today: TODAY, dg: {}, done: {}, main: 'G5', range: {}, mk: {}, keMk: {} });
+    ok(nw.cells.map(c => c.st).join() === 'pre,pre,pre,pre,pre,pre,today' && (KD.weekBoardHtml(nw).match(/<small>\d+\/\d+<\/small>/g) || []).length === 1, '第一天用的帳號：前六天留空 ' + nw.cells.map(c => c.st)); }
   ok(!KD.weekBoard({ dd: d2, log: [], today: TODAY, dg: {}, done: {}, main: 'G5', range: {}, mk: {}, keMk: {} }).stuck.length, '今天還沒過完：不算進「連 2 天」');
   // 同一單元連 2 天（不到 3 天）不報；中間有一天換了單元就重算
   const R2 = {}; let d3 = {}; ['261207', '261209', '261210'].forEach(d => { rg(R2, d, 'geo', 'geo:m2', 10, 5); d3 = add(d3, d, 'g', 10, 5); }); rg(R2, '261208', 'geo', 'geo:m4', 10, 5); d3 = add(d3, '261208', 'g', 10, 5);

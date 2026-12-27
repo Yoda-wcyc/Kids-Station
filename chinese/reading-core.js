@@ -180,9 +180,17 @@
   function learnedLast(qs, n) { qs = qs || []; return qs.filter(function (q) { return !(n(q) >= 2); }).concat(qs.filter(function (q) { return n(q) >= 2; })); }
   function qOf(art, qid) { return art && (art.qs || []).filter(function (q) { return q.id === qid; })[0] || null; }
 
+  // 底部「回到題目」鈕（閱讀、成語共用，捲動和答完題時叫）：人在題目區＝「下一題還沒寫的」；全部寫完＝看結果、不用主按鈕的顏色
+  function jumpBtn(items) {
+    var d = root.document, b = d && d.querySelector('#jump [data-z="toQs"]'), q = d && d.getElementById('qs'); if (!b || !q || !items.length) return;
+    var left = items.some(function (x) { return !x.done; }), t = !left ? '🏁 看結果' : q.getBoundingClientRect().top < root.innerHeight / 2 ? '⬇️ 下一題還沒寫的' : '✏️ 回到題目';
+    if (b.textContent !== t) b.textContent = t;
+    b.classList.toggle('primary', left);
+  }
+
   var ZR = { LV: LV, AUTO_MIN: AUTO_MIN, PASS: PASS, UNLOCK: UNLOCK, OPEN_MIN: OPEN_MIN, GENRES: GENRES, DOMAINS: DOMAINS, PIRLS: PIRLS,
     countText: countText, wordCount: wordCount, validate: validate, validateAll: validateAll, need: need, doneIn: doneIn, unlocked: unlocked, grade: grade,
-    isOpen: isOpen, autoQs: autoQs, mkId: mkId, mkP: mkP, find: find, qOf: qOf, learnedLast: learnedLast,
+    isOpen: isOpen, autoQs: autoQs, mkId: mkId, mkP: mkP, find: find, qOf: qOf, learnedLast: learnedLast, jumpBtn: jumpBtn,
     blockErr: blockErr, openErr: openErr, blockHTML: blockHTML };   // 2026-11-01：心智圖〈素養題組〉共用區塊檢查與畫面
   if (typeof module !== 'undefined' && module.exports) module.exports = ZR;
   root.ZhReading = ZR;

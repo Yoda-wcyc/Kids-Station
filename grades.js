@@ -214,6 +214,7 @@
       if (b.getAttribute('data-lock')) { location.href = 'subscribe.html'; return; }   // §7 沒權限的年級 → 訂閱頁
       var g = SLUG[b.getAttribute('data-grade')];
       if (!setIsland(g)) return;
+      if (isPrep(b.getAttribute('data-grade'))) try { root.KidsGameTime.toast('先修＝提早學，做的題目不算今天的清單。'); } catch (x) { }
       if (/^#island(\/|$)/.test(location.hash || '')) location.replace('#island/' + g);   // 在島上換島：網址跟著換
       else if (!mainOk(b.getAttribute('data-grade')) && document.getElementById('subjects')) location.hash = '#island/' + g;   // 國三只有數學：首頁在哪一科按都直接上島（別的科沒有國三）
     };
@@ -230,13 +231,14 @@
     document.body.appendChild(d);
   }
   // 家長區「🎓 年級」卡（家長區本身已過家長密碼；孩子在頂列也能切）
+  function PNAME(t) { return t === 'G5' ? '五、六年級' : NAMES[t]; }   // 家長卡：五六年級共用一座島，代碼都是 G5
   function parentHtml() {
     var m = main(), v = view(), A = auth();
-    return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">主年級決定每日清單、回首頁時回到哪座島；每座島只放那個年級和不分年級的內容。孩子也可以在頂列直接換島（不用家長密碼）。</p>'
-      + '<div class="row wrap">' + TRACKS.filter(mainOk).map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + NAMES[t] + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
-      + '<p id="pg-grade-now">主年級：<b>' + NAMES[m] + '</b>｜孩子現在看：<b>' + esc(label(v)) + '</b>' + (A ? '（跟著帳號走，換 iPad 一樣）' : '（還沒登入：只記在這台）') + '</p>'
+    return '<section class="card" id="pg-grade"><h2>🎓 年級</h2><p class="muted">選孩子現在讀的年級，每日清單和首頁會照這個年級排。六年級選「五、六年級」；國三先選「國二」。想看別的年級，孩子自己在最上面換島就可以，不用家長密碼。</p>'
+      + '<div class="row wrap">' + TRACKS.filter(mainOk).map(function (t) { return '<button type="button" class="btn' + (t === m ? ' primary' : '') + '" data-gmain="' + t + '" aria-pressed="' + (t === m) + '">' + (t === m ? '✓ ' : '') + PNAME(t) + (can(t) ? '' : ' 🔒') + '</button>'; }).join('') + '</div>'
+      + '<p id="pg-grade-now">現在選：<b>' + PNAME(m) + '</b>｜孩子現在看：<b>' + esc(v === 'G5' ? PNAME(v) : label(v)) + '</b>' + (A ? '（跟著帳號走，換 iPad 一樣）' : '（還沒登入：只記在這台）') + '</p>'
       + (madeNote() ? '<p class="muted" id="pg-grade-note">' + esc(madeNote()) + '</p>' : '')
-      + (m === 'G5' ? '<p class="muted"><small>五年級的孩子切到「🚀 國一先修」做的題目是加分，不算進每日清單。</small></p>' : '') + '</section>';
+      + (m === 'G5' ? '<p class="muted"><small>五、六年級的孩子切到「🚀 國一先修」做的題目是加分，不算進每日清單。</small></p>' : '') + '</section>';
   }
   function bindParent(rootEl, rerender) {
     if (!rootEl || !rootEl.querySelectorAll) return;

@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=1e4e57fdea">
+<link rel="stylesheet" href="style.css?v=90c7b5fe3b">
 <style>
 /* 📕 我的錯題本（全科合一，2026-12-02）：讀取轉接在 mistakes-hub.js；重練一律接各科現有流程 */
 .mbar{position:sticky;top:0;z-index:50;background:var(--card,#fff);border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
@@ -18,6 +18,7 @@
 .mbar-in .brand{flex:1;min-width:max-content;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
 .mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
 .mh-h1{margin:6px 0 12px;font-size:1.5rem}
+.mh-due[hidden]{display:none}
 .mh-due{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .mh-due b{font-size:1.15rem;margin-right:auto}
 .mwrap a.btn,.mbar a.btn{text-decoration:none}
@@ -39,7 +40,8 @@
 <header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
 <main class="mwrap">
   <h1 class="mh-h1">📕 我的錯題本</h1>
-  <div class="card mh-due" id="mh-due"></div>
+  <p class="muted" id="mh-rule"></p>
+  <div class="card mh-due" id="mh-due" hidden></div>
   <nav class="mh-tabs" id="mh-tabs" role="tablist" aria-label="分科"></nav>
   <section id="mh-pane" role="tabpanel"><p class="center muted">載入中…</p></section>
 </main>
@@ -91,7 +93,7 @@
 <script src="data/oral.js?v=0b25183302"></script>
 <script src="engine.js?v=337a076f95"></script>
 <script src="kids-auth.js?v=b6b959af20"></script>
-<script src="grades.js?v=e98ad311a1"></script>
+<script src="grades.js?v=84e436fe9b"></script>
 <script src="grades/j1-math.js?v=85735ce7bd"></script>
 <script src="grades/j2-math.js?v=b48018a324"></script>
 <script src="grades/j3-math.js?v=7603c82da4"></script>
@@ -101,11 +103,11 @@
 <script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
 <script src="grades/j1-social.js?v=3cee8b32fd"></script>
 <script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="kids-mistakes.js?v=ac7e8ad060"></script>
+<script src="kids-mistakes.js?v=3e6a154156"></script>
 <script src="syncmerge.js?v=221a3d8fd9"></script>
 <script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=dc7603e239"></script>
-<script src="mistakes-hub.js?v=cdac3d6478"></script>
+<script src="sync.js?v=255c0dff71"></script>
+<script src="mistakes-hub.js?v=28e0774f15"></script>
 <script>
 /* 畫面：上方「今天要複習」（只有社會、自然有排程）→ 分科分頁 → 每組最近 5 題＋「開始重練」（接各科現有流程）。
    同步進來（kids-sync-updated）、別的分頁改了錯題（storage）、從重練頁按上一頁回來（pageshow）就重畫。 */
@@ -131,8 +133,9 @@
   function group(g) {
     var head = '<h2>' + esc(g.label) + '<small>' + g.n + ' 題</small></h2>';
     if (!g.n) return '<section class="card mh-g" data-g="' + esc(g.key) + '">' + head + '<p class="muted">目前沒有錯題 🎉</p></section>';
+    var sp = tab === 'social' || tab === 'science';   // 隔 1、3、7 天複習，不是連續答對
     var li = g.items.map(function (x) {
-      return '<li><span class="badge">' + esc(x.badge) + '</span><span class="q">' + esc(x.text) + '</span><span class="dots" aria-label="答對 ' + x.c + ' 次">' + dots(x.c) + '</span><small class="muted">錯 ' + x.w + ' 次</small></li>';
+      return '<li><span class="badge">' + esc(x.badge) + '</span><span class="q">' + esc(x.text) + '</span><span class="dots" aria-label="答對 ' + x.c + ' 次">' + dots(x.c) + '</span><small class="muted">錯 ' + x.w + ' 次' + (sp ? '' : '・再答對 ' + (3 - x.c) + ' 次就消失') + '</small></li>';
     }).join('');
     return '<section class="card mh-g" data-g="' + esc(g.key) + '">' + head +
       (g.due ? '<p><a class="btn primary" href="' + esc(g.review) + '">🔁 今天要複習 ' + g.due + ' 題</a></p>' : '') +
@@ -148,8 +151,10 @@
   function render() {
     finLoad(); KidsMistakes.c5Load(soon);   // 📝 五年級國語錯題也只存 id：照單元載題庫補字
     var d; try { d = H.load({ en: en(), grades: window.KidsGrades, island: ALL ? '*' : undefined }); }   /* grades：🎓 年級篩選的接口（WP5 在 mistakes-hub.js 用 trackOf／view） */ catch (e) { $('mh-pane').innerHTML = '<p class="center muted">錯題本暫時打不開，回學習站繼續練習吧！</p>'; return; }
-    $('mh-due').innerHTML = d.due ? '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('')
-      : '<b>🔁 今天要複習 0 題</b><span class="muted">今天沒有到期的複習 🎉' + (function (ms) { return ms.length ? '（' + ms.join('、') + '的錯題隔 1、3、7 天複習）' : ''; })(d.tabs.filter(function (t) { return t.k === 'social' || t.k === 'science'; }).map(function (t) { return t.n; })) + '</span>';   // todo7 追加：只列這座島有的科（國二島沒有社會、自然＝不寫括號）
+    var sps = d.tabs.filter(function (t) { return t.k === 'social' || t.k === 'science'; }).map(function (t) { return t.n; });   // 只列這座島有的科
+    $('mh-rule').textContent = '同一題連續答對 3 次，就會從這裡消失 🎓' + (sps.length ? '（' + sps.join('、') + '是隔 1 天、3 天、7 天各答對一次）' : '');
+    $('mh-due').hidden = !d.due;
+    $('mh-due').innerHTML = '<b>🔁 今天要複習 ' + d.due + ' 題</b>' + d.dueBy.map(function (x) { return '<a class="btn primary" href="' + esc(x.href) + '">' + esc(x.n) + ' ' + x.due + ' 題 ›</a>'; }).join('');
     var want = (location.hash || '').slice(1);
     var has = function (k) { return d.tabs.some(function (t) { return t.k === k; }); };   // 換到國中島 → 🧩 探索分頁不在了，不沿用
     if (!has(want)) want = has(tab) ? tab : ((d.tabs.filter(function (t) { return t.total; })[0] || d.tabs[0]).k);

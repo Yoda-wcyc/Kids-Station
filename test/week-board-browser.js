@@ -58,7 +58,7 @@ const NORMAL = BASE + `[6, 5, 4, 3, 2, 1, 0].forEach(k => { full(k); read(k); rg
 const HOOK = `if (window.KidsAuth) { KidsAuth.requireLogin = () => true; KidsAuth.startActivity = () => true; KidsAuth.configured = () => true; KidsAuth.isLoggedIn = () => true; KidsAuth.api = () => Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } return 1`;
 const UNLOCK = async () => { await ev(HOOK); await ev(`KEApp.render(); return 1`); await sleep(300); await ev(`if (document.getElementById('pgPin1')) { pgPin1.value = '2468'; pgPin2.value = '2468'; pgSet.click(); } else { pgPin.value = '2468'; pgGo.click(); } return 1`); await sleep(700); };
 const CARD = `const c = document.getElementById('wkCard'); if (!c) return null; const pg = c.closest('.pg-cat'), body = pg;
-  return { pg: pg && pg.id, first: !!body && body.firstElementChild === c, stuck: [...c.querySelectorAll('#wkStuck li')].map(l => l.dataset.kind + '｜' + l.textContent), none: (c.querySelector('p#wkStuck') || {}).textContent || '',
+  return { pg: pg && pg.id, first: !!body && body.firstElementChild === c, stuck: [...c.querySelectorAll('#wkStuck li')].map(l => l.dataset.kind + '｜' + l.textContent), none: !c.querySelector('#wkStuck') && !/可能卡住/.test(c.textContent),
     cells: [...c.querySelectorAll('#wkDays > div')].map(d => d.className), acc: [...c.querySelectorAll('#wkAcc tbody tr')].map(t => t.textContent), top: [...c.querySelectorAll('ol#wkTop li')].map(l => l.textContent), h3: [...c.querySelectorAll('h3')].map(h => h.textContent),
     fit: c.scrollWidth <= c.clientWidth + 1 && [...c.querySelectorAll('#wkDays > div')].every(d => d.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1), page: document.documentElement.scrollWidth <= innerWidth + 1 }`;
 
@@ -78,8 +78,8 @@ async function run() {
   const has = re => a.stuck.some(s => re.test(s));
   assert(has(/^need｜英文連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*還要：句型 5 題、片語 5 題/) && has(/^same｜地理〈比例尺〉連續 4 天（\d\d\/\d\d～\d\d\/\d\d）都在同一個單元/) && has(/^need｜財商連續 2 天（\d\d\/\d\d～\d\d\/\d\d）有作答.*看完漫畫（最後一格按「看完了 ✓」）/) && has(/^mk｜數學〈線對稱圖形〉錯題本有 1 題，同一題回到錯題本之後又錯了 3 次以上、最近 14 天內還錯過/), '三個案例＋錯題本都列在卡關清單 ' + JSON.stringify(a.stuck));
   assert(a.stuck.every(s => /建議：/.test(s)), '每一項都有給家長的建議動作');
-  assert(a.cells.length === 7 && a.cells[0] === 'ok' && a.cells[1] === 'ok' && a.cells.slice(2, 6).every(c => c === 'miss') && /今天還在做|today|off/.test(a.cells[6]), '7 格：6、5 天前 ✓，4～1 天前 ✗ ' + a.cells);
-  assert(a.acc.some(t => t === '英文12092%') && a.acc.some(t => t === '地理6077%') && a.top.length === 2 && /^地理〈比例尺〉錯 12 題（40 題答對 70%）$/.test(a.top[0]) && /^數學〈線對稱圖形〉錯 6 題/.test(a.top[1]), '各科題數＋答對率、錯最多的單元 ' + JSON.stringify({ acc: a.acc, top: a.top }));
+  assert(a.cells.length === 7 && a.cells[0] === 'ok' && a.cells[1] === 'ok' && a.cells.slice(2, 6).every(c => c === 'miss') && /今天還在做|today|off/.test(a.cells[6]), '7 格：6、5 天前 ✓，4～1 天前一部分 ' + a.cells);
+  assert(a.acc.some(t => t === '英文12092%') && a.acc.some(t => t === '地理6077%') && a.top.length === 2 && /^地理〈比例尺〉錯 12 題（40 題答對 70%）今晚可以陪孩子練〈比例尺〉 ▶$/.test(a.top[0]) && /^數學〈線對稱圖形〉錯 6 題/.test(a.top[1]), '各科題數＋答對率、錯最多的單元 ' + JSON.stringify({ acc: a.acc, top: a.top }));
   assert(a.fit && a.page, '1180 寬：卡片不破版、沒有左右捲動');
   await shotEl('1210a-家長-這一週-1180', '#wkCard');
   await size(375, 812); await ev(`KEApp.render(); return 1`); await sleep(400);
@@ -95,7 +95,7 @@ async function run() {
   assert(await ev(`return document.querySelectorAll('.pgi').length === 8 && !document.querySelector('.pgi-dot')`), '正常的一週：圖示頁沒有紅點');
   await ev(`location.hash = '#parent/report'; return 1`); await sleep(400);
   const n = await ev(CARD);
-  assert(n && !n.stuck.length && /這週沒有看到卡住的跡象/.test(n.none) && n.cells.every(c => c === 'ok') && /7 天完成 7 天/.test(n.h3.join()), '正常的一週：沒有誤報、7 格都 ✓ ' + JSON.stringify(n && { stuck: n.stuck, cells: n.cells, h3: n.h3 }));
+  assert(n && !n.stuck.length && n.none && n.cells.every(c => c === 'ok') && /7 天完成 7 天/.test(n.h3.join()), '正常的一週：沒有誤報、7 格都 ✓ ' + JSON.stringify(n && { stuck: n.stuck, cells: n.cells, h3: n.h3 }));
   // 12-11a：地理是別台練的（本機練習範圍沒有，只有同步來的 kids_daily_range.s＝du）→ 照樣抓到、追到第 2 組；這台作答 rec 會記進 s
   const GEO_LOCAL = "[4, 3, 2, 1].forEach(k => { add(k, 'g', 10, 7); rg(k, 'geo', 'geo:m2', 10, 7); });";
   assert(CASES.includes(GEO_LOCAL), '（測試資料：地理那段在 CASES 裡）');

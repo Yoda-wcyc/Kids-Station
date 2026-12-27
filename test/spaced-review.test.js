@@ -106,5 +106,7 @@ ok(same(K.SPACED, ['social', 'science']) && same(K.IV, [1, 3, 7]) && K.GRAD === 
   const r = [[X, Y, Z], [Y, Z, X], [Z, X, Y], [Z, Y, X]].map(([a, b, c]) => SM.merge(SM.merge(a, b), c).mk.social.q);
   ok(r.every(e => same(e, r[0])) && r[0].d === 1 && same(SM.merge(X, SM.merge(Y, Z)), SM.merge(SM.merge(X, Y), Z)), 'tombstone / due / no-due at the same u: order-independent, tombstone wins');
 }
+// 重練結果那一行：還差幾次畢業（kids-mistakes.js leftText）
+ok(K.leftText([2, 2, 0]) === '📕 有 2 題再答對 1 次就畢業，有 1 題再答對 3 次就畢業（同一題要連續答對 3 次）' && K.leftText([]) === '', 'leftText: ' + K.leftText([2, 2, 0]));
 console.log(`spaced-review: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);
