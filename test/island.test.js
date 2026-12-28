@@ -82,7 +82,7 @@ ok(JSON.stringify(I.quests(null)) ==='{"q":{},"next":null,"all":false}' && I.que
   const css = fs.readFileSync(path.join(root, 'island.css'), 'utf8');
   ok(css.includes('prefers-reduced-motion') && css.includes('.isl-pause') && /body\.home-page #island\{display:block\}/.test(css), 'css: reduced motion, pause when hidden, only on #home');
   const kb = (Buffer.byteLength(js) + Buffer.byteLength(css)) / 1024;
-  ok(kb < 60, 'island.js + island.css < 60KB: ' + kb.toFixed(1) + ' KB');
+  ok(kb < 62, 'island.js + island.css < 62KB（12-28 加完成顏色標示 +2KB）: ' + kb.toFixed(1) + ' KB');
   // 2026-12-02 3D 版：island3d.css／island3d.js 接在平面版後面；three 子集在 vendor/（版本號在網址上）；SVG 照畫、失敗退回
   const j3 = fs.readFileSync(path.join(root, 'island3d.js'), 'utf8');
   ok(/<link rel="stylesheet" href="island3d\.css(\?v=[0-9a-f]+)?">/.test(idx) && idx.indexOf('island3d.js') > idx.indexOf('island.js"') && fs.existsSync(path.join(root, 'vendor', 'three-island.js')) && j3.includes("'vendor/three-island.js?v=0.186.1'") && /three\.js 0\.186\.1/.test(fs.readFileSync(path.join(root, 'vendor', 'three-island.js'), 'utf8').slice(0, 200)), 'index.html loads island3d after island.js; vendor three 0.186.1 subset');

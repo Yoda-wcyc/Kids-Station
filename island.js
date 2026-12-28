@@ -326,6 +326,9 @@
   }
   // 做過幾次（kids-lock.js）：有單元 id（dk）的活動標 ✓1／✓2 🔒，鎖住的變灰（說明卡、清單共用）
   const lock = a => { try { const KL = G.KidsLock; return a.dk && KL ? { tag: KL.badge(a.dk), off: KL.isLocked(a.dk) } : { tag: '', off: false }; } catch (e) { return { tag: '', off: false }; } };
+  // 完成標示：判定全在 completion.js（練習、測驗都過才算完成）；沒有 dk 的（動畫、隨機練習）不標
+  const doneOf = a => { try { return a.dk ? G.KidsDone.result(a.dk) : null; } catch (e) { return null; } };
+  const ST_T = { done: '✓ 完成', doing: '做到一半', todo: '還沒做' };
   function cardHtml(k) {
     // 12-07b：這座島今天的每一項都列（英文港口＝英文、🎧 英文聽力、📖 英文閱讀）；以前只列第一項，聽力做完了卡片還寫「！今天的任務：英文」
     const S = SUBJ[k] || { i: '', n: k }, I = BY[k], xs = actsOf(k), rs = D.T && D.T.rows && D.L.isl === D.L.main ? D.T.rows.filter(x => x.k === k) : [];
@@ -338,8 +341,10 @@
     // 數學單元很多：上面先選冊（記得上次那一冊），清單只留那一冊
     const bks = k === 'math' ? [...new Set(xs.map(a => a.grp).filter(Boolean))] : [], MB = G.KidsMathBook, bk = bks.length > 1 && MB && bks.indexOf(MB.get()) >= 0 ? MB.get() : '';
     const jump = bks.length > 1 && MB ? `<div class="isl-bk" role="group" aria-label="選哪一冊">${bks.map(g => `<button type="button" class="isl-b${g === bk ? ' on' : ''}" data-bk="${esc(g)}" aria-pressed="${g === bk}">${esc(g)}</button>`).join('')}</div>` : '';
+    const shown = xs.filter(a => !(bk && a.grp && a.grp !== bk)).map(doneOf).filter(Boolean), cnt = st => shown.filter(r => r.status === st).length;
+    const sum = shown.length ? `<p class="isl-sum">${['done', 'doing', 'todo'].map(st => `<span class="st-${st}">${ST_T[st]} ${cnt(st)}</span>`).join('')}</p>` : '';
     card.innerHTML = `<div class="isl-ch"><span class="isl-ci" aria-hidden="true">${S.i}</span><div><h2>${esc(S.n)}・${esc(I.b)}</h2><p>${esc(I.line)}</p></div></div>${gt ? `<p id="isl-gt">🎮 ${esc(gt)}</p>` : ''}${quest}`
-      + jump + `<ol class="isl-acts">${xs.map((a, i) => { if (bk && a.grp && a.grp !== bk) return ''; const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a); return `<li><a href="${esc(hrefOf(k, a))}"${lk.off ? ' class="kl-off"' : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span></a></li>`; }).join('')}</ol>`
+      + jump + sum + `<ol class="isl-acts">${xs.map((a, i) => { if (bk && a.grp && a.grp !== bk) return ''; const d = desc(a), pin = i < 6 && !PORTALS.some(p => p[0] === a.id), lk = lock(a), r = doneOf(a); return `<li><a href="${esc(hrefOf(k, a))}" class="${r ? 'st-' + r.status : ''}${lk.off ? ' kl-off' : ''}"${r ? ` style="--p:${r.pct}%"` : ''}><span class="isl-n${pin ? '' : ' off'}">${pin ? i + 1 : ''}</span>${icon(a)}<span class="isl-at"><b>${esc(a.title)}${lk.tag}</b>${d ? `<small>${esc(d)}</small>` : ''}</span>${r ? `<span class="isl-st">${r.status === 'doing' ? r.pct + '%' : ST_T[r.status]}</span>` : ''}</a></li>`; }).join('')}</ol>`
       + `<div class="isl-cf">${k === 'game' ? '' : `<a class="isl-b" href="${S.home ? esc(S.home) : '#s/' + k}">${S.i} 打開${esc(S.n)}頁</a>`}<button type="button" class="isl-b" id="isl-back">← 回到全島</button></div>`;
     card.setAttribute('aria-label', S.n + '島說明');
     card.querySelectorAll('[data-bk]').forEach(b => { b.onclick = () => { MB.set(b.dataset.bk); cardHtml(k); }; });

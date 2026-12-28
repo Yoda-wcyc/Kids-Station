@@ -96,3 +96,18 @@ svg[data-z=chinese] .isl-i:not([data-k=chinese]),svg[data-z=math] .isl-i:not([da
 .isl-td i{width:10px;height:10px;border-radius:50%;background:#e6d6b8}.isl-td i.on{background:var(--pri,#ff8a3d)}
 .isl-go{background:var(--pri,#ff8a3d);border-color:var(--pri,#ff8a3d);color:var(--pri-ink,#fff)}
 @media (max-width:600px){.isl{padding:8px 8px 0}.isl-top{gap:8px 6px}.isl-top .isl-b{padding:6px 10px}.isl-top h1{font-size:1.2rem;flex-basis:100%}.isl-map{border-radius:16px}}
+
+/* 完成標示：完成＝整張亮綠；做到一半＝琥珀框＋底色填到幾 %；還沒做＝虛線框、變暗 */
+.isl-card{z-index:3} /* 3D 島名旁的「✓」小旗（.i3-ov z-index:2）會蓋到卡片上，看起來像某個單元完成了 */
+.isl-st{flex:none;margin-left:auto;font-weight:800;font-size:.86rem;white-space:nowrap}
+.isl-acts a.st-done{background:#1b7a49;border-color:#46d98b;color:#fff}
+.isl-acts a.st-done small{color:#e2f7ea}
+.isl-acts a.st-done.kl-off{filter:none;opacity:1} /* 練滿鎖住的本來會變灰，已完成的要維持綠色 */
+.isl-acts a.st-doing{border-color:#f0a020;background:linear-gradient(90deg,rgba(240,160,32,.30) var(--p),transparent var(--p)),var(--card-2,#fffdf8)}
+.isl-acts a.st-todo{border-style:dashed;background:transparent;color:var(--muted,#56616f)}
+.isl-acts a.st-todo .isl-ai,.isl-acts a.st-todo .isl-n{filter:grayscale(1);opacity:.55}
+.isl-sum{display:flex;gap:6px;margin:10px 0 0}
+.isl-sum span{flex:1 1 0;text-align:center;padding:5px 4px;border-radius:10px;border:2px solid var(--line,#efe2c8);font-weight:800;font-size:.9rem;white-space:nowrap}
+.isl-sum .st-done{background:#1b7a49;border-color:#46d98b;color:#fff}
+.isl-sum .st-doing{border-color:#f0a020;background:rgba(240,160,32,.30)}
+.isl-sum .st-todo{border-style:dashed;color:var(--muted,#56616f)}
