@@ -1,84 +1,101 @@
-/* anim/AD.js — 🎬 AD 速率：每 1 分鐘走多遠（六上單元八）：甲 5 分走 350 公尺、乙 4 分走 320 公尺，都換成 1 分鐘再比；時速 54 公里＝分速 900 公尺＝秒速 15 公尺；時速 60 公里開 20 分＝20 公里。介面見 math/anim.js 檔頭。 */
+/* anim/AD.js — 🎬 AD 速率：每 1 分鐘走多遠（六上單元八）：甲 5 分走 350 公尺、乙 4 分走 320 公尺，都換成 1 分鐘再比；時速 54 公里＝分速 900 公尺＝秒速 15 公尺；時速 60 公里開 20 分＝20 公里。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：草地上的馬路，人和車照速率走；切成 1 分鐘、鏡頭拉近、一層一層放大。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const TA = 5, DA = 350, TB = 4, DB = 320, VA = DA / TA, VB = DB / TB;   // 甲、乙：幾分鐘、幾公尺、1 分鐘幾公尺
   const KMH = 54, MH = KMH * 1000, MM = MH / 60, MS = MM / 60;            // 時速 → 分速 → 秒速
   const TRIP = 60, MIN = 20, GO = TRIP * MIN / 60;                        // 時速 60 公里開 20 分鐘
   const X0 = 84, SC = 1.4, SC1 = 6, B0 = 60, B1 = 580;                    // SC：1 公尺幾點；SC1：放大看 1 分鐘時；B0～B1：汽車那幾條路
-  // 跑道和人：AD、AG、AH 三段同一種畫法。x＝人現在的位置、y＝腳底、d＝面向（1 右、-1 左），腳跟著位置擺動
-  const man = (h, x, y, c, d) => { const s = Math.sin(x / 9) * 9; return h.line(x, y - 20, x + s, y, { c, w: 5 }) + h.line(x, y - 20, x - s, y, { c, w: 5 }) + h.line(x, y - 33, x, y - 20, { c, w: 11 }) + h.line(x, y - 32, x + d * 11, y - 23, { c, w: 4 }) + h.circ(x, y - 46, 9, { fill: c }) + h.line(x, y - 51, x + d * 14, y - 51, { c, w: 4 }); };
-  const road = (h, x0, x1, y, ht) => h.rect(x0, y, x1 - x0, ht, { fill: h.C.paper, c: h.C.mute, w: 3, rx: 8 });
-  const car = (h, x, y, c) => h.path(`M${x - 24} ${y - 7}V${y - 19}H${x - 14}L${x - 7} ${y - 31}H${x + 8}L${x + 15} ${y - 19}H${x + 24}V${y - 7}Z`, { fill: c, c, w: 2 }) + h.circ(x - 13, y - 6, 6, { fill: h.C.ink }) + h.circ(x + 13, y - 6, 6, { fill: h.C.ink });
+  // 人、路、背景：AD、AG、AH 三段同一種畫法。x＝人現在的位置、y＝腳底、z＝大小（從腳底放大，位置不變）、d＝面向（1 右、-1 左），腳跟著位置擺動
+  const f1 = n => n.toFixed(1), part = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a)));
+  const big = (h, x, y, z, inner) => h.g(1, inner, `translate(${f1(x * (1 - z))} ${f1(y * (1 - z))}) scale(${z})`);
+  const man = (h, x, y, z, c, d) => {
+    const k = h.C.ink, s = Math.sin(x / 9) * 9;
+    return big(h, x, y, z, h.path(`M${f1(x - s)} ${y - 2}L${f1(x)} ${y - 19}L${f1(x + s)} ${y - 2}`, { c: k, w: 6 }) + h.path(`M${f1(x - 9)} ${y - 16}V${y - 29}Q${f1(x - 9)} ${y - 38} ${f1(x)} ${y - 38}Q${f1(x + 9)} ${y - 38} ${f1(x + 9)} ${y - 29}V${y - 16}Z`, { fill: c, c: k, w: 3 }) +
+      h.line(x, y - 29, x + d * (6 + s * 0.6), y - 20, { c: k, w: 4 }) + h.circ(x, y - 47, 9, { fill: c, c: k, w: 3 }) + h.circ(x + d * 3.5, y - 46, 4.5, { fill: h.C.paper }));
+  };
+  const road = (h, y, ht) => h.rect(-900, y, 2440, ht, { fill: h.C.mute }) + h.line(-900, y, 1540, y, { w: 3 }) + h.line(-900, y + ht, 1540, y + ht, { w: 3 }) + h.line(-900, y + ht / 2, 1540, y + ht / 2, { c: h.C.paper, w: 4, dash: '22 18' });
+  const car = (h, x, y, z, c) => big(h, x, y, z, h.path(`M${f1(x - 26)} ${y - 6}V${y - 18}H${f1(x - 16)}L${f1(x - 8)} ${y - 31}H${f1(x + 8)}L${f1(x + 16)} ${y - 18}H${f1(x + 26)}V${y - 6}Z`, { fill: c, c: h.C.ink, w: 3 }) + h.path(`M${f1(x - 8)} ${y - 18}L${f1(x - 4)} ${y - 26}H${f1(x + 5)}L${f1(x + 9)} ${y - 18}Z`, { fill: h.C.paper }) + [-14, 14].map(d => h.circ(x + d, y - 6, 6, { fill: h.C.paper, c: h.C.ink, w: 4 })).join(''));
   const S = {
-    id: 'AD', title: '速率：每 1 分鐘走多遠', icon: '🏃', H: 404,
+    id: 'AD', title: '速率：每 1 分鐘走多遠', icon: '🏃', H: 392, look: 2,
     key: { ta: TA, da: DA, tb: TB, db: DB, va: VA, vb: VB, kmh: KMH, mm: MM, ms: MS, trip: TRIP, min: MIN, go: GO, X0, SC, SC1, B0, B1 },   // test 重算
-    v0: { in: 0, ask: 0, t: 0, bad: 0, cut: 0, one: 0, car: 0, c1: 0, z1: 0, c2: 0, z2: 0, c3: 0, trip: 0, no: 0, d: 0, ok: 0 },
+    v0: { in: 0, ask: 0, t: 0, bad: 0, cut: 0, one: 0, car: 0, sec: 0, trip: 0, d: 0, ok: 0 },
     steps: [
-      { t: '甲 5 分鐘走 350 公尺，乙 4 分鐘走 320 公尺。誰走得比較快？', v: { in: 1, ask: 1 } },
+      { t: '甲 5 分鐘走 350 公尺，乙 4 分鐘走 320 公尺。誰走得比較快？', v: { in: 1, ask: 1 }, ms: 1500, lin: ['in'] },
       { t: '同時出發走走看。乙走 4 分鐘就停了，甲走了 5 分鐘。', v: { ask: 0, t: 5 }, ms: 5000, lin: ['t'] },
-      { t: '甲走得比較遠，不代表比較快！甲多走了 1 分鐘，時間不一樣，不能直接比。', v: { bad: 1 } },
-      { t: '都換成「1 分鐘走多遠」就能比。甲 350÷5＝70 公尺，乙 320÷4＝80 公尺。', v: { bad: 0, cut: 1 }, ms: 1200 },
+      { t: '甲走得比較遠，不代表比較快！甲多走了 1 分鐘，時間不一樣，不能直接比。', v: { bad: 1 }, ms: 1600, lin: ['bad'] },
+      { t: '都換成「1 分鐘走多遠」就能比。甲 350÷5＝70 公尺，乙 320÷4＝80 公尺。', v: { bad: 0, cut: 1 }, ms: 3000, lin: ['cut'] },
       { t: '放大看第 1 分鐘：乙走 80 公尺，甲走 70 公尺，乙比較快。速率＝距離÷時間。', v: { one: 2 }, ms: 4000, lin: ['one'] },
-      { t: '時速 54 公里是 1 小時走 54000 公尺。1 小時有 60 分鐘，54000÷60＝900，分速 900 公尺。', v: { car: 1, c1: 1, z1: 1 }, ms: 3600, lin: ['car', 'c1', 'z1'] },
-      { t: '1 分鐘有 60 秒，把 900 公尺再分成 60 份，900÷60＝15，秒速 15 公尺。', v: { c2: 1, z2: 1, c3: 1 }, ms: 3200 },
-      { t: '換一題：時速 60 公里開 20 分鐘，算成 60×20＝1200 公里就錯了！開 1 小時才走 60 公里。', v: { trip: 1, no: 1 } },
-      { t: '時速要配小時。20 分鐘＝[[1/3]] 小時，60×[[1/3]]＝20，走了 20 公里。', v: { no: 0, d: GO, ok: 1 }, ms: 2600, lin: ['d'] }
+      { t: '時速 54 公里是 1 小時走 54000 公尺。1 小時有 60 分鐘，54000÷60＝900，分速 900 公尺。', v: { car: 1 }, ms: 4000, lin: ['car'] },
+      { t: '1 分鐘有 60 秒，把 900 公尺再分成 60 份，900÷60＝15，秒速 15 公尺。', v: { sec: 1 }, ms: 4000, lin: ['sec'] },
+      { t: '換一題：時速 60 公里開 20 分鐘，算成 60×20＝1200 公里就錯了！開 1 小時才走 60 公里。', v: { trip: 1 }, ms: 2600, lin: ['trip'] },
+      { t: '時速要配小時。20 分鐘＝[[1/3]] 小時，60×[[1/3]]＝20，走了 20 公里。', v: { d: GO, ok: 1 }, ms: 5000, lin: ['d', 'ok'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, half = x => c1(x * 2 - 1);
-      const T = (x, y, s, size, o) => h.text(x, y, s, Object.assign({ size: size || 24 }, o));
-      const box = (x, y, w, s, fill, c, size) => h.rect(x, y, w, 46, { fill, c, rx: 10 }) + T(x + w / 2, y + 32, s, size || 26);
-      let s = '';
+      const C = h.C, c1 = h.clamp01, txt = (s, size, fill, anchor) => h.text(0, 0, s, { size, fill, anchor }), T = (x, y, s, size, fill, o) => h.text(x, y, s, Object.assign({ size, fill }, o));
+      let s = h.band(-20, C.okL);
 
-      // 甲、乙兩條跑道
-      const a = half(v.in) * c1(1 - v.car * 8);
+      // 甲、乙兩條路；放大時整條路一起拉長，後面幾分鐘滑出畫面
+      const a = c1(1.4 - v.car * 22);
       if (a > 0) {
-        const z = c1(v.one), sc = h.lerp(SC, SC1, z), w1 = c1(v.one - 1);
-        const lane = (y, name, c, cl, n, per) => {
-          const D = n * per, stop = Math.min(v.t, n);
-          let g = road(h, X0 - 14, 612, y, 58) + T(44, y + 40, name, 32, { fill: c });
-          g += h.line(X0, y, X0, y + 58, { c: C.mute, w: 3 });
-          g += h.span(X0, X0 + D * SC, y - 12, `${n} 分鐘走 ${D} 公尺`, { c, size: 24, op: c1(1 - v.one * 4) });
-          g += h.span(X0, X0 + per * SC1, y - 12, `1 分鐘走 ${per} 公尺`, { c, size: 24, op: half(z) });
+        const z = c1(v.one), sc = h.lerp(SC, SC1, z * z * (3 - 2 * z)), w1 = c1(v.one - 1), far = c1(1 - v.one * 8);
+        const lane = (y, name, c, cl, n, per, k) => {
+          const stop = Math.min(v.t, n), end = X0 + stop * per * sc;
+          let g = road(h, y, 52) + h.line(X0, y, X0, y + 52, { c: C.paper, w: 6 }) + h.circ(38, y + 26, 23, { fill: C.paper, c, w: 4 }) + T(38, y + 39, name, 36, c);
+          g += h.g(far, h.pop(X0, y - 28, part(v.in, 0.2 + k * 0.35, 0.5 + k * 0.35), txt(`${n} 分鐘走 ${n * per} 公尺`, 34, c, 'start'))) + T(X0, y - 28, `第 1 分鐘走 ${per} 公尺`, 34, c, { anchor: 'start', op: c1(v.one * 8 - 1.5) });
           for (let i = 0; i < n; i++) {   // 走過的每 1 分鐘是一格
-            const op = i ? c1(1 - v.one * 4) : 1, x = X0 + i * per * sc, w = per * sc, extra = i >= TB ? v.bad : 0, on = c1(stop - i);
-            g += h.g(op, h.rect(x, y + 64, w * on, 32, { fill: cl, c, w: 2 }) + h.rect(x, y + 64, w, 32, { fill: C.noL, c: C.no, w: 4, op: extra }) +
-              T(x + w / 2, y + 88, `第 ${i + 1} 分`, 22, { op: c1(on * 4 - 3) * c1(1 - v.cut * 2) }) + T(x + w / 2, y + 88, `${per} 公尺`, 22, { op: half(v.cut) }));
+            const x = X0 + i * per * sc, w = per * sc, p = part(v.cut, k * 0.5 + 0.12 + i * 0.06, k * 0.5 + 0.2 + i * 0.06), o = i ? c1(2.4 - v.one * 3) : 1;
+            g += h.g(o, h.rect(x, y + 55, w * c1(stop - i), 32, { fill: cl, c, w: 3, rx: 4 }) + (i >= TB ? h.rect(x, y + 55, w, 32, { fill: C.noL, c: C.no, w: 5, rx: 4, op: c1(v.bad * 3) * c1(1 - v.cut * 14) }) : '') + h.line(x + w, y + 50, x + w, y + 50 + 42 * p, { w: 5, op: p }));
+            g += h.g(i ? far : 1, h.pop(x + w / 2, y + 83, p, txt(per, 32, c)));
           }
-          return g + h.g(c1(1 - v.one * 4), man(h, X0 + stop * per * SC, y + 54, c, 1)) + h.g(c1(v.one * 4 - 3), man(h, X0 + w1 * per * SC1, y + 54, c, 1));
+          return g + (v.one < 0.95 ? man(h, end, y + 50, 1.2, c, 1) : man(h, X0 + w1 * per * SC1, y + 50, 1.2, c, 1));
         };
-        let g = lane(52, '甲', C.blue, C.blueL, TA, VA) + lane(202, '乙', C.pri, C.priL, TB, VB);
-        g += T(320, 368, '誰比較快？', 34, { op: half(v.ask) * c1(1 - v.t * 8) });
-        g += T(320, 366, `過了 ${Math.floor(v.t + 1e-6)} 分鐘`, 30, { op: c1(v.t * 8 - 1) * c1(1 - v.bad * 2) * c1(1 - v.cut * 2) });
-        g += h.g(half(v.bad), h.rect(40, 312, 560, 84, { fill: C.noL, c: C.no, rx: 12 }) + T(320, 346, '✗ 甲走得比較遠，所以甲比較快', 26, { fill: C.no }) + T(320, 382, '甲多走了 1 分鐘，這樣比不公平', 25));
-        g += h.g(half(v.cut) * c1(1 - v.one * 4), box(24, 326, 288, '甲 350÷5＝70 公尺', C.blueL, C.blue) + box(328, 326, 288, '乙 320÷4＝80 公尺', C.priL, C.pri));
-        g += h.g(half(w1), h.rect(40, 312, 560, 84, { fill: C.okL, c: C.ok, rx: 12 }) + T(320, 346, '甲分速 70 公尺，乙分速 80 公尺', 26) + T(320, 382, '速率＝距離÷時間', 27));
+        let g = lane(62, '甲', C.blue, C.blueL, TA, VA, 0) + lane(216, '乙', C.pri, C.priL, TB, VB, 1);
+        g += h.g(far, h.pop(594, 254, part(v.t, 4, 4.25) * c1(1 - v.cut * 14), h.circ(0, -12, 22, { fill: C.paper, c: C.no, w: 4 }) + txt('停', 32, C.no)));
+        g += h.pop(320, 364, part(v.in, 0.75, 1) * c1(1 - v.t * 8), txt('誰比較快？', 44));
+        // 碼錶：1 分鐘轉一圈
+        const hand = h.rot([232, 326], [232, 350], v.t * 360);
+        g += h.g(c1(v.t * 8 - 0.4) * c1(1 - v.bad * 6) * c1(1 - v.cut * 12), h.rect(226, 311, 12, 10, { fill: C.ink }) + h.circ(232, 350, 32, { fill: C.paper, c: C.ink, w: 4 }) + h.line(232, 350, hand[0], hand[1], { c: C.no, w: 5 }) + T(282, 366, `${Math.floor(v.t + 1e-6)} 分鐘`, 46, C.ink, { anchor: 'start' }));
+        g += h.pop(520, 184, part(v.bad, 0.2, 0.5) * c1(1 - v.cut * 14), txt('✗ 多走 1 分鐘', 34, C.no)) + h.pop(320, 364, part(v.bad, 0.6, 1) * c1(1 - v.cut * 14), txt('時間不一樣，不能直接比', 38, C.no));
+        g += h.g(far, h.pop(168, 364, part(v.cut, 0.08, 0.18), txt(`${DA}÷${TA}＝${VA}`, 44, C.blue)) + h.pop(472, 364, part(v.cut, 0.54, 0.64), txt(`${DB}÷${TB}＝${VB}`, 44, C.pri)));
+        g += h.line(X0 + VA * SC1, 204, X0 + VA * SC1, 300, { c: C.blue, w: 4, dash: '9 9', op: part(v.one, 1.9, 2) }) + h.pop(540, 192, part(v.one, 1.8, 2), txt('比較快！', 38, C.pri)) + h.pop(320, 364, part(v.one, 1.7, 1.9), txt('速率＝距離÷時間', 46));
         s += h.g(a, g);
       }
 
-      // 時速 → 分速 → 秒速：每次切 60 份，拿 1 份放大
-      const b = c1(v.car * 8 - 1) * c1(1 - v.trip * 2);   // 前一幕先消失，車子才開
+      // 時速 → 分速 → 秒速：每次切 60 份，拿第 1 份放大成下一條路
+      const b = c1(v.car * 22 - 0.8) * c1(1.4 - v.trip * 14);
       if (b > 0) {
-        const row = (y, lab, c, cl, run, from) => {
-          let g = from ? h.poly([[B0, y - 86], [B0 + (B1 - B0) / 60, y - 86], [B1, y], [B0, y]], { fill: C.purL }) : '';   // 上一條的第 1 份放大成這一條
-          g += road(h, B0 - 30, B1 + 30, y, 48) + h.rect(B0, y + 34, B1 - B0, 14, { fill: cl });
-          for (let i = 0; i <= 60; i++) g += h.line(B0 + i * (B1 - B0) / 60, y + 34, B0 + i * (B1 - B0) / 60, y + 48, { c, w: 1.5 });
-          return g + car(h, B0 + run * (B1 - B0), y + 34, c) + T(B0, y - 14, lab, 25, { anchor: 'start' });
+        // run＝車開到哪、cut＝切到哪、big＝上一條的第 1 份放大到哪、num＝右邊的數字
+        const row = (y, left, right, c, cl, run, cut, zoom, num) => {
+          let g = zoom < 1 ? '' : road(h, y, 32);
+          if (y > 60) g = h.pop(362, y - 52, part(zoom, 0, 0.25), txt('÷60', 38)) + h.poly([[B0, y - 86], [B0 + (B1 - B0) / 60, y - 86], [h.lerp(B0 + 9, B1, zoom), h.lerp(y - 86, y, zoom)], [B0, h.lerp(y - 86, y, zoom)]], { fill: cl, op: c1(zoom * 5) }) + g;
+          if (zoom < 1) return g;
+          let tick = '';
+          if (cut > 0) for (let i = 0; i <= 60 * cut; i++) tick += h.line(B0 + i * (B1 - B0) / 60, y + 34, B0 + i * (B1 - B0) / 60, y + 48, { c, w: 2 });
+          const strip = h.rect(B0, y + 34, B1 - B0, 14, { fill: C.paper, c, w: 3 }) + h.rect(B0, y + 34, (B1 - B0) * run, 14, { fill: cl, c, w: 3 }) + h.rect(B0, y + 34, (B1 - B0) / 60, 14, { fill: c, op: cut });
+          return g + strip + tick + car(h, B0 + run * (B1 - B0), y + 30, 1.15, c) + T(B0, y - 13, left, 34, c, { anchor: 'start' }) + h.pop(B1 - 80, y - 13, num, txt(right, 34, c));
         };
-        s += h.g(b, row(50, `1 小時：54 公里＝${MH} 公尺`, C.blue, C.blueL, c1(v.c1 * 1.4 - 0.4)) + h.g(half(v.z1), row(184, `1 分鐘：${MH}÷60＝${MM} 公尺`, C.pri, C.priL, v.c2, 1)) + h.g(half(v.z2), row(318, `1 秒鐘：${MM}÷60＝${MS} 公尺`, C.ok, C.okL, half(v.c3), 1)));
-        s += h.g(b, T(610, 36, '時速', 25, { anchor: 'end', fill: C.blue }) + T(610, 170, '分速', 25, { anchor: 'end', fill: C.pri, op: half(v.z1) }) + T(610, 304, '秒速', 25, { anchor: 'end', fill: C.ok, op: half(v.z2) }));
+        let g = row(50, `時速 ${KMH} 公里`, `${MH} 公尺`, C.blue, C.blueL, part(v.car, 0.06, 0.26), part(v.car, 0.3, 0.42), 1, part(v.car, 0.25, 0.32));
+        g += row(184, '分速', `${MM} 公尺`, C.pri, C.priL, part(v.sec, 0, 0.33), part(v.sec, 0.35, 0.5), part(v.car, 0.42, 0.6), part(v.car, 0.6, 0.68));
+        g += row(318, '秒速', `${MS} 公尺`, C.pur, C.purL, part(v.sec, 0.7, 0.88), 0, part(v.sec, 0.5, 0.68), part(v.sec, 0.88, 0.96));
+        g += h.g(c1(1 - v.sec * 10), h.pop(320, 330, part(v.car, 0.7, 0.8), txt(`${MH}÷60＝${MM}`, 46, C.pri)));
+        s += h.g(b, g);
       }
 
       // 時速 60 公里開 20 分鐘
-      const c = half(v.trip);
+      const c = c1(v.trip * 14 - 0.8);
       if (c > 0) {
-        const X = km => B0 + km * (B1 - B0) / TRIP, n = Math.min(3, TRIP / GO);
-        let g = h.span(X(0), X(TRIP), 48, '1 小時走 60 公里', { size: 26 }) + road(h, B0 - 30, B1 + 30, 74, 70) + h.rect(X(0), 122, X(v.d) - X(0), 22, { fill: C.okL, c: C.ok });
-        for (let i = 0; i <= n; i++) g += h.line(X(i * GO), 118, X(i * GO), 156, { w: 3 }) + T(X(i * GO), 182, `${i * MIN} 分`, 24) + T(X(i * GO), 212, `${i * GO} 公里`, 24);
-        g += car(h, X(v.d), 116, C.blue);
-        g += h.g(half(v.no), h.rect(40, 258, 560, 120, { fill: C.noL, c: C.no, rx: 12 }) + T(320, 306, '✗ 60×20＝1200 公里', 32, { fill: C.no }) + T(320, 352, '時速 60 公里，配的是小時，不是分鐘', 25));
-        g += h.g(half(v.ok), h.rect(40, 246, 560, 146, { fill: C.okL, c: C.ok, rx: 12 }) + T(172, 293, '20 分鐘＝', 28) + h.frac(258, 284, 20, 60, { size: 26 }) + T(296, 293, '＝', 28) + h.frac(334, 284, 1, 3, { size: 26 }) + T(362, 293, '小時', 28, { anchor: 'start' }) +
-          T(212, 363, '60×', 28) + h.frac(258, 354, 1, 3, { size: 26 }) + T(284, 363, '＝20（公里）', 28, { anchor: 'start' }));
+        const X = km => B0 + km * (B1 - B0) / TRIP, full = part(v.trip, 0.75, 1), third = part(v.ok, 0.04, 0.16), up = part(v.ok, 0, 0.08), there = part(v.ok, 0.95, 1);
+        let g = road(h, 68, 50) + h.rect(X(0), 122, B1 - B0, 22, { fill: C.paper, c: C.ink, w: 3 }) + h.rect(X(0), 122, X(v.d) - X(0), 22, { fill: C.okL, c: C.ok, w: 5 });
+        for (let i = 0; i <= 3; i++) {
+          const p = i % 3 ? third : 1, q = i === 3 ? full : i === 2 ? 0 : i ? there : 1;   // 20 公里等車到了才出來
+          g += h.line(X(i * GO), 118, X(i * GO), 156, { w: 4, op: p }) + h.pop(X(i * GO), 190, p, txt(`${i * MIN} 分`, 34)) + h.pop(X(i * GO) - (i === 3 ? 8 : 0), 228, q, txt(`${i * GO} 公里`, 33, C.blue));
+        }
+        g += car(h, X(v.d), 113, 1.5, C.blue) + h.g(1 - up, h.pop(320, 44, full, txt('1 小時走 60 公里', 38, C.blue)));
+        g = h.g(1, g, `translate(0 ${f1(-46 * up)})`);   // 整條路往上移，下面放兩行算式
+        g += h.g(c1(1 - v.ok * 9), h.pop(340, 330, part(v.trip, 0.15, 0.35), txt('60×20＝1200 公里', 46, C.no)) + h.pop(106, 334, part(v.trip, 0.45, 0.65), txt('✗', 66, C.no)));
+        const L = '60×[[1/3]]＝', R = '20 公里', x0 = 320 - h.mathW(L + R, 40) / 2, m = (x, y, p, f, fill, anchor) => h.pop(x, y, p, h.math(0, 0, f, { size: 40, fill, anchor }));
+        g += m(320, 252, part(v.ok, 0.18, 0.28), '20 分鐘＝[[1/3]] 小時') + m(x0, 350, part(v.ok, 0.55, 0.65), L, C.ok, 'start') + m(x0 + h.mathW(L, 40), 350, there, R, C.ok, 'start');
         s += h.g(c, g);
       }
       return s;

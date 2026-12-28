@@ -25,10 +25,24 @@ ok([1, 3].every(i => { const b = bars(draw(i)); return b.filter(q => q.f === C.p
 // 6 個數
 ok(k.r.join() === '8,3,5,9,3,6' && med(k.r) === 5.5 && k.med2 === 5.5 && raw(k.r) === 7 && k.bad === 7 && med([...new Set(k.r)]) === 6 && has(t[5], '8、3、5、9、3、6', '算出 7') && has(t[6], '3、3、5、6、8、9') && has(t[7], '(5＋6)÷2＝5.5'), '5.5；沒排順序是 7、漏寫一個 3 是 6');
 const cards = s => [...s.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="76" height="70" rx="10" fill="([^"]*)" stroke="[^"]*" stroke-width="3"[^>]*\/><text [^>]*>(\d)<\/text>/g)].map(m => ({ x: +m[1], y: +m[2], f: m[3], n: +m[4] })), row = c => c.slice().sort((a, b) => a.x - b.x);
-ok(row(cards(draw(6))).map(c => c.n).join() === k.r.join() && row(cards(draw(6))).filter(c => c.f === C.noL).map(c => c.n).join() === '5,9' && has(draw(6), '(5＋9)÷2＝7 ✗'), '第 6 步原本的順序，紅的是 5、9');
+ok(row(cards(draw(6))).map(c => c.n).join() === k.r.join() && row(cards(draw(6))).filter(c => c.f === C.noL).map(c => c.n).join() === '5,9' && has(draw(6), '(5＋9)÷2＝7', '還沒排順序 ✗'), '第 6 步原本的順序，紅的是 5、9');
 { const a = row(cards(draw(7))), b = row(cards(draw(8))); ok(a.length === 6 && a.every((c, i) => !i || c.n >= a[i - 1].n && near(c.x - a[i - 1].x, 96)) && b.filter(c => c.f === C.priL).map(c => c.n).join() === '5,6' && b.filter(c => c.f === C.paper).map(c => c.n).join() === '3,3,8,9', '排好、兩邊各劃掉 2 個，剩 5 和 6'); }
 { let bad = 0; for (let p = 6; p <= 7; p += 0.004) { const c = cards(S.draw({ p }, A.h)); if (c.length !== 6) bad++; c.forEach((a, i) => c.slice(i + 1).forEach(b => { if (Math.abs(a.x - b.x) < 75 && Math.abs(a.y - b.y) < 69) bad++; })); } ok(!bad, '搬的途中卡片不重疊：' + bad); }
 
+// 每一步停下來時，圖上的算式和結論字要一字不差（同一行分色的算式先接起來；純數字另外驗）
+const lines = s => [...s.replace(/<\/text><\/g><g><text [^>]*>/g, '').matchAll(/<text [^>]*>([^<]*)</g)].map(m => m[1]).filter(x => /[＜＞≤≥＝✓✗\u4e00-\u9fff]/.test(x)).join('｜');
+const SAYS = [
+  '中位數',
+  '平均 140',
+  '中位數還是 130',
+  '平均 240｜(100＋120＋130＋150＋700)÷5＝240',
+  '✓ 中位數 130 比較準｜平均 240 被拉走了平均 240',
+  '(5＋9)÷2＝7｜還沒排順序 ✗',
+  '小｜大｜由小排到大｜兩個 3',
+  '小｜大｜正中間有兩個｜(5＋6)÷2＝5.5'
+], NUMS = ['100,120,130,150,200', '140,140,140,140,140', '100,120,130,150,700', '100,120,130,150,700', '100,120,130,150,700', '', '', ''];
+SAYS.forEach((w, i) => { const s = draw(i + 1), m = [...s.matchAll(/font-size="36"[^>]*>(−?[\d.]*x?)</g)].map(x => x[1]).join(); ok(lines(s) === w && m === NUMS[i], `第 ${i + 1} 步圖上的字：${lines(s)}（${m}）`); });
+ok(SAYS.length === S.steps.length, '每一步都有驗');
 // 練習
 const [P, Q, R] = S.prac;
 { const d = P.calc.d; ok(P.opts[P.ans] === String(med(d)) && raw(d) === 4.5 && raw(d) !== med(d) && P.opts.includes('4.5') && ['6', '7'].every(x => P.opts.includes(x)) && P.q.includes(d.join('、')) && has(P.why, '6.5', '4.5'), '練習 1：' + med(d)); }

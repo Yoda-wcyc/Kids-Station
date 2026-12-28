@@ -1,89 +1,101 @@
 /* anim/DC.js — 🎬 DC 平行線段：要跟整條邊比（九上 1-2）：DE 平行 BC、AD：DB＝2：3、BC＝15 → DE＝15×2/5＝6，不是 15×2/3＝10；中點時 7.5；25 塊小磚，上面 4 塊、梯形 21 塊。
-   三角形 A、B、C 的位置和顏色跟 DB 一樣（△ADE 橘）。介面見 math/anim.js 檔頭。 */
+   三角形 A、B、C 的位置和顏色跟 DB 一樣（△ADE 橘）。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：三角形拆下來比、BC 切 5 份搬 2 份上去、小磚一排一排鋪、最後把小三角形拿走。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const TRI = [[170, 50], [30, 340], [420, 340]];   // A、B、C，同 DB
-  const N = 5, M = 2, BC = 15, OFF = 326;           // 切 5 排，DE 在第 2 排下面；OFF：小三角形拿到右邊要移多遠
-  const DE = BC * M / N, BAD = BC * M / (N - M);
+  const N5 = 5, M = 2, BC = 15, OFF = 326;           // 切 5 排，DE 在第 2 排下面；OFF：小三角形拿到右邊要移多遠
+  const DE = BC * M / N5, BAD = BC * M / (N5 - M);
   const S = {
-    id: 'DC', title: '平行線段：要跟整條邊比', icon: '📏', H: 392,
-    key: { tri: TRI, n: N, m: M, bc: BC, off: OFF, de: DE, bad: BAD, half: BC / 2, top: 4, all: 25, rest: 21 },
-    // p＝第幾步；d：D 在 AB 的第幾份（2 或 2.5）；sl：DE 往下滑；ar：角從 B、C 滑到 D、E；mv：小三角形拿到右邊；up：BC 的 2 份移到 DE；bk：鋪了幾排磚；ed：描邊
-    v0: { p: 0, d: M, sl: 0, ar: 0, mv: 0, up: 0, bk: 0, ed: 0 },
+    id: 'DC', title: '平行線段：要跟整條邊比', icon: '📏', H: 388, look: 2,
+    key: { tri: TRI, n: N5, m: M, bc: BC, off: OFF, de: DE, bad: BAD, half: BC / 2, top: 4, all: 25, rest: 21 },
+    v0: { p: 0 },   // p＝演到第幾步
     steps: [
-      { t: 'DE 平行 BC，AD：DB＝2：3，BC＝15 公分。DE 多長？', v: { p: 1, sl: 1 }, ms: 1800 },
-      { t: '很多人直接套 2：3，算成 15×[[2/3]]＝10 公分，這樣對嗎？等一下檢查。', v: { p: 2 }, ms: 1500 },
-      { t: 'DE 平行 BC，同位角一樣大。小三角形和大三角形的角都一樣，所以形狀一樣，叫相似。', v: { p: 3, ar: 1 }, ms: 2800 },
-      { t: '把小三角形拿起來，和大的比。小的 AD 對到的是整條 AB，不是只有 DB。', v: { p: 4, mv: 1 }, ms: 2600 },
-      { t: 'AD：AB＝2：5，DE：BC 也是 2：5。15 分成 5 份取 2 份，DE＝15×[[2/5]]＝6 公分。', v: { p: 5, mv: 0, up: 1 }, ms: 3000 },
-      { t: '切成一樣的小磚檢查：DE 有 2 塊寬，每塊 3 公分，也是 6。剛才的 10 太長，凸出去了。', v: { p: 6, bk: N }, ms: 3000, lin: ['bk'] },
-      { t: '如果 D、E 剛好是兩邊的中點，AD：AB＝1：2。DE 就是 BC 的一半，15÷2＝7.5 公分。', v: { p: 7, d: N / 2, bk: 0 }, ms: 2200 },
-      { t: '回到 2：5，改看面積。上面有 1＋3＝4 塊小磚，整個是 1＋3＋5＋7＋9＝25 塊。', v: { p: 8, d: M, bk: N }, ms: 3200, lin: ['bk'] },
-      { t: '邊長是 2：5，面積是 2×2：5×5＝4：25。底和高都變了，所以要乘兩次。', v: { p: 9, ed: 1 }, ms: 2600 },
-      { t: '下面的梯形是 25−4＝21 塊，不是 25 塊。所以小三角形和梯形的面積比是 4：21。', v: { p: 10, mv: 1 }, ms: 2600 }
+      { t: 'DE 平行 BC，AD：DB＝2：3，BC＝15 公分。DE 多長？', v: { p: 1 }, ms: 2400, lin: ['p'] },
+      { t: '很多人直接套 2：3，算成 15×[[2/3]]＝10 公分，這樣對嗎？等一下檢查。', v: { p: 2 }, ms: 2800, lin: ['p'] },
+      { t: 'DE 平行 BC，同位角一樣大。小三角形和大三角形的角都一樣，所以形狀一樣，叫相似。', v: { p: 3 }, ms: 3600, lin: ['p'] },
+      { t: '把小三角形拿起來，和大的比。小的 AD 對到的是整條 AB，不是只有 DB。', v: { p: 4 }, ms: 4200, lin: ['p'] },
+      { t: 'AD：AB＝2：5，DE：BC 也是 2：5。15 分成 5 份取 2 份，DE＝15×[[2/5]]＝6 公分。', v: { p: 5 }, ms: 4600, lin: ['p'] },
+      { t: '切成一樣的小磚檢查：DE 有 2 塊寬，每塊 3 公分，也是 6。剛才的 10 太長，凸出去了。', v: { p: 6 }, ms: 4200, lin: ['p'] },
+      { t: '如果 D、E 剛好是兩邊的中點，AD：AB＝1：2。DE 就是 BC 的一半，15÷2＝7.5 公分。', v: { p: 7 }, ms: 3400, lin: ['p'] },
+      { t: '回到 2：5，改看面積。上面有 1＋3＝4 塊小磚，整個是 1＋3＋5＋7＋9＝25 塊。', v: { p: 8 }, ms: 4600, lin: ['p'] },
+      { t: '邊長是 2：5，面積是 2×2：5×5＝4：25。底和高都變了，所以要乘兩次。', v: { p: 9 }, ms: 3800, lin: ['p'] },
+      { t: '下面的梯形是 25−4＝21 塊，不是 25 塊。所以小三角形和梯形的面積比是 4：21。', v: { p: 10 }, ms: 3800, lin: ['p'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, X = 528, [A, B, Q] = TRI, sub = (p, q) => [p[0] - q[0], p[1] - q[1]], add = (p, q) => [p[0] + q[0], p[1] + q[1]];
-      const hold = (a, b) => Math.min(c1((v.p - a + 1) * 4 - 1), c1(1 - (v.p - b) * 4)), late = x => c1(x * 2 - 1);
-      const T = (x, y, s, size, o) => h.text(x, y, s, Object.assign({ size: size || 26 }, o));
-      const F = (y, s, size, o) => h.math(X, y, s, Object.assign({ size: size || 28 }, o));
-      const box = (y, s, k, size) => h.rect(X - 100, y, 200, 48, { fill: C[k + 'L'], c: C[k], rx: 10 }) + T(X, y + 33, s, size || 26);
-      const sl = late(v.sl), d = sl * v.d / N, D = h.mix(A, B, d), E = h.mix(A, Q, d), go = late(v.mv) * OFF, m = p => [p[0] + go, p[1]], inn = hold(1, 10);
-      const at = (i, j) => [A[0] + (B[0] - A[0]) * i / N + (Q[0] - B[0]) * j / N, A[1] + (B[1] - A[1]) * i / N];   // 第 i 條橫線、左邊數來第 j 個點
-      const u = (Q[0] - B[0]) / BC;                                                                          // 1 公分幾格
-      let s = '';
+      const C = h.C, at = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = at(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), t = v.p - N + 1, [A, B, Q] = TRI, u = (Q[0] - B[0]) / BC;   // 第 N 步演到 t（0～1）；Q 是圖上的 C；u＝1 公分幾格
+      const pop = (x, y, k, s, z, c) => { const m = (a, b) => h.math(a, b + z * 0.36, s, { size: z, fill: c, halo: 1 }); return k >= 1 ? m(x, y) : h.pop(x, y, k, m(0, 0)); };   // 彈出來的字，(x, y)＝正中央
+      const say = (x, y, a, s, z, c) => pop(x, y, at(t, a, a + 0.1), s, z, c), big = (p, q, c, o) => h.seg(p, q, Object.assign({ c, w: 11 }, o));
+      const spot = (i, j) => [A[0] + (B[0] - A[0]) * i / N5 + (Q[0] - B[0]) * j / N5, A[1] + (B[1] - A[1]) * i / N5];   // 第 i 條橫線、左邊數來第 j 個點
+      const sl = N === 1 ? E(t, 0, 0.4) : 1, d = N === 7 ? h.lerp(M, N5 / 2, E(t, 0.02, 0.2)) : N === 8 ? h.lerp(N5 / 2, M, E(t, 0, 0.12)) : M, D = h.mix(A, B, sl * d / N5), E1 = h.mix(A, Q, sl * d / N5);
+      const go = OFF * (N === 4 ? E(t, 0, 0.28) : N === 5 ? 1 - E(t, 0, 0.2) : N === 10 ? E(t, 0, 0.36) : 0), mv = p => [p[0] + go, p[1]];   // 小三角形拿到右邊
+      let s = h.band(0, C.purL) + h.poly(TRI, { fill: C.paper, op: N === 10 ? 1 - at(go, 0, 60) : 1 });
 
-      // 小磚：第 r 排有 r＋1 塊正的、r 塊倒的；上面 M 排是橘色，會跟著小三角形移動
-      const bricks = Math.max(hold(6, 6), hold(8, 10)), pile = lo => { let g = ''; for (let r = lo ? M : 0; r < (lo ? N : M); r++) { const op = c1(v.bk - r); for (let j = 0; j <= r; j++) { const o = { fill: lo ? C.blueL : C.priL, c: lo ? C.blue : C.pri, w: 2, op }; g += h.poly([at(r, j), at(r + 1, j), at(r + 1, j + 1)], o) + (j < r ? h.poly([at(r, j), at(r, j + 1), at(r + 1, j + 1)], o) : ''); } } return g; };
-      const small = h.poly([A, D, E].map(m), { fill: C.priL, c: C.pri, w: 3 });
-      s += h.g(inn, h.g(bricks, pile(1)) + small + h.g(bricks, h.g(1, pile(0), `translate(${Math.round(go * 10) / 10} 0)`)));
-      const cut = hold(10, 10) * late(v.mv);   // 小三角形拿走以後，大的只剩梯形
-      s += h.g(inn, h.poly(TRI, { c: C.ink, w: 3, op: 1 - cut }) + h.g(cut, h.poly([D, B, Q, E], { c: C.ink, w: 3 }) + h.path(`M${D}L${A}L${E}`, { c: C.mute, w: 2.5, dash: '7 6' })) + h.seg(m(D), m(E), { c: C.pri, w: 6 }));
-      s += h.g(Math.max(hold(1, 2), hold(7, 7)) * sl, h.tick(D, E, 1, { arrow: 1, at: 0.25 }) + h.tick(B, Q, 1, { arrow: 1, at: 0.25 }));
+      // 小磚：第 r 排有 r＋1 塊正的、r 塊倒的；上面 M 排橘色，會跟著小三角形走
+      const bk = N === 6 ? 5 * at(t, 0.02, 0.45) : N === 7 ? 0 : N === 8 ? 5 * at(t, 0.14, 0.72) : N > 8 ? 5 : 0;
+      const brick = (r0, r1) => { let g = ''; for (let r = r0; r < r1; r++) { let b = ''; const o = { fill: r < M ? C.priL : C.blueL, c: r < M ? C.pri : C.blue, w: 3 }; for (let j = 0; j <= r; j++) b += h.poly([spot(r, j), spot(r + 1, j), spot(r + 1, j + 1)], o) + (j < r ? h.poly([spot(r, j), spot(r, j + 1), spot(r + 1, j + 1)], o) : ''); g += h.g(at(bk, r, r + 0.5), b); } return g; };
+      const cut = N === 10 ? at(go, 0, 60) : 0;   // 拿走以後，大的只剩梯形
+      s += (bk ? brick(M, N5) : '') + h.poly(TRI, { c: C.ink, w: 5, op: 1 - cut }) + h.g(cut, h.poly([D, B, Q, E1], { c: C.ink, w: 5 }) + h.path(`M${D}L${A}L${E1}`, { c: C.mute, w: 4, dash: '10 8' }));
+      if (go && N < 10) s += h.seg(D, E1, { c: C.mute, w: 4, dash: '10 8' });
+      s += h.poly([A, D, E1].map(mv), { fill: C.priL, c: C.pri, w: 5 }) + (bk ? h.g(1, brick(0, M), `translate(${go.toFixed(1)} 0)`) + h.poly([A, D, E1].map(mv), { c: C.ink, w: 5 }) : '');
+      if (N < 3 || N === 7) s += h.g(N === 1 ? at(t, 0.42, 0.5) : 1, h.tick(D, E1, 1, { arrow: 1, at: 0.25, s: 14 }) + h.tick(B, Q, 1, { arrow: 1, at: 0.25, s: 14 }));
 
-      // 錯的 10 公分：第 2 步先躺在下面，第 6 步拿去跟 DE 比
-      const w = BAD * u;
-      s += h.g(hold(2, 2), h.line(46, 318, 46 + w, 318, { c: C.no, w: 10 }) + T(46 + w / 2, 304, '10 公分？', 26, { fill: C.no }));
-      s += h.g(hold(6, 6) * c1(v.bk - 4), h.line(D[0], D[1], D[0] + w, D[1], { c: C.no, w: 9 }) + h.seg(D, E, { c: C.pri, w: 9 }) + T(D[0] + w - 24, 202, '✗ 10', 26, { fill: C.no }));
-
-      // 同位角：∠B、∠C 往上滑到 D、E
-      const ar = late(v.ar), turn = (V, W, a, b, o) => { const f = t => { const z = h.mix(V, W, t); return h.ang(z, add(z, sub(a, V)), add(z, sub(b, V)), '', o); }; return f(0) + f(ar); };
-      s += h.g(hold(3, 3), turn(B, D, A, Q, { c: C.blue, fill: C.blueL, r: 38 }) + turn(Q, E, A, B, { c: C.pur, fill: C.purL, r: 38, n: 2 }));
-      // 整條 AB 對 AD
-      s += h.g(hold(4, 4), h.seg(A, B, { c: C.ok, w: 9 }) + h.seg(m(A), m(D), { c: C.ok, w: 9 }));
-      // BC 分 5 份，取 2 份往上移到 DE
-      const two = [0, 1].map(j => h.mix(at(N, j * M), at(M, j * M), late(v.up)));
-      s += h.g(hold(5, 5), [0, 1, 2, 3, 4, 5].map(j => { const p = at(N, j); return h.line(p[0], p[1] - 14, p[0], p[1], { c: C.ink, w: 3 }); }).join('') + h.seg(at(N, 0), at(N, M), { c: C.pri, w: 9 }) + h.seg(two[0], two[1], { c: C.pri, w: 9 }));
-      // 描邊：小的先、大的後
-      const trace = (P, k, c) => { const L = P.map((p, i) => h.dist(p, P[(i + 1) % 3])), all = L[0] + L[1] + L[2]; let left = all * k, g = ''; P.forEach((p, i) => { if (left > 0.5) g += h.seg(p, h.mix(p, P[(i + 1) % 3], c1(left / L[i])), { c, w: 8 }); left -= L[i]; }); return g; };
-      s += h.g(hold(9, 9), trace(TRI, c1(v.ed * 2 - 1), C.blue) + trace([A, D, E], c1(v.ed * 2), C.pri));
-      s += h.g(hold(7, 7), h.tick(A, D, 1) + h.tick(D, B, 1) + h.tick(A, E, 2) + h.tick(E, Q, 2));
+      const three = [[D, B, A, Q, C.blue, 1], [E1, Q, A, B, C.pur, 2]];
+      if (N === 2) s += h.line(B[0] + 16, 312, B[0] + 16 + BAD * u * E(t, 0.36, 0.62), 312, { c: C.no, w: 14, op: at(t, 0.36, 0.38) }) + say(176, 280, 0.6, '10？', 40, C.no);
+      if (N === 3) three.forEach(([to, from, p, q, c, n], i) => {   // 同位角：從 B、C 沿著邊滑到 D、E，剛好一樣大
+        const k = E(t, 0.12 + i * 0.26, 0.32 + i * 0.26), a = V => h.ang(V, h.mix(V, p, 0.5), [V[0] + q[0] - from[0], V[1] + q[1] - from[1]], '', { c, fill: c === C.pur ? C.purL : C.blueL, r: 46, n, w: 5 });
+        s += h.g(at(t, i * 0.26, 0.06 + i * 0.26), a(from) + (k ? a(h.mix(from, to, k)) : ''));
+      });
+      if (N === 3) s += h.ang(A, B, Q, '', { c: C.ok, fill: C.okL, r: 46, w: 5, op: at(t, 0.6, 0.68) });
+      if (N === 4) {   // 先比 DB（錯），再比整條 AB（對）
+        const wrong = at(t, 0.36, 0.42) * (1 - at(t, 0.62, 0.66)), all = E(t, 0.66, 0.82);
+        s += h.g(at(t, 0.28, 0.34), big(mv(A), mv(D), C.ok)) + h.g(wrong, big(D, B, C.no)) + (all ? big(A, h.mix(A, B, all), C.ok) : '');
+      }
+      if (N === 5) {   // BC 切 5 份，取 2 份搬上去，跟 DE 一樣長
+        const cutN = i => at(t, 0.3 + i * 0.03, 0.34 + i * 0.03), k = E(t, 0.6, 0.8), lift = [0, 1].map(j => h.mix(spot(N5, j * M), spot(M, j * M), k));
+        s += [0, 1, 2, 3, 4, 5].map(j => h.line(spot(N5, j)[0], B[1] - 16, spot(N5, j)[0], B[1] + 4, { w: 5, op: cutN(j) })).join('') + h.g(at(t, 0.5, 0.56), big(spot(N5, 0), spot(N5, M), C.pri) + big(lift[0], lift[1], C.pri));
+      }
+      if (N === 7) {   // 一半搬上去
+        const k = E(t, 0.42, 0.64), hf = h.mix(B, Q, 0.5);
+        s += h.g(at(t, 0.22, 0.28), h.tick(A, D, 1, { s: 13 }) + h.tick(D, B, 1, { s: 13 }) + h.tick(A, E1, 2, { s: 13 }) + h.tick(E1, Q, 2, { s: 13 })) + h.g(at(t, 0.34, 0.4), big(B, hf, C.pri) + big(h.mix(B, D, k), h.mix(hf, E1, k), C.pri));
+      }
+      if (N === 6) s += h.line(D[0], D[1], D[0] + BAD * u * E(t, 0.66, 0.8), D[1], { c: C.no, w: 14, op: at(t, 0.66, 0.67) }) + h.g(at(t, 0.46, 0.5), big(D, E1, C.pri));
+      if (N === 9) {   // 描底和左邊：小的 2、2，大的 5、5
+        const k = E(t, 0.02, 0.2), q = E(t, 0.26, 0.5);
+        s += h.g(at(t, 0.26, 0.28), big(A, h.mix(A, B, q), C.blue) + big(B, h.mix(B, Q, q), C.blue)) + big([A[0] + 10, A[1] + 28], h.mix([A[0] + 10, A[1] + 28], [D[0] + 12, D[1]], k), C.pri) + big(D, h.mix(D, E1, k), C.pri);
+      }
 
       // 圖上的數字
-      const lab = (a, b, t, op) => { const p = h.mix(A, B, (a + b) / 2); return T(p[0] - 22, p[1] - 1, t, 28, { op }); };
-      s += h.g(Math.max(hold(1, 5) * sl, 0), lab(0, d, M, 1) + lab(d, 1, N - M, 1));
-      s += T(225, 374, '15 公分', 26, { op: hold(1, 7) });
-      const de = (t, op) => T((D[0] + E[0]) / 2, D[1] + 30, t, 26, { op });
-      s += de('？', hold(1, 3) * sl) + de('6 公分', hold(5, 5) * late(late(v.up))) + de('7.5 公分', hold(7, 7));
-      s += h.g(hold(6, 6), [0, 1].map(j => T((at(M, j)[0] + at(M, j + 1)[0]) / 2, D[1] + 30, 3, 24, { op: c1(v.bk - 4) })).join('') + [0, 1, 2, 3, 4].map(j => T((at(N, j)[0] + at(N, j + 1)[0]) / 2, B[1] - 10, 3, 24, { op: c1(v.bk - 4) })).join(''));
-      for (let r = 0; r < N; r++) { const p = at(r + 0.5, r + 0.5); s += T(p[0] + 30, p[1] + 9, 2 * r + 1, 26, { fill: r < M ? C.pri : C.blue, op: hold(8, 8) * c1(v.bk - r) }); }
-      s += T(225, 374, '梯形 21 塊', 26, { fill: C.blue, op: hold(10, 10) });
+      const left = (a, b, x, k, c, dx = -28) => { const m = h.mix(A, B, (a + b) / 2 / N5); return pop(m[0] + dx, m[1] - 10, k, x, 38, c); };
+      if (N < 6) s += left(0, M, M, N === 1 ? at(t, 0.44, 0.54) : 1, C.pri) + left(M, N5, N5 - M, N === 1 ? at(t, 0.5, 0.6) : 1);
+      if (N < 8) s += pop(225, 366, 1, '15 公分', 38);
+      const de = (x, k, c) => pop((D[0] + E1[0]) / 2, D[1] + 32, k, x, 38, c);
+      if (N < 4) s += de('？', N === 1 ? at(t, 0.76, 0.86) : 1, C.pri);
+      if (N === 5) s += de('6 公分', at(t, 0.88, 0.98), C.pri);
+      if (N === 6) s += [0, 1].map(j => pop(D[0] + (j + 0.5) * 78, D[1] + 32, at(t, 0.48 + j * 0.05, 0.56 + j * 0.05), 3, 38, C.pri)).join('') + say(412, D[1], 0.8, '10', 42, C.no);
+      if (N === 7) s += de('7.5 公分', at(t, 0.78, 0.88), C.pri);
+      if (N === 8) for (let r = 0; r < N5; r++) { const p = spot(r + 0.5, r + 0.5); s += pop(p[0] + 34, p[1], at(bk, r + 0.4, r + 0.9), 2 * r + 1, 38, r < M ? C.pri : C.blue); }
+      if (N === 9) s += pop(172, 134, at(t, 0.18, 0.26), M, 38, C.pri) + pop(192, D[1] + 32, at(t, 0.18, 0.26), M, 38, C.pri) + left(0, N5, N5, at(t, 0.48, 0.56), C.blue, -36) + pop(225, 366, at(t, 0.48, 0.56), N5, 38, C.blue);
+      if (N === 10) s += pop(192 + go, 132, at(t, 0.4, 0.5), '4', 48, C.pri) + say(225, 262, 0.62, '21', 60, C.blue);
 
-      // 頂點名
-      const nm = p => h.pt(p(A), 'A') + h.g(late(sl), h.pt(p(D), 'D', { dx: -24, dy: 0, c: C.pri }) + h.pt(p(E), 'E', { dx: 24, dy: -20 * hold(6, 6), c: C.pri }));
-      s += h.g(inn, h.pt(B, 'B', { dy: 26 }) + h.pt(Q, 'C', { dy: 26 }) + nm(p => p) + (go > 60 ? h.g(c1(go / 60 - 1), nm(m)) : ''));
+      // 頂點的名字；小三角形拿走時 D、E 跟著走
+      const nm = (p, x, dx, dy, k = 1) => h.circ(p[0], p[1], 8, { op: k }) + (k > 0.5 ? pop(p[0] + dx, p[1] + dy, 1, x, 34) : '');
+      if (N < 8) s += (go < 40 ? nm(A, 'A', 0, -26) : nm(A, 'A', 0, -26) + nm(mv(A), 'A', 0, -26)) + nm(B, 'B', 0, 28) + nm(Q, 'C', 0, 28) + nm(mv(D), 'D', -26, N === 4 || N === 5 ? 16 : -12, at(sl, 0.3, 0.6)) + nm(mv(E1), 'E', N === 4 ? 24 : 28, N === 4 ? 22 : N === 6 ? -20 : -10, at(sl, 0.3, 0.6));
 
-      // 右邊的說明
-      s += h.g(hold(1, 1), T(X, 70, 'DE 平行 BC', 28) + T(X, 114, 'AD：DB＝2：3', 28) + T(X, 158, 'BC＝15 公分', 28) + box(182, 'DE＝？', 'pri', 28));
-      s += h.g(hold(2, 2), T(X, 70, '直接套 2：3', 28) + F(136, '15×[[2/3]]＝10', 30, { fill: C.no }) + T(X, 214, '對嗎？', 30));
-      s += h.g(hold(3, 3), T(X, 62, '∠D＝∠B', 28, { fill: C.blue }) + T(X, 104, '∠E＝∠C', 28, { fill: C.pur }) + T(X, 146, '∠A 共用', 28) + box(170, '角都一樣：相似', 'pri', 26));
-      s += h.g(hold(4, 4) * late(v.mv), T(X, 226, 'AD：AB', 28, { fill: C.ok }) + T(X, 266, '＝2：(2＋3)', 28) + box(284, '＝2：5', 'pri', 30) + T(X + 10, 368, '✗ 不是 2：3', 26, { fill: C.no }));
-      s += h.g(hold(5, 5), T(X, 62, 'DE：BC＝2：5', 28) + F(130, 'DE＝15×[[2/5]]', 28) + box(172, '＝6 公分', 'pri', 30));
-      s += h.g(hold(6, 6), T(X, 58, 'BC 是 5 塊寬', 26) + T(X, 96, '一塊 15÷5＝3', 26) + T(X, 134, 'DE 是 2 塊寬', 26) + box(236, '✓ 3×2＝6', 'ok', 28));
-      s += h.g(hold(7, 7), T(X, 70, 'D、E 是中點', 28) + T(X, 114, 'AD：AB＝1：2', 28) + T(X, 158, 'DE＝15÷2', 28) + box(180, '＝7.5 公分', 'pri', 28));
-      s += h.g(hold(8, 8), T(X, 62, '上面', 26, { fill: C.pri }) + T(X, 98, '1＋3＝4 塊', 28) + T(X, 164, '整個', 26, { fill: C.blue }) + T(X, 200, '1＋3＋5＋7＋9', 26) + T(X, 238, '＝25 塊', 28));
-      s += h.g(hold(9, 9), T(X, 62, '小的 2×2＝4', 28, { fill: C.pri }) + T(X, 106, '大的 5×5＝25', 28, { fill: C.blue }) + T(X, 160, '面積比', 26) + box(176, '4：25', 'pri', 32));
-      s += h.g(hold(10, 10) * late(v.mv), T(X, 214, '4 塊', 28, { fill: C.pri }) + T(X, 256, '25−4＝21', 28, { fill: C.blue }) + box(274, '4：21', 'pri', 32) + T(X + 10, 362, '✗ 不是 4：25', 26, { fill: C.no }));
+      if (N > 7) s += (N < 10 ? nm(A, 'A', 0, -26) : '') + nm(B, 'B', 0, 28) + nm(Q, 'C', 0, 28);
+
+      // 右邊的重點
+      if (N === 1) s += say(450, 50, 0.52, 'AD：DB＝2：3', 40) + say(474, 110, 0.72, 'DE 多長？', 44);
+      if (N === 2) s += say(470, 66, 0.02, '15×[[2/3]]＝10', 40, C.no) + say(496, 156, 0.72, '對嗎？', 46);
+      if (N === 3) s += say(450, 50, 0.68, '角都一樣', 42) + say(474, 110, 0.82, '小、大相似', 42, C.ok);
+      if (N === 4) s += h.g(1 - 0.45 * at(t, 0.62, 0.66), say(510, 292, 0.4, '只對 DB ✗', 40, C.no)) + say(494, 234, 0.8, 'AD 對整條 AB', 40, C.ok);
+      if (N === 5) s += say(450, 50, 0.2, 'AD：AB＝2：5', 40) + say(470, 106, 0.4, 'DE：BC＝2：5', 40) + say(494, 188, 0.8, '15×[[2/5]]＝6', 40, C.pri);
+      if (N === 6) s += say(450, 50, 0.5, '一塊寬 3', 42) + say(474, 106, 0.58, '3×2＝6 ✓', 44, C.ok) + say(520, D[1], 0.86, '太長 ✗', 40, C.no);
+      if (N === 7) s += say(450, 50, 0.24, 'AD：AB＝1：2', 40) + say(474, 110, 0.68, '15÷2＝7.5', 44, C.pri);
+      if (N === 8) s += say(420, 50, 0.4, '1＋3＝4', 42, C.pri) + say(464, 106, 0.76, '1＋3＋5＋7＋9＝25', 32, C.blue);
+      if (N === 9) s += say(450, 50, 0.54, '邊長 2：5', 42) + say(474, 110, 0.66, '2×2：5×5', 42) + say(500, 170, 0.8, '面積 4：25', 44, C.ok);
+      if (N === 10) s += say(516, 228, 0.5, '25−4＝21', 42, C.blue) + say(516, 290, 0.8, '面積 4：21', 38, C.ok);
       return s;
     },
     prac: [

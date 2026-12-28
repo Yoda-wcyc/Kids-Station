@@ -1,4 +1,5 @@
-/* anim/CR.js — 🎬 CR 外角（八下 3-1）：外角＋70＝180、65＋45＋70＝180，兩邊都拿掉 70 → 外角＝65＋45；加錯旁邊的角會多出一塊；倒過來求 70 度；五邊形切 3 塊 540 度，從中間切要扣 360；(n−2)×180；正五邊形 108、正六邊形 120。介面見 math/anim.js 檔頭。 */
+/* anim/CR.js — 🎬 CR 外角（八下 3-1）：外角＋70＝180、65＋45＋70＝180，兩邊都拿掉 70 → 外角＝65＋45；加錯旁邊的角會多出一塊；倒過來求 70 度；五邊形切 3 塊 540 度，從中間切要扣 360；(n−2)×180；正五邊形 108、正六邊形 120。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：角是實心色塊，搬過去就看得出剛好放滿；五邊形切開、拉開。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const RAD = Math.PI / 180, go = (p, a, r) => [p[0] + r * Math.cos(a * RAD), p[1] + r * Math.sin(a * RAD)];   // a＝SVG 角度：0 右、−90 上
@@ -9,75 +10,95 @@
   const reg = (n, cx, cy, R) => Array.from({ length: n }, (_, i) => go([cx, cy], -90 + 360 / n * i, R));
   const ROW = [4, 5, 6, 7].map((n, i) => reg(n, 85 + 157 * i, 96, 70)), REG = [reg(5, 165, 160, 128), reg(6, 475, 160, 128)];
   const S = {
-    id: 'CR', title: '外角：剩下兩個角的和', icon: '🔺', H: 404,
+    id: 'CR', title: '外角：剩下兩個角的和', icon: '🔺', H: 390, look: 2,
     key: { T1, T2, O5, P5, ROW, REG },
-    v0: { sc: 1, t1: 0, ex: 0, bar: 0, fly: 0, wr: 0, rv: 0, c3: 0, c5: 0, n: 0, rg: 0 },
+    v0: { p: 0 },   // p＝演到第幾步，每個東西什麼時候出現、走到哪都從 p 算
     steps: [
-      { t: '三角形的三個角是 65、45、70 度。把 70 度那邊的底邊延長出去，多出來的這個角叫外角。', v: { t1: 1 }, ms: 3200 },
-      { t: '外角和 70 度排成一直線，加起來 180 度，所以外角是 180−70＝110 度。', v: { ex: 1 }, ms: 2200 },
-      { t: '三個內角加起來也是 180 度。兩個 180 度裡都有 70 度，把它拿掉。', v: { bar: 1 }, ms: 3200 },
-      { t: '剩下的一定一樣：外角＝65＋45＝110，就是不相鄰的那兩個角的和。這是推出來的，不是看起來像。', v: { fly: 1 }, ms: 3200 },
-      { t: '錯法：拿旁邊的 70 去加，70＋65＝135，多出一塊。旁邊那個角是跟外角合成 180 的。', v: { wr: 1 }, ms: 3000 },
-      { t: '倒過來用：外角 120 度，不相鄰的一個內角 50 度，另一個就是 120−50＝70 度。', v: { sc: 2, rv: 1 }, ms: 5200, lin: ['sc', 'rv'] },
-      { t: '換五邊形。從同一個頂點切，切成 3 個三角形，內角和是 180×3＝540 度。', v: { sc: 3, c3: 1 }, ms: 4200, lin: ['sc', 'c3'] },
-      { t: '錯法：從中間的點切，有 5 個三角形，是 900 度？中間一圈 360 度不是五邊形的角，要扣掉，還是 540。', v: { c5: 1 }, ms: 4200 },
-      { t: 'n 邊形從一個頂點切，可以切成 n−2 個三角形，所以內角和是 (n−2)×180 度。', v: { sc: 4, n: 1 }, ms: 5200, lin: ['sc', 'n'] },
-      { t: '正多邊形每個角一樣大。正五邊形 540÷5＝108 度，正六邊形 720÷6＝120 度。', v: { sc: 5, rg: 1 }, ms: 4200, lin: ['sc', 'rg'] }
+      { t: '三角形的三個角是 65、45、70 度。把 70 度那邊的底邊延長出去，多出來的這個角叫外角。', v: { p: 1 }, ms: 3400, lin: ['p'] },
+      { t: '外角和 70 度排成一直線，加起來 180 度，所以外角是 180−70＝110 度。', v: { p: 2 }, ms: 2400, lin: ['p'] },
+      { t: '三個內角加起來也是 180 度。兩個 180 度裡都有 70 度，把它拿掉。', v: { p: 3 }, ms: 4200, lin: ['p'] },
+      { t: '剩下的一定一樣：外角＝65＋45＝110，就是不相鄰的那兩個角的和。這是推出來的，不是看起來像。', v: { p: 4 }, ms: 3600, lin: ['p'] },
+      { t: '錯法：拿旁邊的 70 去加，70＋65＝135，多出一塊。旁邊那個角是跟外角合成 180 的。', v: { p: 5 }, ms: 3600, lin: ['p'] },
+      { t: '倒過來用：外角 120 度，不相鄰的一個內角 50 度，另一個就是 120−50＝70 度。', v: { p: 6 }, ms: 4600, lin: ['p'] },
+      { t: '換五邊形。從同一個頂點切，切成 3 個三角形，內角和是 180×3＝540 度。', v: { p: 7 }, ms: 4000, lin: ['p'] },
+      { t: '錯法：從中間的點切，有 5 個三角形，是 900 度？中間一圈 360 度不是五邊形的角，要扣掉，還是 540。', v: { p: 8 }, ms: 5000, lin: ['p'] },
+      { t: 'n 邊形從一個頂點切，可以切成 n−2 個三角形，所以內角和是 (n−2)×180 度。', v: { p: 9 }, ms: 4600, lin: ['p'] },
+      { t: '正多邊形每個角一樣大。正五邊形 540÷5＝108 度，正六邊形 720÷6＝120 度。', v: { p: 10 }, ms: 4000, lin: ['p'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, sq = (x, a, b) => c1((x - a) / (b - a)), off = x => c1(1 - x * 3), late = x => c1(x * 6 - 5), ease = x => x * x * (3 - 2 * x);
-      const T = (x, y, s, op, o) => h.math(x, y, s, Object.assign({ size: 28, op: op == null ? 1 : op }, o));
-      const sc = Math.floor(v.sc) + c1(v.sc % 1 * 4), on = n => c1(1 - Math.abs(sc - n) * 2.2);   // 換場只用這一步的前四分之一
-      const blu = { fill: C.blueL, c: C.blue }, grn = { fill: C.okL, c: C.ok }, org = { fill: C.priL, c: C.pri }, pur = { fill: C.purL, c: C.pur }, red = { fill: C.noL, c: C.no };
-      const wd = (p, a0, sw, o, op, r) => sw > 0 ? h.wedge(p[0], p[1], r || 50, a0, sw, Object.assign({ w: 3, op }, o)) : '';          // 角的色塊
-      const lb = (p, a, s1, o, op, r) => { const q = go(p, a, r || 78); return h.text(q[0], q[1] + 9, s1, { size: 24, fill: o.c, op }); };   // 角的度數，寫在色塊外面
-      const fly = (p, q, a0, a1, sw, t, o, op) => wd(h.mix(p, q, t), h.lerp(a0, a1, t), sw, o, op);                                         // 色塊搬過去：只平移、旋轉
-      const arc = (p, z, r, o) => { const e = go(p, -z, r).map(x => Math.round(x * 10) / 10); return z > 0 ? h.path(`M${p[0] + r} ${p[1]}A${r} ${r} 0 0 0 ${e[0]} ${e[1]}`, o) : ''; };
+      const C = h.C, on = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = on(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), now = v.p - N + 1, out = [6, 7, 9, 10].includes(N) ? 0 : 1 - on(now, 0, 0.04);   // 第 N 步演到 now（0～1）；上一步的東西先退場，換場的那幾步直接切過去
+      const pop = (x, y, k, s, z, c) => h.pop(x, y, k, h.text(0, z * 0.36, s, { size: z, fill: c }));   // (x, y)＝字的正中央
+      const dark = h.T.on, blu = [C.blue, C.paper], grn = [C.ok, dark], org = [C.pri, dark], pur = [C.pur, C.paper], red = [C.no, dark], RW = 56;   // [色塊, 疊在上面的字]
+      const wd = (p, a0, sw, o, op, r) => sw > 0 && op !== 0 ? h.wedge(p[0], p[1], r || RW, a0, sw, { fill: o[0], c: C.ink, w: 4, op }) : '';
+      const lb = (p, a, s, k, c, r) => { const q = go(p, a, r || 88); return pop(q[0], q[1], k, s, 32, c); };   // 度數寫在色塊外面
+      const fly = (p, q, a0, a1, sw, t, o, r) => wd(h.mix(p, q, t), h.lerp(a0, a1, t), sw, o, 1, r);   // 色塊搬過去：只平移、旋轉
       const cut = P => P.slice(2).map((_, i) => [P[0], P[i + 1], P[i + 2]]);   // 從第一個頂點切
-      let s = '';
-      if (on(1) > 0) {
-        const { A, B, C: c, a, b, c: cc } = T1, e = 180 - cc, k = sq(v.t1, 0.5, 0.8), t = ease(sq(v.fly, 0.1, 0.45)), t2 = ease(sq(v.fly, 0.5, 0.85)), w = ease(sq(v.wr, 0.35, 0.8));
-        const kb = sq(v.t1, 0.15, 0.25), ka = sq(v.t1, 0.25, 0.35), kc = sq(v.t1, 0.35, 0.45);
-        let g = wd(B, -b, b, blu, kb) + wd(A, cc, a, grn, ka) + wd(c, -180, cc, org, kc) + wd(c, -e, e, pur, sq(v.t1, 0.8, 0.9) * (1 - sq(v.fly, 0.85, 1)));
-        // 外角裡放進 65 和 45，剛好放滿；錯法放進 65 和 70，超過邊線
-        g += fly(B, c, -b, -b, b, t, blu, sq(v.fly, 0.02, 0.1)) + fly(A, c, cc, cc - 180, a, t2, grn, sq(v.fly, 0.45, 0.5) * off(v.wr)) + fly(c, c, -180, -180 + a, cc, w, red, sq(v.wr, 0.3, 0.35));
-        g += h.poly([A, B, c], { c: C.ink, w: 4 }) + (k > 0 ? h.seg(c, h.mix(c, [600, c[1]], k), { w: 4 }) : '') + arc(c, sq(v.ex, 0, 0.6) * 180, 108, { c: C.ink, w: 3, dash: '8 7', op: off(v.bar) });
-        g += lb(B, -b / 2, b + '°', blu, kb) + lb(A, cc + a / 2, a + '°', grn, ka) + lb(c, -180 + cc / 2, cc + '°', org, kc);
-        g += lb(c, -e / 2, '外角', pur, late(v.t1) * off(v.ex), 80) + lb(c, -e / 2, e + '°', pur, sq(v.ex, 0.7, 1) * off(v.fly), 80) + lb(c, -b / 2, b + '°', blu, sq(v.fly, 0.45, 0.55)) + lb(c, -b - a / 2, a + '°', grn, sq(v.fly, 0.85, 0.95) * off(v.wr)) + lb(c, -b - 16, cc + '°', red, sq(v.wr, 0.8, 0.9), 88);
-        g += T(320, 374, '180°−70°＝110°', late(v.ex) * off(v.bar), { size: 32, fill: C.pur });
-        // 兩條 180 度的長條，一起拿掉 70
-        const q = 1.8, x0 = 300, ck = sq(v.bar, 0.6, 0.9), seg = (d0, d, y, s1, o) => h.rect(x0 + d0 * q, y, d * q, 40, { fill: o.fill, c: o.c, w: 3 }) + h.text(x0 + (d0 + d / 2) * q, y + 29, s1, { size: 24, fill: o.c });
-        const gone = y => h.rect(x0 + 110 * q, y, 70 * q, 40, { c: C.mute, w: 2.5, dash: '6 5', op: sq(ck, 0.6, 1) }) + h.g(1 - ck, seg(110, 70, y, '70°', org), `translate(0 ${-14 * ck})`);
-        g += h.g(sq(v.bar, 0.3, 0.45) * off(v.wr), h.text(x0, 34, '三個內角：180°', { size: 24, anchor: 'start' }) + seg(0, 65, 46, '65°', blu) + seg(65, 45, 46, '45°', grn) + gone(46) + h.text(x0, 122, '外角和 70°：180°', { size: 24, anchor: 'start' }) + seg(0, 110, 134, '外角', pur) + gone(134));
-        g += T(320, 374, '兩邊都拿掉 70°，剩下的一樣長', sq(v.bar, 0.9, 1) * off(v.fly)) + T(320, 374, '外角＝65°＋45°＝110°', late(v.fly) * off(v.wr), { size: 32, fill: C.ok });
-        g += T(470, 80, '✗ 70＋65＝135', sq(v.wr, 0.8, 0.9), { size: 30, fill: C.no }) + T(470, 130, '超過外角的邊了', late(v.wr), { fill: C.no }) + T(320, 374, '✓ 不相鄰的：65＋45＝110', late(v.wr), { size: 30, fill: C.ok });
-        s += h.g(on(1), g);
-      }
-      if (on(2) > 0) {
-        const { A, B, C: c, a, b, c: cc } = T2, e = 180 - cc, x = v.rv, t = ease(sq(x, 0.42, 0.6)), t2 = ease(sq(x, 0.7, 0.88));   // 外角扣掉 50，剩下的搬回上面
-        s += h.g(on(2), wd(c, -e, e, pur, 1 - sq(x, 0.66, 0.7)) + wd(B, -b, b, blu) + fly(B, c, -b, -b, b, t, blu, sq(x, 0.4, 0.42)) + wd(c, -e, a, grn, sq(x, 0.62, 0.66)) + fly(c, A, -e, 180 - e, a, t2, grn, sq(x, 0.66, 0.7))
-          + h.poly([A, B, c], { c: C.ink, w: 4 }) + h.seg(c, [600, c[1]], { w: 4 }) + arc(c, e, 112, { c: C.pur, w: 4 })
-          + lb(c, -e / 2, '120°', pur, 1, 146) + lb(B, -b / 2, '50°', blu) + lb(c, -b / 2, '50°', blu, sq(x, 0.6, 0.65)) + lb(c, -b - a / 2, '70°', grn, sq(x, 0.64, 0.7)) + lb(A, 180 - e + a / 2, '？', { c: C.ink }, 1 - sq(x, 0.68, 0.72)) + lb(A, 180 - e + a / 2, '70°', grn, sq(x, 0.88, 0.93))
-          + T(320, 376, '120°−50°＝70°', sq(x, 0.93, 1), { size: 32, fill: C.ok }));
-      }
-      if (on(3) > 0) {
-        const x = v.c3, ap = ease(sq(x, 0.62, 0.85)), a3 = off(v.c5), a5 = sq(v.c5, 0.34, 0.45), z = sq(v.c5, 0.6, 0.8) * 360;
-        let g = h.poly(P5, { fill: C.paper, c: C.ink, w: 4, op: c1(1 - sq(x, 0.6, 0.62) + sq(v.c5, 0.2, 0.4)) });
-        if (x < 0.62) g += [2, 3].map(i => { const k = sq(x, 0.1 * i + 0.1, 0.1 * i + 0.25); return k > 0 ? h.seg(P5[0], h.mix(P5[0], P5[i], k), { c: C.pur, w: 4, dash: '9 7' }) : ''; }).join('');
-        g += h.g(sq(x, 0.6, 0.64) * a3, cut(P5).map((t, i) => { const m = [0, 1].map(j => (t[0][j] + t[1][j] + t[2][j]) / 3), dx = (i - 1) * -14 * ap; return h.poly(t.map(p => [p[0] + dx, p[1]]), Object.assign({ w: 3.5 }, [blu, grn, org][i])) + h.text(m[0] + dx, m[1] + (i === 1 ? 34 : 9), '180°', { size: 26, fill: [blu, grn, org][i].c, op: sq(x, 0.85, 0.9) }); }).join('')) + T(320, 368, '180°×3＝540°', sq(x, 0.92, 1) * a3, { size: 32, fill: C.ok });
+      const shape = (P, fill) => h.poly(P, { fill: fill || 'none', c: C.ink, w: 6 }), ray = c => h.line(c[0], c[1], 1540, c[1], { w: 6 }), fact = (y, k, s, z, c) => pop(320, y, k, s, z || 42, c);
+
+      // 第 1～5 步：65、45、70 度的三角形
+      const ext = (n, t) => {
+        const { A, B, C: c, a, b, c: cc } = T1, e = 180 - cc, is = (m, x, y) => n > m ? 1 : n < m ? 0 : on(t, x, y);   // 第 m 步 x～y 的進度，之後一直是 1
+        const f1 = n > 4 ? 1 : n < 4 ? 0 : E(t, 0.04, 0.32), f2 = n > 4 ? 1 : n < 4 ? 0 : E(t, 0.36, 0.64), w = n < 5 ? 0 : E(t, 0.12, 0.5), big = n < 5 ? RW : h.lerp(RW, 90, E(t, 0, 0.12)), k = E(t, 0.42, 0.66);
+        let g = shape([A, B, c], C.paper) + (n > 1 ? ray(c) : k > 0 ? h.line(c[0], c[1], c[0] + 340 * k, c[1], { w: 6 }) : '');
+        g += wd(B, -b, b, blu, is(1, 0.04, 0.08)) + wd(A, cc, a, grn, is(1, 0.14, 0.18)) + wd(c, -180, cc, org, is(1, 0.24, 0.28)) + (n < 4 || f2 < 1 ? wd(c, -e, e, pur, is(1, 0.7, 0.76)) : '');
+        g += (f1 > 0 ? fly(B, c, -b, -b, b, f1, blu, big) : '') + (f2 > 0 && n < 5 ? fly(A, c, cc, cc - 180, a, f2, grn) : '') + (w > 0 ? fly(c, c, -180, -180 + a, cc, w, red, big) : '');
+        if (n === 5) g += h.seg(c, h.mix(c, A, 0.62), { w: 6 }) + (w > 0.99 ? h.g(on(t, 0.52, 0.56), h.wedge(c[0], c[1], 90, -180 + a, b + cc - e, { fill: C.paper, c: C.no, w: 8 }) + [36, 52, 68].map(r => h.seg(go(c, -180 + a, r), go(c, -e, r + 16), { c: C.no, w: 5 })).join('')) : '');   // 超過的那一塊：紅粗框加斜線
+        g += pop(B[0] + 28, 322, is(1, 0.07, 0.13), b + '°', 32, C.blue) + lb(A, cc + a / 2, a + '°', is(1, 0.17, 0.23), C.ok, 94) + pop(c[0] - 30, 322, is(1, 0.27, 0.33), cc + '°', 32, C.pri);   // 底邊兩個角的度數寫在線下面，才不會擠
+        if (n < 3) g += n > 1 ? lb(c, -e / 2, e + '°', is(2, 0.7, 0.8), C.pur, 104) : lb(c, -e / 2, '外角', on(t, 0.78, 0.9), C.pur, 104);
+        if (n > 3) g += lb(c, -b / 2, b + '°', is(4, 0.3, 0.38), C.blue, big + 40) + (n < 5 ? lb(c, -b - a / 2, a + '°', on(t, 0.62, 0.7), C.ok, 98) : lb(c, -b - 6, cc + '°', on(t, 0.48, 0.56), C.no, 118));
+        if (n === 2) {   // 半圈的弧：外角和 70 度排成一直線
+          const z = 180 * E(t, 0.06, 0.42), q = go(c, -z, 146);
+          g += (z > 0 ? h.path(`M${c[0] + 146} ${c[1]}A146 146 0 0 0 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`, { c: C.pri, w: 6 }) : '') + pop(480, 150, on(t, 0.34, 0.44), '180°', 46, C.pri) + (t < 0.7 ? lb(c, -e / 2, '外角', 1, C.pur, 104) : '') + fact(367, on(t, 0.52, 0.64), '180°−70°＝110°', 46, C.pur);
+        }
+        // 兩條 180 度的長條，一起拿掉 70；第 4 步先往上讓路，搬過來的角才不會穿過去
+        if (n === 3 || n === 4) {
+          const q = 1.8, x0 = 296, up = n > 3 ? E(t, 0.04, 0.12) : 0, y1 = 46 - 34 * up, y2 = 158 - 88 * up, ck = n > 3 ? 1 : E(t, 0.58, 0.76), kk = i => n > 3 ? 1 : on(t, 0.06 + i * 0.09, 0.13 + i * 0.09);
+          const seg = (i, d0, d, y, s, o) => h.pop(x0 + (d0 + d / 2) * q, y + 24, kk(i), h.rect(-d * q / 2, -24, d * q, 48, { fill: o[0], c: C.ink, w: 4 }) + h.text(0, 12, s, { size: 32, fill: o[1] }));
+          const gone = (i, y) => (ck > 0.5 ? h.rect(x0 + 110 * q, y, 70 * q, 48, { c: C.mute, w: 3, dash: '8 7' }) : '') + (ck < 1 ? h.g(1 - ck, seg(i, 110, 70, y, '70°', org), `translate(${20 * ck} 0)`) : '');
+          g += (n < 4 ? h.text(x0, 34, '三個內角：180°', { size: 32, anchor: 'start', op: kk(0) }) + h.text(x0, 146, '外角和 70°：180°', { size: 32, anchor: 'start', op: kk(3) }) : '') + seg(0, 0, 65, y1, '65°', blu) + seg(1, 65, 45, y1, '45°', grn) + gone(2, y1) + seg(3, 0, 110, y2, '外角', pur) + gone(4, y2);
+          if (n < 4) g += fact(367, on(t, 0.8, 0.9), '都拿掉 70°，剩下的一樣長', 38);
+          else g += fact(367, on(t, 0.72, 0.84), '外角＝65°＋45°＝110°', 46, C.ok);
+        }
+        if (n === 5) g += pop(466, 48, on(t, 0.04, 0.12), '外角＝70°＋65° ✗', 38, C.no) + pop(490, 104, on(t, 0.5, 0.58), '135°，多出一塊', 38, C.no) + h.arrow([352, 118], h.mix([352, 118], [268, 210], on(t, 0.58, 0.68)), { c: C.no, w: 6, s: 17 }) + fact(367, on(t, 0.72, 0.84), '外角＋旁邊的 70°＝180°', 42, C.pri);
+        return g;
+      };
+
+      // 第 6 步：外角 120 裡放掉 50，剩下的搬回上面
+      const back = t => {
+        const { A, B, C: c, a, b, c: cc } = T2, e = 180 - cc, m = E(t, 0, 0.1), f = E(t, 0.34, 0.54), r = E(t, 0.64, 0.84), at = k => h.mix(T1[k], T2[k], m), S1 = on(t, 0.1, 0.16), arc = go(c, -e, 128);
+        let g = shape([at('A'), at('B'), at('C')], C.paper) + ray(at('C'));
+        g += (S1 > 0 ? wd(c, -e, e, f < 1 ? pur : grn, S1 * (r > 0 ? 0 : 1)) : '') + wd(B, -b, b, blu, on(t, 0.2, 0.25)) + (f > 0 ? fly(B, c, -b, -b, b, f, blu) : '') + (r > 0 ? fly(c, A, -e, cc, a, r, grn) : '');
+        g += (S1 > 0 ? h.path(`M${c[0] + 128} ${c[1]}A128 128 0 0 0 ${arc[0].toFixed(1)} ${arc[1].toFixed(1)}`, { c: C.pur, w: 6 }) : '') + lb(c, -e / 2, '120°', on(t, 0.12, 0.2), C.pur, 168) + lb(B, -b / 2, '50°', on(t, 0.22, 0.3), C.blue) + lb(c, -b / 2, '50°', on(t, 0.52, 0.58), C.blue, 92);
+        g += (r > 0 ? '' : lb(c, -b - a / 2, '70°', on(t, 0.55, 0.61), C.ok, 92)) + (t < 0.82 ? lb(A, cc + a / 2, '？', on(t, 0.26, 0.34), C.ink, 72) : lb(A, cc + a / 2, '70°', on(t, 0.83, 0.9), C.ok));
+        return g + fact(356, on(t, 0.88, 0.97), '120°−50°＝70°', 46, C.ok);
+      };
+
+      // 第 7、8 步：五邊形
+      const penta = (n, t) => {
+        const L = [C.priL, C.okL, C.purL], ap = n > 7 ? 1 - E(t, 0, 0.08) : E(t, 0.42, 0.6), z = n > 7 ? 360 * E(t, 0.52, 0.7) : 0; let g = '';
+        if (ap > 0 || n === 7) {
+          g += ap > 0 ? '' : shape(P5, C.paper) + [2, 3].map(i => { const k = on(t, i * 0.13 - 0.18, i * 0.13 - 0.06); return k > 0 ? h.seg(P5[0], h.mix(P5[0], P5[i], k), { c: C.pur, w: 6, dash: '12 10' }) : ''; }).join('') + h.circ(P5[0][0], P5[0][1], 11, { fill: C.pur, c: C.ink, w: 4 });
+          if (ap > 0) g += cut(P5).map((q, i) => { const m = [0, 1].map(j => (q[0][j] + q[1][j] + q[2][j]) / 3), dx = (1 - i) * 46 * ap; return shape(q.map(p => [p[0] + dx, p[1]]), L[i]) + (n > 7 ? '' : pop(m[0] + dx + (1 - i) * 8, m[1] + (i === 1 ? 26 : 6), on(t, 0.6 + i * 0.07, 0.67 + i * 0.07), '180°', 34)); }).join('');
+        }
+        if (n === 7) return g + pop(320, 316, on(t, 0.5, 0.58), '3 個三角形', 36) + fact(362, on(t, 0.84, 0.93), '180°×3＝540°', 46, C.ok);
         // 從中間的點切 5 塊；中間那一圈不是五邊形的角
-        g += h.g(a5, P5.map((p, i) => { const r = P5[(i + 1) % 5], m = h.mix(O5, h.mix(p, r, 0.5), 0.72), o = i === 4 ? org : i % 2 ? blu : grn; return h.poly([O5, p, r], { fill: o.fill, c: o.c, w: 3 }) + h.text(m[0], m[1] + 9, '180°', { size: 24, fill: o.c }); }).join('') + h.poly(P5, { c: C.ink, w: 4 }));
-        g += (z >= 359.9 ? h.circ(O5[0], O5[1], 38, { fill: C.noL, c: C.no, w: 4 }) : wd(O5, -90, z, red, 1, 38)) + h.text(O5[0], O5[1] + 8, '360°', { size: 24, fill: C.no, op: sq(v.c5, 0.8, 0.85) });
-        g += T(320, 334, '✗ 180°×5＝900°', sq(v.c5, 0.45, 0.55), { size: 30, fill: C.no }) + T(320, 384, '✓ 900°−360°＝540°', late(v.c5), { size: 30, fill: C.ok });
-        s += h.g(on(3), g);
-      }
-      if (on(4) > 0) s += h.g(on(4), ROW.map((P, i) => { const x = 85 + 157 * i, k = sq(v.n, 0.3 + 0.13 * i, 0.42 + 0.13 * i), n = P.length, t = cut(P), COL = [blu, grn, org, pur, red];
-        return h.poly(P, { fill: C.paper, c: C.ink, w: 3 }) + t.map((q, j) => h.poly(q, Object.assign({ w: 2.5, op: c1(k * t.length - j) }, COL[j]))).join('') + h.circ(P[0][0], P[0][1], 6) + h.text(x, 208, '四五六七'[i] + '邊形', { size: 26 }) + T(x, 248, `${n}−2＝${n - 2} 個`, sq(k, 0.9, 1), { size: 26, fill: C.pri }); }).join('')
-        + T(320, 318, 'n 邊形 → n−2 個三角形', sq(v.n, 0.84, 0.9), { size: 30, fill: C.pri }) + T(320, 372, '內角和＝(n−2)×180°', sq(v.n, 0.94, 1), { size: 32, fill: C.ok }));
-      if (on(5) > 0) s += h.g(on(5), REG.map((P, i) => { const n = P.length, o = [blu, org][i], x = [165, 475][i], d = [108, 120][i];
-        return P.map((p, j) => { const k = sq(v.rg, 0.3 + 0.07 * j, 0.36 + 0.07 * j), r = P[(j + 1) % n]; return wd(p, Math.atan2(r[1] - p[1], r[0] - p[0]) / RAD, d * k, o, 1, 32) + (j === 0 ? lb(p, 90, d + '°', o, late(k), 56) : ''); }).join('') + h.poly(P, { c: C.ink, w: 4 })
-          + h.text(x, 176, i ? '正六邊形' : '正五邊形', { size: 26 }) + T(x, 334, i ? '(6−2)×180＝720' : '(5−2)×180＝540', sq(v.rg, 0.78, 0.85), { size: 26 }) + T(x, 382, i ? '720÷6＝120°' : '540÷5＝108°', sq(v.rg, 0.92, 1), { size: 30, fill: o.c }); }).join(''));
-      return s;
+        if (ap <= 0) g += P5.map((p, i) => { const r = P5[(i + 1) % 5], m = h.mix(O5, h.mix(p, r, 0.5), i % 2 ? 0.64 : 0.72), k = on(t, 0.08 + i * 0.05, 0.13 + i * 0.05); return shape([O5, p, r], k > 0 ? [C.priL, C.okL, C.priL, C.okL, C.purL][i] : C.paper) + pop(m[0], m[1], k, '180°', 32); }).join('') + h.circ(O5[0], O5[1], 9, { fill: C.no, c: C.ink, w: 4 });
+        g += (z >= 359.9 ? h.circ(O5[0], O5[1], 42, { fill: C.no, c: C.ink, w: 4 }) : wd(O5, -90, z, red, 1, 42)) + pop(O5[0], O5[1], on(t, 0.7, 0.76), '360°', 32, dark);
+        return g + pop(564, 200, on(t, 0.7, 0.78), '中間一圈', 32, C.no) + pop(564, 244, on(t, 0.72, 0.8), '不是內角', 32, C.no) + (t < 0.82 ? fact(362, on(t, 0.34, 0.42), '內角和＝180°×5＝900° ✗', 42, C.no) : '') + pop(320, 316, on(t, 0.72, 0.8), '要扣掉 360°', 38) + fact(362, on(t, 0.84, 0.94), '900°−360°＝540°', 46, C.ok);
+      };
+
+      // 第 9 步：四～七邊形，一個一個切
+      const row = t => ROW.map((P, i) => { const x = 85 + 157 * i, n = P.length, k = on(t, 0.08 + 0.16 * i, 0.2 + 0.16 * i), T3 = cut(P), COL = [C.priL, C.okL, C.purL, C.priL, C.okL];
+        return h.g(1, h.poly(P, { fill: C.paper, c: C.ink, w: 5 }) + T3.map((q, j) => h.poly(q, { fill: COL[j], c: C.ink, w: 4, op: on(k * T3.length, j, j + 1) })).join('') + h.circ(P[0][0], P[0][1], 9, { fill: C.pur, c: C.ink, w: 4 }) + h.text(x, 208, '四五六七'[i] + '邊形', { size: 34 })) + pop(x, 246, on(t, 0.19 + 0.16 * i, 0.24 + 0.16 * i), `${n}−2＝${n - 2}`, 36, C.pri); }).join('')
+        + fact(306, on(t, 0.74, 0.82), 'n−2 個三角形', 42, C.pri) + fact(360, on(t, 0.86, 0.95), '內角和＝(n−2)×180°', 46, C.ok);
+      // 第 10 步：正五邊形、正六邊形，每個角一樣大
+      const same = t => REG.map((P, i) => { const n = P.length, o = [blu, org][i], x = [165, 475][i], d = [108, 120][i], a = 0.06 + 0.42 * i;
+        return shape(P, C.paper) + P.map((p, j) => { const k = on(t, a + 0.04 * j, a + 0.04 * j + 0.05), r = P[(j + 1) % n]; return wd(p, Math.atan2(r[1] - p[1], r[0] - p[0]) / RAD, d * k, o, 1, 38); }).join('') + lb(P[0], 90, d + '°', on(t, a + 0.34, a + 0.4), o[0], 66)
+          + h.text(x, 188, i ? '正六邊形' : '正五邊形', { size: 36 }) + pop(x, 346, on(t, a + 0.28, a + 0.36), i ? '720÷6＝120°' : '540÷5＝108°', 42, o[0]); }).join('');
+
+      const stage = (n, t) => n < 6 ? ext(n, t) : n === 6 ? back(t) : n < 9 ? penta(n, t) : n === 9 ? row(t) : same(t);
+      return h.band(0, C.blueL) + (N > 1 && out > 0 ? h.g(out, stage(N - 1, 1)) : '') + stage(N, now);
     },
     prac: [
       { q: '三角形的兩個內角是 40 度和 75 度，第三個角的外角是幾度？', calc: { f: 'ext', a: 40, b: 75 }, opts: ['65 度', '140 度', '115 度', '105 度'], ans: 2,

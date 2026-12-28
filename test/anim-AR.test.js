@@ -22,6 +22,15 @@ ok(mul(-2, -3) === 6 && mul(-2, 3) === -6 && div(-6, -3) === 2 && k.a === 2 && k
 { const d = [...at(7).matchAll(/stroke-width="8"[^>]*\/><path d="M([\d.]+) ([\d.]+)L/g)].map(m => +m[1]), words = [...at(7).matchAll(/>([正負]的)</g)].map(m => m[1]);
   ok(d.length === 4 && words.length === 4 && k.turns.every((c, i) => { const v = all(Array(c).fill(-1)); return (d[i] > 95 + i * 150) === (v > 0) && words[i] === (v > 0 ? '正的' : '負的'); }), '負號 1～4 個: ' + words); }
 ok(has(t[0], '指到 6') && has(t[1], '從 2 轉到 −2') && has(t[3], '(−2)×3', '−6') && has(t[4], '(−2)×(−3)＝6') && has(t[5], '錯法', '−6') && has(t[7], '(−6)÷(−3)', '到 2'), '旁白的數字');
+// 每一步停下來時圖上的大字和算式（字級 32 以下的刻度、片子不算），一個字都不能差
+['拉長成 3 倍 2×3 ＝6',
+  '轉半圈 2×(−1) ＝−2',
+  '又轉半圈 (−2)×(−1) ＝2',
+  '① 轉半圈 ② 拉長成 3 倍 (−2)×3 ＝−6',
+  '① 拉長成 3 倍 ② 轉半圈 (−2)×(−3) ＝6',
+  '少轉這半圈！ 只有拉長 要轉到 6 ✓ (−2)×(−3) ＝−6 ✗',
+  '偶數個負號 → 正 奇數個負號 → 負 1 個 負的 2 個 正的 3 個 負的 4 個 正的',
+  '① 縮成  1 3 ② 轉半圈 (−6)÷(−3) ＝2'].forEach((w, i) => { const g = [...at(i + 1).matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)</g)].filter(m => +m[1] > 32).map(m => m[2]).join(' '); ok(g === w, `第 ${i + 1} 步圖上的字: ${g}`); });
 
 const [P, Q, R] = S.prac, one = (p, x) => p.opts.filter(o => o === n(x)).length === 1 && p.opts[p.ans] === n(x), sum = a => a.reduce((x, y) => x + y, 0), w = a => a.map(x => x < 0 ? `(${n(x)})` : n(x)).join('×') + '＝？';
 ok(P.q === w(P.calc.n) && one(P, all(P.calc.n)) && all(P.calc.n) === -24 && [-all(P.calc.n), sum(P.calc.n)].every(x => P.opts.includes(n(x)) && P.why.includes(n(x))), '練習 1：−24');

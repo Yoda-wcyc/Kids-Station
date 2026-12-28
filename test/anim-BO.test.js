@@ -24,6 +24,9 @@ const lap = (a, b) => a.length === b.length && a.every(p => b.some(q => same(p, 
   ok(lines(9, C.pur).length === 4 + 12 && word(9, '正方形：4 條') === 1 && has(t[8], '4 條', '無限多條'), '第 9 步：4 條、12 條直徑'); }
 { const a = polys(8, C.priL), b = polys(8, C.blueL); ok(lap(a[0], b[0]) && has(t[7], '轉半圈', '錯法'), '剪開轉半圈：疊得上'); }
 
+// 每一步停下來時圖上的字，一個字都不能錯
+['對稱軸', '對稱軸|A|A′', '對稱軸|A|A′', '對稱軸|A|A′|14|7|7', '✓ 重合|✓ 重合|兩條都是對稱軸', '跑到外面|✗ 對不齊', '橫的|中線|✗|長的|對角線|✗|斜的|中線|✗|短的|對角線|✗', '轉半圈|✗ 不是對摺', '正方形：4 條|圓：無限多條'].forEach((w, i) => ok(words(i + 1).join('|') === w, `第 ${i + 1} 步圖上的字：${words(i + 1).join('|')}`));
+
 // 練習
 const [P, Q, W] = S.prac, v = o => +/[\d.]+/.exec(o)[0];
 { const d = P.calc.d, a = [-d, 0], b = A.h.refl(a, [0, 0], [0, 1]); ok(v(P.opts[P.ans]) === D(a, b) && P.q.includes(`${d} 公分`) && P.opts.map(v).sort((x, y) => x - y).join() === [d / 2, d, 2 * d].join() && has(P.why, '4.5 公分', '9×2＝18'), '題 1'); }

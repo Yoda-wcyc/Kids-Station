@@ -5,8 +5,8 @@ const S = require(path.join(__dirname, '..', 'math', 'anim', 'BJ.js')), A = requ
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL anim-BJ:', m); } };
 const C = A.h.C, k = S.key, t = S.steps.map(s => s.t), draw = i => S.draw(A.stateAt(S, i - 1), A.h), has = (s, ...x) => x.every(y => s.includes(y)), near = (a, b, e = 0.11) => Math.abs(a - b) < e;
-// 圖上的解：粗 8 的線＋半徑 10 的端點 → { x, y, d 方向, open }
-const rays = s => [...s.matchAll(/<line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="[\d.-]+" stroke="[^"]*" stroke-width="8"[^>]*\/>.*?<circle cx="([\d.-]+)" cy="([\d.-]+)" r="10" fill="([^"]*)"/g)].map(m => ({ x: +m[4], y: +m[5], len: Math.abs(m[3] - m[1]), d: Math.sign(m[3] - m[1]), open: m[6] === C.paper, same: near(+m[1], +m[4]) && near(+m[2], +m[5]) }));
+// 圖上的解：粗 12 的線＋半徑 14 的端點 → { x, y, d 方向, open }
+const rays = s => [...s.matchAll(/<line x1="([\d.-]+)" y1="([\d.-]+)" x2="([\d.-]+)" y2="[\d.-]+" stroke="[^"]*" stroke-width="12"[^>]*\/>.*?<circle cx="([\d.-]+)" cy="([\d.-]+)" r="14" fill="([^"]*)"/g)].map(m => ({ x: +m[4], y: +m[5], len: Math.abs(m[3] - m[1]), d: Math.sign(m[3] - m[1]), open: m[6] === C.paper, same: near(+m[1], +m[4]) && near(+m[2], +m[5]) }));
 const inRay = (r, n, at) => r.d > 0 ? (r.open ? n > at : n >= at) : (r.open ? n < at : n <= at);
 // 中文說法的意思，用整數（10 倍）比，另外寫一次
 const SAY = { 以上: (n, a) => !(n < a), 至少: (n, a) => !(n < a), 不超過: (n, a) => !(n > a), 超過: (n, a) => n > a, 未滿: (n, a) => n < a };
@@ -32,6 +32,19 @@ const X = n => k.ax[0] + (n - k.ax[3]) * (k.ax[1] - k.ax[0]) / (k.ax[4] - k.ax[3
 // 放大
 { const s = draw(7), r = rays(s), dots = [...s.matchAll(/<circle cx="([\d.]+)" cy="300" r="8"/g)].map(m => Math.round((3 + (m[1] - 60) / 520 * 0.2) * 100) / 100); ok(dots.join() === '3.1,3.01' && dots.every(n => n > 3 && n < 4) && has(t[6], '3.1', '3.01', '從 4 開始') && r.length === 2 && r.every(q => q.open && q.d > 0) && (s.match(/y1="292"/g) || []).length === 21, '3.1、3.01 的位置：' + dots); }
 
+// 每一步停下來時，圖上的算式和結論字要一字不差（同一行分色的算式先接起來；純數字另外驗）
+const lines = s => [...s.replace(/<\/text><\/g><g><text [^>]*>/g, '').matchAll(/<text [^>]*>([^<]*)</g)].map(m => m[1]).filter(x => /[＜＞≤≥＝✓✗\u4e00-\u9fff]/.test(x)).join('｜');
+const SAYS = [
+  '身高 110 以上才能坐｜100 公分｜110 公分｜120 公分',
+  'h≥110｜✗｜✓｜✓｜實心：包含 110',
+  'h＜110｜要大人陪｜空心：不包含 110',
+  'h＜110｜h≥110｜110 只算在一邊',
+  '至少 5｜x≥5｜不超過 5｜x≤5｜超過 5｜x＞5｜未滿 5｜x＜5',
+  'x＜5｜✗｜5 漏掉了｜✓ x≤5｜5 沒有超過 5，要算進去',
+  'x＞3｜都是解 ✓｜從 4 開始 ✗'
+], NUMS = ['', '', '', '', '', '', '3.1,3.01'];
+SAYS.forEach((w, i) => { const s = draw(i + 1), m = [...s.matchAll(/font-size="38"[^>]*>(−?[\d.]*x?)</g)].map(x => x[1]).join(); ok(lines(s) === w && m === NUMS[i], `第 ${i + 1} 步圖上的字：${lines(s)}（${m}）`); });
+ok(SAYS.length === S.steps.length, '每一步都有驗');
 // 練習
 [S.prac[0], S.prac[2]].forEach(P => { const { n, say } = P.calc, good = P.opts.filter(o => agree(SAY[say], SYM[o[1]], n)); ok(P.q.includes(say + ' ' + n) && good.length === 1 && good[0] === P.opts[P.ans] && P.opts.every(o => o === good[0] || P.why.includes(o)) && P.opts.every(o => o.endsWith(String(n))), '練習：' + good); });
 { const P = S.prac[1], n = P.calc.n, f = o => ({ d: o.includes('往右') ? 1 : -1, open: o.includes('空心') }), good = P.opts.filter(o => agree(SYM['≥'], (a, b) => inRay(f(o), a, b), n)); ok(good.length === 1 && good[0] === P.opts[P.ans] && P.q.includes('x≥−2') && P.opts.every(o => o.startsWith('−2')), '練習 2：' + good); }

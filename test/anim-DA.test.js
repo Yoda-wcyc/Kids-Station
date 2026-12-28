@@ -17,20 +17,41 @@ ok(R(good) === '160：240：300' && R(bad) === '140：210：350', '發 700 顆 '
 ok(same(good[0], good[1], 2, 3) && same(good[1], good[2], 4, 5) && same(bad[0], bad[1], 2, 3) && !same(bad[1], bad[2], 4, 5) && same(bad[1], bad[2], 3, 5), '對的兩個比都合、錯的第二個比不合');
 
 // 圖上的珠子：顏色、位置
-const bead = i => (draw(i).match(/<circle [^>]*>/g) || []).map(c => { const g = a => (new RegExp(` ${a}="([^"]*)"`).exec(c) || [])[1]; return { x: +g('cx'), y: +g('cy'), f: g('fill'), w: g('stroke-width') }; }).filter(c => c.f !== 'none');
+const bead = (i, src = draw(i)) => (src.match(/<circle [^>]*>/g) || []).map(c => { const g = a => (new RegExp(` ${a}="([^"]*)"`).exec(c) || [])[1]; return { x: +g('cx'), y: +g('cy'), f: g('fill'), w: g('stroke-width') }; }).filter(c => c.f !== 'none');
 const uniq = b => [...new Set(b.map(c => c.x + ',' + c.y + ',' + c.f))].map(x => { const [a, y, ...f] = x.split(','); return { x: +a, y: +y, f: f.join(',') }; });
 const cnt = (b, f) => b.filter(c => c.f === f).length, rows = b => { const ys = [...new Set(b.map(c => c.y))].sort((x, y) => x - y); return ys.map(y => { const r = b.filter(c => c.y === y); return [cnt(r, C.no), cnt(r, C.paper), cnt(r, C.blue)].join(); }); };
 [1, 2, 3].forEach(i => ok(rows(uniq(bead(i))).join('|') === '2,3,0|0,4,5', `第 ${i} 步：上排 2、3，下排 4、5 ` + rows(uniq(bead(i)))));
-ok(rows(uniq(bead(4))).join('|') === '8,12,0|0,4,5' && rows(uniq(bead(5))).join('|') === '8,12,0|0,12,15', '第 4、5 步 ' + rows(uniq(bead(5))));
-[6, 7].forEach(i => { const u = uniq(bead(i)).sort((a, b) => a.x - b.x); ok(rows(u).join() === all.join() && u.every((c, j) => !j || Math.abs(c.x - u[j - 1].x - k.p2) < 0.11), `第 ${i} 步接成一排 ${rows(u)}，一格一顆`); ok(u.map(c => c.f === C.no ? 'r' : c.f === C.blue ? 'b' : 'w').join('') === 'r'.repeat(8) + 'w'.repeat(12) + 'b'.repeat(15), '同色在一起'); });
+const rep = (n, x) => Array(n).fill(x);
+ok(rows(uniq(bead(4))).join('|') === [...rep(4, '2,3,0'), '0,4,5'].join('|') && rows(uniq(bead(5))).join('|') === [...rep(4, '2,3,0'), ...rep(3, '0,4,5')].join('|'), '第 4、5 步：4 串 2：3、3 串 4：5 ' + rows(uniq(bead(5))));
+// 6、7：兩排的 12 顆白珠一顆一顆疊在一起，剩 8、12、15；同色在一起、間隔一樣
+[6, 7].forEach(i => { const b = bead(i), u = uniq(b), xs = f => u.filter(c => c.f === f).map(c => c.x), [r, w, l] = [C.no, C.paper, C.blue].map(xs); ok([r, w, l].map(x => x.length).join() === all.join() && b.filter(c => c.f === C.paper).length === 24, `第 ${i} 步：${[r, w, l].map(x => x.length)}`); ok(Math.max(...r) < Math.min(...w) && Math.max(...w) < Math.min(...l) && [r, w, l].every(x => [...new Set(x)].sort((p, q) => p - q).every((n, j, z) => !j || Math.abs(n - z[j - 1] - 44) < 0.11)), '同色在一起'); });
 { const u = uniq(bead(2)), xs = y => u.filter(c => c.f === C.paper && c.y === y).map(c => c.x).sort((a, b) => a - b), [a, b] = [...new Set(u.map(c => c.y))].sort((x, y) => x - y).map(xs); ok(a.every((x, i) => x === b[i]) && b.length === a.length + 1, '第 2 步白珠對齊，下面多 1 顆'); }
 // 7：圖上的數字
-ok(all.every((n, i) => txt(7).includes(`${n}×20`) && txt(7).includes(`＝${good[i]}`)) && txt(7).includes('合起來 700 顆'), '第 7 步圖上 ' + txt(7));
+ok(all.every((n, i) => txt(7).includes(`${n}×20`) && txt(7).includes(String(good[i]))) && txt(7).includes('1 份：700÷35＝20 顆') && good.reduce((x, y) => x + y) === 700, '第 7 步圖上 ' + txt(7));
 // 8：一塊 70，2、3、5 塊
-ok(txt(8).filter(x => x === '70').length === 10 && [140, 210, 350].every(x => txt(8).includes(String(x))) && 70 * 10 === k.total, '第 8 步 10 塊 70');
+ok(txt(8).filter(x => x === '70').length === 10 && rows(uniq(bead(8)).filter(c => [C.no, C.paper, C.blue].includes(c.f))).join('|') === '2,0,0|0,3,0|0,0,5' && [140, 210, 350].every(x => txt(8).includes(String(x))) && 70 * 10 === k.total, '第 8 步 10 塊 70');
 // 9：兩條一樣長，甲 3 格、乙 2 格
 { const r = (draw(9).match(/<rect [^>]*>/g) || []).map(x => ({ w: +/ width="([\d.]+)"/.exec(x)[1], y: +/ y="([\d.]+)"/.exec(x)[1], f: / fill="([^"]*)"/.exec(x)[1] })), jia = r.filter(x => x.f === C.priL), yi = r.filter(x => x.f === C.blueL); ok(jia.length === 3 && yi.length === 4 && 2 * jia[0].w === 3 * yi[0].w && same(jia[0].w, yi[0].w, 3, 2), '甲 2 條＝乙 3 條，甲：乙＝3：2'); }
 ok(t[4 - 1].includes('8：12') && t[5 - 1].includes('12：15') && t[6 - 1].includes(R(all)) && t[7 - 1].includes('＝35 份') && t[7 - 1].includes('紅 160、白 240、藍 300') && t[8 - 1].includes('210：350＝3：5') && t[9 - 1].includes('甲：乙＝3：2'), '旁白的數字');
+
+// 每一步停下來：圖上所有的字照畫的順序接起來，要跟這一步該有的一模一樣
+['紅：白＝2：3 白：藍＝4：5 紅：白：藍＝？',
+    '紅：白＝2：3 白：藍＝4：5 ？ 不能接成 2：3：5',
+    '3 份 4 份 3×4＝12 4×3＝12',
+    '4 組 都是 2：3 8：12',
+    '8：12 3 組 12：15 都是 4：5 都有 12 顆白珠',
+    '紅 白 藍 8 12 15 紅：白：藍＝8：12：15',
+    '8＋12＋15＝35 份 1 份：700÷35＝20 顆 8×20 160 12×20 240 15×20 300',
+    '2：3：5 紅 白 藍 70 70 140 70 70 70 210 70 70 70 70 70 350 210：350＝3：5 ？ 題目是 4：5，不合',
+    '甲 乙 甲×2＝乙×3 甲 3 格 乙 2 格 甲：乙＝3：2'
+].forEach((w, i, all) => { const g = [...draw(i + 1).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join(' '); ok(g === w && all.length === S.steps.length, `第 ${i + 1} 步圖上的字：${g}`); });
+
+// 動到一半（第 n 步演到 t）：答案不可以先跑出來，數字要跟畫面同時到
+const mid = (n, t) => S.draw({ p: n - 1 + t }, A.h), word = (n, t) => [...mid(n, t).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join(' ');
+ok(rows(uniq(bead(0, mid(4, 0.36)))).join('|') === '2,3,0|2,3,0|0,4,5' && word(4, 0.36) === '2 組' && word(4, 0.28) === '1 組', '第 4 步一半：落定 2 串就寫 2 組 ' + word(4, 0.36));
+{ const u = uniq(bead(0, mid(6, 0.22))), xs = c => [...new Set(c.map(q => q.x))].sort((a, b) => a - b).join(), w = u.filter(c => c.f === C.paper), up = w.filter(c => c.y < 200), lo = w.filter(c => c.y > 200); ok(up.length === 12 && lo.length === 12 && xs(up) === xs(lo) && word(6, 0.22) === '', '第 6 步一半：下面排成一樣的 3 欄 4 列，還沒報數字'); }
+// 白珠一路都沒有碰到紅珠、藍珠
+for (let i = 0; i <= 45; i++) { const u = uniq(bead(0, mid(6, 0.001 + i / 100))), w = u.filter(c => c.f === C.paper), o = u.filter(c => [C.no, C.blue].includes(c.f)); ok(w.every(a => o.every(b => Math.hypot(a.x - b.x, a.y - b.y) > 34)), `第 6 步 ${i / 100}：白珠碰到別的珠子`); }
 
 // 練習
 const [P1, P2, P3] = S.prac, r = o => o.split('：').map(Number);

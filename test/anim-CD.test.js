@@ -22,7 +22,7 @@ ok(289 < 300 && 324 > 300 && 29929 < 30000 && 30276 > 30000, '太小、太大沒
 ok(15 * 15 === 225 && 225 !== 300 && k.half * 2 === k.n && has(t[2], '3÷2＝1.5', '1.5×1.5＝2.25', '不夠 3'), '3÷2 錯在 2.25');
 
 // 第 1 步：格子一格一格數
-{ const R = rects(draw(0)); ok(R.filter(r => r.f === C.blueL).length === 4 && R.filter(r => r.f === C.okL).length === 9 && has(t[0], '面積 4', '邊長是 2', '面積 9', '邊長是 3'), '4 格和 9 格'); ok(new Set(R.map(r => r.x + ',' + r.y)).size === 13, '格子沒疊到'); }
+{ const R = rects(draw(0)); ok(R.filter(r => r.f === C.blueL).length === 4 && R.filter(r => r.f === C.priL).length === 9 && has(t[0], '面積 4', '邊長是 2', '面積 9', '邊長是 3'), '4 格和 9 格'); ok(new Set(R.filter(r => r.w === 74).map(r => r.x + ',' + r.y)).size === 13, '格子沒疊到'); }
 // 第 2 步：三個正方形的面積比 1：3：4，左下角同一點
 { const R = rects(draw(1)).filter(r => near(r.x, k.x0) && near(r.y + r.h, k.by)), a = R.map(r => r.w * r.h / k.u / k.u).sort((x, y) => x - y); ok(R.length === 3 && R.every(r => near(r.w, r.h)) && near(a[0], 1, 0.01) && near(a[1], 3, 0.01) && near(a[2], 4, 0.01), '面積 1、3、4：' + a); }
 // 第 3 步：紅色正方形面積 2.25，比紫色小
@@ -37,8 +37,23 @@ ok(15 * 15 === 225 && 225 !== 300 && k.half * 2 === k.n && has(t[2], '3÷2＝1.5
 const roots = n => { const r = []; for (let x = -20; x <= 20; x++) if (x * x === n) r.push(x); return r; };
 ok(roots(9).join() === '-3,3' && [...k.root].sort((a, b) => a - b).join() === roots(9).join() && has(t[7], '3 和 −3', '±3') && roots(-9).length === 0 && has(t[9], '−9 沒有平方根'), '9 的平方根兩個、−9 沒有');
 { const s = draw(6), T = n => texts(s).find(q => q.s === n && q.y > 236).x; ok(circs(s).some(c => near(c.x, T('3'))) && circs(s).some(c => near(c.x, T('−3'))), '數線上 3 和 −3 都有點'); }
-ok(rects(draw(8)).filter(r => r.f === C.purL && r.w === 60).length === 9 && has(t[8], '只有 3', '√9＝±3 就錯了'), '√9 的正方形 9 格');
+ok(rects(draw(8)).filter(r => r.f === C.priL && r.w === 72).length === 9 && has(t[8], '只有 3', '√9＝±3 就錯了'), '√9 的正方形 9 格');
 ok(k.neg * k.neg === 25 && isq(25) === 5 && has(t[9], '√(−5)2＝√25＝5', '不是 −5') && isq(25) !== k.neg, '√(−5)^2＝5');
+
+// 每一步停下來：圖上的字（照畫的順序，√＝根號）要跟這一步該有的一模一樣
+{ const want = [
+    '面積 4 邊長 2 面積 9 邊長 3',
+    '面積 1，邊長 1 面積 4，邊長 2 面積 3 √ 3 1＜ √ 3 ＜2',
+    '面積 3 1.5 2.25 3÷2＝1.5 1.5×1.5＝2.25 不夠 3 √ 3 ＝1.5 ✗',
+    '0 1 1.5 2 √ 3 1.5 太短 2 太長 1.5＜ √ 3 ＜2',
+    '1.7 1.8 √ 3 1.7 2 ＝2.89 太小 1.8 2 ＝3.24 太大 1.7＜ √ 3 ＜1.8',
+    '1.73 1.74 √ 3 1.73 2 ＝2.9929 太小 1.74 2 ＝3.0276 太大 √ 3 大約是 1.73',
+    '−4 −3 −2 −1 0 1 2 3 4 平方後是 9 3 × 3 ＝ 9 (−3) × (−3) ＝ 9',
+    '−4 −3 −2 −1 0 1 2 3 4 9 的平方根 3 −3 和 ±3',
+    '面積 9 邊長 3 √ 9 ＝3 ✓ √ 9 ＝±3 ✗',
+    '平方後不會是負的 −9 沒有平方根 平方 開根號 −5 25 5 √ (−5) 2 ＝ √ 25 ＝5 不是 −5'
+  ], see = i => [...S.draw(A.stateAt(S, i), A.h).matchAll(/<text [^>]*>([^<]*)<|<path d="M[^"LH]*L[^"LH]*L[^"LH]*L[^"LH]*H[^"]*"/g)].map(m => m[1] == null ? '√' : m[1]).join(' ');
+  ok(want.length === S.steps.length, '每一步都有對'); want.forEach((w, i) => ok(see(i) === w, `第 ${i + 1} 步圖上的字：${see(i)}`)); }
 
 // 練習
 const [P, Q, W] = S.prac;

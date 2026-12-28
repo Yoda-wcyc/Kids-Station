@@ -1,4 +1,5 @@
-/* anim/BN.js — 🎬 BN 垂直和中垂線（七下 6-1）：P 到直線的 3 條線段，圓規畫弧看出垂直的那條最短；再把 DE 沿中垂線對摺，QD 疊到 QE。介面見 math/anim.js 檔頭。 */
+/* anim/BN.js — 🎬 BN 垂直和中垂線（七下 6-1）：P 到直線的 3 條線段，圓規畫弧看出垂直的那條最短；再把 DE 沿中垂線對摺，QD 疊到 QE。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：旁白、數字、練習跟原版一樣，只換畫法。 */
 (function (G) {
   'use strict';
   const PA = 13, PB = 12, PC = 15, AB = 5, BC = 9;     // 5-12-13、9-12-15：圖上的長度照比例
@@ -6,65 +7,90 @@
   const P = [290, 56], Y = P[1] + PB * U, A = [P[0] - AB * U, Y], B = [P[0], Y], C = [P[0] + BC * U, Y];
   const M = [240, 316], D = [M[0] - DE / 2 * U, M[1]], E = [M[0] + DE / 2 * U, M[1]];
   const S = {
-    id: 'BN', title: '最短的那一條：垂直和中垂線', icon: '📐', H: 404,
+    id: 'BN', title: '最短的那一條：垂直和中垂線', icon: '📐', H: 382, look: 2,
     key: { PA, PB, PC, DE, U, P, A, B, C, D, E, M },
-    // p＝第幾步（換字用）；k：三條線畫到哪；arc：弧；s：PA 往 B 靠；ax：中垂線；f：對摺（1 摺好、2 打開再摺一次、3 打開）；q：Q 出現；qm：Q 離 M 幾格
-    v0: { p: 1, k: 0, arc: 0, s: 0, ax: 0, f: 0, q: 0, qm: QM },
+    v0: { p: 0, s: 0, qm: QM },   // p＝演到第幾步；s＝PA 往 B 靠多少；qm＝Q 離 M 幾格
     steps: [
-      { t: 'P 在直線外。從 P 畫 3 條線段到直線：PA＝13、PB＝12、PC＝15。', v: { k: 3 }, ms: 2000, lin: ['k'] },
-      { t: '圓規的針放在 P，張開 12 畫弧。看起來只碰到直線 1 點，就是 B。', v: { p: 2, arc: 1 }, ms: 2200 },
-      { t: 'PB 和直線垂直，這條最短。它的長度叫「點到直線的距離」，是 12。', v: { p: 3 } },
-      { t: '錯法：拿斜斜的 PA＝13 當距離。往 B 靠過去還會變短，所以 13 不是最短。', v: { p: 4, s: 1 }, ms: 2000 },
-      { t: '換一條線段 DE，長 10，中點是 M。過 M 又垂直 DE 的直線，叫 DE 的中垂線。', v: { p: 5, ax: 1 }, ms: 1800 },
-      { t: '沿中垂線對摺。兩邊都是 90°，DM 和 ME 都是 5，所以 D 剛好疊到 E。', v: { p: 6, f: 1 }, ms: 2000 },
-      { t: '打開，在中垂線上隨便取一點 Q，再摺一次。Q 沒有動，D 疊到 E，QD 就疊到 QE。', v: { p: 7, q: 1, f: 2 }, ms: 3200, lin: ['f'] },
-      { t: '打開來，QD 和 QE 都是 13。看起來一樣長還不夠，理由是對摺會完全重合。', v: { p: 8, f: 3 }, ms: 1500 },
-      { t: 'Q 換個位置，QD 和 QE 一起變短，還是一樣長。中垂線上的每一點都這樣。', v: { p: 9, qm: QM2 }, ms: 1800 }
+      { t: 'P 在直線外。從 P 畫 3 條線段到直線：PA＝13、PB＝12、PC＝15。', v: { p: 1 }, ms: 3200, lin: ['p'] },
+      { t: '圓規的針放在 P，張開 12 畫弧。看起來只碰到直線 1 點，就是 B。', v: { p: 2 }, ms: 3600, lin: ['p'] },
+      { t: 'PB 和直線垂直，這條最短。它的長度叫「點到直線的距離」，是 12。', v: { p: 3 }, ms: 2600, lin: ['p'] },
+      { t: '錯法：拿斜斜的 PA＝13 當距離。往 B 靠過去還會變短，所以 13 不是最短。', v: { p: 4, s: 1 }, ms: 3400, lin: ['p', 's'] },
+      { t: '換一條線段 DE，長 10，中點是 M。過 M 又垂直 DE 的直線，叫 DE 的中垂線。', v: { p: 5 }, ms: 3600, lin: ['p'] },
+      { t: '沿中垂線對摺。兩邊都是 90°，DM 和 ME 都是 5，所以 D 剛好疊到 E。', v: { p: 6 }, ms: 3400, lin: ['p'] },
+      { t: '打開，在中垂線上隨便取一點 Q，再摺一次。Q 沒有動，D 疊到 E，QD 就疊到 QE。', v: { p: 7 }, ms: 4600, lin: ['p'] },
+      { t: '打開來，QD 和 QE 都是 13。看起來一樣長還不夠，理由是對摺會完全重合。', v: { p: 8 }, ms: 3000, lin: ['p'] },
+      { t: 'Q 換個位置，QD 和 QE 一起變短，還是一樣長。中垂線上的每一點都這樣。', v: { p: 9, qm: QM2 }, ms: 3200, lin: ['p', 'qm'] }
     ],
     draw(v, h) {
-      const K = h.C, c1 = h.clamp01, half = x => c1(x * 2 - 1), on = n => c1(1 - Math.abs(v.p - n) * 2.2);
-      const T = (x, y, s, o) => h.text(x, y, s, Object.assign({ size: 26 }, o)), cap = (n, s, c) => T(320, 394, s, { op: on(n), fill: c });
-      let s = '';
-      const a = c1(1 - (v.p - 4) * 2.2), b = c1(1 - (5 - v.p) * 2.2);
-      if (a > 0) {
-        const far = c1(v.p - 2), bad = on(4), R = PB * U, at = d => [P[0] + R * Math.cos(d * Math.PI / 180), P[1] + R * Math.sin(d * Math.PI / 180)];
-        let g = h.line(40, Y, 600, Y, { w: 4 }) + T(584, Y - 14, '直線', { size: 24 });
-        [[A, PA, -30, 4], [B, PB, 24, 52], [C, PC, 32, 4]].forEach(([X, n, dx, dy], i) => {
-          const m = h.mix(P, X, 0.5), k = c1(v.k - i), hot = i === 1 ? far : 0;
-          g += h.seg(P, h.mix(P, X, k), { c: i === 1 && far > 0.5 ? K.ok : i === 0 && bad > 0.5 ? K.no : K.blue, w: 4 + 3 * hot + (i === 0 ? 3 * bad : 0) });
-          g += h.g(half(k), T(m[0] + dx, m[1] + dy, n, { size: 28, halo: 1, fill: i === 1 && far > 0.5 ? K.ok : i === 0 && bad > 0.5 ? K.no : K.blue }) + h.pt(X, 'ABC'[i], { dy: 26, r: 6 }));
+      const C = h.C, on = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = on(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), now = v.p - N + 1, out = 1 - on(now, 0, 0.06);   // 第 N 步演到 now（0～1）；上一步的東西先退場
+      // 彈出來的字，(x, y)＝正中央；parts＝[[字, 顏色], …] 一個字一個顏色，後面可以再空一點
+      const pop = (x, y, k, s, z, c) => { const a = Array.isArray(s) ? s : [[s, c]], w = a.map(q => h.mathW(q[0], z) + (a.length > 1 ? 0.06 + (q[2] || 0) : 0) * z), all = w.reduce((m, q) => m + q, 0), put = (X, Y) => a.map((q, i) => h.math(X - all / 2 + w.slice(0, i).reduce((m, r) => m + r, 0), Y + z * 0.36, q[0], { size: z, fill: q[1], anchor: 'start' })).join(''); return k >= 1 ? put(x, y) : h.pop(x, y, k, put(0, 0)); };
+      const X = 528, R = PB * U, top = [M[0], 14], K = S.key.C, e = S.key.E, far = d => [P[0] + R * Math.cos(d * Math.PI / 180), P[1] + R * Math.sin(d * Math.PI / 180)];
+      const pt = (p, s, dx, dy, c) => h.circ(p[0], p[1], 8, { fill: c || C.ink, c: C.ink, w: 3 }) + pop(p[0] + dx, p[1] + dy, 1, s, 36, c);
+
+      // 前半：P 到直線的三條線段
+      const drop = (n, t) => {
+        const bad = n === 4, num = n === 2 ? 1 - on(t, 0.02, 0.08) + on(t, 0.72, 0.8) : 1, best = n > 2 ? on(t, 0.06, 0.2) + (n > 3) : 0; let g = h.line(-900, Y, 1540, Y, { w: 7 }) + h.text(590, Y - 16, '直線', { size: 34 });
+        [[A, PA, -38], [B, PB, 32], [K, PC, 42]].forEach(([q, len, dx], i) => {
+          const k = n > 1 ? 1 : on(t, 0.04 + i * 0.26, 0.2 + i * 0.26), m = h.mix(P, q, 0.5), hot = (i === 1 && best) || (bad && !i), c = i === 1 && best ? C.ok : bad && !i ? C.no : C.blue;
+          g += h.g(n < 3 || hot ? 1 : 0.55, h.seg(P, h.mix(P, q, k), { c, w: hot ? 11 : 7 }) + h.g(num, pop(m[0] + dx, m[1], n > 1 ? 1 : on(t, 0.2 + i * 0.26, 0.28 + i * 0.26), String(len), 44, c))) + h.g(n > 1 ? 1 : on(t, 0.17 + i * 0.26, 0.2 + i * 0.26), pt(q, 'ABC'[i], 0, 36));
         });
-        if (v.arc > 0.01) {
-          const e = 145 - 110 * v.arc, p0 = at(145), p1 = at(e);
-          g += h.path(`M${p0.map(x => h.n(x, 1)).join(' ')}A${R} ${R} 0 0 0 ${p1.map(x => h.n(x, 1)).join(' ')}`, { c: K.pri, w: 4 });
-          g += h.seg(P, p1, { c: K.pri, w: 3, dash: '8 6', op: c1(v.arc * 8) * c1((1 - v.arc) * 8) });
-          g += h.g(half(v.arc) * c1(1 - Math.max(0, v.p - 2) * 2), h.seg(h.mix(P, A, PB / PA), A, { c: K.no, w: 9 }) + h.seg(h.mix(P, C, PB / PC), C, { c: K.no, w: 9 }));   // 比 12 長出來的部分
-          g += h.circ(B[0], B[1], 9, { fill: K.ok, op: half(v.arc) });
+        if (n === 1) g += pop(X - 8, 60, on(t, 0.86, 1), '哪條最短？', 42);
+        if (n === 2) {   // 圓規從左掃到右；掃完，比 12 長出來的部分變紅
+          const k = on(t, 0.14, 0.66), d = 145 - 110 * k, a = far(145), b = far(d), u = [(b[0] - P[0]) / R, (b[1] - P[1]) / R], hinge = [P[0] + u[0] * R / 2 - u[1] * 96, P[1] + u[1] * R / 2 + u[0] * 96], op = on(t, 0.06, 0.1) * (1 - on(t, 0.68, 0.74)), red = on(t, 0.74, 0.8);
+          g += h.path(`M${a.map(x => h.n(x, 1).replace('−', '-')).join(' ')}A${R} ${R} 0 0 0 ${b.map(x => h.n(x, 1)).join(' ')}`, { c: C.pri, w: 6, op: k > 0 ? 1 : 0 });
+          g += h.g(red, h.seg(h.mix(P, A, PB / PA), A, { c: C.no, w: 9 }) + h.seg(h.mix(P, K, PB / PC), K, { c: C.no, w: 9 })) + h.g(on(t, 0.76, 0.82), h.circ(B[0], B[1], 13, { fill: C.ok, c: C.ink, w: 4 }));
+          g += h.g(op, [P, b].map((q, i) => h.seg(hinge, q, { w: 15 }) + h.seg(hinge, h.mix(hinge, q, 0.86), { c: i ? C.pri : C.pur, w: 8 })).join('') + h.circ(hinge[0], hinge[1], 15, { fill: C.paper, c: C.ink, w: 4 }));
+          g += pop(X - 8, 60, on(t, 0.06, 0.16), '張開 12', 44, C.pri) + pop(X - 8, 118, on(t, 0.84, 0.96), '只碰到 1 點', 40, C.ok);
         }
-        g += h.right(B, P, C, { s: 20, c: K.ok, w: 4, op: half(far) });
-        g += h.seg(P, h.mix(A, B, v.s), { c: K.no, w: 4, dash: '8 6', op: c1(v.s * 8) * c1((1 - v.s) * 8) }) + h.arrow([A[0] + 26, Y - 18], [A[0] + 26 + 62 * v.s, Y - 18], { c: K.no, w: 4, op: half(v.s) });
-        g += h.pt(P, 'P', { dx: -26, dy: 0, r: 6 });
-        g += cap(1, '哪一條最短？') + cap(2, '紅色＝比 12 還長出來的部分') + cap(3, '點到直線的距離＝PB＝12', K.ok) + cap(4, '✗ 距離 13　　✓ 距離 12');
-        s += h.g(a, g);
-      }
-      if (b > 0) {
-        const f = v.f, t = f <= 1 ? f : f <= 1.5 ? 3 - 2 * f : f <= 2 ? 2 * f - 3 : 3 - f, top = [M[0], 20], Q = [M[0], M[1] - v.qm * U], F = p => h.refl(p, M, top, t), d = F(D);
-        const L = 86, W = M[0] - L, x2 = M[0] + W, lab = on(7) + on(8);
-        let g = h.rect(M[0], 24, W, 338, { fill: K.blueL }) + h.poly([[M[0], 24], [L, 24], [L, 362], [M[0], 362]].map(F), { fill: K.priL, c: K.pri, w: 2, op: 0.9 }) + h.rect(L, 24, x2 - L, 338, { c: K.mute, dash: '6 6' });
-        g += h.seg(M, E, { c: K.blue, w: 6 }) + h.seg(M, d, { c: K.pri, w: 6 });
-        g += h.line(M[0], 372, M[0], 372 - 360 * v.ax, { c: K.pur, w: 4, dash: '10 7' }) + T(M[0], 396, '中垂線', { size: 24, fill: K.pur, op: half(v.ax) });
-        g += h.g(half(v.ax), h.right(M, E, top, { s: 18, c: K.pur, w: 3 }) + h.tick(M, E, 1, { c: K.blue }) + h.tick(M, d, 1, { c: K.pri, op: c1(Math.abs(h.dist(M, d)) / 40 - 0.5) }));
-        const q = c1(v.q * 3 - 1);
-        g += h.g(q, h.seg(Q, E, { c: K.blue, w: 5 }) + h.seg(Q, d, { c: K.pri, w: 5, dash: t > 0.97 ? '10 8' : '' }) + h.pt(Q, 'Q', { dx: 24, dy: -8, r: 7, c: K.pur }));
-        const m = h.mix(Q, E, 0.5), n = h.mix(Q, D, 0.5);
-        g += h.g(q, T(m[0] + 28, m[1], '13', { size: 28, fill: K.blue, op: lab, halo: 1 }) + T(n[0] - 28, n[1], '13', { size: 28, fill: K.pri, op: lab * c1(1 - 4 * t), halo: 1 }) + h.g(on(9), h.tick(Q, E, 2, { c: K.blue }) + h.tick(Q, D, 2, { c: K.pri })));
-        const z = t < 0.45 ? 0 : 1;   // D 的名字：經過摺線時先消失，疊到 E 後換到右上角
-        g += h.pt(E, 'E', { dy: 25, r: 6 }) + h.pt(d, '', { r: 6, c: K.pri }) + T(d[0] + 24 * z, d[1] + 34 - 50 * z, 'D', { size: 24, fill: K.pri, op: z ? c1((t - 0.9) * 12) : c1((0.25 - t) * 8) }) + h.pt(M, 'M', { dx: 20, dy: 25, r: 6 });
-        const X = 514, say = (n, rows) => h.g(on(n), rows.map((r, i) => T(X, 130 + i * 50, r[0], { size: 24, fill: r[1] })).join(''));
-        g += say(5, [['DE＝10'], ['DM＝ME＝5'], ['直線⊥DE', K.pur]]) + say(6, [['DM＝ME'], ['兩邊都是 90°'], ['D 疊到 E', K.ok]]) + say(7, [['Q 在摺線上'], ['D 疊到 E'], ['QD 疊到 QE', K.ok]]) + say(8, [['對摺會重合'], ['↓'], ['QD＝QE＝13', K.ok]]) + say(9, [['Q 換位置'], ['↓'], ['還是 QD＝QE', K.ok]]);
-        s += h.g(b, g);
-      }
-      return s;
+        if (n > 2) g += h.right(B, P, K, { s: 26, c: C.ok, w: 6, op: n > 3 ? 1 : on(t, 0.22, 0.3) });
+        if (n === 3) g += pop(X - 8, 50, on(t, 0.3, 0.42), '垂直 → 最短', 38, C.ok) + pop(X - 8, 116, on(t, 0.6, 0.76), '距離＝12', 50, C.ok);
+        if (bad) {   // 斜的線段往 B 靠，一路變短
+          const z = E(v.s, 0.24, 0.82), at = q => h.mix(A, B, q);
+          [0.25, 0.5, 0.75].forEach(q => { if (z > q && n === N) g += h.seg(P, at(q), { c: C.no, w: 3, dash: '7 8', op: 0.6 }); });
+          if (n === N && z > 0 && z < 1) g += h.seg(P, at(z), { c: C.no, w: 9 }) + h.circ(at(z)[0], Y, 10, { fill: C.no, c: C.ink, w: 4 });
+          g += h.arrow([A[0], Y - 20], [A[0] + 84 * z, Y - 20], { c: C.no, w: 6, s: 16 });
+          g += pop(X - 8, 50, on(t, 0.06, 0.16), '距離 13 ✗', 46, C.no) + pop(X - 8, 116, on(t, 0.8, 0.94), '還會變短', 44, C.no);
+        }
+        return g + pt(P, 'P', 30, -24);
+      };
+
+      // 後半：一張紙沿中垂線對摺，左半橘、右半藍
+      const fold = (n, t) => {
+        const f = n === 6 ? E(t, 0.34, 0.8) : n === 7 ? (t < 0.5 ? 1 - E(t, 0.04, 0.24) : E(t, 0.6, 0.86)) : n === 8 ? 1 - E(t, 0.04, 0.4) : 0;   // f＝摺了多少
+        const ax = n > 5 ? 1 : E(t, 0.5, 0.74), Q = [M[0], M[1] - (n === N ? v.qm : QM) * U], F = p => h.refl(p, M, top, f), d = F(D), W = 180, H0 = 12, H1 = 370, flat = f < 0.02;
+        const half = (tf, fill, op) => h.path('M' + [[M[0], H0], [M[0] + W, H0], [M[0] + W, H1], [M[0], H1]].map(p => tf(p).map(x => x.toFixed(1)).join(' ')).join('L'), { fill, c: C.ink, w: 4, op });   // 半張紙，中間不畫邊
+        let g = half(p => p, C.paper, 1) + half(p => h.refl(p, M, top), C.paper, n > 5 ? 0 : 1) + half(q => F(h.refl(q, M, top)), C.priL, ax);
+        if (!flat) g += h.rect(M[0] - W, H0, W, H1 - H0, { c: C.mute, w: 3, dash: '9 9' });
+        const de = n > 5 ? 1 : E(t, -0.06, 0.1), sq = n > 5 ? 1 : on(t, 0.76, 0.84);
+        g += h.line(M[0], H1, M[0], H1 - (H1 - 14) * ax, { c: C.pur, w: 6, dash: '14 10', op: ax > 0 ? 1 : 0 }) + h.g(sq, h.right(M, e, top, { s: 24, c: C.pur, w: 5 }) + (Math.abs(f - 0.5) > 0.1 ? h.right(M, d, top, { s: 24, c: C.pur, w: 5 }) : ''));
+        g += h.seg(M, h.mix(M, e, de), { c: C.blue, w: 6 }) + h.seg(M, h.mix(M, d, de), { c: C.pri, w: 6 });
+        const side = (k, s, y, dx, z) => pop(M[0] + dx, y, k, s, z, C.blue) + (flat ? pop(M[0] - dx, y, k, s, z, C.pri) : '');   // 左右一樣的數字；左半摺起來的時候先收
+        if (n > 6) {   // Q 在摺線上，不會動
+          const q = n > 7 ? 1 : on(t, 0.28, 0.36), k = n > 7 ? 1 : E(t, 0.38, 0.54);
+          if (n === 9) { const o = [M[0], M[1] - QM * U]; g += h.g(0.55, h.seg(o, e, { c: C.blue, w: 4, dash: '8 9' }) + h.seg(o, D, { c: C.pri, w: 4, dash: '8 9' }) + h.circ(o[0], o[1], 6, { fill: C.pur })); }
+          if (k > 0) g += h.seg(Q, h.mix(Q, e, k), { c: C.blue, w: 8 }) + h.seg(Q, h.mix(Q, d, k), { c: C.pri, w: 8, dash: f > 0.97 ? '14 14' : '' });
+          if (q > 0) g += h.circ(Q[0], Q[1], 10, { fill: C.pur, c: C.ink, w: 4 }) + pop(Q[0] + 34, Q[1] - 8, q, 'Q', 38, C.pur);
+        }
+        if (n === 5) g += pop(M[0], 282, on(t, 0.24, 0.32) * (1 - on(t, 0.42, 0.48)), '10', 44) + pop(M[0] + 66, 44, on(t, 0.8, 0.92), '中垂線', 36, C.pur);
+        if (n === 6) g += side(on(t, 0.06, 0.18), '5', 288, 62, 40);
+        if (n === 8) g += side(on(t, 0.42, 0.54), '13', 176, 96, 46);
+        if (n === 9) g += h.tick(Q, e, 2, { s: 14 }) + h.tick(Q, D, 2, { s: 14 });
+        // D 的名字：摺的途中先收，疊到 E 以後寫在 E 的右上角
+        g += h.g(on(de, 0.8, 1), h.circ(e[0], e[1], 8, { fill: C.blue, c: C.ink, w: 3 }) + pop(e[0], 348, 1, 'E', 36, C.blue) + h.circ(d[0], d[1], 8, { fill: C.pri, c: C.ink, w: 3 }) + (f < 0.1 ? pop(d[0], 348, 1, 'D', 36, C.pri) : pop(d[0] + 32, d[1] - 22, on(f, 0.93, 1), 'D', 36, C.pri)));
+        g += h.g(n > 5 ? 1 : on(t, 0.36, 0.42), h.circ(M[0], M[1], 8, { fill: C.ink }) + pop(M[0] + 28, 346, 1, 'M', 36));
+        const say = (y, a, s, c, z) => pop(X, y, on(t, a, a + 0.12), s, z || 40, c);
+        if (n === 5) g += say(80, 0.06, 'DE＝10') + say(150, 0.38, 'M 是中點') + say(220, 0.8, '垂直 DE', C.pur);
+        if (n === 6) g += say(80, 0.06, '都是 90°', C.pur) + say(150, 0.16, 'DM＝ME') + say(244, 0.84, 'D 疊到 E', C.ok, 44);
+        if (n === 7) g += say(80, 0.3, 'Q 沒有動', C.pur) + say(150, 0.84, 'D 疊到 E') + say(244, 0.88, 'QD 疊到 QE', C.ok, 36);
+        if (n === 8) g += say(100, 0.52, 'QD＝QE', C.ok, 50) + say(210, 0.74, '對摺') + say(262, 0.8, '完全重合');
+        if (n === 9) g += say(80, 0.06, '一起變短') + say(170, 0.6, 'QD＝QE', C.ok, 50) + say(260, 0.84, '每一點都一樣', C.pur, 34);
+        return g;
+      };
+      const stage = (n, t) => n < 5 ? drop(n, t) : fold(n, t);
+      const s = h.band(0, C.blueL);
+      return s + (N > 1 && out > 0 ? h.g(out, stage(N - 1, 1)) : '') + stage(N, now);
     },
     prac: [
       { q: 'Q 在 DE 的中垂線上，QD＝2x＋3、QE＝11。x 是多少？', calc: { f: 'bisect', a: 2, b: 3, c: 11 }, fields: [{ lab: 'x＝', t: 'num', neg: 1 }], ans: [4],

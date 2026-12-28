@@ -21,7 +21,10 @@ ok(draw(0).includes('width="288" height="28"') && cells(1).filter(c => c.y === 6
 ok(cells(5).length === 25 && cells(5).every(c => c.y === 62) && cells(9).length === 25 && cells(9).every(c => c.y === 62), 'steps 6, 10: 25 cells in the strip');
 [6, 7, 8].forEach(i => ok([0, 1, 2, 3].every(j => inCup(i, j).length === 6) && inCup(i, 4).length === 1, `step ${i + 1}: 4 cups of 6 cells, 1 left`));
 [2, 6].forEach(i => ok(new Set(cells(i).map(c => c.x + ',' + c.y)).size === cells(i).length, `step ${i + 1}: no two cells overlap`));
-ok([...draw(8).matchAll(/<rect x="[\d.]+" y="62" width="24" height="28"/g)].length === 10, 'step 9: 1 L is 10 cells');
+{ // 假設剩 1 公升：先是一排 10 格，最後 6 格疊進杯子（2 格寬、3 格高）、4 格留在原地
+  const red = v => [...S.draw(v, A.h).matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="24" height="28" rx="0" fill="([^"]*)"/g)].filter(m => m[3] === C.no).map(m => [+m[1], +m[2]]), a = red(Object.assign({}, A.stateAt(S, 8), { no: 0.35 })), b = red(A.stateAt(S, 8)), srt = q => q.map(c => c.join()).sort().join(' ');
+  ok(srt(a) === srt(Array.from({ length: 10 }, (_, i) => [16 + i * 24, 62])), 'step 9: 1 L is a row of 10 cells: ' + srt(a));
+  ok(srt(b) === srt([0, 1, 2, 3].map(i => [16 + i * 24, 62]).concat([58, 86, 114].flatMap(y => [[300, y], [324, y]]))), 'step 9: 6 of the 10 cells fill one more cup, 4 stay: ' + srt(b)); }
 
 // 說明文字
 ok(t[0].includes('1.2 公升') && t[1].includes('是 12 格') && t[1].includes('是 4 格') && t[2].includes('12÷4＝3') && t[3].includes('變成 12÷4') && t[4].includes('1.2÷4＝0.3') && t[6].includes('25÷6＝4 餘 1') && t[7].includes('剩 0.1 公升') && t[9].includes('0.6×4＋0.1＝2.5'), 'step text');

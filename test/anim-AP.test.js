@@ -11,7 +11,7 @@ const scale = s => { const o = {}; texts(s).forEach(m => { if (/^−?\d$/.test(m
 // 直立：越下面越小、一格一樣長；紅柱的頂端真的降到 −3、−8
 { const u = scale(at(0)), v = keys(u);
   ok(v.length === 7 && v.every((x, i) => !i || (u[x].y < u[v[i - 1]].y && near((u[v[i - 1]].y - u[x].y) / (x - v[i - 1]), k.up[2]))), '直立：小的在下面，一格一樣長');
-  const top = s => +new RegExp(`y2="([\\d.]+)" stroke="${C.no.replace(/[()]/g, '\\$&')}" stroke-width="12"`).exec(s)[1], zero = top(at(0));
+  const top = s => +new RegExp(`y2="([\\d.]+)" stroke="${C.no.replace(/[()]/g, '\\$&')}" stroke-width="18"`).exec(s)[1], zero = top(at(0));
   ok(near((top(draw(0)) - zero) / k.up[2], -k.b, 0.05) && near((top(draw(1)) - zero) / k.up[2], -k.a, 0.05), '紅柱降 3 格、再降到 8 格'); }
 // 躺下：越左邊越小；途中 0 到 8 一直是直的、同一個角度
 { const u = scale(draw(2)), v = keys(u);
@@ -27,6 +27,15 @@ ok(has(draw(3), '往左 5 步') && walk(k.b, k.a) === 5, '−3 到 −8 是 5 �
 { const s = draw(7), b = [...s.matchAll(/<path d="M([\d.]+) [\d.]+Q[\d.]+ [\d.]+ ([\d.]+) /g)].map(m => [(m[1] - k.lie[0]) / k.lie[2], (m[2] - k.lie[0]) / k.lie[2]]);
   ok(b.length === walk(k.a, k.e) && b.length === 11 && k.walk === 11 && near(b[0][0], k.a, 0.05) && near(b[10][1], k.e, 0.05) && b.every((x, i) => !i || near(x[0], b[i - 1][1], 0.05)), '11 個弧接起來 ' + b.length); }
 ok(has(t[0], '0 度', '−3 度') && has(t[1], '−8 度') && has(t[3], '−8＜−3') && has(t[4], '錯法', '−8＞−3') && has(t[5], `|−8|＝${abs(-8)}`, `|−3|＝${abs(-3)}`) && has(t[7], `8＋3＝${walk(-8, 3)}`), '旁白的數字');
+// 每一步停下來時圖上的大字和算式（字級 32 以下的刻度、片子不算），一個字都不能差
+['−3 度 變冷了 越暖 越冷',
+  '−8 度 更冷了 越暖 越冷',
+  '越暖 越冷 越左邊越小 越右邊越大',
+  '往左 5 步 −8 ＜ −3',
+  '8 ＞ 3 − − ✗ −8 在 −3 的左邊，比較小',
+  '|−8|＝8 |−3|＝3 絕對值＝離 0 幾步 −8 走比較多步，卻比較小',
+  '越遠越小 越遠越大 −8 ＜ −3 3 ＜ 8',
+  '8 步 3 步 8 ＋3 ＝11 步'].forEach((w, i) => { const g = [...draw(i).matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)</g)].filter(m => +m[1] > 32).map(m => m[2]).join(' '); ok(g === w, `第 ${i + 1} 步圖上的字: ${g}`); });
 
 const [P, Q, R] = S.prac, one = (p, x) => p.opts.filter(o => o === x).length === 1 && p.opts[p.ans] === x;
 ok(one(P, n(walk(P.calc.a, P.calc.b))) && has(P.q, n(P.calc.a), n(P.calc.b)) && ['1', '−1'].every(x => P.opts.includes(x)) && abs(-6) - abs(5) === 1 && -6 + 5 === -1 && has(P.why, '6＋5＝11', '6−5', '−6＋5'), '練習 1：11');

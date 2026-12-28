@@ -16,7 +16,9 @@ const cards = s => [...s.matchAll(/<rect x="([\d.]+)" y="([\d.-]+)" width="52" h
 { const c = cards(draw(5)); ok(c.length === 20 && c.map(q => q.n).join() === PLAN.join() && c.every(q => { const lo = 50 + 10 * Math.floor((q.x - k.x0) / k.bw); return lo <= q.n && q.n < lo + 10; }), '每張卡在對的組');
   const by = {}; c.forEach(q => (by[q.x] = by[q.x] || []).push(q.y)); ok(Object.keys(by).length === 5 && Object.values(by).every(a => a.sort((p, q) => q - p).every((y, i) => near(y, k.base - (i + 0.5) * k.ch))), '一張一張疊好，沒有空格、沒有疊在一起');
   ok(right.every(n => has(draw(5), `>${n} 人<`)), '人數'); }
-ok([[1, 0], [2, 7], [3, 9], [4, 15], [5, 20]].every(([i, n]) => cards(draw(i)).filter(q => q.y > 100).length === n), '每一步掉幾張：0、7、9、15、20');
+ok([[2, 7], [3, 9], [4, 15], [5, 20]].every(([i, n]) => cards(draw(i)).filter(q => q.y > 100).length === n), '每一步掉幾張：7、9、15、20');
+// 第 1 步：20 張散在桌上（還沒有組界），放大以後也不重疊、不出畫面，而且不是照大小排
+{ const s = draw(1), c = cards(s), z = +/scale\(([\d.]+)\) translate\(-/.exec(s)[1], hw = k.cw * z / 2 + 3; ok(c.length === 20 && c.map(q => q.n).join() === PLAN.join() && !has(s, '<line') && z > 1.4 && c.every((a, i) => a.x - hw > 0 && a.x + hw < 640 && a.y > 60 && a.y < k.base && c.slice(i + 1).every(b => Math.abs(a.x - b.x) > 2 * hw || Math.abs(a.y - b.y) > 28 * z)) && [...c].sort((a, b) => Math.round(a.y / 75) - Math.round(b.y / 75) || a.x - b.x).map(q => q.n).join() !== PLAN.join(), '第 1 步：20 張散開'); }
 ok(cards(S.draw({ p: 2.55 }, A.h)).filter(q => q.n === 70).every(q => near(q.x, k.x0 + 2 * k.bw) && q.y > 100) && near(cards(S.draw({ p: 3.78 }, A.h)).find(q => q.n === 80).x, k.x0 + 3 * k.bw), '70、80 停在交界');
 // 途中：同時最多一張在空中，任兩張不重疊
 { let bad = 0; for (let p = 1; p <= 5; p += 0.004) { const c = cards(S.draw({ p }, A.h)); c.forEach((a, i) => c.slice(i + 1).forEach(b => { if (Math.abs(a.x - b.x) < k.cw - 1 && Math.abs(a.y - b.y) < 27) bad++; })); } ok(!bad, '途中卡片不重疊：' + bad); }
@@ -27,6 +29,10 @@ const sum = s => { const o = [0, 0, 0, 0, 0]; bars(s).forEach(b => { o[Math.roun
 ok(sum(draw(6)) === right.join() && [...new Set(bars(draw(6)).map(b => b.x))].sort((a, b) => a - b).every((x, i) => near(x, k.x0 + i * k.bw)), '長條的高＝人數，左右剛好接起來：' + sum(draw(6)));
 ok(sum(draw(7)) === wrong.join() && has(draw(7), '>7 人<', '>5 人<') && (draw(7).match(/>70</g) || []).length === 3 && sum(draw(8)) === right.join(), '錯法的圖 ' + sum(draw(7)) + '，第 8 步搬回來');
 { const s = draw(8), g = [...s.matchAll(/width="27" height="32" rx="0" fill="([^"]*)"/g)].map(m => m[1]); ok(g.length === 20 && g.filter(f => f === C.okL).length === 5 && 5 * 100 / 20 === k.pct && k.pct !== 5 && has(t[7], '5÷20＝25%', '不是 5%') && has(s, '5÷20＝25%') && bars(s, C.okL).length === 1 && bars(s, C.okL)[0].h === 5, '20 格塗 5 格＝25%'); }
+
+// 每一步停下來時圖上的字（數字卡在上面另外比），一個字都不能錯
+{ const AXIS = '50|60|70|80|90|100', WANT = ['最低 52 分|最高 95 分', AXIS + '|每 10 分一組', AXIS + '|70 以上|未滿 80', AXIS + '|80 以上|未滿 90', AXIS + '|2 人|5 人|7 人|4 人|2 人|2＋5＋7＋4＋2＝20', AXIS + '|2 人|5 人|7 人|4 人|2 人|中間沒有空格', AXIS + '|70|70|2 人|4 人|2 人|7 人|5 人|70 放左邊？|未滿 70|不包含 70|✗', AXIS + '|2 人|5 人|7 人|4 人|2 人|全部 20 人|5÷20＝25%|✗ 不是 5%'];
+  WANT.forEach((w, i) => { const g = [...draw(i + 1).replace(/<rect [^>]*width="52" height="28"[^>]*\/><text[^>]*>\d+<\/text>/g, '').matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join('|'); ok(g === w, `第 ${i + 1} 步圖上的字：${g}`); }); }
 
 // 練習
 const [P, Q, R] = S.prac;

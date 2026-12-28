@@ -19,7 +19,10 @@ ok(eq(unit(k.kg, k.len).all, [5, 6]), 'reversed = 5/6 m per kg');
 // 圖
 const rects = i => [...draw(i).matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="\d+" fill="([^"]*)"/g)].map(m => ({ x: +m[1], y: +m[2], w: +m[3], f: m[5] }));
 const bar = i => rects(i).filter(q => q.y === 56), len = a => a.reduce((s, q) => s + q.w, 0), fr = (s, n, d) => (s.match(new RegExp(`>${n}</text><line[^>]*/><text[^>]*>${d}<`, 'g')) || []).length;
-[0, 1, 2].forEach(i => ok(len(bar(i).filter(q => q.f === C.blueL)) === 504 * 2 / 3 && !bar(i).some(q => q.f === C.priL), `step ${i + 1}: iron is 2/3 of 1 m`));
+[0, 2].forEach(i => ok(len(bar(i).filter(q => q.f === C.blueL)) === 504 * 2 / 3 && !bar(i).some(q => q.f === C.priL), `step ${i + 1}: iron is 2/3 of 1 m`));
+{ const d = draw(1), b = rects(1).filter(q => q.f === C.purL), cut = [...d.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)" stroke="([^"]*)" stroke-width="5"/g)].filter(m => m[5] === C.ink).map(m => m.slice(1, 5).map(Number)), at = s => [...d.matchAll(new RegExp(`<g transform="translate\\(([\\d.]+) [\\d.]+\\)[^"]*">(?:<g[^>]*>)*<text[^>]*>${s}</text>`, 'g'))].map(m => +m[1]);
+  ok(!rects(1).some(q => q.f === C.blueL) && b.length === 1 && b[0].x === 68 && b[0].w === 504, 'step 2: no 2/3 m iron, one purple 2 m bar');
+  ok(cut.length === 1 && cut[0].join() === [68 + 504 / 2, b[0].y, 68 + 504 / 2, b[0].y + 84].join() && at('1 公尺').join() === [68 + 126, 68 + 378].join() && d.includes('>2 公尺<'), 'step 2: cut in the middle into two 1 m pieces: ' + cut + ' / ' + at('1 公尺')); }
 [3, 4, 5].forEach(i => { const p = bar(i).filter(q => q.f === C.priL); ok(p.length === 1 && p[0].w === 168 && p[0].x === 68 + 336, `step ${i + 1}: third piece fills the metre`); });
 ok(fr(draw(2), 1, 3) === 2 && fr(draw(2), 2, 5) === 2 + 1 && fr(draw(3), 1, 3) === 3 && fr(draw(3), 2, 5) === 3 + 1, 'each piece is 1/3 m and 2/5 kg');
 ok((draw(4).match(/>一半</g) || []).length === 3 && fr(draw(4), 3, 2) === 1, 'step 5: three halves = 3/2');

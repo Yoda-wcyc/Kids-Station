@@ -26,13 +26,36 @@ const fit = (s, g, tall, n) => { const b = polys(s, C.blueL).map(span), o = poly
 ok(fit(at(4), M, 42, 10) && M.s.every((a, i) => a + M.s[9 - i] === 42) && has(t[5], '3＋39＝42', '7＋35＝42'), '10 根都補到 42');
 ok(fit(at(8), E, 31, 8), '第 9 步 8 根都補到 31');
 // 途中：真的在轉（每根的寬：高不變）、不出框
-[[4, 'cp', M], [8, 's9', E]].forEach(([i, k, g]) => { let turned = 0, inside = true, rigid = true;
-  for (let x = 0; x <= 1.0001; x += 0.05) { const o = polys(at(i, { [k]: x }), C.priL); if (!o.length) continue; const n = o.length, z = o.map(p => dist(p[0], p[1]) / g.w);
+[[4, M], [8, E]].forEach(([i, g]) => { let turned = 0, inside = true, rigid = true;
+  for (let x = 0; x <= 1.0001; x += 0.05) { const o = polys(at(i, { p: i + x }), C.priL); if (!o.length) continue; const n = o.length, z = o.map(p => dist(p[0], p[1]) / g.w);
     rigid = rigid && o.every((p, j) => near(dist(p[1], p[2]) / z[j], g.s[j] * g.u, 1.5)) && Math.max(...z) - Math.min(...z) < 0.01;
     inside = inside && o.flat().every(p => p[0] >= 0 && p[0] <= 640 && p[1] >= 0 && p[1] <= S.H); const a = Math.atan2(o[0][1][1] - o[0][0][1], o[0][1][0] - o[0][0][0]); if (Math.abs(Math.sin(a)) > 0.3) turned++; }
   ok(turned >= 3 && inside && rigid, `第 ${i + 1} 步轉的途中：${turned} 個斜的畫面、框內 ${inside}、沒變形 ${rigid}`); });
 // 第 10 步：每一根比前一根矮 3
 { const r = [...at(9).matchAll(/<rect x="[\d.]+" y="[\d.]+" width="62" height="([\d.]+)" rx="0" fill="([^"]*)"/g)], b = r.filter(m => m[2] === C.blueL).map(m => m[1] / F.u); ok(b.join() === s3.join() && r.filter(m => m[2] === 'none').every(m => m[1] / F.u === 3), '第 10 步柱子'); }
+
+// 每一步停下來時圖上的字，一個字都不能錯
+{ const WANT = [
+  '3|7|11|15|＋4|＋4|＋4|……|公差 4',
+  '3|7|11|15|1|2|3|4|5|6|7|8|9|第 1 項|第 10 項|走 9 步',
+  '3|7|11|15|19|23|27|31|35|39|1|2|3|4|5|6|7|8|9|第 1 項|第 10 項＝|3|＋4×9|＝39|10|43|第 11 項|✗ 第 10 項＝3＋4×10',
+  '3|7|11|15|19|23|27|31|35|39|首項 3|末項 39|3＋7＋……＋39|＝？',
+  '3|7|11|15|19|23|27|31|35|39|剛好補滿',
+  '3|7|11|15|19|23|27|31|35|39|39|35|31|27|23|19|15|11|7|3|每根都是 42|42',
+  '42|10 根|兩份：42×10＝420|第 2 份|第 1 份|一份：420÷2＝210',
+  '10 根|第 1 份|✗ 總和＝420|總和＝(首項＋末項)×項數÷2',
+  '5|8|11|14|17|20|23|26|末項＝|5|＋3×7|＝26|(5＋26)×8÷2|＝124|31',
+  '20|−3|17|−3|14|−3|11|−3|8|−3|5|走 5 步，每步 −3|20|＋(−3)×5|＝5'];
+  ok(WANT.length === S.steps.length, '步數'); WANT.forEach((w, i) => { const g = [...S.draw(A.stateAt(S, i), A.h).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join('|'); ok(g === w, `第 ${i + 1} 步圖上的字：${g}`); }); }
+
+// 動到一半（p＝第幾步演到哪）圖上的字，停格看不到的也要驗
+[[5.2, '3|7|11|15|19|23|27|31|35|39|39|3|＋|39|＝42'],
+  [5.4, '3|7|11|15|19|23|27|31|35|39|39|35|7|＋|35|＝42'],
+  [8.08, '5|首項 5，公差 3'],
+  [8.25, '5|8|11|14|17|20|＋3|＋3|＋3|＋3|＋3|走 7 步'],
+  [8.35, '5|8|11|14|17|20|23|26|＋3|＋3|＋3|＋3|＋3|＋3|＋3|末項＝|5|＋3×7|＝26'],
+  [8.7, '末項＝|5|＋3×7|＝26'],
+  [9.5, '20|−3|17|−3|14|公差 −3']].forEach(([p, w]) => { const g = [...S.draw({ p }, A.h).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join('|'); ok(g === w, `p＝${p} 圖上的字：${g}`); });
 
 // 練習：一步一步走、一項一項加
 const [P, Q, R] = S.prac, one = (p, x, wrong) => { ok(+p.opts[p.ans] === x && p.opts.filter(o => +o === x).length === 1, '答案 ' + x); ok(wrong.length === 3 && wrong.every(w => w !== x && p.opts.includes(String(w)) && p.why.includes(w + ' 是')), '錯選項 ' + wrong); };

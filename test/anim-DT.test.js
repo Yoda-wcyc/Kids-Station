@@ -26,22 +26,35 @@ ok(k.TE.length === 6 && TL.every(x => Math.abs(x - TL[0]) < 1e-9) && k.TE.every(
 
 // 圖
 const lines = s => (s.match(/<line [^>]*>/g) || []).map(r => { const q = a => (new RegExp(` ${a}="([^"]*)"`).exec(r) || [])[1]; return { a: [+q('x1'), +q('y1')], b: [+q('x2'), +q('y2')], c: q('stroke'), w: +q('stroke-width'), dash: q('stroke-dasharray') }; });
-const big = (i, c) => lines(draw(i)).filter(l => l.w === 6.5 && l.c === c), side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+const big = (i, c) => lines(draw(i)).filter(l => l.w === 9 && l.c === c), side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
 const hit = (l, m) => side(l.a, l.b, m.a) * side(l.a, l.b, m.b) < 0 && side(m.a, m.b, l.a) * side(m.a, m.b, l.b) < 0, dir = l => [l.b[0] - l.a[0], l.b[1] - l.a[1]], par2 = (l, m) => { const p = dir(l), q = dir(m); return Math.abs(p[0] * q[1] - p[1] * q[0]) / Math.hypot(...p) / Math.hypot(...q) < 0.01; };
 [0, 1, 2, 3, 4, 5].forEach(i => ok(big(i, C.pri).length === 1, `step ${i + 1}: only AB is orange`));
 ok(big(1, C.blue).length === 3 && big(1, C.blue).every(l => par2(l, big(1, C.pri)[0])), 'step 2: 3 blue edges, same direction');
 ok(big(2, C.ok).length === 4 && big(2, C.ok).every(l => { const o = big(2, C.pri)[0]; return [o.a, o.b].some(p => A.h.dist(p, l.a) < 0.3); }), 'step 3: 4 green edges start at A or B');
 { const [o, p] = [big(3, C.pri)[0], big(3, C.pur)[0]]; ok(big(3, C.pur).length === 1 && hit(o, p), 'step 4: CG really crosses AB on the picture');
-  const c = /<circle cx="([\d.]+)" cy="([\d.]+)" r="22"/.exec(draw(3)), q = [+c[1], +c[2]]; ok(Math.abs(side(o.a, o.b, q)) / A.h.dist(o.a, o.b) < 0.5 && Math.abs(side(p.a, p.b, q)) / A.h.dist(p.a, p.b) < 0.5, 'step 4: the ring is on the crossing');
-  ok(!hit(big(4, C.pri)[0], big(4, C.pur)[0]) && lines(draw(4)).filter(l => l.c === C.no).length === 2, 'step 5: after turning they do not cross, arrows on BC'); }
-ok(big(5, C.pur).length === 4 && big(7, C.blue).length === 4 && big(8, C.pri).length === 4, 'steps 6, 8, 9: 4 edges each');
-{ const [o, b, g] = [big(6, C.pri)[0], big(6, C.blue)[0], lines(draw(6)).find(l => l.c === C.mute)], c = /<circle cx="([\d.]+)" cy="([\d.]+)" r="9"/.exec(draw(6)), q = [+c[1], +c[2]]; ok(par2(o, b) && !hit(o, b) && hit(o, g) && Math.abs(side(o.a, o.b, q)) / A.h.dist(o.a, o.b) < 0.5 && Math.abs(side(g.a, g.b, q)) / A.h.dist(g.a, g.b) < 0.5, 'step 7: parallel pair, tilted line meets at the red dot'); }
-ok(big(9, C.pri).length === 1 && big(9, C.pur).length === 1, 'step 10: 1 orange, 1 purple');
+  const c = /<circle cx="([\d.]+)" cy="([\d.]+)" r="26"/.exec(draw(3)), q = [+c[1], +c[2]]; ok(Math.abs(side(o.a, o.b, q)) / A.h.dist(o.a, o.b) < 0.5 && Math.abs(side(p.a, p.b, q)) / A.h.dist(p.a, p.b) < 0.5, 'step 4: the ring is on the crossing');
+  ok(!hit(big(4, C.pri)[0], big(4, C.pur)[0]) && lines(draw(4)).filter(l => l.c === C.ink && l.w === 7).length === 2, 'step 5: after turning they do not cross, arrows on BC');
+  const tip = [...draw(4).matchAll(/<path d="M([\d.]+) ([\d.]+)L[^"]*Z" fill="([^"]*)"/g)].filter(m => m[3] === C.ink).map(m => [+m[1], +m[2]]), B = big(4, C.pri)[0].b, G0 = big(4, C.pur)[0].a; ok(tip.length === 2 && A.h.dist(tip[0], B) < 0.3 && A.h.dist(tip[1], G0) < 0.3, 'step 5: the arrow runs from B to C'); }
+ok(big(5, C.pur).length === 4 && big(5, C.pur).every(l => { const o = big(5, C.pri)[0]; return !par2(l, o) && [o.a, o.b].every(p => A.h.dist(p, l.a) > 5 && A.h.dist(p, l.b) > 5); }) && big(7, C.pri).length === 4 && big(7, C.ink).length === 2 && big(8, C.pri).length === 4, 'steps 6, 8, 9: 4 edges each; EF, FG black');
+{ const [o, b, g] = [big(6, C.pri)[0], big(6, C.blue)[0], lines(draw(6)).find(l => l.c === C.ink && l.w === 6 && l.dash)], c = /<circle cx="([\d.]+)" cy="([\d.]+)" r="13"/.exec(draw(6)), q = [+c[1], +c[2]]; ok(par2(o, b) && !hit(o, b) && hit(o, g) && Math.abs(side(o.a, o.b, q)) / A.h.dist(o.a, o.b) < 0.5 && Math.abs(side(g.a, g.b, q)) / A.h.dist(g.a, g.b) < 0.5, 'step 7: parallel pair, tilted line meets at the green dot'); }
+ok(big(9, C.pri).length === 1 && big(9, C.pur).length === 1 && big(9, C.ok).length === 4 && !hit(big(9, C.pri)[0], big(9, C.pur)[0]) && big(9, C.ok).every(l => { const o = big(9, C.pri)[0], n = p => A.h.dist(p, o.a) < 0.3 || A.h.dist(p, o.b) < 0.3; return n(l.a) !== n(l.b); }), 'step 10: 1 orange, 4 green touching it, 1 purple');
+ok(big(5, C.blue).length === 3 && big(5, C.blue).every(l => par2(l, big(5, C.pri)[0])) && big(5, C.ok).length === 4 && big(5, C.ok).every(l => { const o = big(5, C.pri)[0]; return [o.a, o.b].some(p => A.h.dist(p, l.a) < 0.3); }), 'step 6: 3 blue parallel, 4 green meeting');
+// 第 9 步：粗橘線只有上面 4 條（都比底面高），下面那一圈是細虛線
+{ const low = [...draw(8).matchAll(/<path [^>]*>/g)].map(m => m[0]).filter(x => x.includes(`stroke="${C.pri}"`)); ok(big(8, C.pri).every(l => Math.max(l.a[1], l.b[1]) < 180) && low.length === 1 && / stroke-width="3.5"/.test(low[0]) && /stroke-dasharray/.test(low[0]), 'step 9: only the 4 top edges are thick orange'); }
 // 看不到的稜：長方體固定 3 條虛線
-[0, 4].forEach(i => ok(lines(draw(i)).filter(l => l.w === 1.8 && l.dash).length === 3, `step ${i + 1}: 3 hidden edges`));
+[0, 4].forEach(i => ok(lines(draw(i)).filter(l => l.w === 3 && l.dash).length === 3, `step ${i + 1}: 3 hidden edges`));
 
 // 說明文字
-ok(has(t[0], '12 條稜', '11 條') && has(t[1], '3 條', '平行') && has(t[2], '4 條', '相交') && has(t[3], '剩下 4 條') && has(t[5], '歪斜', '4 條') && has(draw(5), `3＋4＋4＝${3 + 4 + 4}`) && has(t[7], 'EF、FG') && has(t[8], '4 條') && has(t[9], '6 條稜', '有 4 條', '1 條'), 'step text');
+ok(has(t[0], '12 條稜', '11 條') && has(t[1], '3 條', '平行') && has(t[2], '4 條', '相交') && has(t[3], '剩下 4 條') && has(t[5], '歪斜', '4 條') && k.PAR.length + k.MEET.length + k.SKEW.length === 11 && has(t[7], 'EF、FG') && has(t[8], '4 條') && has(t[9], '6 條稜', '有 4 條', '1 條'), 'step text');
+
+const words = i => [...draw(i).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join('|');
+['A|B|12 條稜|先拿 AB|還有 11 條', 'A|B|平行|3 條', 'A|B|碰在 A　2 條|碰在 B　2 條|相交 4 條|都垂直', 'A|B|C|G|圖上交叉了|相交？', 'A|B|C|G|隔著 BC|沒有碰到', 'A|B|C|G|平行 3 條|相交 4 條|歪斜 4 條|一共 11 條', 'AB|DC|碰到|平行|空間才有歪斜', 'B|G|E|F|BF|垂直底面|直立的 4 條', '一樣遠|平行底面|4 條', '6 條稜|相交 4 條|歪斜 1 條'].forEach((w, i) => ok(words(i) === w, `step ${i + 1} words: ${words(i)}`));   // 每一步停下來時圖上的字，一個字都不能錯
+
+// 動到一半的畫面：[p, 該有的字]，還沒講到的不可以先出現
+const wordsAt = p => [...S.draw({ p }, A.h).matchAll(/>([^<]*)<\/text>/g)].map(m => m[1]).join('|');
+[[1.45, 'A|B|平行|1 條'], [1.65, 'A|B|平行|2 條'], [3.3, 'A|B|C|G'], [4.4, 'A|B|C|G'], [5.5, 'A|B|C|G'], [6.4, 'AB|DC|平行'], [8.5, ''], [9.65, '6 條稜|相交 4 條']].forEach(([p, w]) => ok(wordsAt(p) === w, `at ${p}: ${wordsAt(p)}`));
+{ const one = (p, c) => lines(S.draw({ p }, A.h)).filter(l => l.w === 9 && l.c === c); ok(one(1.45, C.blue).length === 2 && one(1.45, C.blue).every(l => par2(l, one(1.45, C.pri)[0])), 'halfway through step 2: 1 landed, 1 moving, both parallel to AB');
+  ok(hit(one(4.1, C.pri)[0], one(4.1, C.pur)[0]) && !hit(one(4.45, C.pri)[0], one(4.45, C.pur)[0]), 'step 5: they cross before the turn, not after'); }
 
 // 練習
 const [a, b, c] = S.prac, n = P => +/\d+/.exec(P.opts[P.ans])[0], cnt = r => by(k.BOX, E, 'CG', r).length, wrong = (P, xs) => xs.every(x => x !== n(P) && P.opts.includes(x + ' 條') && P.why.includes(x + ' 條')) && P.opts.length === xs.length + 1;

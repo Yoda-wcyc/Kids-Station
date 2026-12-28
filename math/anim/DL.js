@@ -1,4 +1,5 @@
-/* anim/DL.js — 🎬 DL 外心：到三個頂點一樣遠（九上 3-2）：三個小鎮蓋車站，中垂線上的點到兩端一樣遠 → 三條交在外心 → 直角在斜邊中點、鈍角跑到外面。DL、DM、DN 用同一個三角形 13、14、15；中垂線藍、角平分線紫、中線橘。介面見 math/anim.js 檔頭。 */
+/* anim/DL.js — 🎬 DL 外心：到三個頂點一樣遠（九上 3-2）：三個小鎮蓋車站，中垂線上的點到兩端一樣遠 → 三條交在外心 → 直角在斜邊中點、鈍角跑到外面。DL、DM、DN 用同一個三角形 13、14、15；中垂線、角平分線是紫色虛線，中線是藍色實線。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法（look: 2）：旁白、數字、練習跟原版一樣，只換畫法。 */
 (function (G) {
   'use strict';
   // 三角形的坐標（y 往上）：0 銳角 13、14、15；1 直角 6、8、10；2 把 C 壓低變鈍角
@@ -10,76 +11,101 @@
   };
   const O0 = circ(TRI[0]);
   const S = {
-    id: 'DL', title: '外心：到三個頂點一樣遠', icon: '📍', H: 420,
+    id: 'DL', title: '外心：到三個頂點一樣遠', icon: '📍', H: 384, look: 2,
     key: { tri: TRI, bad: BAD },
-    // p：車站走到哪；l1～l3：三條中垂線；eq：理由一行一行出來；ci：畫圓；sh：三角形換形狀；ar：半圈的弧；wr：錯法；sum：最後的比較
-    v0: { in: 0, p: 0, l1: 0, l2: 0, l3: 0, eq: 0, ci: 0, sh: 0, ar: 0, wr: 0, sum: 0 },
+    v0: { p: 0 },   // p＝演到第幾步，每一步 0→1 的時間在 draw 裡自己分
     steps: [
-      { t: '三個小鎮要合蓋一個車站，到三鎮要一樣遠。先隨便放：三條路不一樣長。', v: { in: 1, p: 1 }, ms: 2200 },
-      { t: '先看 A、B。車站在 ~{AB} 的中垂線上滑動，不管滑到哪，到 A、B 都一樣遠（八年級學過）。', v: { p: 2, l1: 1 }, ms: 3600, lin: ['p'] },
-      { t: '再畫 ~{BC} 的中垂線，兩條交在 O。把車站搬到 O，三條路看起來一樣長了。', v: { p: 3, l2: 1 }, ms: 2800 },
-      { t: '理由：OA＝OB，OB＝OC，所以 OA＝OC。O 也在 ~{CA} 的中垂線上，三條一定交在同一點。', v: { eq: 3, l3: 1 }, ms: 3000, lin: ['eq'] },
-      { t: '用 OA 當半徑畫圓，三個頂點都在圓上。O 叫做外心，就是外接圓的圓心。', v: { eq: 0, ci: 1 }, ms: 2400 },
-      { t: '換成邊長 6、8、10 的直角三角形。三條中垂線跟著動，外心跑到斜邊的中點，半徑是 5。', v: { sh: 1 }, ms: 2800 },
-      { t: '理由：∠C 是 90 度，對的弧是 180 度，剛好半圈。所以斜邊就是直徑，圓心在斜邊的中點。', v: { ar: 1 }, ms: 2400 },
-      { t: '把 C 壓低，變成鈍角三角形。錯法是把外心還留在裡面：到三個頂點明明不一樣遠！', v: { sh: 2, ar: 0, ci: 0, l1: 0, l2: 0, l3: 0, wr: 1 }, ms: 2400 },
-      { t: '照樣畫三條中垂線，交點跑到三角形外面了。這個 O 到三個頂點才一樣遠。', v: { wr: 0, l1: 1, l2: 1, l3: 1, ci: 1 }, ms: 2800 },
-      { t: '比一比：銳角三角形的外心在裡面，直角三角形在斜邊的中點，鈍角三角形在外面。', v: { sum: 4 }, ms: 3000, lin: ['sum'] }
+      { t: '三個小鎮要合蓋一個車站，到三鎮要一樣遠。先隨便放：三條路不一樣長。', v: { p: 1 }, ms: 3200, lin: ['p'] },
+      { t: '先看 A、B。車站在 ~{AB} 的中垂線上滑動，不管滑到哪，到 A、B 都一樣遠（八年級學過）。', v: { p: 2 }, ms: 4400, lin: ['p'] },
+      { t: '再畫 ~{BC} 的中垂線，兩條交在 O。把車站搬到 O，三條路看起來一樣長了。', v: { p: 3 }, ms: 3400, lin: ['p'] },
+      { t: '理由：OA＝OB，OB＝OC，所以 OA＝OC。O 也在 ~{CA} 的中垂線上，三條一定交在同一點。', v: { p: 4 }, ms: 4600, lin: ['p'] },
+      { t: '用 OA 當半徑畫圓，三個頂點都在圓上。O 叫做外心，就是外接圓的圓心。', v: { p: 5 }, ms: 4200, lin: ['p'] },
+      { t: '換成邊長 6、8、10 的直角三角形。三條中垂線跟著動，外心跑到斜邊的中點，半徑是 5。', v: { p: 6 }, ms: 4000, lin: ['p'] },
+      { t: '理由：∠C 是 90 度，對的弧是 180 度，剛好半圈。所以斜邊就是直徑，圓心在斜邊的中點。', v: { p: 7 }, ms: 4400, lin: ['p'] },
+      { t: '把 C 壓低，變成鈍角三角形。錯法是把外心還留在裡面：到三個頂點明明不一樣遠！', v: { p: 8 }, ms: 4600, lin: ['p'] },
+      { t: '照樣畫三條中垂線，交點跑到三角形外面了。這個 O 到三個頂點才一樣遠。', v: { p: 9 }, ms: 4600, lin: ['p'] },
+      { t: '比一比：銳角三角形的外心在裡面，直角三角形在斜邊的中點，鈍角三角形在外面。', v: { p: 10 }, ms: 4800, lin: ['p'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, half = x => c1(x * 2 - 1), T = (x, y, s, o) => h.math(x, y, s, Object.assign({ size: 26, anchor: 'start' }, o));
-      // 從 a0 開始掃 sw（弧度）的弧，分兩半畫，整圈也畫得出來
-      const arc = (c, r, a0, sw, o) => { const q = a => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)].map(n => Math.round(n * 10) / 10).join(' '), to = `A${Math.round(r * 10) / 10} ${Math.round(r * 10) / 10} 0 0 ${sw > 0 ? 1 : 0} `; return Math.abs(sw) < 0.02 ? '' : h.path('M' + q(a0) + to + q(a0 + sw / 2) + to + q(a0 + sw), o); };
-      let s = '';
-      const k1 = c1(v.sh), k2 = c1(v.sh - 1), U = h.lerp(19, 27, k1), OX = 44, OY = h.lerp(272, 182, k1 * k1);
-      const tri = TRI[0].map((p, i) => h.mix(h.mix(p, TRI[1][i], k1), TRI[2][i], k2)), at = p => [OX + p[0] * U, OY - p[1] * U];
-      const P = tri.map(at), o = at(circ(tri)), R = h.dist(o, P[0]);
-      // 車站的路線：亂放 → 跳到 AB 的中垂線上滑 → 滑到 O
-      const m = O0[0], leg = v.p <= 1 ? h.mix([2.5, 3], [3.5, 5], c1(v.p)) : v.p <= 1.3 ? h.mix([3.5, 5], [m, 1], (v.p - 1) / 0.3) : v.p <= 2 ? h.mix([m, 1], [m, 7], (v.p - 1.3) / 0.7) : h.mix([m, 7], O0, half(v.p - 2));
-      const st = v.sh > 0 ? o : at(leg), W = at(BAD), wr = half(v.wr), real = c1(1 - v.wr * 2);
-      let g = h.poly(P, { fill: C.paper, c: C.ink, w: 4 });
-      // 三條中垂線（藍）：從邊的外面一點，畫過圓心
-      const old = c1(1 - v.wr * 3), ln = k => v.sh > 1 ? half(k) : k;                        // 演錯法時，中垂線和圓整組淡掉
-      const bis = (a, b, far, k, n, to = 0) => {
-        if (k < 0.01) return '';
-        const M = h.mix(a, b, 0.5), L = h.dist(a, b); let u = [(b[1] - a[1]) / L, (a[0] - b[0]) / L];
-        if ((far[0] - M[0]) * u[0] + (far[1] - M[1]) * u[1] < 0) u = [-u[0], -u[1]];
-        const t = (o[0] - M[0]) * u[0] + (o[1] - M[1]) * u[1], t0 = Math.min(0, t) - 26, t1 = Math.max(0, t, to) + 44, q = x => [M[0] + u[0] * x, M[1] + u[1] * x];
-        return h.seg(q(t0), q(t0 + (t1 - t0) * k), { c: C.blue, w: 4 }) + h.right(M, b, q(60), { c: C.blue, s: 12, op: half(k) }) + h.g(half(k), h.tick(a, b, n, { at: 0.25, s: 8 }) + h.tick(a, b, n, { at: 0.75, s: 8 }));
+      const C = h.C, on = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = on(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), t = v.p - N + 1;   // 第 N 步演到 t（0～1）
+      const pop = (x, y, k, s, z, c) => { const m = (a, b) => h.math(a, b + z * 0.36, s, { size: z, fill: c }); return k >= 1 ? m(x, y) : h.pop(x, y, k, m(0, 0)); };   // 彈出來的字，(x, y)＝正中央
+      const say = (y, a, s, z, c, x) => pop(x || 524, y, on(t, a, a + 0.1), s, z || 40, c);
+      const dot = (p, r, c) => h.circ(p[0], p[1], r, { fill: c, c: C.ink, w: 3 });
+      const R0 = 165, G0 = [205, 208], deg = p => Math.atan2(p[1], p[0]), rel = i => { const c = circ(TRI[i]); return TRI[i].map(p => deg([p[0] - c[0], p[1] - c[1]])); };
+      // 中垂線：紫色虛線（跟 BN 同一種畫法）＋直角記號，邊的兩半畫一樣多撇（n＝幾撇，-1＝不畫撇，0＝連直角也不畫）。to＝線的另一頭要蓋過的點
+      const bis = (a, b, to, k, n, w) => {
+        if (k <= 0) return '';
+        const M = h.mix(a, b, 0.5), L = h.dist(a, b), u = [(b[1] - a[1]) / L, (a[0] - b[0]) / L], q = x => [M[0] + u[0] * x, M[1] + u[1] * x], s = (to[0] - M[0]) * u[0] + (to[1] - M[1]) * u[1], z = s < 0 ? -1 : 1, x0 = -26 * z, x1 = s + 34 * z;
+        return h.seg(q(x0), q(x0 + (x1 - x0) * k), { c: C.pur, w: w || 6, dash: w ? '9 8' : '14 10' }) + (n ? h.g(on(k, 0.4, 0.6), (Math.abs(s) > 30 ? h.right(M, b, q(40 * z), { c: C.pur, s: 20, w: 5 }) : '') + (n > 0 ? h.tick(a, b, n, { at: 0.27, s: 11 }) + h.tick(a, b, n, { at: 0.73, s: 11 }) : '')) : '');
       };
-      g += h.g(old, bis(P[0], P[1], P[2], v.sh ? ln(v.l1) : c1(v.l1 * 3), 1, v.sh ? 0 : leg[1] * U) + bis(P[1], P[2], P[0], ln(v.l2), 2) + bis(P[2], P[0], P[1], ln(v.l3), 3));
-      // 外接圓、直角三角形的半圈
-      g += h.g(old, v.ci > 0.995 ? h.circ(o[0], o[1], R, { fill: 'none', c: C.ok, w: 4 }) : arc(o, R, Math.atan2(P[0][1] - o[1], P[0][0] - o[0]), Math.PI * 2 * v.ci, { c: C.ok, w: 4 }));
-      const rt = c1(k1 * 5 - 4) * c1(1 - k2 * 3);              // 真的變成直角才標 90 度和邊長
-      if (rt > 0.01) {
-        const q = (a, b, t, d, x) => { const e = h.mix(P[a], P[b], t), L = h.dist(P[a], P[b]); return h.text(e[0] - (P[b][1] - P[a][1]) / L * d, e[1] + (P[b][0] - P[a][0]) / L * d + 9, x, { size: 26, op: rt }); };
-        g += h.right(P[2], P[0], P[1], { op: rt }) + q(0, 2, 0.37, 22, '6') + q(2, 1, 0.65, 20, '8') + q(0, 1, 0.34, 20, '10');
-        if (v.ar > 0.01) g += h.g(rt, arc(o, R, Math.PI, -Math.PI * v.ar, { c: C.pri, w: 9 }) + h.seg(P[0], P[1], { c: C.ok, w: 7, op: half(v.ar) }) + h.text(o[0], o[1] + R - 24, '180°', { size: 26, fill: C.pri, op: half(v.ar) }));
+      const arc = (c, r, a0, sw, o) => { const q = a => [c[0] + r * Math.cos(a), c[1] + r * Math.sin(a)].map(n => Math.round(n * 10) / 10).join(' '), to = `A${r.toFixed(1)} ${r.toFixed(1)} 0 0 ${sw > 0 ? 1 : 0} `; return Math.abs(sw) < 0.02 ? '' : h.path('M' + q(a0) + to + q(a0 + sw / 2) + to + q(a0 + sw), o); };   // 分兩半畫，整圈也畫得出來
+
+      // ── 最後：三種三角形排在一起，一個一個畫中垂線找外心 ──
+      if (N === 10) return h.band(0, C.blueL) + [['銳角', '在裡面'], ['直角', '斜邊中點'], ['鈍角', '在外面']].map((w, i) => {
+        const a = i * 0.3, c = circ(TRI[i]), r = 92, z = r / Math.hypot(c[0], c[1]), o = [109 + i * 211, 192], q = TRI[i].map(p => [o[0] + (p[0] - c[0]) * z, o[1] - (p[1] - c[1]) * z]), d = E(t, a, a + 0.16), e = on(t, a + 0.18, a + 0.24);
+        return pop(o[0], 40, 1, w[0], 44) + h.poly(q, { fill: C.priL, c: C.ink, w: 5 }) + [0, 1, 2].map(j => bis(q[j], q[(j + 1) % 3], o, d, 0, 5)).join('') + arc(o, r, -Math.PI / 2, Math.PI * 2 * E(t, a + 0.12, a + 0.24), { c: C.blue, w: 5 }) + h.pop(o[0], o[1], e, h.circ(0, 0, 11, { fill: C.ok, c: C.ink, w: 3 })) + pop(o[0], 342, on(t, a + 0.2, a + 0.28), w[1], 42, C.ok);
+      }).join('');
+
+      // ── 三角形：前 7 步三個頂點都在同一個圓上走，圓心 O 不用動；第 8 步把 C 往下壓，第 9 步縮小才放得下外面的圓 ──
+      const late = N > 7, zoom = N === 9 ? E(t, 0, 0.12) : 0, low = N === 8 ? E(t, 0.02, 0.34) : 1, m = N < 6 ? 0 : N === 6 ? E(t, 0.02, 0.42) : 1;
+      const r0 = rel(0), r1 = rel(1), full = r => r.map((a, i) => i === 0 && a < 0 ? a + 2 * Math.PI : a), a0 = full(r0), a1 = full(r1), u = h.lerp(33, 26, zoom), OX = h.lerp(40, 75, zoom), OY = h.lerp(208, 168, zoom), at = p => [OX + p[0] * u, OY - p[1] * u];
+      const P = late ? [0, 1, 2].map(i => at(h.mix(TRI[1][i], TRI[2][i], low))) : a0.map((a, i) => { const b = h.lerp(a, a1[i], m); return [G0[0] + R0 * Math.cos(b), G0[1] - R0 * Math.sin(b)]; });
+      const O = N === 9 ? at(circ(TRI[2])) : G0, R = h.dist(O, P[0]), U0 = R0 / Math.hypot(O0[0], O0[1]), old = p => [G0[0] + (p[0] - O0[0]) * U0, G0[1] - (p[1] - O0[1]) * U0];   // old：第 1～5 步的坐標 → 圖上的點
+      let g = h.poly(P, { fill: C.priL, c: C.ink, w: 5 });
+
+      // 中垂線
+      const k1 = N === 2 ? E(t, 0, 0.16) : N === 9 ? E(t, 0.1, 0.2) : 1, k2 = N === 3 ? E(t, 0, 0.22) : N === 9 ? E(t, 0.18, 0.28) : 1, k3 = N === 4 ? E(t, 0.6, 0.8) : N === 9 ? E(t, 0.26, 0.36) : 1;
+      const far = N === 2 ? old([7, 7.6]) : N === 3 ? h.mix(old([7, 7.6]), O, E(t, 0.24, 0.5)) : O;
+      const mk = n => N < 6 ? n : N === 9 ? -1 : 0;   // 後半圖比較小，記號少畫一點
+      if (N > 1 && N !== 8) g += h.g(N === 7 ? 0.55 : 1, bis(P[0], P[1], far, k1, N === 9 ? -1 : 1) + (N > 2 ? bis(P[1], P[2], O, k2, mk(2)) : '') + (N > 3 ? bis(P[2], P[0], O, k3, mk(3)) : ''));
+
+      // 外接圓：第 5 步從 A 開始繞一圈
+      const sw = N === 5 ? E(t, 0.04, 0.6) : N === 9 ? E(t, 0.58, 0.84) : 1, from = deg([P[0][0] - O[0], P[0][1] - O[1]]);
+      if (N > 4 && N !== 8) g += h.g(N === 7 ? 0.55 : 1, sw < 1 ? arc(O, R, from, Math.PI * 2 * sw, { c: C.blue, w: 6 }) : h.circ(O[0], O[1], R, { fill: 'none', c: C.blue, w: 6 }));
+
+      // 車站走到哪：亂放 → AB 的中垂線上滑 → 兩條線的交點
+      const s1 = N === 2 ? h.mix(h.mix([3.5, 5], [7, 1], E(t, 0.14, 0.28)), [7, 7], E(t, 0.34, 0.86)) : [7, 7], st = N === 1 ? old([3.5, 5]) : N === 2 ? old(s1) : N === 3 ? h.mix(old([7, 7]), O, E(t, 0.24, 0.5)) : N === 8 ? at(BAD) : O;
+      const D = P.map(p => h.dist(st, p)), same = i => D.some((e, j) => j !== i && Math.abs(e - D[i]) < 0.6), col = i => N === 8 ? C.no : same(i) ? C.ok : C.pri;
+      const grow = i => N === 1 ? E(t, 0.12 + i * 0.14, 0.24 + i * 0.14) : N === 8 ? E(t, 0.48 + i * 0.08, 0.56 + i * 0.08) : N === 9 ? E(t, 0.42 + i * 0.05, 0.5 + i * 0.05) : 1;
+      const hot = i => N === 4 ? (t < 0.2 ? i < 2 : t < 0.4 ? i > 0 : t < 0.6 ? i !== 1 : true) : true;   // 第 4 步：講到哪兩條，哪兩條變粗
+      const thin = N === 7 ? 0 : 1;
+      if (thin) P.forEach((p, i) => { const k = grow(i); if (k > 0) g += h.seg(st, h.mix(st, p, k), { c: col(i), w: hot(i) ? 9 : 5, op: hot(i) ? 1 : 0.55 }); });
+      if (N === 5 && t < 0.62) g += h.seg(O, [O[0] + R * Math.cos(from + Math.PI * 2 * sw), O[1] + R * Math.sin(from + Math.PI * 2 * sw)], { c: C.blue, w: 6 });   // 半徑帶著筆繞
+
+      // 直角三角形：直角、邊長、半圈
+      if (N === 6 || N === 7) {
+        const k = N === 6 ? on(t, 0.44, 0.52) : 1, side = (x, y, s, a) => N === 6 ? pop(x, y, on(t, a, a + 0.08), s, 36) : '';
+        g += h.g(k, h.right(P[2], P[0], P[1], { s: 24, w: N === 7 ? 7 : 5, c: N === 7 ? C.pri : C.ink })) + side(107, 163, '6', 0.48) + side(278, 162, '8', 0.52) + side(205, 270, '10', 0.56) + (N === 6 ? h.g(on(t, 0.54, 0.6), h.path(`M${P[0][0].toFixed(1)} 228V246H${P[1][0].toFixed(1)}V228`, { c: C.ink, w: 4 })) : '');
+        if (N === 7) g += arc(O, R, Math.PI, -Math.PI * E(t, 0.16, 0.46), { c: C.pri, w: 13 }) + h.seg(P[0], h.mix(P[0], P[1], E(t, 0.54, 0.72)), { c: C.ok, w: 11, op: t > 0.54 ? 1 : 0 }) + pop(205, 326, on(t, 0.44, 0.54), '180°', 44, C.pri);
       }
-      // 車站到三鎮的路；錯的點用紅色
-      const road = (q, c, op) => h.g(op, P.map(p => h.seg(q, p, { c, w: 3.5, dash: '9 7' })).join(''));
-      g += road(st, C.ok, real) + road(W, C.no, wr);
-      g += h.circ(st[0], st[1], 9, { fill: C.ok, c: C.paper, w: 2, op: real }) + h.text(st[0] + h.lerp(16, 32, k2), st[1] + h.lerp(h.lerp(-32, 36, k1), 6, k2) + 9, 'O', { size: 26, fill: C.ok, halo: 1, op: real * half(v.p - 2) * c1(Math.abs(k1 - 0.5) * 4 - 1) });
-      g += h.circ(W[0], W[1], 9, { fill: C.no, c: C.paper, w: 2, op: wr });
-      P.forEach((p, i) => { g += h.pt(p, 'ABC'[i], { r: 7, size: 26, dx: (p[0] - o[0]) / R * 25, dy: (p[1] - o[1]) / R * 25 }); });
-      // 右邊：三條路排在一起比長短（跟圖上同一個比例）；一樣長的變綠色
-      const X = 382, bx = 446, five = rt * half(v.ci);
-      const bar = (q, op, bad) => { const D = P.map(p => h.dist(q, p) / U); return h.g(op, D.map((d, i) => { const eq = D.some((e, j) => j !== i && Math.abs(e - d) < 0.06), y = 82 + i * 44; return T(X, y + 20, '到 ' + 'ABC'[i]) + h.rect(bx, y, d * U * 0.72, 22, { fill: bad ? C.noL : eq ? C.okL : C.paper, c: bad ? C.no : eq ? C.ok : C.ink, w: 3, rx: 4 }) + T(bx + d * U * 0.72 + 14, y + 20, '5', { op: bad ? 0 : five }); }).join('')); };
-      const eqs = (a, k, y) => a.map((x, i) => T(X, y + i * 44, x[0], { fill: x[1], op: c1(k - i) })).join('');
-      g += T(X, 50, '路有多長', { op: real }) + T(X, 50, '✗ 不一樣長', { fill: C.no, op: wr }) + bar(st, real, 0) + bar(W, wr, 1);
-      g += eqs([['OA＝OB', C.blue], ['OB＝OC', C.blue], ['所以 OA＝OC', C.ok]], v.eq, 262);
-      const nm = half(v.ci) * c1(1 - v.sh * 3) * c1(1 - v.eq * 4), rm = rt * c1(1 - v.ar * 5), out = c1(k2 * 4 - 3) * half(v.ci) * half(v.l1);
-      g += T(X, 272, 'O 是外心', { size: 30, fill: C.ok, op: nm }) + T(X, 316, '外接圓的圓心', { op: nm });
-      g += T(X, 272, 'O 在斜邊的中點', { size: 28, fill: C.ok, op: rm }) + T(X, 316, '半徑是 5', { op: rm });
-      g += eqs([['∠C＝90°', C.ink], ['對的弧＝180°', C.pri], ['斜邊＝直徑', C.ok], ['半徑＝10÷2＝5', C.ink]], (v.ar * 5 - 1) * c1(1 - k2 * 3), 258);
-      g += T(X, 272, 'O 在三角形', { size: 28, fill: C.ok, op: out }) + T(X, 314, '的外面', { size: 28, fill: C.ok, op: out });
-      s += h.g(c1(v.in * 6) * c1(1 - v.sum), g);
-      // 三種三角形：外接圓畫成一樣大
-      if (v.sum > 1) [['銳角', '在裡面'], ['直角', '斜邊的中點'], ['鈍角', '在外面']].forEach((w, i) => {
-        const c = circ(TRI[i]), r = 88, z = r / Math.hypot(c[0], c[1]), x = 110 + i * 210, y = 190, q = TRI[i].map(p => [x + (p[0] - c[0]) * z, y - (p[1] - c[1]) * z]);
-        s += h.g(c1(v.sum - 1 - i), h.text(x, 60, w[0], { size: 30 }) + h.circ(x, y, r, { fill: 'none', c: C.ok, w: 4 }) + h.poly(q, { c: C.ink, w: 4 }) + [0, 1, 2].map(j => h.seg(h.mix(q[j], q[(j + 1) % 3], 0.5), [x, y], { c: C.blue, w: 4 })).join('') + h.circ(x, y, 8, { fill: C.ok }) + h.text(x, y + (i ? 36 : -16), 'O', { size: 26, fill: C.ok }) + h.text(x, 330, w[1], { size: 28, fill: C.ok }));
+
+      // 三個小鎮（房子裡寫名字）；第 6 步起只剩名字
+      const hs = N < 6 ? 1 : 0;
+      P.forEach((p, i) => {
+        const w = N === 9 ? [[-27, 0], [27, 0], [0, -26]][i] : late || N > 5 ? [[-23, 0], [24, 0], [0, -26]][i] : [[-30, 16], [30, 16], [-44, -8]][i], q = [p[0] + w[0], p[1] + w[1]], k = N === 1 ? on(t, -0.06 + i * 0.03, 0.02 + i * 0.03) : 1;
+        g += h.pop(q[0], q[1], k, hs ? h.poly([[-21, 24], [-21, -6], [0, -24], [21, -6], [21, 24]], { fill: C.paper, c: C.ink, w: 4 }) + h.text(0, 19, 'ABC'[i], { size: 32 }) : h.text(0, 13, 'ABC'[i], { size: 36 })) + dot(p, 8, C.ink);
       });
-      return s;
+      // 車站；搬到交點以後改叫 O
+      const toO = N === 3 ? on(t, 0.6, 0.68) : N < 3 ? 0 : 1;
+      if (N === 8) g += h.pop(st[0], st[1], on(t, 0.42, 0.5), h.circ(0, 0, 11, { fill: C.no, c: C.ink, w: 3 }));
+      else if (toO < 1) g += h.pop(st[0], st[1], N === 1 ? on(t, 0.04, 0.12) : 1, h.circ(0, 0, 24, { fill: C.ok, c: C.ink, w: 4 }) + h.text(0, 11.5, '站', { size: 32, fill: h.T.on }));
+      else g += h.pop(O[0], O[1], N === 9 ? on(t, 0.36, 0.44) : 1, h.circ(0, 0, 11, { fill: C.ok, c: C.ink, w: 3 }));
+      if (toO > 0 && N !== 8) { const d = N === 9 ? [34, 14] : N > 5 ? [h.lerp(34, 40, m), h.lerp(4, -17, m)] : [34, 4]; g += h.pop(O[0] + d[0], O[1] + d[1], N === 3 ? toO : N === 9 ? on(t, 0.4, 0.48) : 1, h.text(0, 13, 'O', { size: 36, fill: C.ok, halo: 1 })); }
+
+      // 右邊：三條路排在一起比長短（跟圖上同一個比例）
+      const bar = y => P.map((p, i) => { const k = grow(i), w = D[i] * 0.66 * k; return h.text(436, y + i * 46 + 25, 'ABC'[i], { size: 34, op: k > 0 ? 1 : 0 }) + h.rect(460, y + i * 46, w, 28, { fill: col(i), c: C.ink, w: 3, rx: 5 }); }).join('');
+      if (N < 4) g += bar(26);
+      if (N === 1) g += say(212, 0.62, '不一樣長', 44, C.no);
+      if (N === 2) g += say(212, 0.3, '到 A、B', 40) + say(264, 0.36, '一直一樣遠', 40, C.ok);
+      if (N === 3) g += say(212, 0.56, '看起來', 40) + say(264, 0.6, '一樣長了', 44, C.ok);
+      if (N === 4) g += say(50, 0.02, 'OA＝OB', 44, C.ok) + say(108, 0.22, 'OB＝OC', 44, C.ok) + say(180, 0.44, '所以 OA＝OC', 36, C.ok) + say(262, 0.8, '三條交在', 40, C.pur, 530) + say(314, 0.84, '同一點', 40, C.pur, 530);
+      if (N === 5) g += say(50, 0.06, 'OA 當半徑', 38, C.blue) + say(130, 0.64, 'O 是外心', 48, C.ok) + say(196, 0.76, '外接圓的圓心', 34, C.blue);
+      if (N === 6) g += say(60, 0.04, '直角三角形', 40) + say(140, 0.64, 'O 在斜邊', 40, C.ok) + say(190, 0.68, '的中點', 40, C.ok) + say(290, 0.82, '半徑 5', 48, C.blue);
+      if (N === 7) g += say(60, 0.02, '∠C＝90°', 44, C.pri) + say(136, 0.42, '弧＝180°', 44, C.pri) + say(236, 0.68, '斜邊＝直徑', 40, C.ok) + say(300, 0.8, '半徑 5', 46, C.blue);
+      if (N === 8) g += say(262, 0.02, 'C 往下壓', 40, C.ink, 205) + bar(60) + say(24, 0.42, '外心在裡面 ✗', 34, C.no) + say(230, 0.76, '不一樣遠', 44, C.no);
+      if (N === 9) g += bar(60) + say(24, 0.4, '跑到外面了', 40, C.ok) + say(230, 0.86, '一樣遠', 48, C.ok);
+      return h.band(0, C.blueL) + g;
     },
     prac: [
       { q: '直角三角形的三邊是 5、12、13，外接圓的半徑是多少？', calc: { f: 'circumR', s: [5, 12, 13] }, opts: ['13', '6.5', '2'], ans: 1,

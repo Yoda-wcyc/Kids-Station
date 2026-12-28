@@ -1,4 +1,5 @@
-/* anim/CY.js — 🎬 CY 特殊四邊形（八下 4-3）：菱形 6、8 切 4 塊搬成 3×8＝24（不是 48）；箏形 16 被平分、21 切成 6 和 15；長方形、菱形、正方形的對角線；梯形 4、10 倒過來拼，中線 7；等腰梯形對折。介面見 math/anim.js 檔頭。 */
+/* anim/CY.js — 🎬 CY 特殊四邊形（八下 4-3）：菱形 6、8 切 4 塊搬成 3×8＝24（不是 48）；箏形 16 被平分、21 切成 6 和 15；長方形、菱形、正方形的對角線；梯形 4、10 倒過來拼，中線 7；等腰梯形對折。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：切塊拼長方形、對折、轉半圈接上去；圖一張變成下一張。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const RH = { p: 3, q: 4, side: 5, u: 34, o: [320, 170] };                    // 菱形：對角線的一半 3 和 4
@@ -7,82 +8,104 @@
   const ISO = { A: [260, 90], B: [170, 250], C: [470, 250], D: [380, 90] };
   const RECT = [[40, 110], [40, 210], [190, 210], [190, 110]];                 // 第 6 步的長方形，第 7 步直接變成梯形
   const S = {
-    id: 'CY', title: '菱形、箏形和梯形中線', icon: '🪁', H: 404,
+    id: 'CY', title: '菱形、箏形和梯形中線', icon: '🪁', H: 380, look: 2,
     key: { RH, KI, TZ, ISO, RECT },
     v0: { rh: 0, ex: 0, mv: 0, ki: 0, hf: 0, sq: 0, tz: 0, cp: 0, md: 0, iso: 0 },
     steps: [
-      { t: '四邊都是 5 的菱形，兩條對角線 6 和 8。它們互相垂直，也互相平分。', v: { rh: 1 }, ms: 1800 },
-      { t: '光看像垂直還不夠：4 塊的邊長都是 3、4、5，全等（SSS）。中間 4 個角一樣大，合起來 360 度，所以都是 90 度。', v: { ex: 1 }, ms: 1400 },
-      { t: '搬一搬，拼成 3×8 的長方形，面積 24，就是 6×8÷2。錯法是寫 48，那是外面整個長方形，剛好多一倍。', v: { mv: 1 }, ms: 3200 },
-      { t: '箏形：兩組鄰邊一樣長，10、10 和 17、17。對角線也垂直，可是只有一條一定被平分。', v: { ki: 1 }, ms: 3000 },
-      { t: '長 16 的那條被切成 8 和 8，一樣長。另一條切成 6 和 15，不一樣長。', v: { hf: 1 }, ms: 1800 },
-      { t: '長方形的對角線一樣長，菱形的對角線垂直。正方形兩個都有。', v: { sq: 1 }, ms: 2200 },
-      { t: '換成梯形：上底 4、下底 10。連接兩腰的中點，這條中線多長？', v: { tz: 1 }, ms: 2000 },
-      { t: '再拿一個一樣的，轉半圈接上去。變成平行四邊形，長是 4＋10＝14。', v: { cp: 1 }, ms: 3000 },
-      { t: '兩條中線接起來也是 14，所以一條是 7，就是上下底的平均。錯法：10−4＝6，那是差。', v: { md: 1 }, ms: 2400 },
-      { t: '兩腰一樣長的叫等腰梯形。對折，左右剛好疊合，兩個底角一樣大。', v: { iso: 1 }, ms: 2800 }
+      { t: '四邊都是 5 的菱形，兩條對角線 6 和 8。它們互相垂直，也互相平分。', v: { rh: 1 }, ms: 2800, lin: ['rh'] },
+      { t: '光看像垂直還不夠：4 塊的邊長都是 3、4、5，全等（SSS）。中間 4 個角一樣大，合起來 360 度，所以都是 90 度。', v: { ex: 1 }, ms: 2800, lin: ['ex'] },
+      { t: '搬一搬，拼成 3×8 的長方形，面積 24，就是 6×8÷2。錯法是寫 48，那是外面整個長方形，剛好多一倍。', v: { mv: 1 }, ms: 4200, lin: ['mv'] },
+      { t: '箏形：兩組鄰邊一樣長，10、10 和 17、17。對角線也垂直，可是只有一條一定被平分。', v: { ki: 1 }, ms: 3800, lin: ['ki'] },
+      { t: '長 16 的那條被切成 8 和 8，一樣長。另一條切成 6 和 15，不一樣長。', v: { hf: 1 }, ms: 3400, lin: ['hf'] },
+      { t: '長方形的對角線一樣長，菱形的對角線垂直。正方形兩個都有。', v: { sq: 1 }, ms: 4600, lin: ['sq'] },
+      { t: '換成梯形：上底 4、下底 10。連接兩腰的中點，這條中線多長？', v: { tz: 1 }, ms: 2800, lin: ['tz'] },
+      { t: '再拿一個一樣的，轉半圈接上去。變成平行四邊形，長是 4＋10＝14。', v: { cp: 1 }, ms: 3200, lin: ['cp'] },
+      { t: '兩條中線接起來也是 14，所以一條是 7，就是上下底的平均。錯法：10−4＝6，那是差。', v: { md: 1 }, ms: 3200, lin: ['md'] },
+      { t: '兩腰一樣長的叫等腰梯形。對折，左右剛好疊合，兩個底角一樣大。', v: { iso: 1 }, ms: 3200, lin: ['iso'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, half = x => c1(x * 2 - 1), off = x => c1(1 - x * 2), late = x => c1(x * 8 - 7), sq = (x, a, b) => c1((x - a) / (b - a));
-      const T = (x, y, t, o) => h.math(x, y, t, Object.assign({ size: 28 }, o));
-      let s = '';
+      // 顏色跟 CW、CX 一致：對角線橫的紫、直的綠；角橘
+      const C = h.C, c1 = h.clamp01, on = (x, a, b) => c1((x - a) / (b - a)), ez = t => t * t * (3 - 2 * t), E = (x, a, b) => ez(on(x, a, b)), off = x => 1 - on(x, 0, 0.05), swap = x => 1 - on(x, 0, 0.06);   // swap：換場，舊的退到一半就直接換新的，中間不會空白
+      const say = (x, y, p, s, size = 40, fill, op) => h.g(op == null ? 1 : op, h.pop(x, y - size * 0.35, p, h.text(0, size * 0.35, s, { size, fill })));
+      const grow = (p, q, k, o) => k > 0 ? h.seg(p, h.mix(p, q, k), o) : '', INK = { c: C.ink, w: 5 }, S1 = { s: 13 };
+      const t = (a, b, x, size, c, X = 320) => say(X, 358, a, x, size, c, off(b));   // 圖下面的一行字
+      let s = h.band(-60, C.okL);
+
+      // 長方形、菱形、正方形：p＝做到哪裡；first: 0＝不畫長方形那張（下一步它要變成梯形）
+      const three = (p, first) => {
+        const rho = [[235, 160], [320, 215], [405, 160], [320, 105]], squ = [[465, 100], [465, 220], [585, 220], [585, 100]];
+        return [[RECT, 115, '長方形', 1, 0], [rho, 320, '菱形', 0, 1], [squ, 525, '正方形', 1, 1]].map(([q, cx, n, same, right], i) => {
+          const a = 0.08 + i * 0.3, k = (x, y) => E(p, a + x, a + y), d1 = h.dist(q[0], q[2]), d2 = h.dist(q[1], q[3]), l = k(0.08, 0.16), O = h.mix(q[0], q[2], 0.5);
+          const down = (e, r, y, d, c) => k(0.1, 0.2) > 0 ? h.seg(h.mix(e, [cx - d / 2, y], k(0.1, 0.2)), h.mix(r, [cx + d / 2, y], k(0.1, 0.2)), { c, w: 13 }) : '';
+          return (i || first ? h.poly(q, Object.assign({ fill: C.paper }, INK)) : '') + h.text(cx, 72, n, { size: 40 }) + (l > 0 ? h.seg(q[0], h.mix(q[0], q[2], l), { c: C.pur, w: 7 }) + h.seg(q[1], h.mix(q[1], q[3], l), { c: C.ok, w: 7 }) : '')
+            + (right ? h.right(O, q[0], q[1], { s: 20, w: 5, c: C.pri, op: k(0.2, 0.23) }) : '')
+            + down(q[0], q[2], 250, d1, C.pur) + down(q[1], q[3], 274, d2, C.ok) + (same ? say(cx, 324, on(p, a + 0.2, a + 0.26), '一樣長', 40, C.blue) : '') + (right ? say(cx, 368, on(p, a + 0.22, a + 0.28), '垂直', 40, C.pri) : '');
+        }).join('');
+      };
       // ---- 菱形 ----
-      if (v.ki < 0.5) {
-        const [ox, oy] = RH.o, a = RH.q * RH.u, b = RH.p * RH.u, O = RH.o, L = [ox - a, oy], R = [ox + a, oy], U = [ox, oy - b], D = [ox, oy + b];
-        const e = 20 * v.ex * (1 - sq(v.mv, 0, 0.2)), m1 = sq(v.mv, 0.25, 0.55), m2 = sq(v.mv, 0.6, 0.9);
+      if (v.ki < 0.03) {
+        const [ox, oy] = RH.o, a = RH.q * RH.u, b = RH.p * RH.u, O = RH.o, L = [ox - a, oy], R = [ox + a, oy], U = [ox, oy - b], D = [ox, oy + b], k = v.rh, x = v.ex, m = v.mv;
+        const e = 24 * E(x, 0.05, 0.3) * (1 - E(m, 0.05, 0.2)), m1 = E(m, 0.22, 0.4), m2 = E(m, 0.42, 0.6);
         let g = '';
-        // 4 塊：左上、右上不動；右下平移到左上角，左下平移到右上角
-        [[L, U, -1, -1, 0, 0, 0], [R, U, 1, -1, 0, 0, 0], [R, D, 1, 1, -a, -b, m1], [L, D, -1, 1, a, -b, m2]].forEach(([p, q, sx, sy, dx, dy, m], i) => {
-          const pts = [O, p, q].map(z => [z[0] + sx * e + dx * m, z[1] + sy * e + dy * m]);
-          g += h.poly(pts, { fill: i < 2 ? C.blueL : C.priL, c: i < 2 ? C.blue : C.pri, w: 3, op: c1(v.ex * 4) }) + h.right(pts[0], pts[1], pts[2], { op: half(v.ex) * off(v.mv) });
-        });
-        const k = sq(v.rh, 0, 0.45), k2 = sq(v.rh, 0.45, 0.9);
-        g += h.g(c1(1 - v.ex * 4), h.poly([L, U, R, D], { fill: C.blueL, op: k2 }) + h.seg(h.mix(O, L, k), h.mix(O, R, k), { c: C.pri, w: 4 }) + h.seg(h.mix(O, U, k), h.mix(O, D, k), { c: C.pur, w: 4 }) + [[L, U], [U, R], [R, D], [D, L]].map(([p, q]) => h.seg(p, h.mix(p, q, k2), { w: 4, op: k2 > 0 ? 1 : 0 })).join(''));
-        g += h.g(late(v.rh) * off(v.ex), h.right(O, U, R) + h.tick(L, O, 1) + h.tick(O, R, 1) + h.tick(U, O, 2) + h.tick(O, D, 2) + T(232, 112, '5') + T(286, 160, '8', { fill: C.pri }) + T(344, 242, '6', { fill: C.pur }) + T(320, 346, '四邊都是 5，對角線互相垂直、平分', { size: 27 }));
-        g += h.g(late(v.ex) * off(v.mv), T(400, 180, '4', { fill: C.pri }) + T(320, 112, '3', { fill: C.pur }) + T(434, 94, '5') + T(320, 346, '直角三角形：兩股 3 和 4，斜邊 5') + T(320, 386, '3^{2}＋4^{2}＝5^{2}', { size: 30 }));
-        // 外框 6×8，拼好的 3×8 剛好占一半
-        g += h.rect(ox - a, oy - b, 2 * a, 2 * b, { c: C.no, w: 3, dash: '9 7', op: half(v.mv) });
-        g += h.g(late(v.mv), h.span(ox - a, ox + a, oy - b - 14, '8', { size: 28, c: C.pri }) + h.path(`M${ox - a - 8} ${oy - b}h-8V${oy}h8`, { c: C.ok, w: 3 }) + T(ox - a - 34, oy - b / 2 + 10, '3', { fill: C.ok }) + h.path(`M${ox + a + 8} ${oy - b}h8V${oy + b}h-8`, { c: C.no, w: 3 }) + T(ox + a + 36, oy + 10, '6', { fill: C.no })
-          + T(ox, oy + b / 2 + 10, '空的一半', { size: 26, fill: C.no }) + T(320, 330, '✓ 3×8＝24，就是 6×8÷2', { fill: C.ok }) + T(320, 376, '✗ 6×8＝48，是整個外框', { fill: C.no }));
-        s += h.g(off(v.ki), g);
-      }
-      // ---- 箏形 ----
-      if (v.ki > 0.5 && v.sq < 0.5) {
-        const u = KI.u, M = KI.m, L = [M[0] - KI.a * u, M[1]], R = [M[0] + KI.b * u, M[1]], U = [M[0], M[1] - KI.half * u], D = [M[0], M[1] + KI.half * u];
-        const f = Math.sin(Math.PI * sq(v.ki, 0.55, 0.97)), U2 = h.refl(U, L, R, f), m = sq(v.hf, 0.2, 0.9), x6 = h.lerp(L[0], M[0], m);   // 上半片折下來疊一次，再翻回去
-        let g = h.poly([L, U, R, D], { c: C.mute, w: 3, dash: '7 7' }) + h.poly([L, D, R], { fill: C.blueL, c: C.ink, w: 4 }) + h.poly([L, U2, R], { fill: C.priL, c: C.ink, w: 4 });
-        g += h.seg(L, R, { c: C.pri, w: 4 }) + h.seg(M, D, { c: C.pur, w: 4 }) + h.seg(M, U2, { c: C.pur, w: 4 }) + h.right(M, R, D);
-        g += h.g(late(v.ki) * off(v.hf), T(180, 118, '10') + T(180, 262, '10') + T(384, 112, '17') + T(384, 268, '17') + T(320, 350, '兩組鄰邊一樣長') + T(320, 390, '對角線互相垂直', { fill: C.pur }));
-        if (v.hf > 0) g += h.seg(h.mix(U, M, m), h.mix(M, D, m), { c: C.pur, w: 10 }) + h.line(x6, M[1], x6 + KI.a * u, M[1], { c: C.pri, w: 10 });
-        g += h.g(late(v.hf), T(272, 134, '8', { fill: C.pur }) + T(272, 250, '8', { fill: C.pur }) + T(208, 166, '6', { fill: C.pri }) + T(362, 166, '15', { fill: C.pri }) + T(320, 350, '16 切成 8 和 8：平分', { fill: C.pur }) + T(320, 390, '21 切成 6 和 15：沒有平分', { fill: C.pri }));
-        s += h.g(half(v.ki) * off(v.sq), g);
-      }
-      // ---- 長方形、菱形、正方形的對角線 ----
-      if (v.sq > 0.5 && v.tz < 0.5) {
-        const k = sq(v.sq, 0.5, 0.95), rho = [[235, 160], [320, 215], [405, 160], [320, 105]], squ = [[465, 100], [465, 220], [585, 220], [585, 100]];
-        const one = (q, cx, n, t, right) => { const d1 = h.dist(q[0], q[2]), d2 = h.dist(q[1], q[3]), x = cx - d1 / 2; return h.seg(q[0], h.mix(q[0], q[2], k), { c: C.pri, w: 5 }) + h.seg(q[1], h.mix(q[1], q[3], k), { c: C.blue, w: 5 }) + (right ? h.right(h.mix(q[0], q[2], 0.5), q[0], q[1], { s: 18, op: late(v.sq) }) : '') + T(cx, 72, n) + h.line(x, 262, x + d1 * k, 262, { c: C.pri, w: 12 }) + h.line(x, 288, x + d2 * k, 288, { c: C.blue, w: 12 }) + t.map((y, i) => T(cx, 336 + i * 36, y, { size: 26, op: late(v.sq) })).join(''); };
-        s += h.g(half(v.sq) * off(v.tz), [rho, squ].map(q => h.poly(q, { fill: C.blueL, c: C.ink, w: 4 })).join('') + h.poly(RECT, { fill: C.blueL, c: C.ink, w: 4, op: v.tz > 0 ? 0 : 1 }) + one(RECT, 115, '長方形', ['一樣長'], 0) + one(rho, 320, '菱形', ['垂直'], 1) + one(squ, 525, '正方形', ['一樣長', '又垂直'], 1));
-      }
-      // ---- 梯形中線：長方形慢慢變成梯形，不用整張換掉 ----
-      if (v.tz > 0 && v.iso < 0.5) {
-        const sh = 100 * (1 - sq(v.cp, 0.1, 0.35)), [A, B, Cc, D] = [TZ.A, TZ.B, TZ.C, TZ.D].map(p => [p[0] + sh, p[1]]), M1 = h.mix(A, B, 0.5), K = h.mix(Cc, D, 0.5);
-        let g = h.poly([A, B, Cc, D].map((p, i) => h.mix(RECT[i], p, sq(v.tz, 0, 0.8))), { fill: C.blueL, c: C.ink, w: 4 }) + h.seg(M1, h.mix(M1, K, sq(v.tz, 0.8, 1)), { c: C.pur, w: 5, op: v.tz > 0.8 ? 1 : 0 });
-        // 複製一個：先移到右邊，再繞自己的中心轉半圈
-        if (v.cp > 0.35) { const m = sq(v.cp, 0.35, 0.65), t = p => { const r = h.rot(p, [220, 180], 180 * sq(v.cp, 0.55, 0.95)); return [r[0] + 180 * m, r[1]]; }; g += h.poly([A, B, Cc, D].map(t), { fill: C.priL, c: C.ink, w: 4 }) + h.seg(t(M1), t(K), { c: C.pur, w: 5 }); }
-        const n = late(v.tz);
-        g += h.g(n, T((A[0] + D[0]) / 2, A[1] - 16, '4') + T((B[0] + Cc[0]) / 2, B[1] + 34, '10') + T((M1[0] + K[0]) / 2, 168, '？', { fill: C.pur, op: off(v.md) }));
-        g += h.g(n * off(v.cp), h.tick(A, M1, 1) + h.tick(M1, B, 1) + h.tick(D, K, 2) + h.tick(K, Cc, 2) + T(320, 350, '中線：連接兩腰的中點', { fill: C.pur }));
-        g += h.g(late(v.cp) * off(v.md), T(400, 84, '10') + T(430, 294, '4') + T(320, 360, '4＋10＝14', { size: 32 }));
-        // 14 長的線從底邊推上來，剛好蓋住兩條中線
-        if (v.md > 0) { const p = h.mix(B, M1, sq(v.md, 0.1, 0.8)); g += h.seg(p, [p[0] + (TZ.up + TZ.dn) * TZ.u, p[1]], { c: C.pur, w: 10 }) + h.g(late(v.md), h.circ(K[0], K[1], 8, { fill: C.paper, c: C.pur, w: 4 }) + T(205, 166, '7', { fill: C.pur }) + T(415, 166, '7', { fill: C.pur }) + T(320, 344, '✓ (4＋10)÷2＝7', { fill: C.ok }) + T(320, 388, '✗ 10−4＝6，那是差', { fill: C.no })); }
-        s += h.g(off(v.iso), g);
-      }
-      // ---- 等腰梯形對折 ----
-      if (v.iso > 0.5) {
-        const m = sq(v.iso, 0.55, 0.95), x = 320, p0 = [x, 60], p1 = [x, 280], lf = [[x, ISO.A[1]], ISO.A, ISO.B, [x, ISO.B[1]]], a = { c: C.ok, fill: C.okL, r: 42 };
-        const g = h.poly([[x, ISO.A[1]], ISO.D, ISO.C, [x, ISO.C[1]]], { fill: C.blueL, c: C.ink, w: 4 }) + h.poly(lf, { c: C.mute, w: 3, dash: '8 7' }) + h.ang(ISO.B, ISO.C, ISO.A, '', a) + h.poly(lf.map(p => h.refl(p, p0, p1, m)), { fill: C.priL, c: C.pri, w: 4, op: 0.8 })
-          + h.ang(ISO.C, ISO.B, ISO.D, '', a) + h.tick(ISO.A, ISO.B, 1) + h.tick(ISO.D, ISO.C, 1) + h.seg(p0, p1, { c: C.pur, w: 4, dash: '10 8' });
-        s += h.g(half(v.iso), g + h.g(late(v.iso), T(320, 336, '對折，左右剛好疊合') + T(320, 380, '兩個底角一樣大', { fill: C.ok })));
+        if (x < 0.05) {
+          const z = h.back(on(k, 0, 0.2));
+          g += h.poly([L, U, R, D].map(p => h.mix(O, p, z)), Object.assign({ fill: C.paper }, INK)) + grow(L, R, E(k, 0.42, 0.56), { c: C.pur, w: 8 }) + grow(U, D, E(k, 0.58, 0.72), { c: C.ok, w: 8 });
+          g += h.g(on(k, 0.82, 0.9), h.right(O, U, R, { s: 22, w: 4 }) + h.tick(L, O, 1, S1) + h.tick(O, R, 1, S1) + h.tick(U, O, 2, S1) + h.tick(O, D, 2, S1));
+          g += h.g(off(x), [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q], i) => say(ox + p * 90, oy + q * 76 + 14, on(k, 0.16 + i * 0.05, 0.26 + i * 0.05), '5')).join('') + say(ox + 46, oy - 14, on(k, 0.54, 0.64), '8', 40, C.pur) + say(ox - 34, oy + 42, on(k, 0.7, 0.8), '6', 40, C.ok));
+        } else {
+          // 4 塊：上面兩塊不動；右下平移到左上角，左下平移到右上角
+          [[L, U, -1, -1, 0, 0, 0], [R, U, 1, -1, 0, 0, 0], [R, D, 1, 1, -a, -b, m1], [L, D, -1, 1, a, -b, m2]].forEach(([p, q, sx, sy, dx, dy, n], i) => {
+            const pts = [O, p, q].map(z => [z[0] + sx * e + dx * n, z[1] + sy * e + dy * n]);
+            g += h.poly(pts, Object.assign({ fill: i < 2 ? C.blueL : C.priL }, INK)) + h.right(pts[0], pts[1], pts[2], { s: 24, w: 5, c: C.pri, op: on(x, 0.62 + i * 0.05, 0.66 + i * 0.05) * off(m) });
+          });
+          g += h.g(off(m), [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q], i) => say(ox + p * 118, oy + q * 92 + 14, on(x, 0.46, 0.56), '5')).join('') + say(ox - 84, oy + 14, on(x, 0.3, 0.4), '4', 40, C.pur) + say(ox + 84, oy + 14, on(x, 0.3, 0.4), '4', 40, C.pur) + say(ox, oy - 62, on(x, 0.38, 0.48), '3', 40, C.ok) + say(ox, oy + 90, on(x, 0.38, 0.48), '3', 40, C.ok));
+        }
+        // 拼成 3×8；外框 6×8 剛好多一倍
+        g += h.g(on(m, 0.6, 0.66), h.span(ox - a, ox + a, oy - b - 12, '8', { size: 38, c: C.pur }) + h.path(`M${ox - a - 10} ${oy - b}h-8V${oy}h8`, { c: C.ok, w: 3 }) + h.text(ox - a - 38, oy - b / 2 + 14, '3', { size: 40, fill: C.ok }));
+        g += h.g(on(m, 0.76, 0.8), h.rect(ox - a, oy + 3, 2 * a, b - 3, { fill: C.noL }) + h.rect(ox - a, oy - b, 2 * a, 2 * b, { c: C.no, w: 5, dash: '12 9' }) + h.path(`M${ox + a + 10} ${oy - b}h8V${oy + b}h-8`, { c: C.ok, w: 3 }) + h.text(ox + a + 38, oy + 14, '6', { size: 40, fill: C.ok })) + say(ox, oy + b / 2 + 14, on(m, 0.8, 0.86), '多一倍', 40, C.no);
+        g += t(on(k, 0.88, 1), x, '互相垂直，也互相平分', 42) + t(on(x, 0.84, 0.96), m, '360°÷4＝90°', 48, C.pri) + t(on(m, 0.66, 0.74), 0, '3×8＝24，就是 6×8÷2', 44, C.ok) + say(570, 172, on(m, 0.88, 0.97), '面積', 42, C.no) + say(570, 222, on(m, 0.88, 0.97), '48 ✗', 42, C.no);
+        s += h.g(swap(v.ki), g);
+      } else if (v.sq < 0.03) {
+        // ---- 箏形：上半片折下來疊一次，再翻回去 ----
+        const u = KI.u, M = KI.m, L = [M[0] - KI.a * u, M[1]], R = [M[0] + KI.b * u, M[1]], U = [M[0], M[1] - KI.half * u], D = [M[0], M[1] + KI.half * u], k = v.ki, m = v.hf;
+        const f = Math.sin(Math.PI * on(k, 0.55, 0.97)), U2 = h.refl(U, L, R, f), folding = k > 0.55 && k < 0.97;
+        let g = h.poly([L, U, R, D], { c: C.mute, w: 4, dash: '10 8' }) + h.poly([L, D, R], Object.assign({ fill: C.blueL }, INK)) + h.poly([L, U2, R], Object.assign({ fill: C.priL }, INK));
+        g += grow(L, R, E(k, 0.16, 0.26), { c: C.pur, w: 8 }) + grow(M, D, E(k, 0.26, 0.34), { c: C.ok, w: 8 }) + grow(M, U2, E(k, 0.26, 0.34), { c: C.ok, w: 8 }) + h.right(M, R, D, { s: 22, w: 4, op: on(k, 0.36, 0.42) });
+        // 兩組鄰邊；折的時候上面的字先收
+        const top = folding ? 0 : 1, lab = off(m);
+        g += h.g(lab, say(172, 116, on(k, 0.08, 0.16) * top, '10') + say(172, 272, on(k, 0.08, 0.16), '10') + say(394, 112, on(k, 0.12, 0.2) * top, '17') + say(394, 276, on(k, 0.12, 0.2), '17'));
+        // 8 那半翻過去剛好蓋滿 8；6 那段翻過去蓋不滿 15
+        if (m > 0) g += h.seg(M, h.mix(U, D, E(m, 0.04, 0.34)), { c: C.ok, w: 14 }) + (m > 0.5 ? h.seg(M, h.mix(L, [2 * M[0] - L[0], M[1]], E(m, 0.5, 0.74)), { c: C.pur, w: 14 }) : '');
+        g += say(276, 136, on(m, 0.34, 0.42), '8', 40, C.ok) + say(276, 252, on(m, 0.34, 0.42), '8', 40, C.ok) + say(210, 166, on(m, 0.74, 0.82), '6', 40, C.pur) + say(364, 166, on(m, 0.74, 0.82), '15', 40, C.pur);
+        g += say(320, 362, on(k, 0.18, 0.26) * (k < 0.52 ? 1 : 0), '兩組鄰邊一樣長', 44) + t(on(k, 0.52, 0.62), m, '對角線也垂直', 44) + t(on(m, 0.42, 0.5), 0, '8＝8 平分', 42, C.ok, 160) + t(on(m, 0.84, 0.94), 0, '6≠15 沒有平分', 42, C.pur, 446);
+        s += h.g(swap(v.sq), g);
+      } else if (v.tz <= 0) {
+        // ---- 長方形、菱形、正方形：對角線畫好，搬下來放平比長短 ----
+        s += three(v.sq, 1);
+      } else {
+        // ---- 梯形：上一步的長方形慢慢變過來；最後再變成等腰梯形對折 ----
+        const z = v.tz, k = v.cp, d = v.md, i = v.iso, sh = 100 * (1 - E(k, 0.04, 0.2)), T = [TZ.A, TZ.B, TZ.C, TZ.D].map(p => [p[0] + sh, p[1]]), [A, B, Cc, D] = T, M1 = h.mix(A, B, 0.5), K = h.mix(Cc, D, 0.5), O = { c: C.pri, w: 9 };
+        if (i < 0.27) {
+          const w = E(i, 0.06, 0.27), pts = T.map((p, j) => h.mix(h.mix(RECT[j], p, E(z, 0.06, 0.32)), [ISO.A, ISO.B, ISO.C, ISO.D][j], w));
+          let g = '';
+          // 複製一個，往右搬、轉半圈，貼上去
+          const r = [220, 180], tf = p => { const q = h.rot(p, r, 180 * E(k, 0.46, 0.7)); return [q[0] + 180 * E(k, 0.18, 0.46), q[1]]; };
+          if (z < 0.12) s += h.g(1 - on(z, 0, 0.12), three(1, 0));   // 上一步的三個圖淡掉，只留長方形
+          s += h.poly(pts, Object.assign({ fill: C.blueL }, INK));
+          if (k > 0.18) s += h.g(1 - on(i, 0, 0.16), h.poly(T.map(tf), Object.assign({ fill: C.priL }, INK)) + h.seg(tf(M1), tf(K), O));   // 換到等腰梯形時慢慢淡掉
+          g += grow(M1, K, E(z, 0.6, 0.78), O) + h.g(on(z, 0.48, 0.56) * off(k), h.tick(A, M1, 1, S1) + h.tick(M1, B, 1, S1) + h.tick(D, K, 2, S1) + h.tick(K, Cc, 2, S1));
+          const mid = (p, q) => (p[0] + q[0]) / 2;
+          g += say(mid(A, D), A[1] - 16, on(z, 0.32, 0.42), '4') + say(mid(B, Cc), B[1] + 44, on(z, 0.38, 0.48), '10') + say(mid(M1, K), 166, on(z, 0.8, 0.9), '？', 42, C.pri, off(d)) + say(400, 84, on(k, 0.7, 0.78), '10') + say(430, 304, on(k, 0.7, 0.78), '4');
+          // 14 長的線從底邊推上來，剛好蓋住兩條中線，再從中間分成兩條
+          if (d > 0) { const p = h.mix(B, M1, E(d, 0.04, 0.34)); g += h.seg(p, [p[0] + (TZ.up + TZ.dn) * TZ.u, p[1]], { c: C.pri, w: 10 }) + say(280, p[1] + 58, on(d, 0.34, 0.41), '14', 42, C.pri, 1 - on(d, 0.58, 0.61)) + h.g(on(d, 0.6, 0.65), h.line(K[0], K[1] - 20, K[0], K[1] + 20, { w: 6 })) + say(205, 166, on(d, 0.64, 0.72), '7', 42, C.pri) + say(415, 166, on(d, 0.64, 0.72), '7', 42, C.pri); }
+          g += t(on(z, 0.88, 1), k, '中線多長？', 46, C.pri) + t(on(k, 0.8, 0.92), d, '4＋10＝14', 50) + t(on(d, 0.74, 0.82), 0, '(4＋10)÷2＝7', 42, C.pri, 172) + t(on(d, 0.89, 0.98), 0, '10−4＝6 是差', 40, C.no, 482);
+          s += h.g(off(i), g);
+        } else {
+          const m = E(i, 0.36, 0.72), p0 = [320, 50], p1 = [320, 290], lf = [[320, ISO.A[1]], ISO.A, ISO.B, [320, ISO.B[1]]].map(p => h.refl(p, p0, p1, m)), at = 1 - m, a = { c: C.ink, fill: C.pri, r: 50, w: 4 }, L = on(i, 0.27, 0.32);
+          s += h.poly([[320, ISO.A[1]], ISO.D, ISO.C, [320, ISO.C[1]]], Object.assign({ fill: C.blueL }, INK)) + h.ang(ISO.C, ISO.B, ISO.D, '', Object.assign({ op: L }, a)) + h.poly([[320, ISO.A[1]], ISO.A, ISO.B, [320, ISO.B[1]]], { c: C.mute, w: 4, dash: '10 8' }) + h.ang(ISO.B, ISO.C, ISO.A, '', { r: 50, c: C.mute, w: 4, op: L });
+          s += h.poly(lf, Object.assign({ fill: C.priL, op: 1 - 0.2 * on(i, 0.72, 0.8) }, INK)) + (Math.abs(at - 0.5) > 0.03 ? h.ang(lf[2], lf[3], lf[1], '', Object.assign({ op: L }, a)) : '') + h.g(L, h.tick(ISO.A, ISO.B, 1, S1) + h.tick(ISO.D, ISO.C, 1, S1));
+          s += h.seg(p0, p1, { w: 6, dash: '14 11', op: L }) + say(320, 350, on(i, 0.76, 0.9), '剛好疊合，底角一樣大', 44, C.pri);
+        }
       }
       return s;
     },

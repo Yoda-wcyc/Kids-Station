@@ -29,13 +29,27 @@ ok(same('x^{2}＋7x＋12', '(x＋3)(x＋4)') && !same('x^{2}＋7x＋12', '(x＋2
 ok(same('x^{2}＋x−12', '(x−3)(x＋4)') && has(t[7], '(x−3)(x＋4)', '變成 x，不是 −x') && same('2x^{2}＋5x＋3', '(2x＋3)(x＋1)') && has(t[8], '2x＋3x＝5x') && has(t[9], '6x＋x＝7x', '(2x＋1)(x＋3)'), 'wrong ones: x and 5x');
 // 十字表：從圖上讀左右兩欄，橫著讀乘開，中間那一項要跟圖上寫的一樣
 k.x.forEach(({ k: p, q, want }) => {
-  const Z = list(at(p)), col = (a, b, y) => Z.filter(z => z.x > a && z.x < b && Math.abs(z.y - y) < 1).map(z => z.s).join(''), f = [110, 220].map(y => `(${col(40, 160, y)}${col(200, 310, y)})`).join('');
+  const Z = list(at(p)), col = (a, b, y) => Z.filter(z => z.x > a && z.x < b && Math.abs(z.y - y) < 1.5).map(z => z.s).join(''), f = [130, 224].map(y => `(${col(30, 134, y)}${col(210, 318, y)})`).join('');
   let mid = 0; for (let x = 1; x < 2; x++) mid = (ev(f, x) - ev(f, -x)) / 2;                     // 一次項＝(f(1)−f(−1))÷2
-  const sum = Z.filter(z => z.y === 226).map(z => z.s).join('').split('＝')[1], c = sum === 'x' ? 1 : sum === '−x' ? -1 : num(sum.replace('x', ''));
+  const sum = Z.filter(z => Math.abs(z.y - 227.7) < 1 && z.x > 360).map(z => z.s).join('').split('＝')[1], c = sum === 'x' ? 1 : sum === '−x' ? -1 : num(sum.replace('x', ''));
   ok(c === mid && (mid === want) === same(f, q), `cross step ${p}: ${f} middle ${sum}`);
   ok(txt(at(p)).includes(mid === want ? '中間對了' : '中間不對') && (mid !== want || txt(at(p)).includes(f)), `cross step ${p}: verdict`);
 });
-{ const y = p => list(at(p)).filter(z => z.x > 180 && z.x < 320 && z.y > 100 && z.y < 225 && /^[＋][13]$/.test(z.s)).sort((a, b) => a.s < b.s ? -1 : 1).map(z => z.y); const a = y(9.16), b = y(10); ok(a[0] > a[1] && b[0] < b[1], 'step 10: 1 and 3 swap places ' + a + ' → ' + b); }
+{ const y = p => list(at(p)).filter(z => z.x > 200 && z.x < 330 && z.y > 120 && z.y < 235 && /^[13]$/.test(z.s)).sort((a, b) => a.s < b.s ? -1 : 1).map(z => z.y); const a = y(9.07), b = y(10); ok(a.length === 2 && b.length === 2 && a[0] > a[1] && b[0] < b[1], 'step 10: 1 and 3 swap places ' + a + ' → ' + b); }
+
+// 每一步停下來時，圖上的字一字不差（磚上的字除外）
+const SAY = [
+  '1塊7條12小塊x2＋7x＋12',
+  '1×121＋12＝13條只有7條',
+  '2×62＋6＝8條還少1條',
+  '3＋4＝7條 ✓x＋4x＋3',
+  '2×52＋5＝7條2×5＝10格多出2小塊',
+  'x2＋7x＋12x＋3x＋4x2＋12x×4＝4xx×3＝3x4x＋3x＝7x中間對了 ✓(x＋3)(x＋4)',
+  'x2−x−12x＋3x−4x2−12x×(−4)＝−4xx×3＝3x−4x＋3x＝−x中間對了 ✓(x＋3)(x−4)',
+  'x2−x−12x−3x＋4x2−12x×4＝4xx×(−3)＝−3x4x−3x＝x中間不對 ✗正負放反，−x變成x',
+  '2x2＋7x＋32x＋3x＋12x2＋32x×1＝2xx×3＝3x2x＋3x＝5x中間不對 ✗要7x，只有5x',
+  '2x2＋7x＋32x＋1x＋32x2＋32x×3＝6xx×1＝x6x＋x＝7x中間對了 ✓(2x＋1)(x＋3)'];
+SAY.forEach((w, i) => { const s = [...S.draw({ p: i + 1 }, A.h).matchAll(/<text [^>]*>([^<]*)<|<path d="M\S+ \S+l([\d.]+) \2m0 -\2l-\2 \2" fill="none" stroke="var\(--an-t-mute/g)].map(m => m[1] || '×').join(''); ok(new RegExp('^(x2|x|1)*$').test(s.slice(0, -w.length)) && s.endsWith(w), `第 ${i + 1} 步圖上的字：${s}`); });
 
 // 練習
 S.prac.forEach((P, j) => { const q = /^\S+/.exec(P.q)[0], [a, b, c] = P.calc.t;

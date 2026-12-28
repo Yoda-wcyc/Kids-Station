@@ -20,8 +20,10 @@ const at = (i, p, x1, x2, tag) => { const s = draw(mid(i, p)), a = heads(s, C.bl
 [[1, 0, 1], [2, 1, 5]].forEach(([i, a, b]) => { for (let p = 0; p <= 1.0001; p += 0.1) { const T = a + (b - a) * p; at(i, p, k.X0 + 70 * T * k.SM, k.X0 + (600 - 50 * T) * k.SM, `meet ${T.toFixed(1)} min`); } });
 [[4, 0, 1], [6, 1, 5]].forEach(([i, a, b]) => { for (let p = 0; p <= 1.0001; p += 0.1) { const T = a + (b - a) * p; at(i, p, k.X0 + 70 * T * k.SCH, k.X0 + (100 + 50 * T) * k.SCH, `chase ${T.toFixed(1)} min`); } });
 [2, 6].forEach(i => { const s = draw(i); ok(heads(s, C.blue)[0] === heads(s, C.pri)[0], `step ${i + 1}: same point`); });
-ok(draw(1).includes('>還差 480 公尺<') && draw(4).includes('>還差 80 公尺<') && draw(5).includes('>還差 80 公尺<') && draw(2).includes('碰面了') && draw(6).includes('追上了') && !draw(1).includes('碰面了') && !draw(4).includes('追上了'), 'distance labels');
-ok(heads(draw(5), C.no).length === 1 && near(heads(draw(5), C.no)[0], k.X0 + 50 * k.SCH) && heads(draw(6), C.no).length === 0, 'step 6: the red one walks back 50 m, then goes away');
+ok(draw(1).includes('>還差 480 公尺<') && draw(4).includes('>還差 80 公尺<') && !draw(5).includes('還差') && draw(2).includes('碰面了') && draw(6).includes('追上了') && !draw(1).includes('碰面了') && !draw(4).includes('追上了'), 'distance labels');
+// 弟弟走 1 分鐘以後在 150 公尺的地方，紅色的從那裡回頭走 50 公尺
+for (let p = 0.1; p <= 1.0001; p += 0.1) { const s = draw(mid(5, p)), r = heads(s, C.no); ok(r.length === 1 && near(r[0], k.X0 + (100 + 50 - 50 * p) * k.SCH) && near(heads(s, C.pri)[0], k.X0 + 150 * k.SCH) && near(heads(s, C.blue)[0], k.X0 + 70 * k.SCH), `step 6: the red one walks back ${(50 * p).toFixed(0)} m: ${r}`); }
+ok(heads(draw(4), C.no).length === 0 && heads(draw(6), C.no).length === 0, 'the red one is only in step 6'); ok(![4, 5, 6].some(i => /translate\(-?[\d.]+ 0\)"/.test(draw(i))), 'nobody is shifted by an outer group');
 const rects = (s, fill, y) => [...s.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="[\d.]+" fill="([^"]*)"/g)].filter(m => m[5] === fill && +m[2] === y).map(m => ({ x: +m[1], w: +m[3] })), sum = a => a.reduce((s, r) => s + r.w, 0);
 { const s = draw(2), a = rects(s, C.blueL, 252), b = rects(s, C.priL, 252); ok(a.length === 5 && b.length === 5 && near(sum(a), 350 * k.SM) && near(sum(b), 250 * k.SM) && near(sum(a) + sum(b), 480), 'meet cells fill 600 m'); }
 { const s = draw(6), a = rects(s, C.blueL, 244), b = rects(s, C.priL, 277), g = rects(s, C.paper, 277); ok(a.length === 5 && b.length === 5 && near(sum(a), 350 * k.SCH) && Math.abs(sum(b) + sum(g) - sum(a)) < 0.3, 'chase cells: 100 + 50×5 = 70×5'); }
@@ -30,9 +32,10 @@ const ships = s => [...s.matchAll(/<path d="M([\d.-]+) ([\d.]+)H([\d.-]+)L[^"]*"
 const X = km => k.X0 + 6 + km * k.SB;
 for (let p = 0; p <= 1.0001; p += 0.1) {
   if (p > 0.15) ok(near(ships(draw(mid(7, p)))[0].x, X(18 * p)), `downstream first hour ${p.toFixed(1)}`); if (p > 0.05) ok(near(ships(draw(mid(8, p)))[1].x, X(36 - 12 * p)), `upstream first hour ${p.toFixed(1)}`);
-  const T = 1 + 2 * p, q = ships(draw(mid(9, p))); ok(q.length === 2 && near(q[0].x, X(Math.min(36, 18 * T))) && near(q[1].x, X(36 - 12 * T)), `both boats at ${T.toFixed(1)} h`);
+  // 最後一步：先退回起點，再從 0 小時一起開到 3 小時
+  const T = p < 0.0999 ? 1 - 10 * p : 3 * (p - 0.1) / 0.9, s9 = draw(mid(9, p)), q = ships(s9); ok(!/translate\(-?[\d.]+ 0\)"/.test(s9) && q.length === 2 && near(q[0].x, X(Math.min(36, 18 * T))) && near(q[1].x, X(36 - 12 * T)), `both boats at ${T.toFixed(1)} h`);
 }
-{ const s = draw(7), a = rects(s, C.purL, 114), b = rects(s, C.blueL, 114); ok(near(a[0].w, 15 * k.SB) && near(b[0].w, 3 * k.SB), 'downstream 15 + 3'); const u = draw(8), r = rects(u, C.priL, 264), o = rects(u, 'none', 264); ok(near(r[0].w, 12 * k.SB) && near(o[0].w, 15 * k.SB), 'upstream 15 − 3'); }
+{ const s = draw(7), a = rects(s, C.purL, 114), b = rects(s, C.blueL, 114); ok(near(a[0].w, 15 * k.SB) && near(b[0].w, 3 * k.SB), 'downstream 15 + 3'); const u = draw(8), r = rects(u, C.priL, 264), o = rects(u, C.blueL, 264); ok(r.length === 1 && o.length === 1 && near(r[0].w, 12 * k.SB) && near(o[0].w, 3 * k.SB) && near(o[0].x, X(36 - 15)) && near(r[0].x, X(36 - 12)) && near(o[0].x + o[0].w, r[0].x), 'upstream 15 − 3'); }
 
 ok(t[1].includes('70＋50＝120') && t[2].includes('600÷120＝5') && t[4].includes('70－50＝20') && t[4].includes('還差 80') && t[6].includes('100÷20＝5') && t[7].includes('15＋3＝18') && t[8].includes('15－3＝12') && t[9].includes('順水 2 小時') && t[9].includes('3 小時'), 'step text');
 

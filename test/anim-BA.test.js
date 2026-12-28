@@ -13,14 +13,15 @@ ok(main.length === 1 && main[0][0] === 6 && main[0][1] === 38 && k.x === 6 && k.
 
 const rects = (i, y, u) => [...draw(i).matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="0" fill="([^"]*)" stroke="([^"]*)" stroke-width="([\d.]+)"( stroke-dasharray="[^"]*")?\/>/g)].map(m => ({ x: (m[1] - k.x0) / u, y: +m[2], w: m[3] / u, f: m[5], c: m[6], gone: !!m[8] })).filter(r => r.y === y && r.c !== 'none').sort((a, b) => a.x - b.x);
 const full = (i, y, u) => rects(i, y, u).filter(r => !r.gone).reduce((n, r) => n + r.w, 0), empty = (i, y, u) => rects(i, y, u).filter(r => r.gone).reduce((n, r) => n + r.w, 0);
+const uz = 560 / 12;   // 拿走 5x 以後，剩下的 12 顆放大到滿版（最左邊是第 30 顆）
 const { y1, y2, u, v } = k, dots = (i, c) => (draw(i).match(new RegExp(`<circle [^>]*fill="${c.replace(/[()]/g, '\\$&')}"`, 'g')) || []).length;
 ok(near(full(0, y1, u), 38) && near(rects(0, y1, u)[1].w, 8) && dots(0, C.pri) === 8, 'step 1: 38 long, the last 8 are single candies');
 ok(near(full(1, y2, u), 38) && near(empty(1, y2, u), 4) && dots(1, C.paper) === 4, 'step 2: 38 long, 4 missing');
 [2, 3].forEach(i => ok(near(full(i, y1, u), full(i, y2, u)), `step ${i + 1}: same length`));
-ok(near(full(4, y1, u), 8) && near(full(4, y2, u) + empty(4, y2, u), 12) && near(rects(4, y2, u)[0].x, 30), 'step 5: 8 left, 2x ＝ 8＋4 ＝ 12');
+ok(near(full(4, y1, uz), 8) && near(full(4, y2, uz), 8) && near(empty(4, y2, uz), 4) && near(rects(4, y1, uz)[0].x, 0) && near(rects(4, y2, uz)[0].x, 0) && dots(4, C.pri) === 8 + 8 && dots(4, C.paper) === 4, 'step 5: 8 left, 2x ＝ 8＋4 ＝ 12');
 // 切開的線：第 6 步 2x 的正中間；第 7、8 步每份 5、每份 7
-const cuts = (i, y) => [...draw(i).matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].filter(m => +m[2] === y && m[1] === m[3]).map(m => (m[1] - k.x0) / u).sort((a, b) => a - b);
-{ const c = cuts(5, y2); ok(c.length === 1 && near(c[0] - 30, 6) && near(42 - c[0], 6), 'step 6: 2 parts of 6'); }
+const cuts = (i, y, w = u) => [...draw(i).matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].filter(m => +m[2] === y && m[1] === m[3]).map(m => (m[1] - k.x0) / w).sort((a, b) => a - b);
+{ const c = cuts(5, y2, uz); ok(c.length === 1 && near(c[0], 6) && near(12 - c[0], 6), 'step 6: 2 parts of 6'); }
 { const c = cuts(6, y1); ok(c.length === 6 && c.every((x, i) => near(x - (i ? c[i - 1] : 0), 5)) && deal(38, 5, 6) === 8, 'step 7: 6 people × 5, 8 more'); }
 { const c = cuts(7, y2); ok(c.length === 5 && [...c, 42].every((x, i) => near(x - (i ? c[i - 1] : 0), 7)) && deal(38, 7, 6) === -4, 'step 8: 6 people × 7, 4 short'); }
 // 錯法
@@ -36,5 +37,18 @@ S.prac.forEach((p, i) => { const c = p.calc, s = go(c); ok(s.length === 1 && [c.
 { const [p, c] = go(R.calc)[0]; ok(R.ans[0] === p && p === 9 && c === 74 && (20 + 2) / 2 === 11 && ['6x＋20＝8x＋2', 'x＝9', '寫 11', '寫 74'].every(w => R.why.includes(w)), 'prac 3: 9 people; wrong 11, 74'); }
 ok(P.ans !== Q.ans, 'answers in different places');
 { const v = [R.calc.a, R.calc.p, R.calc.b, R.calc.q], pr = v.flatMap((x, i) => v.flatMap((y, j) => i === j ? [] : [x + y, x - y, x * y, x / y])); ok(!pr.includes(R.ans[0]), '練習 3：題目的數兩兩加減乘除，都不會剛好對'); }
+// 每一步停下來時，圖上的主要算式（同一行的字塊接起來、由上到下）要一字不差；分數寫成 x/2
+const linesOf = s => { const M = {}; for (const m of s.matchAll(/<g transform="translate\((\S+) (\S+)\) scale\(1\)"><g>(.*?)<\/g><\/g>/g)) { const y = Math.round(m[2]); M[y] = (M[y] || '') + m[3].replace(/<line[^>]*>/g, '/').replace(/<[^>]*>/g, ''); } return Object.keys(M).sort((a, b) => a - b).map(y => M[y]); };
+[
+  ['一堆糖果', '多 8 顆', '每人 5 顆'],
+  ['同一堆糖果', '多 8 顆', '每人 5 顆', '每人 7 顆', '少 4 顆'],
+  ['同一堆糖果', '多 8 顆', '每人 5 顆', '一樣長', '每人 7 顆', '少 4 顆'],
+  ['5x＋8＝7x−4', '多 8 顆', '5x', '7x', '少 4 顆', '設有 x 人'],
+  ['2x＝8＋4＝12', '多 8 顆', '少 4 顆'],
+  ['x＝6', '多 8 顆', '少 4 顆'],
+  ['5×6＋8＝38 顆', '多 8 顆', '555555'],
+  ['7×6−4＝38 顆 ✓', '多 8 顆', '555555', '777777'],
+  ['8−4＝4，4÷2＝2 人', '55多 8', '18 顆', '73少 4', '10 顆', '不是同一堆糖 ✗']
+].forEach((want, i) => { const got = linesOf(draw(i)); ok(JSON.stringify(got) === JSON.stringify(want), `step ${i + 1} 圖上的算式：${got.join('｜')}，應該是 ${want.join('｜')}`); });
 console.log(`anim-BA: ${pass} passed, ${fail} failed`);
 if (fail) process.exitCode = 1;

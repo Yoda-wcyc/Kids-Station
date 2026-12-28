@@ -1,4 +1,5 @@
-/* anim/CX.js — 🎬 CX 平行四邊形（八下 4-2）：只知道兩組對邊平行 → 對角線切開，兩組內錯角加共用邊（ASA）全等 → 繞對角線的中點轉半圈疊回去；鄰角 70＋110＝180；對角線互相平分但不一樣長；判別和等腰梯形反例。介面見 math/anim.js 檔頭。 */
+/* anim/CX.js — 🎬 CX 平行四邊形（八下 4-2）：只知道兩組對邊平行 → 對角線切開，兩組內錯角加共用邊（ASA）全等 → 繞對角線的中點轉半圈疊回去；鄰角 70＋110＝180；對角線互相平分但不一樣長；判別和等腰梯形反例。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：角、邊、對角線都是繞中點轉半圈搬過去比；棒子釘起來再張開。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const D0 = 70, D1 = 45, RAD = Math.PI / 180, go = (p, a, r) => [p[0] + r * Math.cos(a * RAD), p[1] + r * Math.sin(a * RAD)];
@@ -7,74 +8,91 @@
   const STICK = [190, 130], PIN = [320, 185];                                   // 兩根棒子一半多長、釘子的位置
   const R = { A: [215, 90], B: [125, 280], C: [425, 280], D: [515, 90] };        // 第 9、10 步
   const S = {
-    id: 'CX', title: '平行四邊形：轉半圈疊回去', icon: '🔄', H: 404,
+    id: 'CX', title: '平行四邊形：轉半圈疊回去', icon: '🔄', H: 380, look: 2,
     key: { d: D0, d1: D1, bc: BC, ab: AB, quad, stick: STICK, pin: PIN, R },
-    v0: { in: 0, dg: 0, gap: 0, asa: 0, rt: 0, nb: 0, two: 0, sk: 0, ang: D0, st: 0, tr: 0, bad: 0 },
+    v0: { in: 0, dg: 0, asa: 0, rt: 0, nb: 0, two: 0, sk: 0, st: 0, tr: 0, bad: 0 },
     steps: [
-      { t: '兩組對邊都平行的四邊形，叫平行四邊形。先只知道這一件事，其他的要推出來，不能用看的。', v: { in: 1 }, ms: 1800 },
-      { t: '切一條對角線 ~{AC}，變成兩個三角形。', v: { dg: 1, gap: 1 }, ms: 1400 },
-      { t: '平行線的內錯角相等，這裡有兩組，中間的 ~{AC} 又是共用的。角、邊、角都一樣（ASA），所以兩個三角形全等。', v: { asa: 1, gap: 0 }, ms: 2400 },
-      { t: '把一塊繞 ~{AC} 的中點轉半圈，剛好疊上另一塊。所以對邊一樣長、對角一樣大。', v: { rt: 1 }, ms: 2800 },
-      { t: '相鄰的兩個角呢？它們是同側內角，70 度和 110 度，加起來 180 度，不是相等。', v: { nb: 1 }, ms: 2200 },
-      { t: '兩條對角線都畫出來。剛才轉半圈，D 會轉到 B，所以交點把每一條都切成一樣長的兩半。', v: { two: 1 }, ms: 2400 },
-      { t: '錯法：以為兩條對角線一樣長。看，一長一短，推得越斜差越多，只有各自平分。', v: { sk: 1, ang: D1 }, ms: 2400 },
-      { t: '倒過來判斷：兩根棒子的中點釘在一起再張開。四個端點連起來，就是平行四邊形。', v: { st: 1 }, ms: 3000 },
-      { t: '一組對邊平行又一樣長也行：把一條線平平推過去，兩端連起來，就是平行四邊形。', v: { tr: 1 }, ms: 2800 },
-      { t: '錯法：一組平行、「另一組」一樣長。把右邊往內擺，擺回同一條橫線上，條件都對，卻是等腰梯形，不能保證！', v: { bad: 1 }, ms: 2400 }
+      { t: '兩組對邊都平行的四邊形，叫平行四邊形。先只知道這一件事，其他的要推出來，不能用看的。', v: { in: 1 }, ms: 2400, lin: ['in'] },
+      { t: '切一條對角線 ~{AC}，變成兩個三角形。', v: { dg: 1 }, ms: 2000, lin: ['dg'] },
+      { t: '平行線的內錯角相等，這裡有兩組，中間的 ~{AC} 又是共用的。角、邊、角都一樣（ASA），所以兩個三角形全等。', v: { asa: 1 }, ms: 3600, lin: ['asa'] },
+      { t: '把一塊繞 ~{AC} 的中點轉半圈，剛好疊上另一塊。所以對邊一樣長、對角一樣大。', v: { rt: 1 }, ms: 3400, lin: ['rt'] },
+      { t: '相鄰的兩個角呢？它們是同側內角，70 度和 110 度，加起來 180 度，不是相等。', v: { nb: 1 }, ms: 3200, lin: ['nb'] },
+      { t: '兩條對角線都畫出來。剛才轉半圈，D 會轉到 B，所以交點把每一條都切成一樣長的兩半。', v: { two: 1 }, ms: 3600, lin: ['two'] },
+      { t: '錯法：以為兩條對角線一樣長。看，一長一短，推得越斜差越多，只有各自平分。', v: { sk: 1 }, ms: 3400, lin: ['sk'] },
+      { t: '倒過來判斷：兩根棒子的中點釘在一起再張開。四個端點連起來，就是平行四邊形。', v: { st: 1 }, ms: 3800, lin: ['st'] },
+      { t: '一組對邊平行又一樣長也行：把一條線平平推過去，兩端連起來，就是平行四邊形。', v: { tr: 1 }, ms: 3000, lin: ['tr'] },
+      { t: '錯法：一組平行、「另一組」一樣長。把右邊往內擺，擺回同一條橫線上，條件都對，卻是等腰梯形，不能保證！', v: { bad: 1 }, ms: 2800, lin: ['bad'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, half = x => c1(x * 2 - 1), off = x => c1(1 - x * 2), late = x => c1(x * 8 - 7), sq = (x, a, b) => c1((x - a) / (b - a));
-      const T = (y, s, o) => h.math(320, y, s, Object.assign({ size: 28 }, o)), tx = (op, a, o) => h.g(op, T(376, a, o));
-      let s = '';
-      if (v.st < 0.5) {
-        const { A, B: b, C: c, D, O } = quad(v.ang), all = [A, b, c, D];
-        let g = h.poly(all, { fill: C.okL, op: Math.max(half(v.in) * c1(1 - v.dg * 1.5), half(v.two)) });
-        // 兩塊三角形：切開一點點，再把 CDA 繞 O 轉半圈
-        const L = h.dist(A, c), nx = (c[1] - A[1]) / L * 8 * v.gap, ny = -(c[0] - A[0]) / L * 8 * v.gap, tri = half(v.dg) * off(v.nb);
-        g += h.poly([A, b, c].map(p => [p[0] - nx, p[1] - ny]), { fill: C.blueL, c: C.blue, w: 3, op: tri });
-        if (v.rt > 0) g += h.poly([c, D, A], { c: C.mute, w: 3, dash: '8 7', op: tri });
-        g += h.poly([c, D, A].map(p => h.rot([p[0] + nx, p[1] + ny], O, 180 * v.rt)), { fill: C.priL, c: C.pri, w: 4, op: tri * (1 - 0.25 * v.rt) });
-        g += h.seg(A, h.mix(A, c, sq(v.dg, 0, 0.35)), { c: C.pur, w: 4, dash: '9 7', op: v.dg > 0 ? c1(3 - v.dg * 5) : 0 });
+      // 顏色跟 CW、CY 一致：小的角橘、大的角藍；對角線 AC 紫、BD 綠
+      const C = h.C, c1 = h.clamp01, on = (x, a, b) => c1((x - a) / (b - a)), ez = t => t * t * (3 - 2 * t), E = (x, a, b) => ez(on(x, a, b)), off = x => 1 - on(x, 0, 0.05), swap = x => 1 - on(x, 0, 0.06);   // swap：換場，舊的退到一半就直接換新的，中間不會空白
+      const say = (x, y, p, s, size = 44, fill, op) => h.g(op == null ? 1 : op, h.pop(x, y - size * 0.35, p, s.includes('~') ? h.math(0, size * 0.35, s, { size, fill }) : h.text(0, size * 0.35, s, { size, fill })));
+      const grow = (p, q, k, o) => k > 0 ? h.seg(p, h.mix(p, q, k), o) : '', W = (p, a, b, c, o) => h.ang(p, a, b, '', Object.assign({ r: 46, c: C.ink, fill: c, w: 4 }, o));
+      const t = (a, b, x, size, c, X = 320) => say(X, 356, a, x, size, c, off(b));   // 圖下面的一行字
+      let s = h.band(-60, C.okL);
+
+      if (v.st < 0.03) {
+        const { A, B: b, C: c, D, O } = quad(D0 + (D1 - D0) * E(v.sk, 0.05, 0.4)), all = [A, b, c, D], i = v.in, d = v.dg, r = v.rt, two = on(d, 0.02, 0.06) * off(v.nb);
+        let g = h.poly(all, { fill: C.paper, op: on(i, 0.4, 0.5) * (1 - two) });
         // 兩組平行線先拉長，再留下四邊
-        const long = (p, r, x, k) => { const u = h.mix(p, r, -x), w = h.mix(p, r, 1 + x); return h.seg(u, h.mix(u, w, k), { c: C.mute, w: 3, op: k > 0 ? off(v.dg) : 0 }); }, k = sq(v.in, 0, 0.5), k2 = sq(v.in, 0.4, 0.9);
-        g += long(A, D, 0.18, k) + long(b, c, 0.18, k) + long(b, A, 0.17, k2) + long(c, D, 0.17, k2) + h.poly(all, { c: C.ink, w: 4, op: late(v.in) * (1 - tri) });
-        g += h.g(late(v.in) * off(v.rt), h.tick(A, D, 1, { arrow: 1, at: 0.4 }) + h.tick(b, c, 1, { arrow: 1, at: 0.6 }) + h.tick(b, A, 2, { arrow: 1, at: 0.45 }) + h.tick(c, D, 2, { arrow: 1, at: 0.55 }));
-        // ASA：兩組內錯角、共用邊
-        const a1 = sq(v.asa, 0.2, 0.4), a2 = sq(v.asa, 0.45, 0.65), a3 = sq(v.asa, 0.7, 0.9), ao = off(v.rt), g1 = { c: C.pur, fill: C.purL, r: 42 }, g2 = { c: C.ok, fill: C.okL, r: 54, n: 2 };
-        g += h.g(a1 * ao, h.ang(A, b, c, '', g1) + h.ang(c, D, A, '', g1)) + h.g(a2 * ao, h.ang(c, b, A, '', g2) + h.ang(A, D, c, '', g2)) + h.seg(A, c, { c: C.no, w: 7, op: a3 * ao });
-        // 疊上以後：對邊、對角的記號
-        g += h.g(late(v.rt) * off(v.nb), h.ang(b, A, c, '', { c: C.ink, r: 34 }) + h.ang(D, A, c, '', { c: C.ink, r: 34 }) + h.tick(A, b, 1) + h.tick(c, D, 1) + h.tick(b, c, 2) + h.tick(A, D, 2)) + h.circ(O[0], O[1], 7, { op: c1(v.rt * 4) * off(v.nb) });
+        const long = (p, q, a, e, x) => { const u = h.mix(p, q, -x), w = h.mix(p, q, 1.6), k = E(i, a, e); return h.seg(h.mix(h.mix(p, q, 0.5), u, k), h.mix(h.mix(p, q, 0.5), w, k), { c: C.mute, w: 4, op: k > 0 ? off(d) : 0 }); };
+        g += long(A, D, 0, 0.2, 0.6) + long(b, c, 0, 0.2, 0.6) + long(b, A, 0.2, 0.4, 0.16) + long(c, D, 0.2, 0.4, 0.16);
+        // 沿對角線切開成兩塊；第 3 步對完再合起來，把 CDA 繞中點轉半圈
+        const L = h.dist(A, c), gap = 15 * E(d, 0.5, 0.8) * (1 - E(v.asa, 0.62, 0.74)), nx = (c[1] - A[1]) / L * gap, ny = -(c[0] - A[0]) / L * gap, turn = 180 * E(r, 0.12, 0.72);
+        const lo = p => [p[0] - nx, p[1] - ny], hi = p => h.rot([p[0] + nx, p[1] + ny], O, turn), [a1, b1, c1x] = [A, b, c].map(lo), [c2, d2, a2] = [c, D, A].map(hi);
+        if (two > 0) {
+          const k = v.asa, ea = off(r), cut = E(d, 0.04, 0.4), sh = k > 0.44 ? 13 : 7;
+          let q = h.poly([a1, b1, c1x], { fill: C.blueL, c: C.ink, w: 5 });
+          q += r > 0 ? h.poly([c, D, A], { fill: C.paper, c: C.mute, w: 4, dash: '10 8' }) + W(D, A, c, C.pri, { op: on(r, 0.02, 0.06) }) + W(b, A, c, C.pri, { op: on(r, 0.02, 0.06) }) : '';
+          q += h.poly([c2, d2, a2], { fill: C.priL, c: C.ink, w: 5, op: 1 - 0.15 * on(r, 0.7, 0.8) }) + (r > 0 ? W(d2, a2, c2, C.pri, { op: on(r, 0.02, 0.06) }) : '');
+          // 兩組內錯角（同色的一樣大）、共用的邊
+          q += h.g(ea, W(a1, b1, c1x, C.pri, { r: 50, op: on(k, 0.03, 0.09) }) + W(c2, d2, a2, C.pri, { r: 50, op: on(k, 0.12, 0.18) }) + W(c1x, b1, a1, C.blue, { r: 62, op: on(k, 0.24, 0.3) }) + W(a2, d2, c2, C.blue, { r: 62, op: on(k, 0.33, 0.39) }));
+          q += grow(a1, c1x, cut, { c: C.pur, w: sh }) + (gap > 0 ? h.seg(a2, c2, { c: C.pur, w: sh }) : '');
+          q += h.g(on(r, 0.76, 0.84), h.tick(A, b, 1, { s: 13 }) + h.tick(c, D, 1, { s: 13 }) + h.tick(b, c, 2, { s: 13 }) + h.tick(A, D, 2, { s: 13 })) + h.circ(O[0], O[1], 10, { op: on(r, 0.02, 0.06) });
+          g += h.g(two, q);
+        }
+        g += h.poly(all, { c: C.ink, w: 6, op: on(i, 0.4, 0.5) * (1 - two) });
+        g += h.g(on(i, 0.55, 0.65) * off(d), h.tick(A, D, 1, { arrow: 1, s: 13 }) + h.tick(b, c, 1, { arrow: 1, s: 13 }) + h.tick(b, A, 2, { arrow: 1, s: 13 }) + h.tick(c, D, 2, { arrow: 1, s: 13 }));
         // 鄰角：110 度沿著 AB 推下去，跟 70 度拼成一直線
-        const A2 = h.mix(A, b, sq(v.nb, 0.5, 1)), bl = { c: C.blue, fill: C.blueL, r: 38, lr: 70 }, or = { c: C.pri, fill: C.priL, r: 38, lr: 74 }, w = 180 - D0;
-        g += h.g(half(v.nb) * off(v.two), h.ang(A2, go(A2, 0, 9), go(A2, w, 9), '', bl) + h.ang(A, D, b, w + '°', bl) + h.ang(b, c, A, D0 + '°', or) + h.seg(b, go(b, w, 66), { c: C.mute, w: 4, dash: '8 7' }) + h.g(late(v.nb), h.ang(b, go(b, 0, 9), go(b, w, 9), w + '°', bl)) + h.poly(all, { c: C.ink, w: 4 }));
-        // 兩條對角線：前半段推過去，剛好蓋住後半段
-        const t1 = sq(v.two, 0.2, 0.55), t2 = sq(v.two, 0.6, 1);
-        const dia = (p, r, cc, n) => h.seg(p, h.mix(p, r, t1), { c: cc, w: 4 }) + h.seg(h.mix(p, r, t2 / 2), h.mix(p, r, 0.5 + t2 / 2), { c: cc, w: 9, op: t2 > 0 ? off(v.sk) : 0 }) + h.g(late(v.two), h.tick(p, O, n) + h.tick(O, r, n));
-        if (v.two > 0) g += dia(A, c, C.pri, 1) + dia(b, D, C.blue, 2) + h.pt(O, 'O', { dy: -28, r: 7, op: late(v.two) });
-        [[A, 'A', -18, -20], [b, 'B', -22, -18], [c, 'C', 16, 22], [D, 'D', 18, 22]].forEach(([p, n, dx, dy]) => { g += h.pt(p, n, { dx, dy, op: late(v.in) }); });
-        // 對角線放平來比：長度就是圖上量出來的
-        const bar = (y, n, p, r, cc) => h.math(62, y + 9, `~{${n}}`, { size: 26, fill: cc }) + h.line(96, y, 96 + h.dist(p, r), y, { c: cc, w: 14 });
-        g += h.g(half(v.sk), bar(334, 'AC', A, c, C.pri) + bar(376, 'BD', b, D, C.blue));
-        g += tx(late(v.in) * off(v.dg), '只知道：兩組對邊平行') + tx(late(v.dg) * off(v.asa), '切成兩個三角形') + tx(late(v.asa) * off(v.rt), '角、邊、角 → 全等（ASA）', { fill: C.pur }) + tx(late(v.rt) * off(v.nb), '對邊一樣長，對角一樣大', { fill: C.pri });
-        g += tx(late(v.nb) * off(v.two), `${D0}°＋${w}°＝${D0 + w}°`, { size: 32 }) + tx(late(v.two) * off(v.sk), '~{AO}＝~{CO}，~{BO}＝~{DO}', { size: 30 });
-        s += h.g(off(v.st), g);
-      }
-      // 兩根棒子，中點釘在一起
-      if (v.st > 0.5 && v.tr < 0.5) {
-        const m = sq(v.st, 0.55, 0.95), a = go(PIN, -20 * m, STICK[0]), a2 = go(PIN, 180 - 20 * m, STICK[0]), b = go(PIN, 38 * m, STICK[1]), b2 = go(PIN, 180 + 38 * m, STICK[1]);
-        const g = h.poly([a, b, a2, b2], { fill: C.okL, c: C.ink, w: 4 }) + h.seg(a, a2, { c: C.blue, w: 12 }) + h.seg(b, b2, { c: C.pri, w: 12 }) + h.circ(PIN[0], PIN[1], 11, { fill: C.paper, c: C.ink, w: 4 })
-          + h.g(late(v.st), h.tick(PIN, b, 1, { s: 15 }) + h.tick(PIN, b2, 1, { s: 15 }) + h.tick(PIN, a, 2, { s: 15 }) + h.tick(PIN, a2, 2, { s: 15 }) + T(376, '對角線互相平分 → 平行四邊形', { fill: C.ok }));
-        s += h.g(c1(v.st * 6 - 3) * off(v.tr), g);
-      }
-      // 一條線平平推過去；第 10 步同一張圖，把右邊往內擺
-      if (v.tr > 0.5) {
-        const m = sq(v.tr, 0.55, 0.95), A = h.mix(R.B, R.A, m), a0 = Math.atan2(R.D[1] - R.C[1], R.D[0] - R.C[0]) / RAD, bad = v.bad > 0.15;
-        const D = bad ? go(R.C, a0 + (-180 - 2 * a0) * sq(v.bad, 0.15, 0.95), h.dist(R.C, R.D)) : h.mix(R.C, R.D, m);
-        let g = h.poly([A, R.B, R.C, D], { fill: bad ? C.noL : C.okL }) + (bad ? h.line(60, R.A[1], 580, R.A[1], { c: C.mute, w: 3, dash: '8 7' }) + h.seg(R.C, R.D, { c: C.mute, w: 3, dash: '8 7' }) : '');
-        g += h.seg(R.B, A, { w: 4 }) + h.seg(R.C, D, { w: 4, c: bad ? C.no : C.ink }) + h.seg(R.B, R.C, { c: C.blue, w: 7 }) + h.seg(A, D, { c: C.blue, w: 7 });
-        g += h.g(late(v.tr), h.tick(R.B, R.C, 1, { arrow: 1, at: 0.72 }) + h.tick(R.A, [335, R.A[1]], 1, { arrow: 1, at: 0.72, op: Math.max(off(v.bad), late(v.bad)) }) + h.g(off(v.bad), h.tick(R.B, R.C, 2, { at: 0.4 }) + h.tick(R.A, R.D, 2, { at: 0.6 })) + h.g(half(v.bad), h.tick(R.A, R.B, 1) + h.tick(R.C, D, 1)));
-        g += tx(late(v.tr) * off(v.bad), '平行又一樣長 → 平行四邊形', { fill: C.ok }) + h.g(late(v.bad), T(340, '✗ 一組平行、另一組一樣長', { fill: C.no }) + T(382, '這個是等腰梯形'));
-        s += h.g(c1(v.tr * 6 - 3), g);
+        const n = v.nb, w = 180 - D0, on5 = on(n, 0.02, 0.06) * off(v.two);
+        if (on5 > 0) {
+          const A2 = h.mix(A, b, E(n, 0.36, 0.7));
+          g += h.g(on5, grow(b, go(b, w, 72), E(n, 0.26, 0.36), { w: 5, dash: '10 8' }) + W(A, D, b, C.blue) + W(b, c, A, C.pri) + (n > 0.34 ? W(A2, go(A2, 0, 9), go(A2, w, 9), C.blue) : '') + h.poly(all, { c: C.ink, w: 6 }));
+          g += h.g(on5, say(A[0] + 84, A[1] + 66, on(n, 0.06, 0.16), w + '°', 40, C.blue) + say(b[0] + 118, b[1] - 24, on(n, 0.16, 0.26), D0 + '°', 40, C.pri) + say(b[0] + 72, b[1] + 64, on(n, 0.7, 0.8), w + '°', 40, C.blue));
+        }
+        // 兩條對角線：前半段繞交點轉半圈，剛好蓋住後半段
+        const z = v.two, dia = (p, q, cc, k0, k1, e) => grow(p, q, E(z, k0, k0 + 0.12), { c: cc, w: 6 }) + (z > k1 ? h.seg(O, h.rot(p, O, -180 * E(z, k1, k1 + 0.22)), { c: cc, w: 14, op: off(v.sk) }) : '') + h.g(on(z, k1 + 0.22, k1 + 0.26), h.tick(p, O, e, { s: 14 }) + h.tick(O, q, e, { s: 14 }));
+        if (z > 0) g += dia(A, c, C.pur, 0.02, 0.34, 1) + dia(b, D, C.ok, 0.14, 0.62, 2) + h.circ(O[0], O[1], 9, { op: on(z, 0.26, 0.3) }) + say(O[0], O[1] - 22, on(z, 0.26, 0.34), 'O', 38, '', off(v.sk));
+        [[A, 'A', -26, -8], [b, 'B', -30, 10], [c, 'C', 30, 14], [D, 'D', 28, -2]].forEach(([p, m, dx, dy], j) => { g += say(p[0] + dx, p[1] + dy, on(i, 0.6 + j * 0.05, 0.7 + j * 0.05), m, 38); });
+        // 兩條對角線搬下來放平比：長度就是圖上的長度
+        const k = v.sk, lay = (y, m, p, q, cc, a) => { const e = E(k, a, a + 0.22), l = h.dist(p, q); return k > a ? h.seg(h.mix(p, [100, y], e), h.mix(q, [100 + l, y], e), { c: cc, w: 14 }) + say(54, y + 13, on(k, a + 0.2, a + 0.28), m, 36, cc) : ''; };
+        g += lay(312, '~{AC}', A, c, C.pur, 0.4) + lay(357, '~{BD}', b, D, C.ok, 0.58) + say(478, 332, on(k, 0.86, 0.97), '不一樣長', 42, C.no);
+        // 下面的字
+        g += t(on(i, 0.8, 0.95), d, '只知道：對邊平行', 44) + t(on(d, 0.8, 0.95), v.asa, '兩個三角形', 46);
+        g += h.g(off(r), say(150, 356, on(v.asa, 0.14, 0.22), '角', 48, C.pri) + say(222, 356, on(v.asa, 0.5, 0.58), '邊', 48, C.pur) + say(294, 356, on(v.asa, 0.36, 0.44), '角', 48, C.blue) + say(446, 356, on(v.asa, 0.78, 0.9), '→ 全等', 48));
+        g += t(on(r, 0.8, 0.92), n, '對邊一樣長，對角一樣大', 42) + t(on(n, 0.82, 0.94), z, `${D0}°＋${w}°＝${D0 + w}°`, 42, '', 446) + [['~{AO}', 142, C.pur], ['＝', 200], ['~{CO}', 258, C.pur], ['~{BO}', 382, C.ok], ['＝', 440], ['~{DO}', 498, C.ok]].map(([m, x, cc]) => t(on(z, 0.88, 0.98), k, m, 42, cc, x)).join('');
+        s += h.g(swap(v.st), g);
+      } else if (v.tr < 0.03) {
+        // 兩根棒子：短的放到長的上面，中點釘住，張開，再把四個端點連起來
+        const k = v.st, m = E(k, 0.36, 0.6), P1 = [PIN[0], PIN[1] - 90 * (1 - E(k, 0.14, 0.26))], a = go(PIN, -20 * m, STICK[0]), a2 = go(PIN, 180 - 20 * m, STICK[0]), b = go(P1, 38 * m, STICK[1]), b2 = go(P1, 180 + 38 * m, STICK[1]);
+        const rod = (p, q, c, o) => h.seg(p, q, { w: 26 }) + h.seg(p, q, { c, w: 18 }) + o, Q = [a, b, a2, b2];
+        let g = h.poly(Q, { fill: C.paper, op: on(k, 0.8, 0.86) });
+        Q.forEach((p, i) => { g += grow(p, Q[(i + 1) % 4], E(k, 0.64 + i * 0.045, 0.685 + i * 0.045), { w: 6 }); });
+        g += rod(a, a2, C.pur, h.tick(PIN, a, 2, { s: 17 }) + h.tick(PIN, a2, 2, { s: 17 })) + rod(b, b2, C.ok, h.tick(P1, b, 1, { s: 17 }) + h.tick(P1, b2, 1, { s: 17 }));
+        g += h.pop(PIN[0], PIN[1], on(k, 0.27, 0.34), h.circ(0, 0, 15, { fill: C.paper, c: C.ink, w: 5 }) + h.circ(0, 0, 4)) + say(320, 360, on(k, 0.86, 0.97), '互相平分 → 平行四邊形', 44, C.ok);
+        s += h.g(swap(v.tr), g);
+      } else {
+        // 一條線平平推上去，兩端連起來；最後一步同一張圖，把右邊往內擺
+        const k = v.tr, e = v.bad, m = E(k, 0.03, 0.4), A = h.mix(R.B, R.A, m), a0 = Math.atan2(R.D[1] - R.C[1], R.D[0] - R.C[0]) / RAD, sw = E(e, 0.08, 0.6);
+        const D = e > 0 ? go(R.C, a0 + (-180 - 2 * a0) * sw, h.dist(R.C, R.D)) : h.mix(R.C, R.D, m), e1 = E(k, 0.46, 0.58), e2 = E(k, 0.6, 0.72);
+        let g = h.poly([A, R.B, R.C, D], { fill: e > 0.05 ? C.noL : C.paper, op: on(k, 0.74, 0.8) });
+        g += h.g(on(e, 0.02, 0.08), h.line(-900, R.A[1], 1540, R.A[1], { c: C.mute, w: 4, dash: '10 8' }) + h.seg(R.C, R.D, { c: C.mute, w: 4, dash: '10 8' }));
+        g += grow(R.B, A, e1, { w: 7 }) + grow(R.C, D, e2, { w: 7, c: e > 0 ? C.no : C.ink }) + h.seg(R.B, R.C, { c: C.blue, w: 11 }) + h.seg(A, D, { c: C.blue, w: 11 });
+        g += h.g(1 - on(e, 0, 0.05), h.tick(R.B, R.C, 1, { arrow: 1, at: 0.72, s: 14 }) + h.tick(A, D, 1, { arrow: 1, at: 0.72, s: 14 }) + h.tick(R.B, R.C, 2, { at: 0.4, s: 15 }) + h.tick(A, D, 2, { at: 0.4, s: 15 }));
+        g += h.g(on(e, 0.6, 0.66), h.tick(R.B, R.C, 1, { arrow: 1, s: 14 }) + h.tick(A, D, 1, { arrow: 1, s: 14 }) + h.tick(R.A, R.B, 1, { s: 15 }) + h.tick(R.C, D, 1, { s: 15 }));
+        [[A, 'A', -8, -16, 0.38], [R.B, 'B', -32, 12, 0], [R.C, 'C', 32, 12, 0], [D, 'D', 12, -16, 0.42]].forEach(([p, n, dx, dy, a]) => { g += say(p[0] + dx, p[1] + dy, a ? on(k, a, a + 0.08) : 1, n, 38); });
+        g += t(on(k, 0.82, 0.95), e, '平行又一樣長 → 平行四邊形', 42, C.ok) + say(320, 356, on(e, 0.72, 0.86), '變成等腰梯形，不能保證', 44, C.no);
+        s += g;
       }
       return s;
     },

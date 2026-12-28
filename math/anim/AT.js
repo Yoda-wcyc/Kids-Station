@@ -10,19 +10,25 @@
   const W = 84, RISE = 30, BASE = 80;
   const stair = (h, x0, floor) => {
     const top = i => floor - BASE - RISE * i, cx = i => x0 + (i + 0.5) * W, q = (a, c, b, t) => h.mix(h.mix(a, c, t), h.mix(c, b, t), t);
-    const leg = (i, j) => { const u = Math.max(i, j); return [[cx(i), top(i) - 16], [(cx(i) + cx(j)) / 2, top(u) - 76], [cx(j), top(j) - 16]]; };
-    const pos = p => { const i = Math.floor(p), [a, c, b] = leg(i, i + 1); return p === i ? a : q(a, c, b, p - i); };
+    const leg = (i, j) => { const u = Math.max(i, j); return [[cx(i), top(i) - 18], [(cx(i) + cx(j)) / 2, top(u) - 80], [cx(j), top(j) - 18]]; };
     const P = a => a.map(n => Math.round(n * 10) / 10).join(' ');
-    return { top, cx,
-      col: (i, num, pow, o = {}) => h.g(o.op, h.rect(cx(i) - W / 2, top(i), W, floor - top(i), { fill: o.fill || h.C.paper, c: h.C.ink, w: 2.5 }) + h.math(cx(i), top(i) + 29, num, { size: 25, op: o.nop }) + (pow ? h.math(cx(i), top(i) + 68, pow, { size: 26, fill: o.c || h.C.blue, op: o.pop }) : '')),
-      // 從第 a 階一階一階跳到 b（可以停在半路），lab(第幾跳)＝弧上的字
-      walk: (a, b, lab, c, op) => { const d = b > a ? 1 : -1; let g = ''; for (let k = 0; k < Math.abs(b - a) - 0.001; k++) { const i = a + d * k, t = Math.min(1, Math.abs(b - a) - k), [s, m, e] = leg(i, i + d), n = q(s, m, e, t), L = h.dist(m, e), ux = (e[0] - m[0]) / L, uy = (e[1] - m[1]) / L;
-        g += h.path(`M${P(s)}Q${P(h.mix(s, m, t))} ${P(n)}`, { c, w: 4 }) + h.poly([e, [e[0] - ux * 14 - uy * 8, e[1] - uy * 14 + ux * 8], [e[0] - ux * 14 + uy * 8, e[1] - uy * 14 - ux * 8]], { fill: c, op: t > 0.99 ? 1 : 0 }) + h.math(m[0], m[1] + 25, lab(k), { size: 25, fill: c, op: h.clamp01(t * 4 - 3) }); } return h.g(op, g); },
-      ball: (p, c, op) => { const a = pos(p); return h.circ(a[0], a[1], 12, { fill: c, c: h.C.paper, w: 3, op }); }
+    // 字彈出來；彈完就是普通的字。flat＝放大就好、不彈過頭（旁邊還有字的時候）
+    const say = (x, y, p, s, size, fill, flat) => { const o = { size, fill }, f = /\^/.test(s) || flat ? h.math : h.text, m = size * 0.35; return p <= 0 ? '' : p >= 1 ? f(x, y, s, o) : flat ? h.g(h.clamp01(p * 3), f(0, m, s, o), `translate(${x.toFixed(1)} ${(y - m).toFixed(1)}) scale(${(0.6 + 0.4 * p).toFixed(3)})`) : h.pop(x, y - m, p, f(0, m, s, o)); };
+    return { top, cx, say,
+      // 一條算式：[式子, 顏色, 彈出來多少] 一塊一塊接下去
+      line: (x, y, size, ps) => ps.map(([s, fill, p = 1]) => { const w = h.mathW(s, size); x += w + 2; return say(x - w / 2 - 2, y, p, s, size, fill, 1); }).join(''),
+      // 一階：up 0→1＝從地底升上來；數字太寬就壓窄一點。pow＝'2^{3}'，太寬的寫成 ['10', '−3']（底數、次方分開排）；wide＝往左多寬
+      col: (i, num, pow, o = {}) => { const up = o.up == null ? 1 : o.up, e = o.wide || 0, x = cx(i) - e / 2, y = top(i) + (1 - up) * (floor - top(i)), k = Math.min(1, (80 + e) / h.mathW(num, 34)), p = o.pop == null ? 1 : o.pop, c = o.c || h.C.blue, w = Array.isArray(pow) && [h.mathW(pow[0], 32), h.mathW(pow[1], 30)]; return up <= 0 ? '' : h.rect(cx(i) - W / 2 - e, y, W + e, floor - top(i), { fill: o.fill || h.C.paper, c: h.C.ink, w: 3.5 }) + h.g(y < 370 ? 1 : 0, h.math(x, y + 30, num, { size: 34 }), k < 1 && `translate(${(x * (1 - k)).toFixed(2)} 0) scale(${k.toFixed(4)} 1)`) + (y > 326 ? '' : w ? say(x - w[1] / 2 - 1, y + 70, p, pow[0], 32, c, 1) + say(x + w[0] / 2 + 1, y + 57, p, pow[1], 30, c, 1) : say(x, y + 72, p, pow, 42, c, 1)); },
+      // t 0→1 跳 n 階，每一階停一下
+      hops: (n, t) => { const i = Math.floor(n * t + 1e-9); return Math.min(n, i + Math.min(1, (n * t - i) * 1.35)); },
+      // 從第 a 階一階一階跳到 b（可以停在半路），lab(第幾跳)＝弧上的字，或 [字, 彈出來多少]
+      walk: (a, b, lab, c, op) => { const d = b > a ? 1 : -1; let g = ''; for (let k = 0; k < Math.abs(b - a) - 0.001; k++) { const i = a + d * k, t = Math.min(1, Math.abs(b - a) - k), [s, m, e] = leg(i, i + d), n = q(s, m, e, t), L = h.dist(m, e), ux = (e[0] - m[0]) / L, uy = (e[1] - m[1]) / L, [w, p] = [].concat(lab(k), 1);
+        g += h.path(`M${P(s)}Q${P(h.mix(s, m, t))} ${P(n)}`, { c, w: 5 }) + h.poly([e, [e[0] - ux * 17 - uy * 10, e[1] - uy * 17 + ux * 10], [e[0] - ux * 17 + uy * 10, e[1] - uy * 17 - ux * 10]], { fill: c, op: t > 0.99 ? 1 : 0 }) + say(m[0], m[1] + 27, Math.min(p, h.clamp01(t * 3 - 1.4) * 1.0001), w, 34, c); } return h.g(op, g); },
+      ball: (p, c, up = 1) => { const i = Math.floor(p), [a, m, b] = leg(i, i + 1), z = p === i ? a : q(a, m, b, p - i); return up <= 0 ? '' : h.circ(z[0], z[1] + (1 - up) * (floor - top(i)), 15, { fill: c, c: h.C.ink, w: 3.5 }); }
     };
   };
   const S = {
-    id: 'AT', title: '科學記號：每一格差 10 倍', icon: '🔭', H: 412,
+    id: 'AT', title: '科學記號：每一格差 10 倍', icon: '🔭', H: 400, look: 2,
     key: { exp: EXP, num: NUM, big: BIG, sml: SML, cmp: CMP, dw: DW, dx: DX, x0: X0, fl: FL, w: W, rise: RISE, base: BASE },
     v0: { p: 0 },
     steps: [
@@ -35,57 +41,54 @@
       { t: '比大小先看次方，不要只看 9.1＞3.2。3.2×10^{4} 高一階：32000 比 9100 大。', v: { p: 7 }, ms: 3400, lin: ['p'] }
     ],
     draw(v, h) {
-      // 只有一個變數 p＝演到第幾步：T(n)＝第 n 步演了多少；seg＝那一步裡的一小段；on(a, b)＝第 a～b 步才出現
-      const C = h.C, c1 = h.clamp01, T = n => c1(v.p - n + 1), seg = (n, a, b) => c1((T(n) - a) / (b - a)), on = (a, b) => c1(T(a) * 6 - (a > 1 ? 1 : 0)) * c1(1 - T(b + 1) * 6);
-      const X = (x, y, s, size, o) => h.text(x, y, s, Object.assign({ size: size || 26 }, o)), Q = (x, y, s, size, o) => h.math(x, y, s, Object.assign({ size: size || 30 }, o));
-      let s = '', g, o;
+      // 只有一個變數 p＝演到第幾步：T(n)＝第 n 步演了多少；seg＝那一步裡的一小段；out(n)＝第 n 步一開始就退場
+      const C = h.C, c1 = h.clamp01, T = n => c1(v.p - n + 1), seg = (n, a, b) => c1((T(n) - a) / (b - a)), out = n => 1 - seg(n, 0, 0.05), ez = t => t * t * (3 - 2 * t);
+      const st = stair(h, X0, FL), { say, line, hops } = st;
+      let s = h.band(-60, C.purL);
 
-      // ①②③ 10 的樓梯
-      o = on(1, 3);
-      if (o > 0) {
-        const st = stair(h, X0, FL), b = 6 - 3 * seg(1, 0.08, 0.92) - 3 * seg(2, 0.08, 0.92), t3 = T(3), off = c1(1 - t3 * 6);
-        g = NUM.map((n, i) => { const e = EXP[i], k = seg(3, 0.2 + 0.2 * Math.abs(e), 0.32 + 0.2 * Math.abs(e)); return st.col(i, n, `10^{${neg(e)}}`, { op: c1((i - b + 1) * 3), fill: t3 > 0 ? (k > 0.5 && (e > 0 ? C.priL : e < 0 ? C.blueL : C.okL)) : Math.round(b) === i && C.priL, pop: k, c: e > 0 ? C.pri : e < 0 ? C.blue : C.ok }); }).join('');
-        g += st.walk(6, b, () => '÷10', C.pri, off) + st.ball(b, C.pri, off) + h.g(off, X(170, 66, '每下一階', 32) + Q(170, 112, '÷10', 38, { fill: C.pri }));
-        g += h.g(seg(3, 0.42, 0.52), X(150, 176, '往下走，比 1 小', 27, { fill: C.blue }) + X(150, 214, '次方是負的', 27, { fill: C.blue }) + X(330, 74, '往上走，比 1 大', 27, { fill: C.pri }) + X(330, 112, '次方是正的', 27, { fill: C.pri }));
-        s += h.g(o, g);
+      // ①②③ 10 的樓梯：比 1 大的橘、1 綠、比 1 小的藍
+      if (v.p < 3.1) {
+        const b = 6 - hops(3, seg(1, 0.06, 0.94)) - hops(3, seg(2, 0.06, 0.9)), up = 1 - ez(seg(4, 0, 0.09)), hi = hops(3, seg(3, 0.2, 0.44)), lo = hops(3, seg(3, 0.48, 0.72)), tone = e => e > 0 ? 'pri' : e < 0 ? 'blue' : 'ok';
+        s += NUM.map((x, i) => { const e = EXP[i], k = e ? c1(((e > 0 ? hi : lo) - Math.abs(e) + 0.25) * 4) : seg(3, 0.06, 0.14); return st.col(i, x, ['10', neg(e)], { wide: i ? 0 : 22, up: up * c1((i - b + 1) * 3), fill: T(3) > 0 ? k > 0.5 && C[tone(e) + 'L'] : Math.round(b) === i && C[tone(e) + 'L'], pop: k, c: C[tone(e)] }); }).join('');
+        s += h.g(out(3), st.walk(6, Math.max(3, b), () => '÷10', C.pri) + (b < 3 ? st.walk(3, b, () => '÷10', C.blue) : '')) + (T(3) < 0.05 ? h.g(out(3), st.ball(b, b < 3 ? C.blue : C.pri)) : '');
+        s += h.g(out(2), say(122, 62, 1, '每下一階', 42) + say(122, 128, seg(1, 0.02, 0.1), '÷10', 60, C.pri));
+        s += h.g(out(3), say(118, 62, seg(2, 0.055, 0.14), '越來越小', 42) + say(122, 122, seg(2, 0.88, 0.98), '都比 0 大', 42, C.blue));
+        s += h.g(out(4), st.walk(3, 3 + hi, () => ['', 0], C.pri) + st.walk(3, 3 - lo, () => ['', 0], C.blue) + say(420, 118, c1(hi * 2 - 1), '次方＋1', 34, C.pri) + say(166, 200, c1(lo * 2 - 1), '次方−1', 34, C.blue) + h.g(1 - seg(3, 0.74, 0.78), say(110, 66, seg(3, 0.055, 0.14), '10^{0}＝1', 56, C.ok)) + line(30, 66, 54, [['10^{−3}', C.blue, seg(3, 0.78, 0.86)], ['＝0.001', C.blue, seg(3, 0.81, 0.89)]]) + say(148, 126, seg(3, 0.91, 1), '不是負數', 42));
       }
 
-      // ④⑤ 小數點一次跳一位
-      const move = (n, K, op) => {
-        const d = K.to > K.from ? 1 : -1, N = Math.abs(K.to - K.from), at = seg(n, 0.24, 0.72) * N, bx = j => DX + DW * j, PY = 108, lead = i => d > 0 ? i < K.to - 1 : i > K.to && K.d[i] === '0', gone = seg(n, 0.72, 0.78), lab = d > 0 ? '×10' : '÷10';
-        const u = K.d.slice(0, K.from) + (K.from < 5 ? '.' + K.d.slice(K.from) : ''), c = K.d.replace(/^0+/, '').replace(/0+$/, ''), m = c[0] + '.' + c.slice(1), ten = K.e > 0 ? '1' + '0'.repeat(K.e) : '0.' + '0'.repeat(-K.e - 1) + '1';
-        let q = [...K.d].map((x, i) => h.rect(bx(i) + 4, 24, DW - 8, 80, { fill: lead(i) && gone > 0.5 ? C.paper : C.blueL, c: lead(i) && gone > 0.5 ? C.mute : C.blue, w: 2.5, rx: 8, dash: lead(i) && gone > 0.5 ? '6 5' : '' }) + X(bx(i) + DW / 2, 82, x, 50, { op: lead(i) ? 1 - gone : 1 })).join('');
-        for (let k = 0; k < Math.ceil(at - 1e-9); k++) { const t = Math.min(1, at - k), a = [bx(K.from + d * k), PY + 12], e = [a[0] + d * DW, PY + 12], mid = [(a[0] + e[0]) / 2, PY + 66], w = h.mix(h.mix(a, mid, t), h.mix(mid, e, t), t), cc = h.mix(a, mid, t); q += h.path(`M${a.join(' ')}Q${cc.map(z => z.toFixed(1)).join(' ')} ${w.map(z => z.toFixed(1)).join(' ')}`, { c: C.pri, w: 4 }) + Q(mid[0], PY + 68, lab, 25, { fill: C.pri, op: c1(t * 4 - 3) }); }
-        const f = at % 1, px = bx(K.from + d * at), py = PY - 4 + 26 * 4 * f * (1 - f);
-        q += h.circ(px, py, 11, { fill: C.no, c: C.paper, w: 3 });
-        q += X(320, 226, d > 0 ? `往右 ${N} 位，乘了 ${N} 次 10` : `往左 ${N} 位，除了 ${N} 次 10`, 28, { op: seg(n, 0.72, 0.8) });
-        q += h.g(seg(n, 0.82, 0.92), h.rect(90, 250, 460, 140, { fill: C.okL, c: C.ok, w: 3, rx: 14 }) + Q(320, 304, `${u}＝${m}×${ten}`, 34) + Q(320, 366, `＝${m}×10^{${neg(K.e)}}`, 40, { fill: C.ok }));
-        return h.g(op, q);
+      // ④⑤ 小數點一次跳一位，下面數跳了幾次
+      const move = (n, K, k) => {
+        const d = K.to > K.from ? 1 : -1, N = Math.abs(K.e), at = hops(N, seg(n, 0.16, 0.66)), bx = j => DX + DW * j, PY = 118, lead = i => d > 0 && i < K.to - 1, gone = seg(n, 0.67, 0.72), lab = d > 0 ? '×10' : '÷10';
+        const u = K.d.slice(0, K.from) + (K.from < 5 ? '.' + K.d.slice(K.from) : ''), c = K.d.replace(/^0+/, '').replace(/0+$/, ''), m = c[0] + '.' + c.slice(1);
+        let q = [...K.d].map((x, i) => { const p = seg(n, 0.04 + 0.015 * i, 0.09 + 0.015 * i); return h.g(lead(i) ? 1 - 0.45 * gone : 1, h.pop(bx(i) + DW / 2, 66, p, h.rect(-DW / 2 + 3, -46, DW - 6, 92, { fill: lead(i) && gone > 0.5 ? 'none' : C.paper, c: C.ink, w: 4, rx: 10, dash: lead(i) && gone > 0.5 ? '8 7' : '' }) + h.text(0, 22, x, { size: 62 }))); }).join('');
+        for (let j = 0; j < Math.ceil(at - 1e-9); j++) { const t = Math.min(1, at - j), a = [bx(K.from + d * j), PY + 12], e = [a[0] + d * DW, PY + 12], mid = [(a[0] + e[0]) / 2, PY + 74], w = h.mix(h.mix(a, mid, t), h.mix(mid, e, t), t), cc = h.mix(a, mid, t), f = p => p.map(z => z.toFixed(1)).join(' '); q += h.path(`M${f(a)}Q${f(cc)} ${f(w)}`, { c: C[k], w: 5 }) + say(mid[0], PY + 80, c1(t * 3 - 1.4) * 1.0001, lab, 34, C[k]); }
+        const f = at % 1;
+        q += h.circ(bx(K.from + d * at), PY - 6 + 136 * f * (1 - f), 14, { fill: C.no, c: C.ink, w: 3.5, op: seg(n, 0.1, 0.14) });
+        const z = 60, w = h.mathW(`${u}＝${m}×10^{${neg(K.e)}}`, z);
+        q += Math.floor(at) ? say(320, 262, Math.min(1, 0.7 + 1.2 * (at >= N ? 1 : f)), `${lab} 做 ${Math.floor(at)} 次`, 44, C[k], 1) : '';
+        return q + line(   // 「＝」後面整串一起出，中途才不會是錯的等式
+          320 - w / 2, 356, z, [[u, 0, seg(n, 0.08, 0.15)]].concat([['＝', 0], [m, C.ok], ['×10', 0], [`^{${neg(K.e)}}`, C[k]]].map(([a, c]) => [a, c, seg(n, 0.76, 0.86)])));
       };
-      if (on(4, 4) > 0) s += move(4, BIG, on(4, 4));
-      if (on(5, 5) > 0) s += move(5, SML, on(5, 5));
+      if (v.p > 3 && v.p < 4.1) s += h.g(out(5), move(4, BIG, 'pri'));
+      if (v.p > 4 && v.p < 5.1) s += h.g(out(6), move(5, SML, 'blue'));
 
-      // ⑥ 前面的數要在 1 以上、不到 10
-      o = on(6, 6);
-      if (o > 0) {
-        const L = h.axis(60, 570, 232, 0, 50), t = seg(6, 0.42, 0.78), x = h.lerp(45, 4.5, t), end = seg(6, 0.8, 0.9);
-        g = h.rect(170, 14, 300, 66, { fill: C.noL, c: C.no, w: 3, rx: 12 }) + Q(320, 60, '✗ 45×10^{3}', 36, { fill: C.no });
-        g += h.rect(L.x(1), 148, L.x(10) - L.x(1), 84, { fill: C.okL, c: C.ok, w: 2.5 }) + X(56, 132, '1 以上、不到 10', 26, { anchor: 'start', fill: C.ok }) + L.draw({ step: 10 });
-        g += L.dot(x, t < 0.02 ? '45' : t > 0.98 ? '4.5' : '', { c: t > 0.98 ? C.ok : C.no, size: 30, dy: -22 });
-        g += h.g(seg(6, 0.3, 0.4), Q(400, 176, t > 0.98 ? '÷10 進來了' : '太大，÷10', 28, { fill: t > 0.98 ? C.ok : C.no }));
-        g += h.g(end, X(320, 308, '前面 ÷10，後面 ×10，大小不變', 28) + h.rect(150, 328, 340, 68, { fill: C.okL, c: C.ok, w: 3, rx: 12 }) + Q(320, 376, '✓ 4.5×10^{4}', 38, { fill: C.ok }));
-        s += h.g(o, g);
+      // ⑥ 前面的數要走進「1 以上、不到 10」的綠色區
+      if (v.p > 5 && v.p < 6.1) {
+        const L = h.axis(60, 570, 262, 0, 50), t = ez(seg(6, 0.42, 0.7)), x = h.lerp(45, 4.5, t), y = 262 - 150 * t * (1 - t), done = t >= 1, F = (m, e, c, p, r, q) => line(320 - h.mathW(`${m}×10^{${e}} ${r}`, 60) / 2, 72, 60, [[m, c, p], ['×10', 0, p], [`^{${e}}`, C.pri, p], [' '], [r, c, q]]);
+        s += h.g(out(7), h.g(1 - seg(6, 0.42, 0.46), F('45', 3, C.no, seg(6, 0.05, 0.12), ' ', 0) + say(320, 372, seg(6, 0.24, 0.32), '不算科學記號 ✗', 40, C.no)) + F('4.5', 4, C.ok, seg(6, 0.72, 0.82), '✓', seg(6, 0.9, 1))
+          + h.rect(L.x(1), 176, L.x(10) - L.x(1), 86, { fill: C.okL, op: seg(6, 0.12, 0.2) }) + h.seg([L.x(1), 176], [L.x(1), 262], { c: C.ok, w: 6, op: seg(6, 0.12, 0.2) }) + h.seg([L.x(10), 176], [L.x(10), 262], { c: C.ok, w: 5, dash: '7 10', op: seg(6, 0.12, 0.2) })
+          + say(170, 154, seg(6, 0.16, 0.26), '1 以上、不到 10', 36, C.ok) + L.draw({ step: 10, size: 34, op: seg(6, 0.045, 0.08) })
+          + h.circ(L.x(x), y, 14, { fill: done ? C.ok : C.no, c: C.ink, w: 3.5, op: seg(6, 0.04, 0.1) }) + (t < 0.02 ? say(L.x(45), 230, seg(6, 0.08, 0.16), '45', 42, C.no) : done ? say(L.x(4.5) + 8, 230, seg(6, 0.72, 0.8), '4.5', 40, C.ok) : '')
+          + say(320, 372, seg(6, 0.46, 0.56), '前面 ÷10，後面 ×10', 40));
       }
 
-      // ⑦ 比大小：先看站在哪一階
-      o = on(7, 7);
-      if (o > 0) {
-        const st = stair(h, 194, 294), a = seg(7, 0.2, 0.4), b = 2 * seg(7, 0.42, 0.72), f = seg(7, 0.76, 0.84), z = seg(7, 0.88, 0.96), [A1, B1] = CMP, w = K => `${K.a}×10^{${K.e}}`, full = K => String(Math.round(K.a * 10) * Math.pow(10, K.e - 1));
-        g = [2, 3, 4].map((e, i) => st.col(i, '1' + '0'.repeat(e), `10^{${e}}`, { fill: i === 1 && a > 0.9 ? C.blueL : i === 2 && b > 1.9 ? C.priL : 0, c: C.ink })).join('') + st.ball(a, C.blue, 1) + st.ball(b, C.pri, c1(b * 8));
-        g += Q(186, st.top(1) - 14, w(A1), 30, { fill: C.blue, op: seg(7, 0.36, 0.42) }) + Q(500, st.top(2) - 6, w(B1), 30, { fill: C.pri, op: seg(7, 0.68, 0.74) });
-        g += X(320, 44, '只看 9.1＞3.2，就選錯了', 28, { fill: C.no }) + h.g(f, Q(170, 336, `${w(A1)}＝${full(A1)}`, 30, { fill: C.blue }) + Q(472, 336, `${w(B1)}＝${full(B1)}`, 30, { fill: C.pri }));
-        g += h.g(z, h.rect(180, 350, 280, 54, { fill: C.okL, c: C.ok, w: 3, rx: 12 }) + Q(320, 389, `${full(A1)}＜${full(B1)}`, 34));
-        s += h.g(o, g);
+      // ⑦ 次方決定站在哪一階，前面的數大也沒用
+      if (v.p > 6) {
+        const [A1, B1] = CMP, full = K => String(Math.round(K.a * 10) * Math.pow(10, K.e - 1)), land = [ez(seg(7, 0.32, 0.44)), ez(seg(7, 0.5, 0.62))], up = ez(seg(7, 0.04, 0.16)), key = (K, i, c) => { const x = 185 + 270 * i, z = 50, y = h.lerp(128, 268 - 76 * i, land[i]); return line(x - h.mathW(`${K.a}×10^{${K.e}}`, z) / 2, y, z, [[String(K.a), c, seg(7, 0.055, 0.13)], ['×10', c, seg(7, 0.055, 0.13)], [`^{${K.e}}`, c, seg(7, 0.055, 0.13)]]); };
+        s += CMP.map((K, i) => { const top = 290 - 76 * i; return h.rect(50 + 270 * i, h.lerp(FL, top, up), 270, FL - top, { fill: land[i] >= 1 ? C[i ? 'priL' : 'blueL'] : C.paper, c: C.ink, w: 4 }) + (up >= 1 ? h.g(1, say(185 + 270 * i, top + 62, 1, `10^{${K.e}}`, 48)) : ''); }).join('');
+        s += key(A1, 0, C.blue) + key(B1, 1, C.pri);
+        s += h.g(1 - seg(7, 0.72, 0.76), say(320, 58, seg(7, 0.12, 0.2), '只看 9.1＞3.2 ✗', 46, C.no));
+        s += line(320 - h.mathW(`${full(A1)}＜${full(B1)}`, 60) / 2, 66, 60, [[full(A1), C.blue, seg(7, 0.76, 0.84)], ['＜', 0, seg(7, 0.9, 1)], [full(B1), C.pri, seg(7, 0.82, 0.9)]]);
       }
       return s;
     },

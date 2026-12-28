@@ -1,79 +1,88 @@
-/* anim/AU.js — 🎬 AU 質數（七上 2-1）：方塊排長方形：6 個排得出 1×6、2×3，7 個只能排一排 → 質數；1 不是；51＝3×17 是陷阱；53 只要試 2、3、5、7。介面見 math/anim.js 檔頭。 */
+/* anim/AU.js — 🎬 AU 質數（七上 2-1）：方塊排長方形：6 個排得出 1×6、2×3，7 個只能排一排 → 質數；1 不是；51＝3×17 是陷阱；53 只要試 2、3、5、7。介面見 math/anim.js 檔頭。
+   look: 2＝新畫法：從頭到尾同一張紫色桌面，橘色＝原來那一排、藍色＝重排的、綠色＝質數、紅色＝不行。 */
 (function (G) {
   'use strict';
   const TRY = [2, 3, 5, 7], ODD = [51, 3, 17], BIG = 53;
   const PR = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];   // 1～30 的質數（測試用排長方形重算）
   const S = {
-    id: 'AU', title: '質數：只能排成一排的數', icon: '🔲', H: 400,
+    id: 'AU', title: '質數：只能排成一排的數', icon: '🔲', H: 340, look: 2,
     key: { primes: PR, odd: ODD, big: BIG, tries: TRY },
     // sc＝第幾個場景：1 六個、2 七個和一個、3 一到三十、4 五十一、5 五十三
-    v0: { sc: 0, r: 0, tr: 0, pr: 0, one: 0, sw: 0, n51: 0, m51: 0, q: 0, e8: 0 },
+    v0: { sc: 0, in: 0, r: 0, tr: 0, pr: 0, one: 0, sw: 0, n51: 0, m51: 0, q: 0, e8: 0 },
     steps: [
-      { t: '6 個方塊排成一排，是 1×6。還有別的排法嗎？', v: { sc: 1 } },
-      { t: '有，排成 2 列，每列 3 個，剛好是長方形。所以 6 也可以寫成 2×3。', v: { r: 1 }, ms: 1800 },
-      { t: '換 7 個。排 2 列少 1 個，排 3 列少 2 個，排 4、5、6 列也都排不滿。', v: { sc: 2, tr: 1 }, ms: 3200 },
-      { t: '7 只能排成一排。這種數叫質數，意思是因數只有 1 和自己，剛好 2 個。', v: { pr: 1 }, ms: 1400 },
-      { t: '那 1 呢？1 個方塊也是一排，可是它的因數只有 1 這 1 個，所以 1 不是質數。', v: { one: 1 }, ms: 1600 },
-      { t: '1 到 30 一個一個排排看。1 不算，只能排成一排的有 10 個，2 是裡面唯一的偶數。', v: { sc: 3, sw: 30 }, ms: 4200 },
-      { t: '小心，51 是奇數，看起來很像質數。可是奇數不一定是質數，要排排看。', v: { sc: 4, n51: 1 }, ms: 2200 },
-      { t: '排成 3 列，每列剛好 17 個。51＝3×17，所以 51 不是質數。', v: { m51: 1 }, ms: 1800 },
-      { t: '換 53，排 2、3、5、7 列都會剩下幾個。4 列、6 列不用試，因為 2 列就不行了。', v: { sc: 5, q: 4 }, ms: 7000, lin: ['q'] },
-      { t: '長和寬都是 8 以上的話，至少要 8×8＝64 個，53 個不夠。所以試到 7 就好，53 是質數。', v: { e8: 1 }, ms: 1800 }
+      { t: '6 個方塊排成一排，是 1×6。還有別的排法嗎？', v: { sc: 1, in: 1 }, ms: 1500, lin: ['in'] },
+      { t: '有，排成 2 列，每列 3 個，剛好是長方形。所以 6 也可以寫成 2×3。', v: { r: 1 }, ms: 2800, lin: ['r'] },
+      { t: '換 7 個。排 2 列少 1 個，排 3 列少 2 個，排 4、5、6 列也都排不滿。', v: { sc: 2, tr: 1 }, ms: 4800, lin: ['tr'] },
+      { t: '7 只能排成一排。這種數叫質數，意思是因數只有 1 和自己，剛好 2 個。', v: { pr: 1 }, ms: 2600, lin: ['pr'] },
+      { t: '那 1 呢？1 個方塊也是一排，可是它的因數只有 1 這 1 個，所以 1 不是質數。', v: { one: 1 }, ms: 2400, lin: ['one'] },
+      { t: '1 到 30 一個一個排排看。1 不算，只能排成一排的有 10 個，2 是裡面唯一的偶數。', v: { sc: 3, sw: 30 }, ms: 4800, lin: ['sw'] },
+      { t: '小心，51 是奇數，看起來很像質數。可是奇數不一定是質數，要排排看。', v: { sc: 4, n51: 1 }, ms: 2400, lin: ['n51'] },
+      { t: '排成 3 列，每列剛好 17 個。51＝3×17，所以 51 不是質數。', v: { m51: 1 }, ms: 3000, lin: ['m51'] },
+      { t: '換 53，排 2、3、5、7 列都會剩下幾個。4 列、6 列不用試，因為 2 列就不行了。', v: { sc: 5, q: 4 }, ms: 5600, lin: ['q'] },
+      { t: '長和寬都是 8 以上的話，至少要 8×8＝64 個，53 個不夠。所以試到 7 就好，53 是質數。', v: { e8: 1 }, ms: 3000, lin: ['e8'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, sm = x => { x = c1(x); return x * x * (3 - 2 * x); }, late = x => c1(x * 5 - 4), off = x => c1(1 - x * 5);
-      const on = n => c1((v.sc - n + 1) * 6 - 1) * c1(1 - (v.sc - n) * 6), go = x => c1((x - 0.3) / 0.7);   // 前一幕先消失，新的才出現、才開始動
-      const T = (x, y, s, size, o) => h.text(x, y, s, Object.assign({ size: size || 28 }, o));
-      const box = (p, s, k) => h.rect(p[0] + 1, p[1] + 1, s - 2, s - 2, { fill: C[(k || 'pri') + 'L'], c: C[k || 'pri'], w: s < 15 ? 1.5 : 2.5, rx: s < 15 ? 1 : 4 });
-      const hole = (x, y, s, op) => h.rect(x + 3, y + 3, s - 6, s - 6, { fill: C.noL, c: C.no, w: 2.5, dash: '6 5', rx: 4, op });
-      let s = '';
+      const C = h.C, at = (p, a, b) => h.clamp01((p - a) / (b - a)), ez = (p, a, b) => { const t = at(p, a, b); return t * t * (3 - 2 * t); }, out = p => 1 - at(p, 0, 0.06);
+      const sc = Math.ceil(v.sc - 1e-4);   // 一按就換場，不讓兩幕疊在一起
+      const say = (x, y, p, s, z, fill) => h.pop(x, y, p, h.text(0, 0, s, { size: z, fill }));
+      const tag = (x, y, w, ht, p, s, z, k) => h.pop(x, y, p, h.rect(-w / 2, -ht / 2, w, ht, { fill: C[k], c: C.ink, w: 4, rx: 14 }) + h.text(0, z * 0.36, s, { size: z, fill: h.T.on }));
+      // 一塊方塊：左上角、邊長、顏色；p 0→1 從中心彈出來
+      const box = ([x, y], s, k, p) => { const z = p == null ? 1 : h.back(p), m = s < 15 ? 1 : 2; return z > 0.02 ? h.rect(x + s / 2 - (s / 2 - m / 2) * z, y + s / 2 - (s / 2 - m / 2) * z, (s - m) * z, (s - m) * z, { fill: C[k], c: C.ink, w: s < 15 ? 1.5 : 3, rx: s < 15 ? 1 : 5 }) : ''; };
+      const hole = (x, y, s, op) => h.rect(x + 3, y + 3, s - 6, s - 6, { fill: C.noL, c: C.no, w: 3.5, dash: '8 6', rx: 5, op });
+      let s = h.band(-60, C.purL);
 
-      if (on(1)) {   // 上面留著 1×6，複製一份搬成 2×3
-        const u = 54, x0 = 320 - 3 * u, x1 = 320 - 1.5 * u; let g = '';
-        for (let i = 0; i < 6; i++) g += box([x0 + i * u, 56], u);
-        if (v.r > 0.01) for (let i = 0; i < 6; i++) { const t = sm((v.r - i * 0.06) / 0.65), c = i % 3, r = (i - c) / 3; g += box(h.mix([x0 + i * u, 56], [x1 + c * u, 176 + r * u], t), u, 'blue'); }
-        s += h.g(on(1), g + T(540, 92, '1×6', 30, { fill: C.pri }) + T(470, 240, '2×3', 30, { fill: C.blue, op: late(v.r) }) + T(320, 350, '6＝1×6', 32, { op: off(v.r) }) + T(320, 350, '6＝1×6＝2×3', 32, { op: late(v.r) }));
+      if (sc === 1) {   // 一排 6 個縮到上面，複製一份搬成 2×3
+        const t = ez(v.r, 0, 0.16), u = h.lerp(84, 56, t), x0 = h.lerp(68, 60, t), y0 = h.lerp(84, 26, t);
+        for (let i = 0; i < 6; i++) s += box([x0 + i * u, y0], u, 'pri', at(v.in, i * 0.1, i * 0.1 + 0.2));
+        for (let i = 0; i < 6; i++) { const a = 0.16 + i * 0.09, e = ez(v.r, a, a + 0.18), c = i % 3; if (v.r > a) s += box(h.mix([60 + i * 56, 26], [60 + c * 76, 108 + (i - c) / 3 * 76], e), h.lerp(56, 76, e), 'blue'); }
+        s += h.g(out(v.r), say(320, 246, at(v.in, 0.75, 1), '1×6', 60, C.pri)) + say(500, 74, at(v.r, 0.12, 0.2), '1×6', 60, C.pri);
+        s += say(500, 205, at(v.r, 0.78, 0.88), '2×3', 60, C.blue) + say(320, 318, at(v.r, 0.88, 1), '6＝1×6＝2×3', 44);
       }
 
-      if (on(2)) {   // 7 個：試 2 列、3 列；質數的意思；1 個
-        const u = 48, x0 = 320 - 3.5 * u, y0 = h.lerp(28, 70, sm(v.pr)), t = go(v.tr), keep = off(v.pr); let g = '';
-        const P = [[64, 150, 2, 4, 0], [400, 138, 3, 3, 0.5]];
-        if (keep > 0.01) P.forEach(([x, y, m, n, t0]) => { let a = ''; const k = c1((t - t0) / 0.45); if (k <= 0) return;
-          for (let i = 0; i < 7; i++) a += box(h.mix([x0 + i * u, y0], [x + (i % n) * u, y + Math.floor(i / n) * u], sm(k * 1.3 - i * 0.05)), u, 'blue');
-          for (let i = 7; i < m * n; i++) a += hole(x + (i % n) * u, y + Math.floor(i / n) * u, u, late(k));
-          g += h.g(keep, a + T(x + n * u / 2, 330, `${m} 列：少 ${m * n - 7} 個`, 28, { fill: C.no, op: late(k) })); });
-        for (let i = 0; i < 7; i++) g += box([x0 + i * u, y0], u, v.pr > 0.5 ? 'ok' : 'pri');
-        g += T(540, y0 + 34, '1×7', 28, { fill: v.pr > 0.5 ? C.ok : C.pri });
-        const o = late(v.pr);
-        g += h.g(o, T(320, 170, '7 的因數：1、7　有 2 個', 28) + h.g(off(v.one), h.rect(110, 220, 420, 110, { fill: C.okL, c: C.ok, rx: 12 }) + T(320, 264, '質數', 32) + T(320, 308, '因數只有 1 和自己', 28)));
-        if (v.one > 0.01) g += box([x0, h.lerp(y0, 226, sm(go(v.one)))], u, v.one > 0.6 ? 'no' : 'ok');
-        g += h.g(late(v.one), T(320, 316, '1 的因數：1　只有 1 個', 28) + T(320, 364, '1 不是質數', 30, { fill: C.no }) + T(246, 260, '1×1', 28, { fill: C.no }));
-        s += h.g(on(2), g);
+      if (sc === 2) {   // 7 個：試 2 列、3 列；長和寬就是因數；再看 1 個
+        const t = ez(v.pr, 0.06, 0.28), u = h.lerp(50, 70, t), x0 = h.lerp(145, 95, t), y0 = h.lerp(14, 28, t), keep = out(v.pr), k = v.pr > 0.55 ? 'ok' : 'pri';
+        for (let i = 0; i < 7; i++) s += box([x0 + i * u, y0], u, k, i < 6 ? 1 : at(v.tr, 0.01, 0.07));
+        [[80, 88, 2, 4, 0.03], [380, 88, 3, 3, 0.46]].forEach(([x, y, m, n, a]) => { let g = '';
+          for (let i = 0; i < 7; i++) { const b = a + i * 0.03; if (v.tr > b) g += box(h.mix([145 + i * 50, 14], [x + i % n * 50, y + Math.floor(i / n) * 50], ez(v.tr, b, b + 0.09)), 50, 'blue'); }
+          for (let i = 7; i < m * n; i++) g += hole(x + i % n * 50, y + Math.floor(i / n) * 50, 50, at(v.tr, a + 0.28, a + 0.31));
+          s += h.g(keep, g + say(x + n * 25, y + m * 50 + 40, at(v.tr, a + 0.29, a + 0.35), `${m} 列：少 ${m * n - 7} 個`, 34, C.no)); });
+        s += h.g(keep, say(320, 328, at(v.tr, 0.9, 1), '4、5、6 列也排不滿', 36));
+        // 長方形的高是 1、寬是 7
+        const br = at(v.pr, 0.3, 0.36), o = out(v.one);
+        s += say(66, 78, at(v.pr, 0.28, 0.4), '1', 46) + h.span(95, 585, 112, '', { down: 1, op: br }) + h.g(o, say(340, 156, at(v.pr, 0.36, 0.48), '7', 46)) + say(340, 156, at(v.one, 0.04, 0.14), '7 是質數', 42, C.ok);
+        s += h.g(o, say(320, 218, at(v.pr, 0.56, 0.7), '因數：1、7，剛好 2 個', 40) + tag(320, 282, 210, 84, at(v.pr, 0.8, 1), '質數', 56, 'ok'));
+        if (v.one > 0.06) s += box([95, h.lerp(28, 200, ez(v.one, 0.06, 0.34))], 70, v.one > 0.75 ? 'no' : 'pri');
+        s += say(66, 251, at(v.one, 0.36, 0.46), '1', 46) + say(130, 316, at(v.one, 0.44, 0.54), '1', 46) + say(410, 244, at(v.one, 0.55, 0.68), '因數只有 1 個', 42) + tag(410, 296, 290, 66, at(v.one, 0.78, 0.96), '1 不是質數', 42, 'no');
       }
 
-      if (on(3)) {   // 一個一個看過去，是質數的亮起來
-        const k = 30 * go(v.sw / 30), hit = PR.filter(p => p <= k + 0.001);
-        s += h.g(on(3), h.grid(30, 40, 10, 3, 58, { size: 26, text: (c, r) => r * 10 + c + 1, fill: (c, r) => { const n = r * 10 + c + 1; return n > k + 0.001 ? C.paper : PR.includes(n) ? C.okL : n === 1 ? C.noL : C.paper; } })
-          + hit.map(p => h.rect(32 + (p - 1) % 10 * 58, 42 + Math.floor((p - 1) / 10) * 58, 54, 54, { c: C.ok, w: 5, rx: 6 })).join('')
-          + T(320, 278, hit.join('、'), 28, { fill: C.ok }) + h.rect(170, 312, 300, 58, { fill: C.okL, c: C.ok, rx: 12 }) + T(320, 351, `質數有 ${hit.length} 個`, 30));
+      if (sc === 3) {   // 一個一個看過去，是質數的亮起來
+        const k = 30 * at(v.sw / 30, 0.03, 0.76), two = at(v.sw / 30, 0.88, 1); let cnt = 0;
+        for (let n = 1; n <= 30; n++) {
+          const x = 59 + (n - 1) % 10 * 58, y = 45 + Math.floor((n - 1) / 10) * 58, on = k >= n - 0.001, p = PR.includes(n), w = 54 + (on && p ? 12 * Math.sin(Math.PI * at(k, n, n + 1)) : 0); if (on && p) cnt++;
+          s += h.rect(x - w / 2, y - w / 2, w, w, { fill: !on ? C.paper : p ? C.ok : n === 1 ? C.noL : C.purL, c: !on || p ? C.ink : C.mute, w: 3, rx: 8 }) + h.text(x, y + 12, n, { size: 34, fill: !on ? C.ink : p ? h.T.on : n === 1 ? C.no : C.mute });
+        }
+        s += h.rect(87, 15, 60, 60, { c: C.pri, w: 7 * two, rx: 10, op: two }) + h.text(320, 258, `質數有 ${cnt} 個`, { size: 50, fill: C.ok }) + say(320, 314, two, '2 是唯一的偶數', 40, C.pri);
       }
 
-      if (on(4)) {   // 51 個：一排 → 3 列
-        const [N, R, W] = ODD, n = Math.round(N * go(v.n51)), t = v.m51, u = h.lerp(11, 32, sm(t * 1.4 - 0.2)); let g = '';
-        for (let i = 0; i < n; i++) { const c = i % W, r = (i - c) / W; g += box(h.mix([320 - N * 5.5 + i * 11, 150], [320 - W * 16 + c * 32, 110 + r * 32], sm(t * 1.4 - 0.2 - r * 0.1)), u, t > 0.6 ? 'blue' : 'pri'); }
-        s += h.g(on(4), g + h.g(off(t), T(320, 110, `${n} 個排成一排`, 30) + h.g(late(v.n51), h.rect(90, 236, 460, 100, { fill: C.noL, c: C.no, rx: 12 }) + T(320, 276, '✗ 51 是奇數，就是質數', 30, { fill: C.no }) + T(320, 316, '奇數也可能排成長方形', 28)))
-          + h.g(late(t), T(320, 80, `${R} 列，每列 ${W} 個`, 30, { fill: C.blue }) + h.rect(130, 246, 380, 100, { fill: C.blueL, c: C.blue, rx: 12 }) + T(320, 288, `${N}＝${R}×${W}`, 32) + T(320, 328, '不是質數', 28)));
+      if (sc === 4) {   // 51 個：一長排 → 一次搬一列，搬成 3 列
+        const [N, R, W] = ODD, n = Math.round(N * at(v.n51, 0, 0.5)), t = v.m51;
+        for (let i = 0; i < n; i++) { const c = i % W, r = (i - c) / W, e = ez(t, 0.08 + r * 0.2, 0.3 + r * 0.2); s += box(h.mix([14 + i * 12, 240], [66 + c * 33, 66 + r * 33], e), h.lerp(12, 33, e), e > 0.98 ? 'blue' : 'pri'); }
+        s += h.g(out(t), say(170, 156, at(v.n51, 0, 0.1), '51', 120) + say(440, 96, at(v.n51, 0.3, 0.42), '是奇數', 50) + say(440, 164, at(v.n51, 0.62, 0.76), '就是質數？', 50, C.no) + say(320, 312, at(v.n51, 0.84, 1), '不一定，排排看', 42));
+        s += say(38, 131, at(t, 0.7, 0.78), R, 46, C.blue) + h.span(66, 627, 52, '', { c: C.blue, op: at(t, 0.7, 0.74) }) + say(346, 40, at(t, 0.72, 0.8), W, 42, C.blue);
+        s += say(320, 238, at(t, 0.8, 0.9), `${N}＝${R}×${W}`, 62) + tag(320, 292, 250, 68, at(t, 0.9, 1), '不是質數', 46, 'no');
       }
 
-      if (on(5)) {   // 53 個：依序排 2、3、5、7 列，剩下的變紅；最後放進 8×8
-        const u = 21, W = TRY.map(r => Math.floor(BIG / r)), q = v.q, j = Math.min(3, Math.floor(q)), t = sm((q - j - 0.3) / 0.45), e = sm(go(v.e8));
-        const at = (k, i) => { if (k < 0) return [320 - BIG * 5.5 + i * 11, 100]; const R = TRY[k], w = W[k], x = 320 - (w * u + u + 10) / 2, c = Math.floor(i / R); return i < R * w ? [x + c * u, 30 + (i % R) * u] : [x + w * u + 10, 30 + (i - R * w) * u]; };
-        const now = q >= 4 ? 3 : t > 0.5 ? j : j - 1, z = q >= 4 ? u : j ? u : h.lerp(11, u, t); let g = '';
-        if (v.e8 > 0.01) for (let i = BIG; i < 64; i++) g += hole(46 + i % 8 * 32, 40 + Math.floor(i / 8) * 32, 32, late(v.e8));
-        for (let i = 0; i < BIG; i++) { let p = q >= 4 ? at(3, i) : h.mix(at(j - 1, i), at(j, i), t); p = h.mix(p, [46 + i % 8 * 32, 40 + Math.floor(i / 8) * 32], e); g += box(p, h.lerp(z, 32, e), now >= 0 && i >= TRY[now] * W[now] && v.e8 < 0.5 ? 'no' : 'pri'); }
-        g += h.g(off(v.e8), TRY.map((r, k) => h.g(c1((q - k - 0.75) * 5), h.rect(20 + k * 152, 216, 144, 92, { fill: C.noL, c: C.no, rx: 10 }) + T(92 + k * 152, 252, `排 ${r} 列`, 26) + T(92 + k * 152, 291, `剩 ${BIG - r * W[k]} 個`, 28, { fill: C.no }))).join('') + T(320, 362, '53 個，都排不成長方形', 28, { op: c1(q * 4 - 15) }));
-        g += h.g(late(v.e8), T(465, 90, '8×8＝64 格', 30) + T(465, 134, '53 個放不滿', 28, { fill: C.no }) + T(465, 200, '試 2、3、5、7', 28) + T(465, 240, '就夠了', 28) + h.rect(150, 324, 340, 58, { fill: C.okL, c: C.ok, rx: 12 }) + T(320, 363, '53 是質數', 32));
-        s += h.g(on(5), g);
+      if (sc === 5) {   // 53 個：依序排 2、3、5、7 列，剩下的變紅；最後放進 8×8
+        const U = [22, 32, 34, 25], WD = TRY.map(r => Math.floor(BIG / r)), q = v.q, j = Math.min(3, Math.floor(q)), f = q - j;
+        const pos = (k, i) => { const R = TRY[k], w = WD[k], u = U[k], x = 320 - (w * u + u + 10) / 2, y = 102 - R * u / 2; return i < R * w ? [x + Math.floor(i / R) * u, y + i % R * u] : [x + w * u + 10, y + (i - R * w) * u]; };
+        const big = i => [20 + Math.floor(i / 8) * 38, 18 + i % 8 * 38];   // 8×8，一行一行往右放
+        for (let i = BIG; i < 64; i++) s += hole(...big(i), 38, at(v.e8, 0.34, 0.42));
+        // 換排法＝舊的收掉，新的從左到右一行一行排出來（不讓 53 塊互相穿過）
+        let old = ''; for (let i = 0; i < BIG; i++) { const c = Math.floor(i / TRY[j]) / (WD[j] + 1), m = Math.floor(i / 8) / 7; old += box(pos(j, i), U[j], i >= TRY[j] * WD[j] ? 'no' : 'pri', at(f, c * 0.17 - 0.03, c * 0.17 + 0.05)); if (v.e8 > 0.05) s += box(big(i), 38, 'pri', at(v.e8, 0.05 + m * 0.2, 0.11 + m * 0.2)); }
+        s += h.g(1 - at(v.e8, 0, 0.05), old);
+        let g = ''; TRY.forEach((r, k) => { g += h.pop(92 + k * 152, 246, at(q - k, 0.2, 0.3), h.rect(-70, -44, 140, 88, { fill: C.paper, c: C.no, w: 4, rx: 12 }) + h.text(0, -8, `${r} 列`, { size: 34 }) + h.text(0, 32, `剩 ${BIG - r * WD[k]} 個`, { size: 34, fill: C.no })); });
+        s += h.g(out(v.e8), g + (q < 3.32 ? h.text(320, 328, '53 個', { size: 38 }) : say(320, 328, at(q, 3.32, 3.44), '53 個，都有剩', 38)));
+        s += say(486, 74, at(v.e8, 0.5, 0.6), '8×8＝64', 58) + say(486, 132, at(v.e8, 0.6, 0.7), '53 個不夠', 42, C.no) + say(486, 200, at(v.e8, 0.74, 0.84), '試到 7 就好', 42) + tag(486, 272, 270, 84, at(v.e8, 0.88, 1), '53 是質數', 48, 'ok');
       }
       return s;
     },

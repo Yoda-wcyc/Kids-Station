@@ -24,10 +24,22 @@ ok(near(dist(a, b), dist(c, d), 1e-6) && near(dist(a, d), dist(b, c), 1e-6), '�
 ok([[a, c], [b, d]].every(([p, r]) => near(dist(p, o), dist(o, r), 1e-6)), '互相平分');
 { const g = x => { const y = k.quad(x); return dist(y.B, y.D) - dist(y.A, y.C); }; ok(g(k.d) > 50 && g(k.d1) > g(k.d) && g(60) > g(k.d), '一長一短，越斜差越多'); const y = k.quad(k.d1), B = lines(draw(6)).filter(l => l.w === 14); ok(B.length === 2 && near(B[0].b[0] - B[0].a[0], dist(y.A, y.C)) && near(B[1].b[0] - B[1].a[0], dist(y.B, y.D)), '長條＝對角線的長'); }
 // 判別：棒子（中點同一個釘子）、平推、等腰梯形反例
-{ const L = lines(draw(7)).filter(l => l.w === 12); ok(L.length === 2 && L.every(l => same([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], k.pin)) && !near(dist(L[0].a, L[0].b), dist(L[1].a, L[1].b), 5) && isPara(polys(draw(7)).find(x => x.p.length === 4).p), '中點釘在一起 → 平行四邊形'); }
+{ const L = lines(draw(7)).filter(l => l.w === 18); ok(L.length === 2 && L.every(l => same([(l.a[0] + l.b[0]) / 2, (l.a[1] + l.b[1]) / 2], k.pin)) && !near(dist(L[0].a, L[0].b), dist(L[1].a, L[1].b), 5) && isPara(polys(draw(7)).find(x => x.p.length === 4).p), '中點釘在一起 → 平行四邊形'); }
 { const p = polys(draw(8)).find(x => x.p.length === 4).p; ok(isPara(p) && near(dist(p[0], p[3]), dist(p[1], p[2])), '平推 → 平行四邊形'); }
 { const [e, f, g, i] = polys(draw(9)).find(x => x.p.length === 4).p; ok(near(e[1], i[1], 0.2) && near(f[1], g[1], 0.2) && near(dist(e, f), dist(g, i), 0.3) && !isPara([e, f, g, i]) && near(ang(e, f, g), ang(f, g, i), 0.2), '反例：一組平行、另一組一樣長，是等腰梯形'); }
 ok(has(t[2], 'ASA', '內錯角') && has(t[3], '的中點轉半圈') && has(t[4], '70 度', '110 度', '180 度') && has(t[9], '等腰梯形'), '旁白');
+
+// 每一步停下來時，圖上的字一字不差
+['A B C D 只知道：對邊平行',
+  'A B C D 兩個三角形',
+  'A B C D 角 邊 角 → 全等',
+  'A B C D 對邊一樣長，對角一樣大',
+  '110° 70° 110° A B C D 70°＋110°＝180°',
+  'O A B C D AO ＝ CO BO ＝ DO',
+  'A B C D AC BD 不一樣長',
+  '互相平分 → 平行四邊形',
+  'A B C D 平行又一樣長 → 平行四邊形',
+  'A B C D 變成等腰梯形，不能保證'].forEach((w, i) => { const g = [...draw(i).matchAll(/<text [^>]*>([^<]*)</g)].map(m => m[1]).join(' '); ok(g === w, `第 ${i + 1} 步圖上的字：${g}`); });
 
 // 練習
 const find = f => { const r = []; for (let x = 0; x <= 200; x++) if (f(x)) r.push(x); return r; }, v = x => parseInt(x, 10), [P1, P2, P3] = S.prac;

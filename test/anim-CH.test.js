@@ -21,16 +21,30 @@ const clash = a => a.some((p, i) => a.slice(i + 1).some(q => Math.min(p.x + p.w,
 [[1, 3], [2, 1]].forEach(([i, n]) => { const a = tiles(draw(i)), b = box(a); ok(cnt(a) === `1,${n},0` && full(a) && near(b.h, k.xl) && near(b.w, k.xl + n * k.u), `第 ${i + 1} 步拼成 x 乘 x＋${n}`); });
 ok(/rotate\(/.test(draw(0)), '第 1 步碎片散開');
 { const a = tiles(draw(3)), z = R0(draw(3)).filter(o => o.f === C.noL); ok(cnt(a) === '1,0,0' && z.length === 1 && near(z[0].w, k.u, 3), '第 4 步：寬 1 的空位是紅的'); }
-{ const z = R0(draw(4)), p = z.filter(o => o.f === C.purL), b = z.filter(o => o.f === C.blueL), q = box(z); ok(p.length === 3 && b.length === 3 && full(z) && near(q.h, 3 * k.xl) && near(q.w, 2 * k.xl + 3 * k.u) && 3 * 2 === k.big[0] && 3 * 3 === k.big[1], '第 5 步：3 份拼成 3x 乘 2x＋3');
-  const y = R0(S.draw(Object.assign(A.stateAt(S, 4), { t5: 0.6 }), A.h)).filter(o => o.f === C.purL); ok(y[1].y - y[0].y > k.xl + 10, '一開始是分開的 3 份'); }
+{ const z = R0(draw(4)), p = z.filter(o => o.f === C.purL), b = z.filter(o => o.f === C.blueL), q = box(p.concat(b)); ok(p.length === 3 && b.length === 3 && full(p.concat(b)) && near(q.h, 3 * k.xl) && (draw(4).match(/>x<\/text>/g) || []).length >= 9 && near(q.w, 2 * k.xl + 3 * k.u) && 3 * 2 === k.big[0] && 3 * 3 === k.big[1], '第 5 步：3 份拼成 3x 乘 2x＋3');
+  const y = R0(S.draw({ p: 4.6 }, A.h)).filter(o => o.f === C.purL); ok(y[1].y - y[0].y > k.xl + 10, '一開始是分開的 3 份'); }
 { const a = tiles(draw(5)), b = box(a); ok(cnt(a) === '1,6,9' && full(a) && near(b.w, b.h) && near(b.w, k.xl + 3 * k.u), '第 6 步：1、6、9 拼成正方形'); }
 { const s = draw(6), a = tiles(s), no = R0(s).filter(z => z.f === C.noL); ok(cnt(a) === '1,10,9' && no.length === 25 - 9 && !clash(a) && s.includes('還缺') && no.every(z => !clash(a.concat(z))), '第 7 步：角落 25 格只有 9 塊、缺 ' + no.length); }
 const polys = s => [...s.matchAll(/<path d="M([^"]+)Z" fill="([^"]*)"/g)].map(m => { const p = m[1].split('L').map(z => z.split(' ').map(Number)), X = p.map(z => z[0]), Y = p.map(z => z[1]); return { x: Math.min(...X), y: Math.min(...Y), w: Math.max(...X) - Math.min(...X), h: Math.max(...Y) - Math.min(...Y), f: m[2] }; });
 { const p = polys(draw(7)), b = box(p), u = k.lu; ok(p.length === 2 && full(p) && near(b.w, (k.lx + k.lb) * u) && near(b.h, (k.lx - k.lb) * u) && near(b.w * b.h / u / u, k.lx ** 2 - 9, 0.5), '第 8 步：拼成 x＋3 乘 x−3，面積是 x^{2}−9'); }
-{ const s = draw(8), z = R0(s), g = z.find(o => o.f === C.okL), r = z.filter(o => o.f === C.noL), p = polys(s), ar = a => a.reduce((n, o) => n + o.w * o.h, 0); ok(r.length === 2 && near(g.w, g.h) && near((ar([g]) + ar(r)) / ar(p), 1, 0.01) && near(g.w, (k.lx - k.lb) * k.lu), '第 9 步：(x−3)^{2} 加紅色兩塊才是整個 L 形'); }
+{ const s = draw(8), z = R0(s), g = z.find(o => o.f === C.purL), r = z.filter(o => o.f === C.noL), all = (k.lx ** 2 - 9) * k.lu ** 2, ar = a => a.reduce((n, o) => n + o.w * o.h, 0); ok(r.length === 2 && near(g.w, g.h) && near((ar([g]) + ar(r)) / all, 1, 0.01) && near(g.w, (k.lx - k.lb) * k.lu), '第 9 步：(x−3)^{2} 加紅色兩塊才是整個 L 形'); }
 { const p = polys(draw(9)); ok(p.length === 4 && [0, 2].every(i => full(p.slice(i, i + 2))) && near(p[0].w, p[2].w) && 2 * 9 === k.two, '第 10 步：一樣的 2 份'); }
 
-{ const s = S.draw(Object.assign(A.stateAt(S, 7), { p: 7.7, t8: 0.65 }), A.h), p = polys(s); ok(p.length === 2 && near(p[1].y, p[0].y + p[0].h) && near(p[1].w, p[0].w - k.lb * k.lu) && !/opacity="0\.\d+"><path/.test(s) && s.includes('>9<'), '第 8 步：剪之前先看清楚 L 形和挖掉的 9'); }
+{ const s = S.draw({ p: 7.35 }, A.h), p = polys(s); ok(p.length === 2 && near(p[1].y, p[0].y + p[0].h) && near(p[1].w, p[0].w - k.lb * k.lu) && !/opacity="0\.\d+"><path/.test(s) && s.includes('>9<'), '第 8 步：剪之前先看清楚 L 形和挖掉的 9'); }
+
+// 每一步停下來時，圖上的字一字不差（磚上的字除外）
+const SAY = [
+  '乘開：切成碎片',
+  'x2＋3x＝x(x＋3)xx3',
+  'x2＋x＝x(x＋1)xx1',
+  'x2＋x＝x·x✗xx1少了這條',
+  '6x2＋9x＝3(2x2＋3x)3x2x3＝3x(2x＋3)提乾淨了 ✓',
+  'x2＋6x＋9一邊3條角落9塊x3x3＝(x＋3)2',
+  'x2＋10x＋9x5x5兩邊各5條角落要25塊只有9塊還缺，拼不滿',
+  'x3x−3x2−9＝(x＋3)(x−3)',
+  'x2−9＝(x−3)2✗x−3x−3(x−3)2少了少了乘開檢查x2−6x＋9≠x2−9',
+  '一樣的2份x3x−3x3x−32x2−18＝2(x＋3)(x−3)'];
+SAY.forEach((w, i) => { const s = [...S.draw({ p: i + 1 }, A.h).matchAll(/<text [^>]*>([^<]*)<|<circle /g)].map(m => m[1] || '·').join(''); ok(new RegExp('^(x2|x|1)*$').test(s.slice(0, -w.length)) && s.endsWith(w), `第 ${i + 1} 步圖上的字：${s}`); });
 
 // 練習
 const P = S.prac, gcd = (a, b) => b ? gcd(b, a % b) : a;

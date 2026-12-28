@@ -7,7 +7,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.error('FAIL anim-CG
 const k = S.key, h = A.h, C = h.C, t = S.steps.map(s => A.plain(s.t)), near = (a, b, e = 0.02) => Math.abs(a - b) <= e, has = (s, ...x) => x.every(y => s.includes(y));
 const mix = (i, f) => { const a = A.stateAt(S, i - 1), b = A.stateAt(S, i), v = {}; for (const x in b) v[x] = a[x] + (b[x] - a[x]) * f; return v; }, draw = (i, f = 1) => S.draw(mix(i, f), h);
 const lines = s => (s.match(/<line [^>]*>/g) || []).map(e => { const g = a => (new RegExp(` ${a}="([^"]*)"`).exec(e) || [])[1]; return { p: [+g('x1'), +g('y1')], q: [+g('x2'), +g('y2')], c: g('stroke'), w: +g('stroke-width') }; });
-const circs = s => [...s.matchAll(/<circle cx="([\d.-]+)" cy="([\d.-]+)" r="8"/g)].map(m => [+m[1], +m[2]]);
+const circs = s => [...s.matchAll(/translate\(([\d.-]+) ([\d.-]+)\) scale\(1\.000\)"><circle cx="0" cy="0" r="10"/g)].map(m => [+m[1], +m[2]]);
 const texts = s => [...s.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*text-anchor="(\w+)"[^>]*>([^<]*)</g)].map(m => ({ x: +m[1], y: +m[2], a: m[3], s: m[4] }));
 const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]), len = l => dist(l.p, l.q), n = x => h.n(x);
 const walk = (a, b) => { let c = 0; for (let x = Math.min(a, b); x < Math.max(a, b); x++) c++; return c; }, root = m => { for (let x = 0; x <= m; x++) if (x * x === m) return x; return null; };   // 一格一格走、一個一個試
@@ -22,18 +22,34 @@ ok((k.q[0] - k.p[0]) ** 2 === (k.p[0] - k.q[0]) ** 2 && has(t[8], '誰減誰都�
 { const L = k.lad, cm = x => Math.round(x * 100); ok(root(cm(L.len) ** 2 - cm(L.foot) ** 2) === cm(L.high) && has(t[9], '6.25−0.49＝5.76', '2.4 公尺') && 625 - 49 === 576 && 24 * 24 === 576, '梯子 2.4'); }
 
 // 坐標平面：用軸上的數字找回比例，再把點換回坐標
-const frame = s => { const T = texts(s), xs = T.filter(q => q.a === 'middle' && /^−?\d$/.test(q.s)), y0 = xs.find(q => q.s === '2' && xs.some(z => z.s === '4' && z.y === q.y)), x4 = xs.find(q => q.s === '4' && q.y === y0.y), u = (x4.x - y0.x) / 2, ys = T.filter(q => q.a === 'end' && q.s === '2')[0], ox = y0.x - 2 * u, oy = ys.y - 22 * 0.36 + 2 * u; return { u, at: p => [(p[0] - ox) / u, (oy - p[1]) / u] }; };
+const frame = s => { const T = texts(s), xs = T.filter(q => q.a === 'middle' && /^−?\d$/.test(q.s)), y0 = xs.find(q => q.s === '2' && xs.some(z => z.s === '4' && z.y === q.y)), x4 = xs.find(q => q.s === '4' && q.y === y0.y), u = (x4.x - y0.x) / 2, ys = T.filter(q => q.a !== 'middle' && q.s === '2' && q.x < 398)[0], ox = y0.x - 2 * u, oy = ys.y - 32 * 0.36 + 2 * u; return { u, at: p => [(p[0] - ox) / u, (oy - p[1]) / u] }; };
 const same = (p, q) => near(p[0], q[0]) && near(p[1], q[1]);
 { const s = draw(3), F = frame(s), D = circs(s).map(F.at); ok([k.a, k.b, k.c].every(p => D.some(q => same(p, q))), 'A、B、C 畫在對的地方：' + JSON.stringify(D));
-  const L = c => lines(s).find(l => l.w === 7 && l.c === c); ok(near(len(L(C.blue)) / F.u, 4) && near(len(L(C.ok)) / F.u, 3) && near(len(L(C.pri)) / F.u, 5), '圖上量：4、3、5'); }
+  const L = c => lines(s).find(l => l.w === 9 && l.c === c); ok(near(len(L(C.blue)) / F.u, 4) && near(len(L(C.pur)) / F.u, 3) && near(len(L(C.pri)) / F.u, 5), '圖上量：4、3、5'); }
 // 錯的路：途中、走完，長度＝走了幾格
-[[0.3, 2.1], [0.8, 5.6], [1, 7]].forEach(([f, w]) => { const s = draw(4, f), F = frame(s), L = lines(s).filter(l => l.w === 10); ok(near(L.reduce((m, l) => m + len(l), 0) / F.u, w) && L.every(l => l.p[0] === l.q[0] || l.p[1] === l.q[1]), `走 ${w} 格，都沿著格線`); });
-{ const L = lines(draw(4)).filter(l => l.w === 9); ok(L.length === 2 && near(len(L[0]) / 7, len(L[1]) / 5), '右邊兩條 7：5'); }
+[[0.206, 2.1], [0.416, 5.6], [1, 7]].forEach(([f, w]) => { const s = draw(4, f), F = frame(s), L = lines(s).filter(l => l.w === 13 && l.c === C.no); ok(near(L.reduce((m, l) => m + len(l), 0) / F.u, w) && L.every(l => l.p[0] === l.q[0] || l.p[1] === l.q[1]), `走 ${w} 格，都沿著格線`); });
+{ const L = lines(draw(4)).filter(l => l.w === 12); ok(L.length === 2 && near(len(L[0]) / 7, len(L[1]) / 5), '右邊兩條 7：5'); }
 { const s = draw(7), F = frame(s), D = circs(s).map(F.at); ok([k.p, k.q, k.r].every(p => D.some(q => same(p, q))), 'P、Q、R 畫在對的地方：' + JSON.stringify(D));
-  const L = (c, w) => lines(s).find(l => l.w === w && l.c === c), a = L(C.blue, 11), b = L(C.ok, 11); ok(near(len(a) / F.u, 6) && near(len(b) / F.u, 8) && near(len(L(C.pri, 6)) / F.u, 10) && a.p[1] === a.q[1] && b.p[0] === b.q[0], '圖上量：6、8、10，一條水平一條鉛垂'); }
+  const L = (c, w) => lines(s).find(l => l.w === w && l.c === c), a = L(C.blue, 10), b = L(C.pur, 10); ok(near(len(a) / F.u, 6) && near(len(b) / F.u, 8) && near(len(L(C.pri, 9)) / F.u, 10) && a.p[1] === a.q[1] && b.p[0] === b.q[0], '圖上量：6、8、10，一條水平一條鉛垂'); }
 // 梯子：推的時候長度不變，最後高 2.4
-[0, 0.4, 1].forEach(f => { const l = lines(draw(9, 0.6 + f * 0.4)).find(x => x.w === 9), v = mix(9, 0.6 + f * 0.4); ok(near(len(l) / 130, 2.5, 0.01) && near((l.p[0] - 130) / 130, v.foot, 0.01), '梯子一直是 2.5 公尺'); });
-{ const l = lines(draw(9)).find(x => x.w === 9); ok(near((l.p[1] - l.q[1]) / 130, 2.4, 0.005) && near((l.p[0] - l.q[0]) / 130, 0.7, 0.005), '高 2.4、腳 0.7'); }
+{ const rail = f => lines(draw(9, f)).filter(x => x.w === 9 && x.c === C.pri).sort((a, b) => a.p[0] - b.p[0])[0], ft = l => (l.p[0] - 130) / 130;   // 靠牆的那根長桿
+  [0.1, 0.2, 0.3, 1].forEach(f => { const l = rail(f); ok(near(len(l) / 130, 2.5, 0.01) && near(l.q[0], 130, 0.1), '梯子一直是 2.5 公尺、頂端靠著牆'); }); ok(near(ft(rail(0.1)), k.lad.from, 0.01) && near(ft(rail(1)), k.lad.foot, 0.01), '腳從 1.5 推到 0.7'); }
+{ const l = lines(draw(9)).filter(x => x.w === 9 && x.c === C.pri).sort((a, b) => a.p[0] - b.p[0])[0]; ok(near((l.p[1] - l.q[1]) / 130, 2.4, 0.005) && near((l.p[0] - l.q[0]) / 130, 0.7, 0.005), '高 2.4、腳 0.7'); }
+
+// 每一步停下來：圖上的字（照畫的順序，√＝根號）要跟這一步該有的一模一樣
+{ const want = [
+    '1 2 3 4 5 1 2 3 4 5 x y 1 2 3 4 A(1, 1) C(5, 1) A( 1 , 1 ) C( 5 , 1 ) 5−1＝4',
+    '1 2 3 4 5 1 2 3 4 5 x y 1 2 3 4 A(1, 1) C(5, 1) B(5, 4) C( 5 , 1 ) B( 5 , 4 ) 4−1＝3',
+    '1 2 3 4 5 1 2 3 4 5 x y 4 3 ？ A(1, 1) C(5, 1) B(5, 4) A 到 B 是斜的 C 是直角 直角三角形',
+    '1 2 3 4 5 1 2 3 4 5 x y 4 3 5 A(1, 1) C(5, 1) B(5, 4) 4 2 ＋ 3 2 ＝16＋9 ＝25 AB＝5',
+    '1 2 3 4 5 1 2 3 4 5 x y 4 3 5 A(1, 1) C(5, 1) B(5, 4) 4＋3＝7 直直走 5 AB＝7 ✗',
+    '−4 −2 −2 2 2 4 4 x y P(−3, 5) Q(3, −3) R(−3, −3) P( −3 , 5 ) Q( 3 , −3 ) R( −3 , −3 ) R 是直角',
+    '−4 −2 −2 2 2 4 4 x y P(−3, 5) Q(3, −3) R(−3, −3) 6 8 水平 3−(−3)＝6 不是 0 鉛垂 5−(−3)＝8',
+    '−4 −2 −2 2 2 4 4 x y P(−3, 5) Q(3, −3) R(−3, −3) 6 8 10 6 2 ＋ 8 2 ＝36＋64 ＝100 PQ＝10',
+    '−4 −2 −2 2 2 4 4 x y P(−3, 5) Q(3, −3) R(−3, −3) 6 8 10 3−(−3)＝6 (−3)−3＝−6 平方都是 36 水平差 2 ＋ 鉛垂差 2 再開根號',
+    '2.5 0.7 2.4 2.5 2 − 0.7 2 ＝6.25−0.49 ＝5.76 √ 5.76 ＝2.4 2.4 公尺'
+  ], see = i => [...S.draw(A.stateAt(S, i), A.h).matchAll(/<text [^>]*>([^<]*)<|<path d="M[^"LH]*L[^"LH]*L[^"LH]*L[^"LH]*H[^"]*"/g)].map(m => m[1] == null ? '√' : m[1]).join(' ');
+  ok(want.length === S.steps.length, '每一步都有對'); want.forEach((w, i) => ok(see(i) === w, `第 ${i + 1} 步圖上的字：${see(i)}`)); }
 
 // 練習
 const [P, Q, W] = S.prac;

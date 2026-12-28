@@ -21,7 +21,10 @@ for (let p = 0.6; p <= 1.0001; p += 0.1) { const m = p * 2 - 1, s = draw(mid(4, 
 ok(rects(draw(1), C.blueL, 32).length === 5 && rects(draw(1), C.priL, 32).length === 4 && rects(draw(1), C.blueL, 32).every(r => near(r.w, 98)) && rects(draw(1), C.priL, 32).every(r => near(r.w, 112)), '5 cells of 70 m and 4 cells of 80 m');
 ok(rects(draw(2), C.noL, 32).length === 1 && near(rects(draw(2), C.noL, 32)[0].x, k.X0 + 280 * k.SC), 'the extra 5th minute is marked');
 const ticks = (s, y1, y2) => [...s.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].filter(m => +m[2] === y1 && +m[4] === y2).map(m => +m[1]);
-ok([84, 218, 352].every(y => ticks(draw(6), y, y + 14).length === 61), '60 equal parts on every row');
+const even = a => a.length === 61 && a.every((x, i) => near(x, k.B0 + i * (k.B1 - k.B0) / 60));
+ok(even(ticks(draw(5), 84, 98)) && [218, 352].every(y => ticks(draw(5), y, y + 14).length === 0), 'step 6: only the hour row is cut into 60 equal parts');
+ok([84, 218].every(y => even(ticks(draw(6), y, y + 14))) && ticks(draw(6), 352, 366).length === 0, 'step 7: hour and minute rows are cut into 60, the second row is not cut');
+{ const r = rects(draw(6), C.purL, 14); ok(r.length === 1 && near(r[0].x, k.B0) && near(r[0].w, k.B1 - k.B0) && draw(6).includes(`>${k.ms} 公尺<`), 'step 7: the second row is one full 15 m strip'); }
 ok(ticks(draw(8), 118, 156).map(x => Math.round((x - k.B0) / (k.B1 - k.B0) * 60)).join() === '0,20,40,60' && draw(8).includes('>20 分<') && draw(8).includes('>20 公里<'), 'trip ruler');
 for (let p = 0.1; p <= 1.0001; p += 0.1) { const g = rects(draw(mid(8, p)), C.okL, 22); ok(g.length === 1 && near(g[0].w, 20 * p / 60 * (k.B1 - k.B0)), 'car at ' + (20 * p).toFixed(1) + ' km'); }
 

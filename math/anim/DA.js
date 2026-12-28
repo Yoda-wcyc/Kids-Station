@@ -1,76 +1,73 @@
-/* anim/DA.js — 🎬 DA 連比（九上 1-1）：紅：白＝2：3、白：藍＝4：5，中間的白珠先變一樣多（12 顆）才能接 → 8：12：15；700 顆照比分；甲×2＝乙×3 → 甲：乙＝3：2。介面見 math/anim.js 檔頭。 */
+/* anim/DA.js — 🎬 DA 連比（九上 1-1）：紅：白＝2：3、白：藍＝4：5，中間的白珠先變一樣多（12 顆）才能接 → 8：12：15；700 顆照比分；甲×2＝乙×3 → 甲：乙＝3：2。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：兩串珠子整串往下複製成 4 串、3 串，白珠轉個方向疊起來；最後甲乙切格子比。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const TOP = [2, 3], BOT = [4, 5], MID = 12, NT = MID / TOP[1], NB = MID / BOT[0];   // 上排複製幾組、下排複製幾組
   const ALL = [TOP[0] * NT, MID, BOT[1] * NB], SUM = ALL[0] + ALL[1] + ALL[2], TOTAL = 700, ONE = TOTAL / SUM;
   const BAD = [2, 3, 5], B1 = TOTAL / 10;           // 錯的 2：3：5，一份 70
   const S = {
-    id: 'DA', title: '連比：中間那個先變一樣', icon: '📿', H: 400,
+    id: 'DA', title: '連比：中間那個先變一樣', icon: '📿', H: 384, look: 2,
     key: { top: TOP, bot: BOT, mid: MID, all: ALL, total: TOTAL, one: ONE, bad: BAD, badOne: B1, p2: 17 },
-    // p＝第幾步；al＝兩排白珠對齊；a、b＝上排、下排複製；m：0→1 同色排在一起、1→2 兩排疊成一排；q＝一份從 1 變 20；k＝錯的那份長出來；d＝拿一塊下來比
-    v0: { p: 1, al: 0, a: 0, b: 0, m: 0, q: 0, k: 0, d: 0 },
+    v0: { p: 0 },   // p＝演到第幾步
     steps: [
-      { t: '紅珠：白珠＝2：3，白珠：藍珠＝4：5。那紅：白：藍是多少？', v: {} },
-      { t: '直接接成 2：3：5 可以嗎？把白珠對齊看看，上面 3 顆、下面 4 顆，對不上。', v: { p: 2, al: 1 }, ms: 1400 },
-      { t: '問題在中間的白珠：上面算 3 份，下面算 4 份。要先變成一樣多，3 和 4 都能變成 12。', v: { p: 3 } },
-      { t: '上排整組複製成 4 組，變成 8：12。每一組都是 2：3，所以比沒有變。', v: { p: 4, a: 1 }, ms: 1800 },
-      { t: '下排整組複製成 3 組，變成 12：15，比也沒有變。現在兩排都有 12 顆白珠。', v: { p: 5, b: 1 }, ms: 1800 },
-      { t: '同色的排在一起，再把兩排的 12 顆白珠疊起來。接好了，紅：白：藍＝8：12：15。', v: { p: 6, m: 2 }, ms: 3400, lin: ['m'] },
-      { t: '一共 700 顆：8＋12＋15＝35 份，一份是 700÷35＝20 顆。紅 160、白 240、藍 300 顆。', v: { p: 7, q: 1 }, ms: 1800 },
-      { t: '用錯的 2：3：5 去分，會變成白 210、藍 350。210：350＝3：5，不是題目說的 4：5。', v: { p: 8, k: 1 }, ms: 1800 },
-      { t: '換一種：甲的 2 倍＝乙的 3 倍。兩條一樣長，都分成 6 格，甲占 3 格、乙占 2 格，所以甲：乙＝3：2。', v: { p: 9, d: 1 }, ms: 2200 }
+      { t: '紅珠：白珠＝2：3，白珠：藍珠＝4：5。那紅：白：藍是多少？', v: { p: 1 }, ms: 2600, lin: ['p'] },
+      { t: '直接接成 2：3：5 可以嗎？把白珠對齊看看，上面 3 顆、下面 4 顆，對不上。', v: { p: 2 }, ms: 3200, lin: ['p'] },
+      { t: '問題在中間的白珠：上面算 3 份，下面算 4 份。要先變成一樣多，3 和 4 都能變成 12。', v: { p: 3 }, ms: 3000, lin: ['p'] },
+      { t: '上排整組複製成 4 組，變成 8：12。每一組都是 2：3，所以比沒有變。', v: { p: 4 }, ms: 4200, lin: ['p'] },
+      { t: '下排整組複製成 3 組，變成 12：15，比也沒有變。現在兩排都有 12 顆白珠。', v: { p: 5 }, ms: 4200, lin: ['p'] },
+      { t: '同色的排在一起，再把兩排的 12 顆白珠疊起來。接好了，紅：白：藍＝8：12：15。', v: { p: 6 }, ms: 4600, lin: ['p'] },
+      { t: '一共 700 顆：8＋12＋15＝35 份，一份是 700÷35＝20 顆。紅 160、白 240、藍 300 顆。', v: { p: 7 }, ms: 4600, lin: ['p'] },
+      { t: '用錯的 2：3：5 去分，會變成白 210、藍 350。210：350＝3：5，不是題目說的 4：5。', v: { p: 8 }, ms: 4600, lin: ['p'] },
+      { t: '換一種：甲的 2 倍＝乙的 3 倍。兩條一樣長，都分成 6 格，甲占 3 格、乙占 2 格，所以甲：乙＝3：2。', v: { p: 9 }, ms: 4600, lin: ['p'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, L = h.lerp, ease = x => x * x * (3 - 2 * x);
-      const on = (a, b) => c1(Math.min((v.p - a) * 2.2, ((b || a) - v.p) * 2.2) + 1);   // 第 a～b 步出現；舊的先消失、新的再出現
-      const M = (x, y, s, size, o) => h.math(x, y, s, Object.assign({ size: size || 26 }, o));
-      let s = '';
-      if (on(1, 7)) {
-        const g1 = ease(c1(v.m)), g2 = ease(c1(v.m - 1)), Y1 = 112, Y2 = 222, YM = 150, P1 = 48, P2 = 17;
-        const bead = (x, y, r, k) => h.circ(x, y, r, k === 1 ? { fill: C.paper, c: C.ink, w: 2.5 } : { fill: k ? C.blue : C.no, c: k ? C.blue : C.no, w: 1 });
-        const x1 = n => 320 + (n - 5) * P1, x3 = n => 320 + (n - (SUM - 1) / 2) * P2;   // n＝對齊以後的第幾格
-        // 一排：g 組，每組 [左色 l 顆、右色 r 顆]。t＝複製了多少，pitch＝複製後的間隔，sh＝還沒對齊時往旁邊多少
-        const line = (N, l, r, t, pitch, sh, col, slot0, big, y) => {
-          const W = N * (l + r) * pitch + (N - 1) * 20, e = ease(t); let o = '';
-          for (let g = N - 1; g >= 0; g--) for (let i = 0; i < l + r; i++) {
-            const left = i < l, at = left ? slot0 + g * l + i : slot0 + N * l + g * r + i - l;
-            const xb = 320 - W / 2 + (g * (l + r) + i + 0.5) * pitch + g * 20;
-            o += bead(L(L(x1(big + i) + sh, xb, e), x3(at), g1), L(y, YM, g2), L(L(18, pitch * 0.42, e), 7.4, g1), left ? col : col + 1);
-          }
-          return o;
-        };
-        const off = 1 - ease(v.al);
-        let g = line(NB, BOT[0], BOT[1], v.b, 20, -P1 * off, 1, ALL[0], TOP[0], Y2) + line(NT, TOP[0], TOP[1], v.a, 26, 3 * P1 * off, 0, 0, 0, Y1);
-        // 上排、下排的字
-        g += M(320, 38, '紅：白＝2：3', 28, { op: on(1, 3) }) + M(320, 326, '白：藍＝4：5', 28, { op: on(1, 4) });
-        // 2：對不上的那一顆
-        const w = on(2);
-        if (w) g += h.g(w, h.circ(x1(5), Y1, 18, { fill: 'none', c: C.no, w: 3 }) + h.circ(x1(5), Y2, 25, { fill: 'none', c: C.no, w: 4 }) + M(x1(5), Y1 + 9, '？', 24, { fill: C.no }) + M(320, 380, '✗ 2：3：5 不能直接接', 28, { fill: C.no }));
-        // 3：白珠的份數不一樣
-        g += h.g(on(3), h.span(x1(2) - 20, x1(4) + 20, 82, '3 份', { size: 26, c: C.pur }) + h.span(x1(2) - 20, x1(5) + 20, 252, '4 份', { down: 1, size: 26, c: C.pur }) + M(320, 380, '3×4＝12　4×3＝12', 28, { fill: C.pur }));
-        // 4、5：每一組
-        const mid = (N, n, pitch, i) => 320 - (N * n * pitch + (N - 1) * 20) / 2 + i * (n * pitch + 20) + n * pitch / 2;
-        g += h.g(on(4, 5), M(320, 38, '紅 2×4＝8　白 3×4＝12', 28) + [0, 1, 2, 3].map(i => M(mid(NT, 5, 26, i), 160, '2：3', 24, { fill: C.pur })).join(''));
-        g += h.g(on(5), M(320, 326, '白 4×3＝12　藍 5×3＝15', 28) + [0, 1, 2].map(i => M(mid(NB, 9, 20, i), 268, '4：5', 24, { fill: C.pur })).join('') + M(320, 380, '兩排都是 12 顆白珠', 28, { fill: C.ok }));
-        // 6、7：接成一排
-        const ed = [0, ALL[0], ALL[0] + MID, SUM], nm = ['紅', '白', '藍'], cl = [C.no, C.ink, C.blue], f = Math.round(L(1, ONE, v.q));
-        g += h.g(on(6), M(320, 80, '紅：白：藍＝8：12：15', 34) + [0, 1, 2].map(i => h.span(x3(ed[i]) - 6, x3(ed[i + 1] - 1) + 6, 178, `${nm[i]} ${ALL[i]} 顆`, { down: 1, size: 26, c: cl[i] })).join('') + M(320, 300, '白珠只算一次，兩排共用', 26, { fill: C.ok }));
-        g += h.g(on(7), M(320, 44, '8＋12＋15＝35 份', 28) + M(320, 92, `一份 ${f} 顆`, 30, { fill: C.pri }) + [0, 1, 2].map(i => { const x = (x3(ed[i]) + x3(ed[i + 1] - 1)) / 2; return h.span(x3(ed[i]) - 6, x3(ed[i + 1] - 1) + 6, 178, `${nm[i]} ${ALL[i]} 份`, { down: 1, size: 26, c: cl[i] }) + M(x, 262, `${ALL[i]}×${f}`, 26) + M(x, 310, `＝${ALL[i] * f}`, 32, { fill: cl[i] }); }).join('') + M(320, 374, `合起來 ${SUM * f} 顆`, 28, { op: c1(v.q * 5 - 4) }));
-        s += g;
-      }
-      if (on(8)) {
-        const x0 = 100, w = 76, row = (y, n, name, fill, c) => M(60, y + 37, name, 30) + Array.from({ length: n }, (_, i) => h.g(c1(v.k * 6 - i), h.rect(x0 + i * w, y, w, 54, { fill, c, w: 3 }) + M(x0 + (i + 0.5) * w, y + 36, '70', 26))).join('') + M(560, y + 37, String(n * B1), 32, { op: c1(v.k * 6 - n + 0.5) });
-        s += h.g(on(8), row(24, BAD[0], '紅', C.noL, C.no) + row(100, BAD[1], '白', C.paper, C.ink) + row(176, BAD[2], '藍', C.blueL, C.blue)
-          + h.rect(x0 + 3 * w + 2, 102, w - 4, 50, { c: C.no, w: 3, dash: '7 6', op: c1(v.k * 6 - 5) }) + M(x0 + 3.5 * w, 136, '缺', 26, { fill: C.no, op: c1(v.k * 6 - 5) })
-          + M(320, 296, '白：藍＝210：350＝3：5', 30) + M(320, 352, '✗ 題目是 4：5，少了一塊', 28, { fill: C.no }));
-      }
-      if (on(9)) {
-        const x0 = 110, u = 70, t = ease(c1(v.d * 1.6 - 0.6)), H = 52;
-        const blk = (x, y, n, name, f, c, cut) => h.rect(x, y, n * u, H, { fill: f, c, w: 3, rx: 4 }) + Array.from({ length: n - 1 }, (_, i) => h.line(x + (i + 1) * u, y + H, x + (i + 1) * u, y + H - L(12, H, cut), { c, w: 2 })).join('') + (name ? M(x + n * u / 2, y + 35, name, 28) : '');
-        const cp = (y0, y1, n, f, c, name) => h.g(c1(t * 5), blk(x0, L(y0, y1, t), n, '', f, c, t)) + M(x0 + n * u + 26, y1 + 36, name, 28, { anchor: 'start', fill: c, op: c1(t * 4 - 3) });
-        s += h.g(on(9), cp(24, 184, 3, C.priL, C.pri, '1 個甲是 3 格') + cp(94, 254, 2, C.blueL, C.blue, '1 個乙是 2 格')
-          + [0, 1].map(i => blk(x0 + i * 3 * u, 24, 3, '甲', C.priL, C.pri, 0)).join('') + [0, 1, 2].map(i => blk(x0 + i * 2 * u, 94, 2, '乙', C.blueL, C.blue, 0)).join('')
-          + M(320, 368, '甲：乙＝3：2，數字對調', 32, { fill: C.ok, op: c1(t * 4 - 3) }));
+      const C = h.C, at = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = at(x, a, b); return k * k * (3 - 2 * k); }, L = h.lerp;
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), t = v.p - N + 1;   // 第 N 步演到 t（0～1）
+      const pop = (x, y, k, s, z, c) => { const m = (a, b) => h.math(a, b + z * 0.36, s, { size: z, fill: c }); return k >= 1 ? m(x, y) : h.pop(x, y, k, m(0, 0)); };   // 彈出來的字，(x, y)＝正中央
+      const say = (x, y, a, s, z, c) => pop(x, y, at(t, a, a + 0.1), s, z, c);
+      const COL = [C.no, C.paper, C.blue], bead = (x, y, r, k, p = 1) => { const b = (a, q) => h.circ(a, q, r, { fill: COL[k], c: C.ink, w: 3 }); return p >= 1 ? b(x, y) : h.pop(x, y, p, b(0, 0)); };   // k：0 紅、1 白、2 藍
+      const range = n => Array.from({ length: n }, (_, i) => i), many = (n, f) => range(n).map(f).join('');
+      let s = h.band(0, C.okL);
+      if (N < 4) {   // 兩串珠子：上面紅白、下面白藍；第 2 步推到白珠對齊
+        const P = 56, X = n => 320 + (n - 5) * P, Y1 = 112, Y2 = 236, off = N === 1 ? 1 : N === 2 ? 1 - E(t, 0, 0.4) : 0, dim = N === 3 ? L(1, 0.55, at(t, 0, 0.1)) : 1;
+        const string = (n0, n, w, k, dx, y, d) => h.line(X(n0) + dx - 30, y, X(n0 + n - 1) + dx + 30, y, { w: 4 }) + many(n, i => (dim < 1 ? h.circ(X(n0 + i) + dx, y, 24, { fill: C.okL }) : '') + h.g((i < w ? k : k + 1) === 1 ? 1 : dim, bead(X(n0 + i) + dx, y, 24, i < w ? k : k + 1, N === 1 ? at(t, d + i * 0.045, d + i * 0.045 + 0.1) : 1)));
+        if (N === 2) s += [2, 3, 4].map(n => h.line(X(n), Y1, X(n), L(Y1, Y2, E(t, 0.42 + (n - 2) * 0.06, 0.5 + (n - 2) * 0.06)), { c: C.pur, w: 5, dash: '9 8', op: at(t, 0.42 + (n - 2) * 0.06, 0.44 + (n - 2) * 0.06) })).join('');
+        s += string(0, 5, TOP[0], 0, 3 * P * off, Y1, -0.06) + string(2, 9, BOT[0], 1, -P * off, Y2, 0.1);
+        if (N < 3) s += pop(320, 44, 1, '紅：白＝2：3', 40) + pop(320, 304, N === 1 ? at(t, 0.2, 0.3) : 1, '白：藍＝4：5', 40);
+        if (N === 1) s += say(320, 356, 0.8, '紅：白：藍＝？', 44);
+        if (N === 2) s += h.g(at(t, 0.64, 0.7), h.circ(X(5), Y1, 24, { fill: 'none', c: C.no, w: 5 }) + h.circ(X(5), Y2, 29, { fill: 'none', c: C.no, w: 5 })) + say(X(5), Y1, 0.66, '？', 36, C.no) + say(320, 356, 0.8, '不能接成 2：3：5', 42, C.no);
+        if (N === 3) s += h.span(X(2) - 24, X(4) + 24, 72, '3 份', { size: 40, c: C.pur, op: at(t, 0, 0.08) }) + h.span(X(2) - 24, X(5) + 24, 276, '4 份', { down: 1, size: 40, c: C.pur, op: at(t, 0.1, 0.2) }) + say(170, 354, 0.45, '3×4＝12', 44, C.pur) + say(470, 354, 0.7, '4×3＝12', 44, C.pur);
+      } else if (N < 6) {   // 整串往下複製：上面 4 串、下面 3 串；鏡頭拉遠一點才放得下
+        const z = N === 4 ? E(t, 0, 0.16) : 1, P = L(56, 40, z), X = n => L(320 + (n - 5) * 56, 44 + 40 * n, z), r = L(24, 17, z), X9 = 550;
+        // 第 g 串從上一串滑下來；done＝已經落定幾串
+        const when = g => 0.2 + (g - 1) * 0.18, rows = (n, on, n0, w, len, k, y0, yy) => range(n).reverse().map(g => {
+          if (g && on < when(g)) return ''; const y = L(y0, yy, z) + 40 * (g ? g - 1 + E(on, when(g), when(g) + 0.13) : 0);
+          return h.line(X(n0) - P * 0.55, y, X(n0 + len - 1) + P * 0.55, y, { w: 3 }) + many(len, i => bead(X(n0 + i), y, r, i < w ? k : k + 1));
+        }).join(''), done = (n, on) => range(n).filter(g => !g || on >= when(g) + 0.13).length;
+        const a = N === 4 ? t : 9, b = N === 5 ? t : 0;
+        s += rows(NT, a, 0, TOP[0], 5, 0, 112, 40) + rows(NB, b, 2, BOT[0], 9, 1, 236, 230);
+        s += (N === 4 ? say(400, 40, 0.1, done(NT, t) + ' 組', 40, C.pur) + say(400, 154, 0.88, '都是 2：3', 34, C.pur) : '') + pop(400, 98, N === 4 ? at(t, 0.76, 0.86) : 1, '8：12', 46);
+        if (N === 5) s += say(X9, 214, 0, done(NB, t) + ' 組', 40, C.pur) + say(X9, 266, 0.58, '12：15', 42) + say(X9, 316, 0.68, '都是 4：5', 32, C.pur) + h.g(at(t, 0.8, 0.86), h.rect(104, 20, 120, 160, { c: C.ok, w: 6, rx: 14 }) + h.rect(104, 210, 160, 120, { c: C.ok, w: 6, rx: 14 })) + say(260, 357, 0.84, '都有 12 顆白珠', 40, C.ok);
+      } else if (N < 8) {   // 接起來：下面第 4 欄的白珠先繞下去排成第 4 列，整塊再直直往上，蓋住上面的 12 顆
+        const turn = N === 6 ? E(t, 0, 0.2) * 4 : 4, up = N === 6 ? E(t, 0.24, 0.44) : 1, m = N === 6 ? E(t, 0.46, 0.62) : 1, cx = [120, 254, 454], k7 = [0.42, 0.6, 0.78];
+        const R = k => L(17, 19, m) * (N === 7 ? 1 + 0.16 * Math.sin(Math.PI * at(t, k7[k], k7[k] + 0.12)) : 1), fx = i => i < 2 ? 98 + 44 * i : 122 + 44 * i;
+        const top = (i, g, y0 = 40) => [L(44 + 40 * i, fx(i), m), L(y0 + 40 * g, 86 + 44 * g, m)], low = L(230, 40, up);
+        s += many(NT, g => many(5, i => bead(...top(i, g), R(i < 2 ? 0 : 1), i < 2 ? 0 : 1))) + many(NB, g => many(5, i => bead(L(284 + 40 * i, 366 + 44 * i, m), L(230 + 40 * g, 108 + 44 * g, m), R(2), 2)));
+        s += many(NB, g => many(4, j => { const dn = j < 3 ? 0 : Math.min(turn, 3 - g), lf = j < 3 ? 0 : Math.max(0, turn - (3 - g)); return bead(...top(2 + j - lf, g + dn, low), R(1), 1); }));
+        const nm = ['紅', '白', '藍'], cl = [C.no, C.ink, C.blue];
+        if (N === 6) s += nm.map((x, i) => say(cx[i], 36, 0.56, x, 42, cl[i])).join('') + ALL.map((n, i) => say(cx[i], 270, 0.64 + i * 0.06, n, 48, cl[i])).join('') + say(320, 338, 0.84, '紅：白：藍＝8：12：15', 44);
+        else s += say(320, 34, 0, '8＋12＋15＝35 份', 42) + say(320, 358, 0.2, '1 份：700÷35＝20 顆', 38, C.pur) + ALL.map((n, i) => say(cx[i], 262, k7[i], n + '×20', 34, cl[i]) + say(cx[i], 309, k7[i] + 0.08, n * ONE, 48, cl[i])).join('');
+      } else if (N === 8) {   // 錯的 2：3：5：一顆珠子當 70 顆
+        const X = i => 122 + 62 * i, Y = [94, 158, 222], a = [0, 0.14, 0.34];
+        s += pop(320, 34, 1, '2：3：5', 44, C.no) + ['紅', '白', '藍'].map((x, i) => pop(48, Y[i], 1, x, 42, [C.no, C.ink, C.blue][i])).join('');
+        s += BAD.map((n, k) => many(n, i => { const p = at(t, a[k] + i * 0.04 - 0.03, a[k] + i * 0.04 + 0.05); return bead(X(i), Y[k], 28, k, p) + pop(X(i), Y[k], p, '70', 32, [h.T.on, C.ink, C.paper][k]); }) + say(520, Y[k], a[k] + n * 0.04, n * B1, 46, [C.no, C.ink, C.blue][k])).join('');
+        s += say(320, 292, 0.62, '210：350＝3：5', 44) + h.g(at(t, 0.78, 0.84), h.circ(X(3), Y[1], 27, { fill: 'none', c: C.no, w: 5 })) + say(X(3), Y[1], 0.8, '？', 34, C.no) + say(320, 350, 0.84, '題目是 4：5，不合', 42, C.no);
+      } else {   // 甲 2 條＝乙 3 條，切成 6 格，各拿一條下來比
+        const x0 = 80, u = 80, H = 58, cut = E(t, 0.22, 0.4), a = E(t, 0.44, 0.6), b = E(t, 0.62, 0.78);
+        const blk = (x, y, n, f) => h.rect(x, y, n * u, H, { fill: f, c: C.ink, w: 4, rx: 8 }) + many(n - 1, i => h.line(x + (i + 1) * u, y, x + (i + 1) * u, y + H * cut, { w: 3, dash: '7 7', op: cut }));
+        const two = many(2, i => blk(x0 + i * 3 * u, 14, 3, C.priL)), three = many(3, i => blk(x0 + i * 2 * u, 80, 2, C.blueL));
+        s += two + three + pop(42, 43, 1, '甲', 40, C.pri) + pop(42, 109, 1, '乙', 40, C.blue) + say(450, 170, 0.04, '甲×2＝乙×3', 42);
+        s += h.g(at(t, 0.44, 0.45), blk(x0, L(14, 204, a), 3, C.priL)) + h.g(at(t, 0.62, 0.63), blk(x0, L(80, 270, b), 2, C.blueL)) + say(420, 233, 0.6, '甲 3 格', 42, C.pri) + say(420, 299, 0.78, '乙 2 格', 42, C.blue) + say(320, 355, 0.88, '甲：乙＝3：2', 46, C.ok);
       }
       return s;
     },

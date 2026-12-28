@@ -1,85 +1,113 @@
-/* anim/AZ.js — 🎬 AZ 去分母（七上 3-2）：兩條長條照 x 的真正大小畫。5x−3＝2x＋9 → x＝4；x/2＋1＝x/3＋3 兩邊都複製成 6 份 → 3x＋6＝2x＋18 → x＝12；1 和 3 沒乘 6 就不一樣長。介面見 math/anim.js 檔頭。 */
+/* anim/AZ.js — 🎬 AZ 去分母（七上 3-2）：兩條長條照 x 的真正大小畫。5x−3＝2x＋9 → x＝4；x/2＋1＝x/3＋3 兩邊都複製成 6 份 → 3x＋6＝2x＋18 → x＝12；1 和 3 沒乘 6 就不一樣長。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：兩條長條從頭到尾同一個位置，拿走一段就放大到滿版；x 藍、常數橘。旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const E1 = { a: 5, b: -3, c: 2, d: 9, x: 4 };              // ax＋b＝cx＋d
   const E2 = { p: 2, b: 1, q: 3, d: 3, m: 6, x: 12, bad: 2 };  // x/p＋b＝x/q＋d，兩邊乘 m
-  const X0 = 40, W = 560, U1 = W / (E1.a * E1.x), U2 = W / 42, U7 = W / 7, U4 = 48;   // 1 有幾格寬：第 1～4 步、6 份、1 份、第 10 步
-  const Y1 = 110, Y2 = 238, HT = 66;
+  const X0 = 40, W = 560, U1 = W / (E1.a * E1.x), U2 = W / 42, U7 = W / 7, U4 = 48;   // 1 有幾格寬：第 1 步、6 份、1 份、第 10 步
+  const Y1 = 110, Y2 = 238, HA = 70, HB = 84;                // 兩排的上緣；前半、後半（有分數，高一點）的條高
   const S = {
-    id: 'AZ', title: '去分母：每一項都要乘', icon: '📏', H: 388,
+    id: 'AZ', title: '去分母：每一項都要乘', icon: '📏', H: 384, look: 2,
     key: { e1: E1, e2: E2, x0: X0, u1: U1, u2: U2, u7: U7, u4: U4, y1: Y1, y2: Y2 },
-    // st＝第幾步；m：拿走 2x；ad：加 3；d：分 3 份；cp：複製成 6 份；gp：排整齊；sv：拿走 2x 和 6；ln：常數沒乘；ck：代回去
-    v0: { st: 0, m: 0, ad: 0, d: 0, cp: 0, gp: 0, sv: 0, ln: 0, ck: 0 },
+    // 一步一個變數（0→1）：in 擺長條、m 同減 2x、ad 同加 3、d 分 3 份、fr 有分數的、cp 複製成 6 份、gp 排整齊、sv 同減 2x 和 6、ln 常數沒乘、ck 代回去
+    v0: { in: 0, m: 0, ad: 0, d: 0, fr: 0, cp: 0, gp: 0, sv: 0, ln: 0, ck: 0 },
     steps: [
-      { t: '5x−3＝2x＋9，等號就是兩邊一樣大。照真正的大小畫成長條，上面扣掉紅色的 3，兩條就一樣長。', v: { st: 1 } },
-      { t: '兩邊都拿走 2x，還是一樣長：3x−3＝9。', v: { st: 2, m: 1 }, ms: 2200 },
-      { t: '兩邊都加 3。左邊的 −3 抵掉，右邊變成 12，所以 3x＝12。', v: { st: 3, ad: 1 }, ms: 1800 },
-      { t: '兩邊都平分成 3 份，一份就是 x＝4。', v: { st: 4, d: 1 }, ms: 1400 },
-      { t: '換有分母的：[[x/2]]＋1＝[[x/3]]＋3。兩條一樣長，可是有分數不好算。', v: { st: 5 }, ms: 1400 },
-      { t: '兩邊都複製成 6 份，還是一樣長。6 是 2 和 3 的公倍數，乘了分母就會不見。', v: { st: 6, cp: 1 }, ms: 3400 },
-      { t: '排整齊來數：左邊 6 份 [[x/2]] 是 3x，6 份 1 是 6。右邊是 2x 和 18。', v: { st: 7, gp: 1 }, ms: 3400 },
-      { t: '3x＋6＝2x＋18，兩邊同減 2x、同減 6，得到 x＝12。', v: { st: 8, sv: 1 }, ms: 2600 },
-      { t: '常見的錯：1 和 3 沒有乘 6，寫成 3x＋1＝2x＋3。兩條不一樣長了，解出來的 x＝2 也不對。', v: { st: 9, ln: 1 }, ms: 2800 },
-      { t: '代回原本的式子檢查：x＝12 時兩邊都是 7。x＝2 時左邊 2、右邊 3[[2/3]]，不一樣大。', v: { st: 10, ck: 1 }, ms: 2200 }
+      { t: '5x−3＝2x＋9，等號就是兩邊一樣大。照真正的大小畫成長條，上面扣掉紅色的 3，兩條就一樣長。', v: { in: 1 }, ms: 3600, lin: ['in'] },
+      { t: '兩邊都拿走 2x，還是一樣長：3x−3＝9。', v: { m: 1 }, ms: 3000, lin: ['m'] },
+      { t: '兩邊都加 3。左邊的 −3 抵掉，右邊變成 12，所以 3x＝12。', v: { ad: 1 }, ms: 3400, lin: ['ad'] },
+      { t: '兩邊都平分成 3 份，一份就是 x＝4。', v: { d: 1 }, ms: 2600, lin: ['d'] },
+      { t: '換有分母的：[[x/2]]＋1＝[[x/3]]＋3。兩條一樣長，可是有分數不好算。', v: { fr: 1 }, ms: 3000, lin: ['fr'] },
+      { t: '兩邊都複製成 6 份，還是一樣長。6 是 2 和 3 的公倍數，乘了分母就會不見。', v: { cp: 1 }, ms: 4600, lin: ['cp'] },
+      { t: '排整齊來數：左邊 6 份 [[x/2]] 是 3x，6 份 1 是 6。右邊是 2x 和 18。', v: { gp: 1 }, ms: 4800, lin: ['gp'] },
+      { t: '3x＋6＝2x＋18，兩邊同減 2x、同減 6，得到 x＝12。', v: { sv: 1 }, ms: 5000, lin: ['sv'] },
+      { t: '常見的錯：1 和 3 沒有乘 6，寫成 3x＋1＝2x＋3。兩條不一樣長了，解出來的 x＝2 也不對。', v: { ln: 1 }, ms: 5000, lin: ['ln'] },
+      { t: '代回原本的式子檢查：x＝12 時兩邊都是 7。x＝2 時左邊 2、右邊 3[[2/3]]，不一樣大。', v: { ck: 1 }, ms: 5000, lin: ['ck'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, late = x => c1(x * 2 - 1), L = h.lerp;
-      const hold = (a, b) => Math.min(c1(1 - (a - v.st) * 2.2), c1(1 - (v.st - b) * 2.2)), on = n => hold(n, n);
-      const F = (x, y, s, o) => h.math(x, y, s, Object.assign({ size: 28 }, o));
-      // 一塊長條：k＝'x' 藍、'1' 橘、'n' 紅；字放中間
-      const box = (x, y, w, k, s, o = {}) => { const [f, c] = k === 'x' ? [C.blueL, C.blue] : k === 'n' ? [C.noL, C.no] : [C.priL, C.pri], t = o.ht || HT; return h.rect(x, y, w, t, { fill: f, c, w: 2.5, op: o.op }) + (s ? F(x + w / 2, y + t / 2 + (o.size || 26) * 0.36, s, { size: o.size || 26, fill: c, op: Math.min(o.op == null ? 1 : o.op, o.lop == null ? 1 : o.lop) }) : ''); };
-      const end = (x, y0, y1, op) => h.line(x, y0, x, y1, { c: C.pur, w: 3, dash: '8 6', op });
-      const top = (n, s, o) => F(320, (o && o.y) || 52, s, Object.assign({ size: 32, op: on(n) }, o)), msg = (n, s, o) => F(320, 364, s, Object.assign({ op: on(n) }, o));
-      let s = '';
-      if (hold(1, 4)) {
-        const X = E1.x * U1, go = c1(1 - v.m * 2.5), sh = E1.c * X * late(v.m), e0 = X0 + (E1.a * E1.x + E1.b) * U1 - sh, t3 = -E1.b * U1, at = i => X0 + i * X - (i < E1.c ? 0 : sh);
+      const C = h.C, on = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const t = on(x, a, b); return t * t * (3 - 2 * t); }, out = (x, e = 0.06) => 1 - on(x, 0, e), L = h.lerp;
+      // 一行算式分塊彈出來：[字, 顏色, 進度]；不彈過頭，才不會碰到隔壁的字
+      const eq = (x, y, z, ps, op) => { const w = ps.map(p => h.mathW(p[0], z) + 8); let a = x - w.reduce((m, n) => m + n, 0) / 2; return h.g(op, ps.map((p, i) => { a += w[i]; return p[2] > 0 ? h.g(1, h.math(0, z * 0.36, p[0], { size: z, fill: p[1] }), `translate(${a - w[i] / 2} ${y - z * 0.36}) scale(${Math.min(1, h.back(p[2]))})`) : ''; }).join('')); };
+      const msg = (s, p, op, c) => eq(320, 364, 40, [[s, c || C.pur, p]], op);
+      // 一塊長條：x 藍、1 橘、n 紅；t＝裡面的字，p＝彈出來的進度，lp＝字的進度
+      const box = (x, y, w, ht, k, t, p = 1, lp = 1, op) => {
+        if (p <= 0 || w <= 0) return '';
+        if (p < 1) return h.pop(x + w / 2, y + ht / 2, p, box(-w / 2, -ht / 2, w, ht, k, t, 1, lp, op));
+        const [f, c] = k === 'x' ? [C.blueL, C.blue] : k === 'n' ? [C.noL, C.no] : [C.priL, C.pri], z = t && t.includes('[[') ? 32 : ht < 50 ? 34 : 40;
+        return h.g(op, h.rect(x, y, w, ht, { fill: f, c: C.ink, w: 3 }) + (t ? h.pop(x + w / 2, y + ht / 2, lp, h.math(0, z * 0.36, t, { size: z, fill: c })) : ''));
+      };
+      const mark = (x, y, w, ht, op) => h.rect(x, y, w, ht, { c: C.pur, w: 8, rx: 6, op }), end = (x, y0, y1, op) => h.line(x, y0, x, y1, { c: C.pur, w: 5, dash: '10 8', op });
+      let s = h.band(0, C.okL);
+
+      if (v.fr < 0.03) {
+        // 拿走左邊 2x（8 格）以後，剩下的 12 格放大到滿版
+        const z = E(v.m, 0.4, 0.7), u = L(U1, W / 12, z), X = n => X0 + L(n * U1, (n - 8) * W / 12, z), x = E1.x, go = 1 - on(v.m, 0.24, 0.36), hi = on(v.m, 0.02, 0.1) * go;
+        const add = E(v.ad, 0.26, 0.48), off = 1 - on(v.ad, 0.48, 0.56), dim = i => i > 2 ? 1 - 0.45 * on(v.d, 0.66, 0.76) : go;
         let g = '';
-        for (let i = 0; i < E1.a; i++) g += box(at(i), Y1, X, 'x', 'x', { op: i < E1.c ? go : 1 });
-        for (let i = 0; i < E1.c; i++) g += box(at(i), Y2, X, 'x', 'x', { op: go });
-        g += box(e0, Y1 + HT + 5, t3, 'n', '−3', { ht: 34, op: c1(1 - v.ad * 2) });
-        g += box(X0 + E1.c * X - sh, Y2, E1.d * U1, '1', '9', { lop: c1(1 - v.d * 2.5) }) + box(e0 + 90 * (1 - late(v.ad)), Y2, t3, '1', '3', { op: late(v.ad), lop: c1(1 - v.d * 2.5) });
-        if (v.d > 0.5) g += h.g(late(v.d), h.rect(X0, Y2, 3 * X, HT, { fill: C.priL }) + [0, 1, 2].map(i => box(X0 + i * X, Y2, X, '1', '4')).join(''));
-        const ex = e0 + t3 * late(v.ad);
-        g += end(ex, Y1 - 12, Y2 + HT + 12);
-        g += top(1, '5x−3＝2x＋9') + top(2, '3x−3＝9') + top(3, '3x＝12') + top(4, 'x＝4', { fill: C.ok });
-        g += msg(1, '扣掉紅色的 3，兩條一樣長') + msg(2, '兩邊同減 2x') + msg(3, '兩邊同加 3') + msg(4, '兩邊同除以 3');
-        s += h.g(hold(1, 4), g);
-      }
-      if (hold(5, 8)) {
-        const w = L(U7, U2, c1(v.cp * 2)), cn = i => i ? c1((v.cp * 2 - 1) * 5 - (i - 1)) : 1;
-        const lo = c1(1 - v.gp * 4), mv = c1((v.gp - 0.25) * 2), hi = c1(v.gp * 4 - 3), fade = c1(1 - v.sv * 2.5), sh = late(v.sv);
-        // 一邊：m 份「x 的一部分＋常數」，排整齊後 x 都在左、常數都在右
-        const side = (y, part, c, lab, keepX, keep1) => {
-          const a = E2.x / part, one = a + c, nX = E2.m / part, xEnd = E2.m * a; let g = '', q = '';
+        for (let i = 0; i < E1.a; i++) g += box(X(i * x), Y1, x * u, HA, 'x', 'x', on(v.in, i * 0.07, 0.1 + i * 0.07), 1, i === 2 ? 1 : dim(i));
+        g += box(X(17), Y1 + HA + 6, 3 * u, 44, 'n', '−3', on(v.in, 0.42, 0.52), 1, off);
+        for (let i = 0; i < E1.c; i++) g += box(X(i * x), Y2, x * u, HA, 'x', 'x', on(v.in, 0.56 + i * 0.07, 0.66 + i * 0.07), 1, go);
+        if (v.d < 0.4) {
+          const one = on(v.ad, 0.62, 0.68);   // 9 和 3 接好，合成 12
+          if (one < 1) g += box(X(8), Y2, 9 * u, HA, '1', '9', on(v.in, 0.72, 0.82), 1 - one) + box(X(17), Y2, 3 * u, HA, '1', '3', on(v.ad, 0.06, 0.18), 1 - one);
+          if (one > 0) g += box(X(8), Y2, 12 * u, HA, '1', '12', 1, on(v.ad, 0.66, 0.78) * out(v.d), one);
+        } else for (let i = 0; i < 3; i++) g += box(X(8 + i * x), Y2, x * u, HA, '1', '4', 1, on(v.d, 0.42 + i * 0.05, 0.52 + i * 0.05), i ? dim(3) : 1);
+        // 上面的 ＋3 滑過去，跟 −3 抵掉
+        g += h.g(off, h.pop(L(X(12.4), X(18.5), add), Y1 + HA + 28, on(v.ad, 0.06, 0.18), box(-1.5 * u, -22, 3 * u, 44, '1', add < 0.35 ? '＋3' : '')));
+        g += mark(X(0), Y1, 8 * u, HA, hi) + mark(X(0), Y2, 8 * u, HA, hi);
+        g += end(L(X(17), X(20), E(v.ad, 0.52, 0.62)), Y1 - 8, Y1 - 8 + (Y2 + HA + 16 - Y1) * on(v.in, 0.84, 0.94), on(v.in, 0.84, 0.86));
+        for (const [i, t] of [[1, 0.08], [2, 0.2]]) if (v.d > t) g += h.line(X(8 + i * x), Y1 - 10, X(8 + i * x), L(Y1 - 10, Y2 + HA + 10, E(v.d, t, t + 0.16)), { c: C.ok, w: 8 });
+        g += eq(320, 60, 46, [['5x', C.blue, on(v.in, 0.2, 0.32)], ['−3', C.no, on(v.in, 0.44, 0.54)], ['＝', C.ink, on(v.in, 0.76, 0.86)], ['2x', C.blue, on(v.in, 0.76, 0.86)], ['＋9', C.pri, on(v.in, 0.76, 0.86)]], 1 - on(v.m, 0.62, 0.68));
+        g += eq(320, 60, 46, [['3x', C.blue, on(v.m, 0.72, 0.82)], ['−3', C.no, on(v.m, 0.76, 0.86)], ['＝9', C.pri, on(v.m, 0.8, 0.9)]], 1 - on(v.ad, 0.46, 0.52)) + eq(320, 60, 46, [['3x', C.blue, on(v.ad, 0.6, 0.7)], ['＝12', C.pri, on(v.ad, 0.68, 0.8)]], 1 - on(v.d, 0.56, 0.62)) + eq(320, 60, 54, [['x', C.blue, on(v.d, 0.7, 0.84)], ['＝4', C.pri, on(v.d, 0.74, 0.88)]]);
+        g += msg('扣掉 3，兩條一樣長', on(v.in, 0.88, 1), out(v.m)) + msg('兩邊都拿走 2x', on(v.m, 0.06, 0.16), out(v.ad)) + msg('兩邊都加 3', on(v.ad, 0.06, 0.16), out(v.d)) + msg('兩邊都平分成 3 份', on(v.d, 0.06, 0.18));
+        s += h.g(out(v.fr, 0.03), g);
+      } else if (v.ln < 0.03) {
+        const u = L(U7, U2, E(v.cp, 0.03, 0.18)), copy = i => i ? on(v.cp, 0.08 + i * 0.13, 0.16 + i * 0.13) : 1, whole = on(v.gp, 0.32, 0.35), whole2 = on(v.gp, 0.76, 0.79);
+        let g = '';
+        // 排整齊以前：一份＝「x 的一部分」＋常數；字只寫第一份；t＝排整齊的進度：常數先放到下面那一格，x 靠左、常數靠右，再放回來，不會互相穿過
+        const parts = (y, part, c, lab, t, p0) => {
+          const a = E2.x / part, lo = 1 - on(t, 0, 0.12), dn = E(t, 0.02, 0.2) * (1 - E(t, 0.8, 1)), mv = E(t, 0.24, 0.76), cy = y + (HB + 6) * dn, ch = L(HB, 34, dn); let q = '', k = '';
           for (let i = 0; i < E2.m; i++) {
-            const xi = Math.floor(i / part), stay = xi >= nX - keepX, sx = keepX ? (nX - keepX) * E2.x * w * sh : 0;
-            g += box(X0 + L(i * one, i * a, mv) * w - sx, y, a * w, 'x', lab, { op: Math.min(cn(i), stay ? 1 : fade), lop: lo });
-            const small = c * w < 30;
-            q += box(X0 + L(i * one + a, xEnd + i * c, mv) * w - (keep1 ? xEnd * w * sh : 0), y, c * w, '1', small ? '' : h.n(c), { op: Math.min(cn(i), keep1 && (i + 1) * c <= keep1 ? 1 : fade), lop: lo });
-            if (small) q += F(X0 + (i * one + a + c / 2) * w, y + HT + 28, h.n(c), { size: 26, fill: C.pri, op: Math.min(cn(i), lo, late(v.cp)) });
+            q += box(X0 + L(i * (a + c), i * a, mv) * u, y, a * u, HB, 'x', lab, i ? copy(i) : on(v.fr, p0, p0 + 0.08), i ? 0 : lo);
+            const cx = X0 + L(i * (a + c) + a, E2.m * a + i * c, mv) * u, thin = c * u < 32;
+            k += box(cx, cy, c * u, ch, '1', thin ? '' : h.n(c), i ? copy(i) : on(v.fr, p0 + 0.14, p0 + 0.26), i ? 0 : lo) + (thin && !i ? h.pop(cx + c * u / 2, y + HB + 21, Math.min(copy(i), on(v.cp, 0.18, 0.24)) * lo, h.math(0, 12, h.n(c), { size: 34, fill: C.pri })) : '');
           }
-          g += q;
-          for (let j = 0; j < nX; j++) { const stay = j >= nX - keepX; g += h.g(Math.min(hi, stay ? 1 : fade), h.rect(X0 + (j - (stay ? (nX - keepX) * sh : 0)) * E2.x * w, y, E2.x * w, HT, { fill: C.blueL, c: C.blue, w: 4 }) + F(X0 + (j + 0.5 - (stay ? (nX - keepX) * sh : 0)) * E2.x * w, y + 43, 'x', { fill: C.blue })); }
-          const K = E2.m * c, big = (from, n, t, op, dx) => h.g(op, h.rect(X0 + (xEnd + from) * w - dx, y, n * w, HT, { fill: C.priL, c: C.pri, w: 4 }) + F(X0 + (xEnd + from + n / 2) * w - dx, y + 43, t, { fill: C.pri }));
-          g += keep1 ? big(0, K, h.n(K), Math.min(hi, c1(1 - v.sv * 4)), 0) + (v.sv > 0.25 ? big(keep1, K - keep1, h.n(K - keep1), Math.min(c1(v.sv * 8 - 2), c1(2 - v.sv * 4)), 0) + big(0, keep1, h.n(keep1), c1(v.sv * 8 - 2), xEnd * w * sh) : '') : big(0, K, h.n(K), Math.min(hi, fade), 0);
-          return g;
+          return q + k;
         };
-        let g = side(Y1, E2.p, E2.b, '[[x/2]]', 1, 0) + side(Y2, E2.q, E2.d, '[[x/3]]', 0, E2.x);
-        const e = X0 + L(7 * (1 + (E2.m - 1) * c1(v.cp * 2 - 1)) * w, E2.x * w, sh);
-        const eo = Math.max(c1(1 - v.cp * 3), late(v.cp) > 0.98 ? 1 : 0) * (v.sv > 0.02 && v.sv < 0.98 ? 0 : 1);
-        g += v.cp > 0.5 && v.gp < 0.5 ? end(e, Y1 - 10, Y1 + HT + 4, eo) + end(e, Y2 - 10, Y2 + HT + 10, eo) : end(e, Y1 - 10, Y2 + HT + 10, eo);   // 第 6 步中間有字 1，線斷開不壓字
-        g += top(5, '[[x/2]]＋1＝[[x/3]]＋3', { size: 30, y: 60 }) + top(6, '6×([[x/2]]＋1)＝6×([[x/3]]＋3)', { size: 30, y: 60 }) + top(7, '3x＋6＝2x＋18') + top(8, 'x＝12', { fill: C.ok });
-        g += msg(5, '兩條一樣長') + msg(6, '6 份還是一樣長') + msg(7, '每一項都有 6 份') + msg(8, '兩邊同減 2x、同減 6');
-        s += h.g(hold(5, 8), g);
-      }
-      if (on(9)) {
-        const f = late(v.ln), row = (y, nX, all, c) => { const k = L(all, c, f), xe = X0 + nX * E2.x * U2; let g = ''; for (let j = 0; j < nX; j++) g += box(X0 + j * E2.x * U2, y, E2.x * U2, 'x', 'x'); return g + h.rect(xe + c * U2, y, (all - c) * U2, HT, { c: C.no, w: 2, dash: '6 5' }) + box(xe, y, k * U2, '1', '') + end(xe + k * U2, y - 10, y + HT + 10) + F(xe + c * U2 / 2, y - 16, '＋' + h.n(c), { fill: C.pri, op: late(f) }) + F(xe + (c + all) * U2 / 2, y + 43, '少 ' + h.n(all - c), { size: 24, fill: C.no, op: c1(f * 8 - 7) }); };
-        s += h.g(on(9), row(Y1, 3, 6, E2.b) + row(Y2, 2, 18, E2.d) + F(320, 52, '✗ 3x＋1＝2x＋3', { size: 32, fill: C.no }) + F(320, 364, '虛線是漏乘 6 才少掉的', { fill: C.no, op: late(f) }));
-      }
-      if (on(10)) {
-        const k = late(v.ck), row = (y, a, c, t, col) => box(X0, y, a * U4 * k, 'x', '', { ht: 46 }) + box(X0 + a * U4 * k, y, c * U4 * k, '1', '', { ht: 46 }) + end(X0 + (a + c) * U4 * k, y - 6, y + 52) + F(406, y + 33, t, { anchor: 'start', fill: col, op: late(k) });
-        s += h.g(on(10), F(X0, 40, '✓ x＝12', { anchor: 'start', fill: C.ok }) + row(56, 6, 1, '6＋1＝7', C.ok) + row(122, 4, 3, '4＋3＝7', C.ok) + h.line(40, 190, 600, 190, { c: C.mute, dash: '8 8' })
-          + F(X0, 230, '✗ x＝2', { anchor: 'start', fill: C.no }) + row(248, 1, 1, '1＋1＝2', C.no) + row(318, 2 / 3, 3, '[[2/3]]＋3＝3[[2/3]]', C.no));
+        const t1 = on(v.gp, 0.02, 0.32), t2 = on(v.gp, 0.46, 0.76);
+        if (whole < 1) g += parts(Y1, E2.p, E2.b, '[[x/2]]', t1, 0.02);
+        if (whole2 < 1) g += parts(Y2, E2.q, E2.d, '[[x/3]]', t2, 0.4);
+        // 排好以後：合成 3x＋6、2x＋18；同減 2x、同減 6，每減一次就放大
+        const z1 = E(v.sv, 0.26, 0.4), z2 = E(v.sv, 0.7, 0.82), k = L(L(U2, W / 18, z1), W / 12, z2), X = n => X0 + L(L(n * U2, (n - 24) * W / 18, z1), (n - 24) * W / 12, z2), go = 1 - on(v.sv, 0.16, 0.26), go6 = 1 - on(v.sv, 0.6, 0.68), cut = v.sv > 0.6;
+        if (whole > 0) g += h.g(whole, [0, 1, 2].map(i => box(X(12 * i), Y1, 12 * k, HB, 'x', 'x', 1, on(v.gp, 0.35, 0.42), i < 2 ? go : 1)).join('') + box(X(36), Y1, 6 * k, HB, '1', '6', 1, on(v.gp, 0.36, 0.44), go6));
+        if (whole2 > 0) g += h.g(whole2, [0, 1].map(i => box(X(12 * i), Y2, 12 * k, HB, 'x', 'x', 1, on(v.gp, 0.79, 0.86), go)).join('') + (!cut ? box(X(24), Y2, 18 * k, HB, '1', '18', 1, on(v.gp, 0.81, 0.88) * (1 - on(v.sv, 0.57, 0.6))) : box(X(24), Y2, 12 * k, HB, '1', '12', 1, on(v.sv, 0.6, 0.66)) + box(X(36), Y2, 6 * k, HB, '1', '', 1, 1, go6)));
+        const hi = on(v.sv, 0.03, 0.08) * go, hi6 = on(v.sv, 0.5, 0.54) * go6;
+        for (const y of [Y1, Y2]) g += mark(X(0), y, 24 * k, HB, hi) + mark(X(36), y, 6 * k, HB, hi6);
+        const eo = v.cp > 0 ? Math.max(out(v.cp), on(v.cp, 0.84, 0.9)) : on(v.fr, 0.72, 0.8);
+        if (v.sv === 0) g += end(X0 + W, Y1 - 8, Y1 + HB + 3, eo) + end(X0 + W, Y2 - 6, Y2 + HB + 8, eo);
+        const F = (n, c, p) => [`[[x/${n}]]`, C.blue, p], A = (t, p) => [t, C.pri, p], I = (t, p) => [t, C.ink, p], b = on(v.cp, 0.82, 0.92);
+        g += eq(320, 64, 36, [F(2, 1, on(v.fr, 0.1, 0.2)), A('＋1', on(v.fr, 0.24, 0.34)), I('＝', on(v.fr, 0.62, 0.72)), F(3, 1, on(v.fr, 0.62, 0.72)), A('＋3', on(v.fr, 0.62, 0.72))], 1 - on(v.cp, 0.76, 0.81));
+        g += eq(320, 64, 36, [I('6×(', b), F(2, 1, b), A('＋1', b), I(')＝6×(', b), F(3, 1, b), A('＋3', b), I(')', b)], out(v.gp));
+        g += eq(320, 64, 46, [['3x', C.blue, on(v.gp, 0.34, 0.42)], A('＋6', on(v.gp, 0.38, 0.46)), I('＝', on(v.gp, 0.84, 0.92)), ['2x', C.blue, on(v.gp, 0.84, 0.92)], A('＋18', on(v.gp, 0.84, 0.92))], 1 - on(v.sv, 0.34, 0.38)) + eq(320, 64, 50, [['x', C.blue, on(v.sv, 0.39, 0.45)], A('＋6', on(v.sv, 0.39, 0.45)), I('＝', on(v.sv, 0.39, 0.45)), A('18', on(v.sv, 0.39, 0.45))], 1 - on(v.sv, 0.74, 0.78)) + eq(320, 64, 54, [['x', C.blue, on(v.sv, 0.8, 0.9)], A('＝12', on(v.sv, 0.83, 0.93))]);
+        const made = [1, 2, 3, 4, 5].filter(i => copy(i) > 0.5).length + 1;
+        g += msg('兩條一樣長', on(v.fr, 0.82, 1), out(v.cp)) + (v.cp > 0.16 && v.cp < 0.86 ? msg(made + ' 份', on(v.cp, 0.16, 0.22)) : '') + msg('6 份', v.cp >= 0.86 ? 1 : 0, out(v.gp));
+        g += msg('兩邊都減 2x', on(v.sv, 0.06, 0.12), 1 - on(v.sv, 0.44, 0.49)) + msg('兩邊都減 6', on(v.sv, 0.5, 0.56));
+        s += h.g(out(v.ln, 0.03), g);
+      } else if (v.ck < 0.03) {
+        // 常數只剩 1 份：虛線是漏掉的
+        const f = E(v.ln, 0.32, 0.5), X = n => X0 + n * U2, p = i => on(v.ln, 0.02 + i * 0.008, 0.06 + i * 0.008);
+        const row = (y, nx, all, c, i, q) => { let g = ''; const e = nx * 12, w = L(all, c, f); for (let j = 0; j < nx; j++) g += box(X(12 * j), y, 12 * U2, HB, 'x', 'x', p(j));
+          return g + h.rect(X(e + c), y + 2, (all - c) * U2, HB - 4, { fill: C.paper, c: C.no, w: 4, dash: '9 7', op: on(v.ln, 0.3, 0.32) }) + box(X(e), y, w * U2, HB, '1', f > 0 ? '' : h.n(all), p(nx), 1 - on(v.ln, 0.26, 0.3)) + end(X(e + w), y, y + HB + 6, p(4)) + eq(X(e + c + (all - c) / 2), y + HB + 33, 34, [['少 ' + h.n(all - c), C.no, on(v.ln, q, q + 0.1)]]); };
+        let g = row(Y1, 3, 6, E2.b, 0, 0.48) + row(Y2, 2, 18, E2.d, 1, 0.54) + eq(X(36.5), Y1 - 14, 34, [['1', C.pri, on(v.ln, 0.5, 0.58)]]) + eq(X(25.5), Y2 + 54, 34, [['3', C.pri, on(v.ln, 0.5, 0.58)]]);
+        g += eq(290, 60, 46, [['3x', C.blue, on(v.ln, 0.18, 0.26)], ['＋1', C.pri, on(v.ln, 0.18, 0.26)], ['＝', C.ink, on(v.ln, 0.18, 0.26)], ['2x', C.blue, on(v.ln, 0.18, 0.26)], ['＋3', C.pri, on(v.ln, 0.18, 0.26)], [' ✗', C.no, on(v.ln, 0.9, 1)]]) + eq(200, 364, 36, [['同減 2x、同減 1', C.pur, on(v.ln, 0.62, 0.7)]], 1 - on(v.ln, 0.8, 0.84)) + eq(200, 364, 40, [['算出 x＝2', C.no, on(v.ln, 0.85, 0.93)]]);
+        s += h.g(out(v.ck, 0.03), g);
+      } else {
+        // 代回原本的式子，跟第 5 步同一種畫法、同一個比例：先放 x＝12（一樣長），再換 x＝2（不一樣長）
+        const pair = (t0, op, x, l, r, say, c) => {
+          const p = i => on(v.ck, t0 + i * 0.05, t0 + 0.05 + i * 0.05), last = on(v.ck, t0 + 0.22, t0 + 0.28), row = (y, [a, b, ta, tb, sum], i) => { const e = X0 + (a + b) * U7; return box(X0, y, a * U7, HB, 'x', ta, p(i)) + box(X0 + a * U7, y, b * U7, HB, '1', tb, p(i + 1)) + end(e, y - 6, y + HB + 6, last) + (sum ? eq(e + 62, y + 58, 44, [['＝' + sum, C.no, last]]) : ''); };
+          return h.g(op, eq(320, 64, 46, [['x＝' + x, C.ink, on(v.ck, t0, t0 + 0.04)]]) + row(Y1, l, 0) + row(Y2, r, 2) + eq(l[4] ? 170 : 320, 364, 40, [[say, c, on(v.ck, t0 + 0.24, t0 + 0.32)]]));
+        };
+        if (v.ck < 0.55) s += pair(0.015, 1 - on(v.ck, 0.52, 0.55), 12, [6, 1, '6', '1'], [4, 3, '4', '3'], '兩邊都是 7 ✓', C.ok);
+        else s += pair(0.55, 1, 2, [1, 1, '1', '1', '2'], [2 / 3, 3, '[[2/3]]', '3', '3[[2/3]]'], '不一樣大 ✗', C.no);
       }
       return s;
     },

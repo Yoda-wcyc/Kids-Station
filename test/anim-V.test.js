@@ -17,13 +17,13 @@ ok(k.one === W.key.one && k.x0 === W.key.x0, 'V and W draw 1 with the same lengt
 // 圖
 const rects = i => [...draw(i).matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" rx="\d+" fill="([^"]*)"/g)].map(m => ({ x: +m[1], y: +m[2], w: +m[3], f: m[5] }));
 const near = (a, b) => Math.abs(a - b) < 0.2, on = q => q.f === C.priL || q.f === C.blueL, sum = a => a.reduce((x, q) => x + q.w, 0);
-[0, 1].forEach(i => { const c = rects(i).filter(q => near(q.w, 72) && q.y === 142 && on(q)); ok(c.length === 6 && near(sum(c), 504 * 6 / 7), `step ${i + 1}: 6 cells of 1/7`); });
-[2, 3].forEach(i => ok(near(sum(rects(i).filter(q => q.y === 142 && q.f === C.priL)), 504 * 3 / 4), `step ${i + 1}: 3/4 of the bar`));
+[0, 1].forEach(i => { const c = rects(i).filter(q => near(q.w, 72) && q.y === 108 && on(q)); ok(c.length === 6 && near(sum(c), 504 * 6 / 7), `step ${i + 1}: 6 cells of 1/7`); });
+[2, 3].forEach(i => ok(near(sum(rects(i).filter(q => q.y === 108 && q.f === C.priL)), 504 * 3 / 4), `step ${i + 1}: 3/4 of the bar`));
 ok(rects(2).some(q => q.f === C.blueL && near(q.w, 504 / 8)), 'step 3: one 1/8 piece');
 ok((draw(3).match(/>8<\/text>/g) || []).length === 6 + 5 && [1, 2, 3, 4, 5, 6].every(n => draw(3).includes(`>${n}</text>`)), 'step 4: six 1/8 labels (＋5 in the two formulas), counted 1-6');
-[[84, 3], [222, 6]].forEach(([y, n]) => { const c = rects(4).filter(q => q.y === y && on(q)); ok(c.length === n && near(sum(c), 378) && draw(4).includes(`>${n} 份<`), `step 5: ${n} parts in the same 3/4`); });
-[5, 6, 7, 8].forEach(i => ok(near(sum(rects(i).filter(q => q.y === 118 && q.f === C.priL)), 504 / 2), `step ${i + 1}: 1/2 of the bar`));
-const low = i => rects(i).filter(q => q.y === 208 && on(q)); ok(low(5).length === 2 && near(sum(low(5)), 504 / 3) && [6, 7, 8].every(i => low(i).length === 3), 'steps 6-9: one part = 2 cells, then 2 + 1 cells');
+[[14, 3], [120, 6]].forEach(([y, n]) => { const c = rects(4).filter(q => q.y === y && on(q)); ok(c.length === n && near(sum(c), 378) && draw(4).includes(`>${n} 份<`), `step 5: ${n} parts in the same 3/4`); });
+[5, 6, 7, 8].forEach(i => ok(near(sum(rects(i).filter(q => q.y === 108 && q.f === C.priL)), 504 / 2), `step ${i + 1}: 1/2 of the bar`));
+const low = i => rects(i).filter(q => q.y === 216 && on(q)); ok(low(5).length === 2 && near(sum(low(5)), 504 / 3) && [6, 7, 8].every(i => low(i).length === 3), 'steps 6-9: one part = 2 cells, then 2 + 1 cells');
 
 // 說明文字
 ok(t[0].includes('有 3 份') && t[1].includes(f(p1.a)) && t[1].includes(f(p1.b)) && t[1].includes('有 3 份') && t[2].includes(f(p2.a)) && t[2].includes(f(p2.b)) && t[3].includes('[[6/8]]') && t[3].includes('有 6 份') && 6 * 4 === 3 * 8 && t[4].includes('商是 6') && t[5].includes('[[3/6]]') && t[5].includes('[[2/6]]') && t[7].includes('3÷2＝[[3/2]]') && t[7].includes('1 又 [[1/2]] 份') && t[8].includes('[[1/6]]'), 'step text');

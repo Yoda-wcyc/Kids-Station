@@ -1,24 +1,24 @@
-/* anim/CF.js — 🎬 CF 畢氏定理（八上 2-3）：4 塊一樣的直角三角形放進邊長 7 的框，空的是斜邊的正方形；只用平移搬一搬，空的變成 3×3 和 4×4 → 斜邊^2＝9＋16。三角形從頭到尾只平移和轉，不變形。介面見 math/anim.js 檔頭。 */
+/* anim/CF.js — 🎬 CF 畢氏定理（八上 2-3）：4 塊一樣的直角三角形放進邊長 7 的框，空的是斜邊的正方形；只用平移搬一搬，空的變成 3×3 和 4×4 → 斜邊^2＝9＋16。三角形從頭到尾只平移和轉，不變形。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：空的地方塗同一色，搬完變成兩個正方形；股 3 紫、股 4 藍、斜邊橘；旁白、數字、練習跟原版一樣。 */
 (function (G) {
   'use strict';
   const LEG = [3, 4], HYP = 5, SIDE = 7, ALT = 2;      // 兩股、斜邊、大框邊長；ALT＝第 6 步換成股長 2 和 5
   const SUB = [5, 12, 13], CK = [8, 15, 17], OPEN = 120;  // 第 8 步、第 9 步的三邊；夾角張大到幾度
   const c1 = t => Math.max(0, Math.min(1, t));
   const S = {
-    id: 'CF', title: '畢氏定理：四塊搬一搬', icon: '🧩', H: 410,
+    id: 'CF', title: '畢氏定理：四塊搬一搬', icon: '🧩', H: 400, look: 2,
     key: { leg: LEG, hyp: HYP, side: SIDE, alt: ALT, sub: SUB, ck: CK, open: OPEN },
-    // p＝場景（1 搬三角形、2 拉直、3 求股、4 張大）；t 排進框、m 搬、sq 塗兩個正方形、two 兩框對照、a 其中一股
-    v0: { p: 1, in: 0, t: 0, m: 0, sq: 0, two: 0, a: LEG[0], gen: 0, w: 0, d: 0, th: 90 },
+    v0: { p: 0 },   // p＝演到第幾步，每個東西什麼時候出現、走到哪都從 p 算
     steps: [
-      { t: '直角三角形夾著直角的兩邊叫股，直角對面的邊叫斜邊。兩股是 3 和 4，斜邊多長？', v: { in: 1 }, ms: 1400 },
-      { t: '拿 4 塊一樣的，排進邊長 7 的大框。兩個銳角合起來 90 度，所以中間是正方形，邊長就是斜邊。', v: { t: 1 }, ms: 2400 },
-      { t: '開始搬！三角形只平移，兩塊兩塊拼成 3×4 的長方形。', v: { m: 1 }, ms: 4200, lin: ['m'] },
-      { t: '現在空出來的地方，變成兩個正方形：3×3＝9 和 4×4＝16。', v: { sq: 1 }, ms: 1500 },
-      { t: '大框沒變，4 塊三角形也沒變，所以空的一樣大。斜邊^{2}＝9＋16＝25，斜邊是 5。', v: { two: 1 }, ms: 3000 },
-      { t: '換成別的直角三角形，也能這樣搬。所以兩股各自平方再相加，等於斜邊的平方。', v: { a: ALT, gen: 1 }, ms: 2400 },
-      { t: '斜邊是 3＋4＝7 嗎？把兩股拉直，擺在斜邊旁邊，太長了，所以不能直接相加。', v: { p: 2, w: 1 }, ms: 3800, lin: ['w'] },
-      { t: '知道斜邊 13、一股 5，求另一股要用減的：169−25＝144，另一股是 12。', v: { p: 3, d: 1 }, ms: 2400 },
-      { t: '要有直角才行：3 和 4 的夾角張大，第三邊就比 5 長。倒過來，三邊符合的一定是直角，像 8^{2}＋15^{2}＝17^{2}。', v: { p: 4, th: OPEN }, ms: 2400 }
+      { t: '直角三角形夾著直角的兩邊叫股，直角對面的邊叫斜邊。兩股是 3 和 4，斜邊多長？', v: { p: 1 }, ms: 2600, lin: ['p'] },
+      { t: '拿 4 塊一樣的，排進邊長 7 的大框。兩個銳角合起來 90 度，所以中間是正方形，邊長就是斜邊。', v: { p: 2 }, ms: 4800, lin: ['p'] },
+      { t: '開始搬！三角形只平移，兩塊兩塊拼成 3×4 的長方形。', v: { p: 3 }, ms: 4800, lin: ['p'] },
+      { t: '現在空出來的地方，變成兩個正方形：3×3＝9 和 4×4＝16。', v: { p: 4 }, ms: 2800, lin: ['p'] },
+      { t: '大框沒變，4 塊三角形也沒變，所以空的一樣大。斜邊^{2}＝9＋16＝25，斜邊是 5。', v: { p: 5 }, ms: 4800, lin: ['p'] },
+      { t: '換成別的直角三角形，也能這樣搬。所以兩股各自平方再相加，等於斜邊的平方。', v: { p: 6 }, ms: 3400, lin: ['p'] },
+      { t: '斜邊是 3＋4＝7 嗎？把兩股拉直，擺在斜邊旁邊，太長了，所以不能直接相加。', v: { p: 7 }, ms: 4600, lin: ['p'] },
+      { t: '知道斜邊 13、一股 5，求另一股要用減的：169−25＝144，另一股是 12。', v: { p: 8 }, ms: 4400, lin: ['p'] },
+      { t: '要有直角才行：3 和 4 的夾角張大，第三邊就比 5 長。倒過來，三邊符合的一定是直角，像 8^{2}＋15^{2}＝17^{2}。', v: { p: 9 }, ms: 4800, lin: ['p'] }
     ],
     // 第 k 塊（0～3）在大框裡的三個頂點（單位：格）：直角、股 b 的頂端、股 a 的頂端。t 0→1 排進四個角，m 0→1 搬開
     tri(k, a, t, m, h) {
@@ -28,69 +28,81 @@
       return T0.map(p => h.rot(p, c0, 90 * k * c1(t * 2))).map(p => [p[0] + dx, p[1] + dy]);
     },
     draw(v, h) {
-      const C = h.C, half = x => c1(x * 2 - 1), off = x => c1(1 - x * 2), on = n => c1(1 - Math.abs(v.p - n) * 2.2);
-      const T = (x, y, s, z, o) => h.math(x, y, s, Object.assign({ size: z || 26 }, o)), L_ = { anchor: 'start' };
-      let s = '';
+      const C = h.C, on = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = on(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), now = v.p - N + 1, cut = [7, 8, 9].includes(N), out = 1 - on(now, 0, cut ? 0.035 : 0.05);   // 第 N 步演到 now（0～1）；上一步的東西先退場，cut＝換一張圖：退完新的才進
+      // 彈出來的字，(x, y)＝正中央；s 也可以是 [[字, 顏色], …]，一段一個顏色
+      const pop = (x, y, k, s, z, c) => { const a = Array.isArray(s) ? s : [[s, c]], w = a.map(q => h.mathW(q[0], z) + (a.length > 1 ? 0.06 * z : 0)), all = w.reduce((m, q) => m + q, 0), put = (X, Y) => a.map((q, i) => h.math(X - all / 2 + w.slice(0, i).reduce((m, r) => m + r, 0), Y + z * 0.36, q[0], { size: z, fill: q[1], anchor: 'start' })).join(''); return k >= 1 ? put(x, y) : h.pop(x, y, k, put(0, 0)); };
+      // 股 3 紫、股 4 藍、斜邊橘；三角形一律白；空的地方淡橘
+      const X = 512, G3 = C.pur, B4 = C.blue, HY = C.pri, ALL = [1, 1, 1, 1], sum = [['9', G3], ['＋', C.ink], ['16', B4]], HY2 = [['斜邊', HY], ['^{2}', HY]];
+      const bold = (p, q, c, op) => h.seg(p, q, { c, w: 10, op }), tri3 = p => h.poly(p, { fill: C.paper, c: C.ink, w: 5 });
+      // 大框：左上角 (x, y)、一格 u；ts＝四塊各排到哪、m＝搬到哪；hole＝中間的正方形框起來、sq＝塗成兩個正方形
+      const frame = (x, y, u, a, ts, m, o = {}) => {
+        const at = p => [x + p[0] * u, y + p[1] * u], b = SIDE - a; let g = h.rect(x, y, SIDE * u, SIDE * u, { fill: C.priL });
+        if (o.hole) g += h.g(o.hole, h.poly([[0, a], [b, 0], [SIDE, b], [a, SIDE]].map(at), { fill: C.priL, c: HY, w: 6 }));
+        if (o.sq) g += h.g(o.sq, h.rect(x + b * u, y, a * u, a * u, { fill: C.purL, c: G3, w: 6 }) + h.rect(x, y + a * u, b * u, b * u, { fill: C.blueL, c: B4, w: 6 }));
+        for (let k = 3; k >= 0; k--) if (ts[k] >= 0) g += h.poly(S.tri(k, a, ts[k], m, h).map(at), { fill: C.paper, c: C.ink, w: 4 });
+        return g + h.rect(x, y, SIDE * u, SIDE * u, { c: C.ink, w: 5 });
+      };
+      const mid = (x, y, u, a) => [[x + (SIDE - a / 2) * u, y + a * u / 2], [x + (SIDE - a) * u / 2, y + (a + (SIDE - a) / 2) * u]];   // 兩個正方形的正中央
 
-      if (on(1)) {
-        const a = v.a, b = SIDE - a, tw = v.two, u = h.lerp(50, 36, tw), oy = h.lerp(22, 30, tw), HOLE = [[0, a], [b, 0], [SIDE, b], [a, SIDE]];
-        const frame = (ox, m, t) => { const at = p => [ox + p[0] * u, oy + p[1] * u]; let g = h.rect(ox, oy, SIDE * u, SIDE * u, { fill: C.paper, c: C.ink, w: 4, op: t }); for (let k = 3; k >= 0; k--) g += h.poly(S.tri(k, a, t, m, h).map(at), { fill: k % 2 ? C.blueL : C.purL, c: k % 2 ? C.blue : C.pur, w: 3, op: k ? c1(t * 4) : 1 }); return g; };
-        const ox = h.lerp(34, 352, tw), at = p => [ox + p[0] * u, oy + p[1] * u], c9 = at([b + a / 2, a / 2]), c16 = at([b / 2, a + b / 2]);
-        // 右（或唯一）的框：空出來的兩個正方形
-        let g = frame(ox, v.m, v.t) + h.g(v.sq, h.rect(ox + b * u, oy, a * u, a * u, { fill: C.okL, c: C.ok, w: 3 }) + h.rect(ox, oy + a * u, b * u, b * u, { fill: C.priL, c: C.pri, w: 3 }));
-        g += h.g(half(v.sq) * off(tw), T(c9[0], c9[1] + 10, '3×3＝9', 28) + T(c16[0], c16[1] + 11, '4×4＝16', 32));
-        g += h.g(half(tw) * off(v.gen), T(c9[0], c9[1] + 11, '9', 32) + T(c16[0], c16[1] + 12, '16', 34)) + h.g(half(v.gen), T(c9[0], c9[1] + 10, '股^{2}', 28) + T(c16[0], c16[1] + 10, '股^{2}', 32));
-
-        // 第 1、2 步：三角形上的字跟著第一塊走
-        const P = S.tri(0, a, v.t, 0, h).map(at), one = off(v.t), lab = off(v.m) * off(tw) * Math.max(c1(1 - v.t * 6), c1(v.t * 12 - 11)), hy = h.mix(P[1], P[2], v.in);
-        g += h.g(lab, T(P[0][0] - 17, (P[0][1] + P[1][1]) / 2 + 10, '4', 28) + T((P[0][0] + P[2][0]) / 2, P[0][1] + 27, '3', 28) + h.right(P[0], P[1], P[2], { s: 16 }));
-        g += h.g(one, h.line(P[1][0], P[1][1], hy[0], hy[1], { c: C.pri, w: 7 }) + T((P[1][0] + P[2][0]) / 2 + 16, (P[1][1] + P[2][1]) / 2 - 6, '斜邊？', 30, { ...L_, fill: C.pri, op: half(v.in) }) + T(420, 110, '直角三角形', 28, L_) + T(420, 156, '兩股 3 和 4', 28, L_));
-        const e = c1(v.t * 12 - 11) * lab, V = at([a, SIDE]);
-        g += h.g(e, h.poly(HOLE.map(at), { fill: C.priL, c: C.pri, w: 4 }) + T(...at([3.5, 3.4]), '斜邊^{2}', 34) + h.ang(V, at([0, a]), at([0, SIDE]), '1', { r: 28, lr: 46, c: C.pur }) + h.ang(V, at([SIDE, SIDE]), at([SIDE, b]), '2', { r: 34, lr: 58, c: C.blue }) + h.right(V, at([0, a]), at([SIDE, b]), { c: C.pri })
-          + T(404, 74, '大框邊長 7', 26, L_) + T(404, 144, '∠1＋∠2＝90°', 26, L_) + T(404, 184, '180°−90°＝90°', 26, L_) + T(404, 224, '中間的角是直角', 26, L_) + T(404, 294, '中間是正方形', 26, { ...L_, fill: C.pri }));
-        g += h.g(half(v.sq) * off(tw), T(404, 130, '空出兩個正方形', 26, L_) + T(404, 190, '3×3＝9', 30, { ...L_, fill: C.ok }) + T(404, 240, '4×4＝16', 30, { ...L_, fill: C.pri }));
-
-        // 兩框對照：左邊那個從右邊分出來，三角形搬回原來的位置
-        if (tw > 0.01) {
-          const lx = h.lerp(34, 36, tw), at2 = p => [lx + p[0] * u, oy + p[1] * u], c = at2([3.5, 3.5]);
-          g += h.g(c1(tw * 3), frame(lx, 1 - half(tw), 1) + h.g(c1(tw * 20 - 19), h.poly(HOLE.map(at2), { fill: C.priL, c: C.pri, w: 4 }) + T(c[0], c[1] + 10, '斜邊^{2}', 30)));
-          g += h.g(half(tw), T(320, oy + 3.5 * u + 12, '＝', 34) + h.g(off(v.gen), T(320, 334, '斜邊^{2}＝9＋16＝25', 32) + T(320, 386, '斜邊＝5', 32, { fill: C.pri })) + h.g(half(v.gen), T(320, 328, '兩股換成 2 和 5，一樣能搬', 26) + h.rect(110, 346, 420, 58, { fill: C.priL, c: C.pri, w: 3, rx: 12 }) + T(320, 387, '股^{2}＋股^{2}＝斜邊^{2}', 32)));
+      const stage = (n, t) => {
+        let g = '';
+        if (n === 1) {
+          const V = [230, 336], P = [230, 56], Q = [440, 336], k = on(t, 0.5, 0.75);
+          g += h.pop(300, 243, on(t, 0.01, 0.2), h.poly([V, P, Q].map(p => [p[0] - 300, p[1] - 243]), { fill: C.paper, c: C.ink, w: 5 })) + h.right(V, P, Q, { s: 28, w: 4, op: on(t, 0.2, 0.26) });
+          g += bold(V, Q, G3, on(t, 0.24, 0.3)) + pop(335, 370, on(t, 0.26, 0.36), '股 3', 42, G3) + bold(V, P, B4, on(t, 0.36, 0.42)) + pop(168, 196, on(t, 0.38, 0.48), '股 4', 42, B4) + (k > 0 ? bold(P, h.mix(P, Q, k), HY) : '') + pop(430, 168, on(t, 0.74, 0.92), '斜邊？', 50, HY);
         }
-        s += h.g(on(1), g);
-      }
-
-      if (on(2)) {
-        // 兩股拉直：3 那段先繞著直角轉到同一直線，再整條轉平、放到斜邊下面
-        const u = 70, P = [75, 296], Q = [P[0] + HYP * u, P[1]], R = [P[0] + 3.2 * u, P[1] - 2.4 * u], t1 = c1(v.w * 2), t2 = half(v.w), al = Math.atan2(2.4, 3.2) * 180 / Math.PI;
-        const mv = p => { const q = h.rot(p, P, al * t2); return [q[0], q[1] + 56 * t2]; }, A = mv(P), B = mv(R), D = mv(h.rot(Q, R, -90 * t1));
-        const lb = (p, q, t) => { const L = h.dist(p, q), m = h.mix(p, q, 0.5); return T(m[0] + (q[1] - p[1]) / L * 22, m[1] - (q[0] - p[0]) / L * 22 + 10, t, 28); };
-        let g = h.seg(P, R, { c: C.mute, dash: '7 7', w: 3 }) + h.seg(R, Q, { c: C.mute, dash: '7 7', w: 3 }) + h.right(R, P, Q, { c: C.mute }) + h.seg(P, Q, { c: C.pri, w: 9 }) + T(P[0] + 262, P[1] - 14, '斜邊 5', 28, { fill: C.pri });
-        g += h.seg(A, B, { c: C.pur, w: 8 }) + h.seg(B, D, { c: C.blue, w: 8 }) + h.circ(B[0], B[1], 6) + lb(A, B, '4') + lb(B, D, '3');
-        const e = c1(v.w * 10 - 9);
-        g += h.g(e, h.line(Q[0], Q[1] + 10, Q[0], Q[1] + 84, { c: C.no, dash: '6 6', w: 3 }) + h.line(Q[0], Q[1] + 74, P[0] + SIDE * u, Q[1] + 74, { c: C.no, w: 5 }) + T(P[0] + 6 * u, Q[1] + 106, '多出來', 26, { fill: C.no }) + T(500, 120, '✗ 3＋4＝7', 34, { fill: C.no }) + T(500, 166, '比斜邊 5 還長', 26));
-        s += h.g(on(2), g);
-      }
-
-      if (on(3)) {
-        const [p, q, r] = SUB, u = 26, V = [165, 176], A = [V[0], V[1] - p * u], B = [V[0] + q * u, V[1]], x0 = 66, k = 3, d = v.d, dn = c1((d - 0.35) * 2.5), e = c1(d * 5 - 4), by = 230;
-        let g = h.poly([V, A, B], { fill: C.purL, c: C.pur, w: 4 }) + h.right(V, A, B) + h.seg(A, B, { c: C.pri, w: 6 }) + T(V[0] - 22, V[1] - 56, '5', 30) + T(345, 94, '13', 30, { fill: C.pri }) + T(321, 210, '？', 28, { op: c1(4 - d * 5) }) + T(321, 210, '12', 30, { fill: C.ok, op: e });
-        const w1 = p * p * k, w2 = (r * r - p * p) * k;
-        g += h.rect(x0 + w1, by, w2, 52, { fill: C.okL, c: C.ok, w: 3 }) + h.rect(x0, by + 66 * dn, w1, 52, { fill: C.blueL, c: C.blue, w: 3 }) + h.rect(x0, by, w1 + w2, 52, { fill: C.priL, c: C.pri, w: 3, op: c1(1 - d * 4) }) + T(320, by + 37, '13^{2}＝169', 30, { op: c1(1 - d * 6) });
-        g += h.g(c1(d * 4 - 1), T(x0 + w1 / 2, by + 66 * dn + 37, '25', 30) + T(x0 + w1 + w2 / 2, by + 37, '剩下 144', 30)) + h.g(e, T(388, 338, '13^{2}−5^{2}＝169−25＝144', 30) + T(370, 390, '√{144}＝12', 32, { fill: C.ok }));
-        s += h.g(on(3), g);
-      }
-
-      if (on(4)) {
-        const u = 40, V = [100, 214], [a, b] = LEG, a0 = v.th * Math.PI / 180, top = [V[0] + a * u * Math.cos(a0), V[1] - a * u * Math.sin(a0)], B = [V[0] + b * u, V[1]], G0 = [V[0], V[1] - a * u], len = h.dist(top, B) / u, k = c1((v.th - 90) / (OPEN - 90)), m = h.mix(V, top, 0.5);
-        let g = h.seg(G0, B, { c: C.mute, dash: '7 7', w: 3 }) + h.seg(V, G0, { c: C.mute, dash: '7 7', w: 3 }) + h.poly([V, top, B], { c: C.ink, w: 4 }) + h.seg(top, B, { c: C.no, w: 6 });
-        g += T(m[0] - 24, m[1] + 14, '3', 28) + T(V[0] + b * u / 2, V[1] + 34, '4', 28) + h.right(V, G0, B, { op: off(k) }) + h.ang(V, B, top, '', { r: 26, c: C.no, op: k }) + T(160, 60, '夾角 ' + h.n(v.th, 0) + '°', 28);
-        g += h.line(40, 290, 40 + HYP * u, 290, { c: C.mute, w: 9 }) + T(264, 299, '5', 28, { fill: C.mute }) + h.line(40, 330, 40 + len * u, 330, { c: C.no, w: 9 }) + T(160, 386, '張大就比 5 長', 28, { op: half(k), fill: C.no });
-        const [p, q] = CK, w = 13.5, V2 = [390, 214], A2 = [390, 214 - p * w], B2 = [390 + q * w, 214];
-        g += h.line(326, 40, 326, 390, { c: C.mute, dash: '8 8' });
-        g += h.g(half(k), h.poly([V2, A2, B2], { fill: C.okL, c: C.ok, w: 4 }) + h.right(V2, A2, B2) + T(368, 170, '8', 28) + T(491, 248, '15', 28) + T(516, 138, '17', 28) + T(484, 60, '三邊 8、15、17', 28) + T(484, 300, '8^{2}＋15^{2}＝289', 28) + T(484, 340, '17^{2}＝289', 28) + T(484, 386, '✓ 是直角', 28, { fill: C.ok }));
-        s += h.g(on(4), g);
-      }
-      return s;
+        if (n === 2) {   // 4 塊疊在一起，一塊一塊轉好、推到角落
+          const k = E(t, 0, 0.12), z = t < 0.12, u = h.lerp(70, 50, k), x = h.lerp(90, 30, k), y = h.lerp(-56, 25, k), ts = [0, 1, 2, 3].map(i => E(t, 0.16 + i * 0.14, 0.29 + i * 0.14)), P = p => [30 + p[0] * 50, 25 + p[1] * 50], V = P([3, 7]), a = on(t, 0.76, 0.82);
+          g += z ? tri3(S.tri(0, 3, 0, 0, h).map(p => [x + p[0] * u, y + p[1] * u])) : frame(30, 25, 50, 3, ts, 0, { hole: on(t, 0.72, 0.78) });
+          g += pop(X, 60, on(t, 0.04, 0.14), '大框邊長 7', 40);
+          if (a) g += h.g(a, h.ang(V, P([0, 3]), P([0, 7]), '', { r: 44, c: C.ok, w: 7 }) + h.ang(V, P([7, 7]), P([7, 4]), '', { r: 44, c: C.ok, w: 7 }) + h.right(V, P([0, 3]), P([7, 4]), { s: 28, c: HY, w: 5 }));
+          g += pop(X, 160, on(t, 0.78, 0.84), '兩個銳角', 40, C.ok) + pop(X, 216, on(t, 0.8, 0.87), '合起來 90°', 40, C.ok) + pop(205, 176, on(t, 0.87, 0.94), '正方形', 44) + pop(205, 230, on(t, 0.92, 1), '邊長＝斜邊', 36, HY);
+        }
+        if (n === 3) {
+          const m = on(t, 0.05, 0.88), box = (x, y, w, ht, k) => h.rect(30 + x * 50, 25 + y * 50, w * 50, ht * 50, { c: C.ok, w: 9, op: k });
+          g += frame(30, 25, 50, 3, ALL, m) + pop(X, 110, on(t, 0.02, 0.1), '只平移', 50) + box(0, 0, 4, 3, on(t, 0.88, 0.92)) + box(4, 3, 3, 4, on(t, 0.88, 0.92)) + pop(X, 220, on(t, 0.9, 0.97), '拼成', 42, C.ok) + pop(X, 276, on(t, 0.92, 1), '3×4 長方形', 38, C.ok);
+        }
+        if (n === 4) {
+          const c = mid(30, 25, 50, 3), a = on(t, 0.12, 0.24), b = on(t, 0.5, 0.62), q = (i, s, k, f, col) => { const z = s * h.back(k); return h.rect(c[i][0] - z / 2, c[i][1] - z / 2, z, z, { fill: f, c: col, w: 6 }); };
+          g += frame(30, 25, 50, 3, ALL, 1) + q(0, 150, a, C.purL, G3) + q(1, 200, b, C.blueL, B4) + pop(c[0][0], c[0][1], on(t, 0.28, 0.4), '3×3＝9', 34, G3) + pop(c[1][0], c[1][1], on(t, 0.66, 0.78), '4×4＝16', 40, B4);
+          g += pop(X, 100, on(t, 0.03, 0.12), '空的地方', 44) + pop(X, 210, on(t, 0.84, 0.96), '兩個', 46) + pop(X, 266, on(t, 0.86, 0.98), '正方形', 46);
+        }
+        if (n === 5 || n === 6) {   // 原來的框縮到左邊、搬回原來的樣子；右邊再出現一個搬完的
+          const k = n === 5 ? E(t, 0.035, 0.12) : 1, r = n === 5 ? on(t, 0.11, 0.16) : 1, a = n === 5 ? 3 : h.lerp(3, ALT, E(t, 0.08, 0.36)), u = h.lerp(50, 36, k), y = h.lerp(25, 14, k), xr = 358, m = n === 5 ? 1 - on(t, 0.3, 0.6) : 0, back = n === 5 ? on(t, 0.24, 0.29) : 1, hole = n === 5 ? on(t, 0.61, 0.66) : 1, c = mid(xr, y, u, a), old = n === 5 ? 1 : 1 - on(t, 0, 0.06), nw = n === 5 ? 0 : 1;
+          g += frame(30, y, u, a, ALL, m, { sq: 1 - back, hole }) + h.g(r, frame(xr, y, u, a, ALL, 1, { sq: 1 }));
+          g += h.g(old, pop(c[0][0], c[0][1], n === 5 ? on(t, 0.15, 0.21) : 1, '9', 48, G3) + pop(c[1][0], c[1][1], n === 5 ? on(t, 0.15, 0.21) : 1, '16', 56, B4)) + pop(156, 140, n === 5 ? on(t, 0.655, 0.73) : 1, HY2, 42) + pop(320, 140, n === 5 ? on(t, 0.7, 0.76) : 1, '＝', 48);
+          if (n === 5) g += pop(320, 308, on(t, 0.78, 0.87), [...HY2, ['＝', C.ink], ...sum, ['＝25', C.ink]], 46) + pop(320, 368, on(t, 0.91, 1), '斜邊＝5', 50, HY);
+          if (nw) g += pop(320, 306, on(t, 0.08, 0.18), '兩股換成 2 和 5', 40) + pop(c[0][0], c[0][1], on(t, 0.42, 0.52), [['股', G3], ['^{2}', G3]], 41) + pop(c[1][0], c[1][1], on(t, 0.52, 0.62), [['股', B4], ['^{2}', B4]], 50) + pop(320, 366, on(t, 0.74, 0.92), [['股', G3], ['^{2}', G3], ['＋', C.ink], ['股', B4], ['^{2}', B4], ['＝', C.ink], ...HY2], 50);
+        }
+        if (n === 7) {   // 3 那段繞著直角轉直，再整條放平，擺到斜邊下面
+          const u = 70, P = [75, 296], Q = [P[0] + HYP * u, P[1]], R = [P[0] + 3.2 * u, P[1] - 2.4 * u], t1 = E(t, 0.12, 0.38), t2 = E(t, 0.44, 0.7), al = Math.atan2(2.4, 3.2) * 180 / Math.PI;
+          const mv = p => { const q = h.rot(p, P, al * t2); return [q[0], q[1] + 50 * t2]; }, A = mv(P), B = mv(R), D = mv(h.rot(Q, R, -90 * t1)), sd = 1 - 2 * t2;
+          const lb = (p, q, s, c) => { const L = h.dist(p, q), m = h.mix(p, q, 0.5); return h.g(on(Math.abs(sd), 0.55, 1), pop(m[0] + (q[1] - p[1]) / L * 34 * sd, m[1] - (q[0] - p[0]) / L * 34 * sd, 1, s, 44, c)); };
+          g += h.poly([P, R, Q], { fill: C.paper, c: C.ink, w: 3 }) + h.right(R, P, Q, { s: 24, w: 4 }) + h.seg(P, Q, { c: HY, w: 12 }) + pop(250, 262, t < 0.6 ? on(t, 0.02, 0.1) * (1 - on(t, 0.4, 0.45)) : on(t, 0.7, 0.77), '斜邊 5', 42, HY);   // 長桿掃過去的時候先讓開
+          g += h.seg(A, B, { c: B4, w: 10 }) + h.seg(B, D, { c: G3, w: 10 }) + h.circ(B[0], B[1], 7) + lb(A, B, '4', B4) + lb(B, D, '3', G3);
+          const e = on(t, 0.72, 0.8);
+          g += h.line(Q[0], Q[1] - 26, Q[0], Q[1] + 72, { c: C.no, dash: '9 8', w: 4, op: e }) + h.arrow([Q[0] + 8, Q[1]], [Q[0] + 8 + 130 * e, Q[1]], { c: C.no, w: 6, s: 16, op: e }) + pop(500, 256, e, '太長了', 42, C.no) + pop(506, 58, on(t, 0.8, 0.88), [['3', G3], ['＋', C.ink], ['4', B4], ['＝7', C.ink]], 50) + pop(506, 130, on(t, 0.89, 1), '斜邊＝7 ✗', 48, C.no);
+        }
+        if (n === 8) {   // 條子：全長 169，拿走 25，剩下 144
+          const [p, q, r] = SUB, u = 26, V = [180, 164], P = [V[0], V[1] - p * u], Q = [V[0] + q * u, V[1]], x = 66, w1 = p * p * 3, w2 = (r * r - p * p) * 3, y = 246, d = E(t, 0.42, 0.56), cut = on(t, 0.34, 0.4), sb = (X0, Y, w, f, c, op) => h.rect(X0, Y, w, 56, { fill: f, c, w: 5, op });
+          g += h.g(on(t, 0.02, 0.07), tri3([V, P, Q]) + h.right(V, P, Q, { s: 22, w: 4 }) + bold(V, Q, B4) + bold(V, P, G3) + h.seg(P, Q, { c: HY, w: 10 })) + pop(150, 99, on(t, 0.05, 0.14), '5', 46, G3) + pop(364, 68, on(t, 0.05, 0.14), '13', 46, HY) + (t < 0.92 ? pop(336, 194, on(t, 0.1, 0.18), '？', 40, B4) : pop(336, 194, on(t, 0.92, 1), '12', 44, B4));
+          g += cut ? sb(x + w1, y, w2, C.blueL, B4) + sb(x, y + 70 * d, w1, C.purL, G3) + sb(x, y, w1 + w2, C.priL, HY, 1 - cut) : sb(x, y, (w1 + w2) * E(t, 0.16, 0.28), C.priL, HY);
+          g += pop(x + (w1 + w2) / 2, y + 28, on(t, 0.26, 0.33) * (1 - on(t, 0.34, 0.38)), '13^{2}＝169', 42, HY) + pop(x + w1 / 2, y + 28 + 70 * d, on(t, 0.38, 0.43), '25', 42, G3) + pop(x + w1 + w2 / 2, y + 28, on(t, 0.58, 0.66), '144', 46, B4);
+          g += pop(284, 344, on(t, 0.66, 0.76), [['169', HY], ['−', C.ink], ['25', G3], ['＝', C.ink], ['144', B4]], 36) + pop(528, 344, on(t, 0.8, 0.9), '√{144}＝12', 36, B4);
+        }
+        if (n === 9) {
+          const u = 36, V = [92, 182], [a, b] = LEG, th = h.lerp(90, OPEN, E(t, 0.14, 0.38)), r = th * Math.PI / 180, top = [V[0] + a * u * Math.cos(r), V[1] - a * u * Math.sin(r)], Q = [V[0] + b * u, V[1]], G0 = [V[0], V[1] - a * u], len = h.dist(top, Q), m = h.mix(V, top, 0.5), k = on(t, 0.38, 0.44);
+          g += h.g(0.6, h.seg(G0, Q, { c: C.mute, dash: '9 8', w: 4 }) + h.seg(V, G0, { c: C.mute, dash: '9 8', w: 4 })) + h.poly([V, top, Q], { fill: C.paper }) + bold(V, Q, B4) + bold(V, top, G3) + h.seg(top, Q, { c: th > 90 ? C.no : HY, w: 10 }) + (th < 90.5 ? h.right(V, G0, Q, { s: 22, w: 4 }) : h.ang(V, Q, top, '', { r: 32, c: C.no, w: 5 }));
+          g += pop(m[0] - 28, m[1] + 6, 1, '3', 42, G3) + pop(V[0] + 72, V[1] + 32, 1, '4', 42, B4) + pop(196, 40, on(t, 0.03, 0.12), h.n(th, 0) + '°', 44, th > 90 ? C.no : C.ink);
+          g += h.line(24, 254, 24 + HYP * u, 254, { c: HY, w: 12 }) + pop(234, 254, on(t, 0.04, 0.12), '5', 42, HY) + h.line(24, 292, 24 + len, 292, { c: th > 90 ? C.no : HY, w: 12 }) + pop(136, 348, k, '比 5 長', 46, C.no) + h.line(284, 24, 284, 376, { c: C.ink, dash: '9 9', w: 3 });
+          const [p, q] = CK, w = 13, V2 = [376, 150], A2 = [376, V2[1] - p * w], B2 = [376 + q * w, 150];
+          g += h.pop(V2[0], V2[1], on(t, 0.52, 0.62), h.poly([[0, 0], [0, -p * w], [q * w, 0]], { fill: C.paper, c: C.ink, w: 5 })) + h.g(on(t, 0.62, 0.66), bold(V2, B2, B4) + bold(V2, A2, G3) + h.seg(A2, B2, { c: HY, w: 10 }));
+          g += pop(344, 98, on(t, 0.62, 0.68), '8', 42, G3) + pop(474, 184, on(t, 0.64, 0.7), '15', 42, B4) + pop(500, 66, on(t, 0.66, 0.72), '17', 42, HY) + pop(464, 244, on(t, 0.7, 0.77), [['8^{2}', G3], ['＋', C.ink], ['15^{2}', B4], ['＝289', C.ink]], 44) + pop(464, 302, on(t, 0.79, 0.86), [['17^{2}', HY], ['＝289', C.ink]], 44) + h.right(V2, A2, B2, { s: 26, w: 5, op: on(t, 0.88, 0.92) }) + pop(464, 360, on(t, 0.89, 1), '直角 ✓', 48, C.ok);
+        }
+        return g;
+      };
+      return h.band(0, C.okL) + (N > 1 && out > 0 ? h.g(out, stage(N - 1, 1)) : '') + h.g(cut ? on(now, 0.03, 0.055) : 1, stage(N, now));
     },
     prac: [
       { q: '直角三角形的兩股是 9 和 12，斜邊是多少？', calc: { f: 'hyp', a: 9, b: 12 }, opts: ['21', '√{63}', '15', '225'], ans: 2,

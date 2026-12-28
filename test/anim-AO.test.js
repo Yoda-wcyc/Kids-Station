@@ -16,7 +16,7 @@ const sum = add(val('0.6'), [3, 4]);
 ok(same(sum, val('1.35')) && same(sum, [27, 20]) && same([12, 20], val('0.6')) && same([15, 20], [3, 4]) && 300 === 4 * 75, '0.6 + 3/4 = 1.35 = 27/20 (12 + 15 parts)');
 ok(t[1].includes('3÷4＝0.75') && t[2].includes('0.6＋0.75＝1.35') && t[3].includes('12 份加 15 份是 27 份') && t[3].includes('27/20 也是 1.35'), 'steps 2-4 text');
 [0, 1, 2, 3].forEach(i => { const a = rects(i, 'stroke', C.pri).find(r => near(r.w, k.u * 0.6)), b = rects(i, 'stroke', C.blue)[0]; ok(a && b && near(b.w, k.u * 0.75) && (i < 2 ? b.x === k.x0 : near(b.x, a.x + a.w) && a.y === b.y), `step ${i + 1}: 0.6 and 3/4 to scale` + (i < 2 ? '' : ', end to end')); });
-{ const cuts = (draw(3).match(/<line [^>]*stroke-width="1.5"[^>]*>/g) || []).map(l => +/x1="([\d.]+)"/.exec(l)[1]); ok(cuts.length === 26 && cuts.every((x, i) => near(x, k.x0 + k.u * (i + 1) / 20)), 'step 4: 26 cuts → 27 equal parts of 1/20'); }
+{ const cuts = (draw(3).match(/<line [^>]*stroke-width="3.5"[^>]*>/g) || []).map(l => +/x1="([\d.]+)"/.exec(l)[1]); ok(cuts.length === 26 && cuts.every((x, i) => near(x, k.x0 + k.u * (i + 1) / 20)), 'step 4: 26 cuts → 27 equal parts of 1/20'); }
 
 // 第二題：1/3 每次都在第 4 格裡（直式除法一位一位算，餘數永遠是 1）；5/6
 { let r = 1; for (let i = 0; i < 50; i++) { ok(Math.floor(r * 10 / 3) === 3, '1÷3 digit ' + (i + 1)); r = r * 10 % 3; ok(r === 1, 'remainder 1'); } }

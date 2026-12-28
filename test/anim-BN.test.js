@@ -24,7 +24,22 @@ ok(dot(k.B, k.P, k.C) === 0 && dot(k.A, k.P, k.C) !== 0 && dot(k.C, k.P, k.A) !=
 ok(D(k.D, k.E) === 10 * k.U && D(k.D, k.M) === 5 * k.U && D(k.M, k.E) === 5 * k.U && has(t[4], '長 10') && has(t[5], '都是 5', '90°'), 'DE＝10，M 是中點');
 { const at = i => { const v = lines(draw(i)).filter(l => l.w === 6 && same(l.p, k.M)); return v.map(l => l.q); }; ok(at(5).some(p => same(p, k.D)) && at(6).every(p => same(p, k.E)) && at(6).length === 2 && at(7).every(p => same(p, k.E)) && at(8).some(p => same(p, k.D)), 'D 摺過去疊到 E，打開回到原位'); }
 { const Q = i => [k.M[0], k.M[1] - A.stateAt(S, i - 1).qm * k.U]; [8, 9].forEach(i => { const a = seg(i, Q(i), k.D), b = seg(i, Q(i), k.E); ok(a && b && near(D(a.p, a.q), D(b.p, b.q), 1e-6) && dot(k.M, Q(i), k.E) === 0, `第 ${i} 步 QD＝QE`); });
-  ok(D(Q(8), k.D) === 13 * k.U && word(8, '13') === 2 && word(7, '13') === 1 && word(9, '13') === 0 && D(Q(9), k.D) < D(Q(8), k.D) && seg(7, Q(7), k.E) && has(t[7], '都是 13'), '第 8 步是 13，第 9 步變短'); }
+  ok(D(Q(8), k.D) === 13 * k.U && word(8, '13') === 2 && word(7, '13') === 0 && word(9, '13') === 0 && D(Q(9), k.D) < D(Q(8), k.D) && seg(7, Q(7), k.E) && has(t[7], '都是 13'), '第 8 步是 13，第 9 步變短'); }
+
+// 每一步停下來：圖上所有的字照畫的順序接起來，要跟這一步該有的一模一樣
+{ const want = [
+    '直線 13 A 12 B 15 C 哪條最短？ P',
+    '直線 13 A 12 B 15 C 張開 12 只碰到 1 點 P',
+    '直線 13 A 12 B 15 C 垂直 → 最短 距離＝12 P',
+    '直線 13 A 12 B 15 C 距離 13 ✗ 還會變短 P',
+    '中垂線 E D M DE＝10 M 是中點 垂直 DE',
+    '5 E D M 都是 90° DM＝ME D 疊到 E',
+    'Q E D M Q 沒有動 D 疊到 E QD 疊到 QE',
+    'Q 13 13 E D M QD＝QE 對摺 完全重合',
+    'Q E D M 一起變短 QD＝QE 每一點都一樣'
+  ];
+  ok(want.length === S.steps.length, '每一步都有對');
+  want.forEach((w, i) => ok(words(i + 1).join(' ') === w, `第 ${i + 1} 步圖上的字：${words(i + 1).join(' ')}`)); }
 
 // 練習：代回去、列舉
 const [P, Q, W] = S.prac;

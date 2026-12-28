@@ -1,5 +1,6 @@
 /* anim/AJ.js — 🎬 AJ 柱體表面積：側面攤開是長方形（六下單元三）：三角柱（底面 3、4、5，高 6）攤開 12×6＝72，加 2 個底 → 84；圓柱半徑 3、高 5：18.84×5＝94.2，加 2 個底 → 150.72；沒蓋子 122.46。
-   側面是真的沿著底面一圈攤開的：每一段的長度從頭到尾不變，底面和長方形用同一個比例。介面見 math/anim.js 檔頭。 */
+   側面是真的沿著底面一圈攤開的：每一段的長度從頭到尾不變，底面和長方形用同一個比例。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法（look: 2）：剪刀剪開、翻開底面、側面攤平；底面的邊跟長方形的長同色同長。v.s＝演到第幾步。 */
 (function (G) {
   'use strict';
   const TA = 3, TB = 4, TC = 5, TH = 6, R = 3, CH = 5, U0 = 36, UT = 28, UC = 18;   // U0＝立體時 1 公分；UT、UC＝三角柱、圓柱攤平時 1 公分
@@ -30,99 +31,116 @@
   const cirLine = f => Array.from({ length: N + 1 }, (_, i) => { const s = (i / N * 2 - 1) * Math.PI * R, k = (1 - f) / R; return k < 1e-4 ? [s, R] : [Math.sin(k * s) / k, R - (1 - Math.cos(k * s)) / k]; });
 
   const S = {
-    id: 'AJ', title: '柱體表面積：側面攤開是長方形', icon: '🥫', H: 404,
+    id: 'AJ', title: '柱體表面積：側面攤開是長方形', icon: '🥫', H: 384, look: 2,
     key: { tri: [TA, TB, TC, TH], round: TA + TB + TC, side: (TA + TB + TC) * TH, base: TA * TB / 2, sa: (TA + TB + TC) * TH + TA * TB, r: R, h: CH, len: c2(2 * R * 3.14), cside: c2(2 * R * 3.14 * CH), cbase: c2(R * R * 3.14), csa: c2(2 * R * 3.14 * CH + 2 * R * R * 3.14), open: c2(2 * R * 3.14 * CH + R * R * 3.14), ut: UT, uc: UC, triLine, cirLine, view, solid },   // test 重算
-    // A＝三角柱、B＝圓柱；un、cu＝攤開多少（0 立體、1 攤平）；eg、rim＝底面一圈塗上顏色；dia＝把長當成直徑；lid＝蓋子
-    v0: { in: 0, A: 1, un: 0, q1: 0, q2: 0, eg: 0, q3: 0, q4: 0, B: 0, cu: 0, p1: 0, p2: 0, rim: 0, len: 0, p3: 0, dia: 0, p4: 0, p5: 0, lid: 1, p6: 0 },
+    v0: { s: 0 },
     steps: [
-      { t: '這個三角柱的底面三邊是 3、4、5 公分，高 6 公分。表面有 2 個底面，還有繞一圈的側面。', v: { in: 1, q1: 1 } },
-      { t: '把 2 個底面翻開，側面沿著一條邊剪開、攤平。3 個側面接起來，就是 1 個大長方形！', v: { un: 1, q1: 0, q2: 1 }, ms: 4200 },
-      { t: '看顏色：大長方形的長，就是繞底面一圈的長，3＋4＋5＝12 公分。寬就是柱子的高，6 公分。', v: { q2: 0, eg: 1, q3: 1 }, ms: 1400 },
-      { t: '側面 12×6＝72。底面 3×4÷2＝6，有 2 個，所以表面積是 72＋6×2＝84 平方公分。', v: { q3: 0, q4: 1 } },
-      { t: '換成圓柱，像一個罐頭。底面半徑 3 公分，高 5 公分，側面是彎的，怎麼算？', v: { A: 0, q4: 0, B: 1, p1: 1 }, ms: 1400 },
-      { t: '一樣把底面翻開，側面剪開、攤平。彎彎的側面，也變成 1 個長方形！', v: { cu: 1, rim: 1, p1: 0, p2: 1 }, ms: 4600 },
-      { t: '長就是繞底面一圈的圓周長，6×3.14＝18.84 公分。側面是 18.84×5＝94.2 平方公分。', v: { len: 1, p2: 0, p3: 1 }, ms: 1400 },
-      { t: '小心，長不是直徑 6 公分！用 6×5 只有紅色這一塊，要 3 條直徑再多一點，才夠繞一圈。', v: { len: 0, dia: 1, p3: 0, p4: 1 }, ms: 1800 },
-      { t: '底面 3×3×3.14＝28.26，有 2 個。表面積是 94.2＋28.26×2＝150.72 平方公分。', v: { len: 1, dia: 0, p4: 0, p5: 1 } },
-      { t: '圓桶沒有蓋子呢？少 1 個底面，只加 1 個底：94.2＋28.26＝122.46 平方公分。', v: { lid: 0, p5: 0, p6: 1 }, ms: 1600 }
+      { t: '這個三角柱的底面三邊是 3、4、5 公分，高 6 公分。表面有 2 個底面，還有繞一圈的側面。', v: { s: 1 }, ms: 2400, lin: ['s'] },
+      { t: '把 2 個底面翻開，側面沿著一條邊剪開、攤平。3 個側面接起來，就是 1 個大長方形！', v: { s: 2 }, ms: 4800, lin: ['s'] },
+      { t: '看顏色：大長方形的長，就是繞底面一圈的長，3＋4＋5＝12 公分。寬就是柱子的高，6 公分。', v: { s: 3 }, ms: 3600, lin: ['s'] },
+      { t: '側面 12×6＝72。底面 3×4÷2＝6，有 2 個，所以表面積是 72＋6×2＝84 平方公分。', v: { s: 4 }, ms: 3200, lin: ['s'] },
+      { t: '換成圓柱，像一個罐頭。底面半徑 3 公分，高 5 公分，側面是彎的，怎麼算？', v: { s: 5 }, ms: 2200, lin: ['s'] },
+      { t: '一樣把底面翻開，側面剪開、攤平。彎彎的側面，也變成 1 個長方形！', v: { s: 6 }, ms: 5000, lin: ['s'] },
+      { t: '長就是繞底面一圈的圓周長，6×3.14＝18.84 公分。側面是 18.84×5＝94.2 平方公分。', v: { s: 7 }, ms: 3600, lin: ['s'] },
+      { t: '小心，長不是直徑 6 公分！用 6×5 只有紅色這一塊，要 3 條直徑再多一點，才夠繞一圈。', v: { s: 8 }, ms: 3600, lin: ['s'] },
+      { t: '底面 3×3×3.14＝28.26，有 2 個。表面積是 94.2＋28.26×2＝150.72 平方公分。', v: { s: 9 }, ms: 3200, lin: ['s'] },
+      { t: '圓桶沒有蓋子呢？少 1 個底面，只加 1 個底：94.2＋28.26＝122.46 平方公分。', v: { s: 10 }, ms: 2800, lin: ['s'] }
     ],
     draw(v, h) {
-      const C = h.C, c1 = h.clamp01, late = x => c1(x * 2 - 1), lerp = h.lerp;
-      const T = (x, y, s, size, o) => h.text(x, y, s, Object.assign({ size: size || 24 }, o));
-      const OR = [C.priL, C.pri], BL = [C.blueL, C.blue], RD = [C.noL, C.no], GR = [C.okL, C.ok], PU = [C.purL, C.pur];
-      const X = 534, box = (y, s, c, size) => h.rect(X - 101, y, 202, 50, { fill: c[0], c: c[1], rx: 10 }) + T(X, y + 35, s, size || 26);
-      const tall = (x, y1, y2, s) => h.path(`M${x + 9} ${y1}H${x}V${y2}H${x + 9}`, { c: C.ink, w: 2.5 }) + T(x - 38, (y1 + y2) / 2 - 6, '高', 24) + T(x - 38, (y1 + y2) / 2 + 24, s, 24);
-      const arrow = (x1, x2, y) => h.path(`M${x1 + 11} ${y - 7}L${x1 + 2} ${y}L${x1 + 11} ${y + 7}M${x1 + 2} ${y}H${x2 - 2}M${x2 - 11} ${y - 7}L${x2 - 2} ${y}L${x2 - 11} ${y + 7}`, { c: C.ink, w: 2.5 });
-      const ln = (p, q, o) => h.line(p[0], p[1], q[0], q[1], o);
+      const C = h.C, at = (p, a, b) => h.clamp01((p - a) / (b - a)), E = t => t * t * (3 - 2 * t), P = i => h.clamp01(v.s - i + 1);   // P(i)＝第 i 步演到哪裡（0～1）
+      const out = i => 1 - at(P(i), 0, 0.08), tx = (s, z, fill) => h.text(0, 0, s, { size: z || 38, fill });
+      const say = (i, a, j, x, y, s, z, fill) => h.g(j ? out(j) : 1, h.pop(x, y, at(P(i), a, a + 0.12), tx(s, z, fill)));   // 第 i 步演到 a 時彈出來，第 j 步一開始就收掉
+      const L0 = h.lerp, solidLine = (p, q, o) => h.line(p[0], p[1], q[0], q[1], o), P5 = P(5), X = 508;
+      const p2 = P(2), p3 = P(3), p4 = P(4), p6 = P(6), p7 = P(7), p8 = P(8), p9 = P(9), p10 = P(10);
+      const rise = (x, y, p, g) => h.g(1, g, `translate(${x} ${y}) scale(${Math.max(0.01, h.back(p)).toFixed(3)}) translate(${-x} ${-y})`);
+      const tall = (x, y1, y2, s) => h.path(`M${x + 10} ${y1}H${x}V${y2}H${x + 10}`, { c: C.ink, w: 3 }) + h.text(x - 8, (y1 + y2) / 2 + 12, s, { size: 32, anchor: 'end' });
+      const wide = (x, y1, y2, s) => h.path(`M${x - 10} ${y1}H${x}V${y2}H${x - 10}`, { c: C.ink, w: 3 }) + h.text(x + 20, (y1 + y2) / 2 + 12, s, { size: 36 });
+      const scissors = (x, y) => h.g(1, h.path('M-5 -2L7 28M5 -2L-7 28', { c: C.ink, w: 5 }) + h.circ(-10, -14, 9, { fill: C.no, c: C.ink, w: 3 }) + h.circ(10, -14, 9, { fill: C.no, c: C.ink, w: 3 }), `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
 
-      // 立體 → 攤平：底面沿著前面那條邊翻開（yh＝那條邊的位置），側面照 line(f) 打開。回傳 { s 圖, P 座標 }，整張圖放在 (cx, cy) 的正中間
+      const chip = (t, w, z) => h.rect(-w / 2, -z * 0.92, w, z * 1.24, { fill: C.paper, c: C.ink, w: 3, rx: 10 }) + tx(t, z);
+      // 立體 → 攤平：底面沿著前面那條邊翻開（yh＝那條邊的位置），側面照 line(f) 打開。整張圖放在 (cx, cy) 的正中間
+      const dep = (V, e) => (e.p[0] + e.q[0]) * V.d[0] + (e.p[1] + e.q[1]) * V.d[1];
       const net = (t, o) => {
-        const fi = c1(t * 2.2) * 90 * RAD, f = c1(t * 1.7 - 0.7), L = o.line(f), z = 0.0001;
+        const fi = at(t, 0, 0.45) * 90 * RAD, f = at(t, 0.41, 1), L = o.line(f), z = 0.0001;
         const flap = (p, up) => { const d = o.yh - p[1]; return [p[0], o.yh - d * Math.cos(fi), up ? o.H + d * Math.sin(fi) : -d * Math.sin(fi)]; };
         const top = o.base.map(p => flap(p, 1)), bot = o.base.map(p => flap(p, 0));
-        const u = lerp(U0, o.u, c1(t * 2.2)), V0 = view(0, 0, u, lerp(o.az, 0, f)), all = top.concat(bot, L.map(p => [p[0], p[1], 0]), L.map(p => [p[0], p[1], o.H])).map(p => V0.P(...p)), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-        const V = view(o.cx - (Math.min(...xs) + Math.max(...xs)) / 2, o.cy - (Math.min(...ys) + Math.max(...ys)) / 2, u, lerp(o.az, 0, f)), P = V.P, flat = pts => pts.map(p => P(...p));
-        let s = h.poly(flat(bot), { fill: C.blueL, c: C.ink, w: 2.5 });
+        const u = L0(U0, o.u, at(t, 0, 0.45)), V0 = view(0, 0, u, L0(o.az, 0, f)), all = top.concat(bot, L.map(p => [p[0], p[1], 0]), L.map(p => [p[0], p[1], o.H])).map(p => V0.P(...p)), xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+        const V = view(o.cx - (Math.min(...xs) + Math.max(...xs)) / 2, o.cy - (Math.min(...ys) + Math.max(...ys)) / 2, u, L0(o.az, 0, f)), Q = V.P, flat = pts => pts.map(p => Q(...p));
+        let s = h.poly(flat(bot), { fill: C.blueL, c: C.ink, w: 3 });
         L.slice(1).map((q, i) => ({ p: L[i], q, i })).sort((a, b) => dep(V, a) - dep(V, b)).forEach(({ p, q, i }) => {   // 由遠到近
-          const n = [-(q[1] - p[1]), q[0] - p[0]], see = (n[0] * V.d[0] + n[1] * V.d[1]) / Math.hypot(...n), c = o.col(i), a = P(p[0], p[1], 0), b = P(q[0], q[1], 0), c0 = P(q[0], q[1], o.H), d = P(p[0], p[1], o.H), out = see > z;
-          s += h.poly([a, b, c0, d], { fill: out ? c[0] : C.paper, c: o.round ? (out ? c[0] : C.paper) : 'none', w: 1 }) + (o.round ? '' : h.poly([a, b, c0, d], { fill: c[1], op: out ? 0.32 * (1 - see) : 0.1 }));
-          s += ln(a, b, { w: 2.5 }) + ln(d, c0, { w: 2.5 });
-          if (!o.round || i === 0) s += ln(a, d, { w: 2.5 }); if (!o.round || i === L.length - 2) s += ln(b, c0, { w: 2.5 });
+          const n = [-(q[1] - p[1]), q[0] - p[0]], see = (n[0] * V.d[0] + n[1] * V.d[1]) / Math.hypot(...n), c = o.col(i), a = Q(p[0], p[1], 0), b = Q(q[0], q[1], 0), c0 = Q(q[0], q[1], o.H), d = Q(p[0], p[1], o.H), seen = see > z;
+          s += h.poly([a, b, c0, d], { fill: seen ? c[0] : C.paper, c: o.round ? (seen ? c[0] : C.paper) : 'none', w: 1 }) + (o.round ? '' : h.poly([a, b, c0, d], { fill: c[1], op: seen ? 0.32 * (1 - see) : 0.1 }));
+          if (o.round && seen) [0.3, 4.3].forEach(k => { s += h.poly([Q(p[0], p[1], k), Q(q[0], q[1], k), Q(q[0], q[1], k + 0.4), Q(p[0], p[1], k + 0.4)], { fill: C.pri, c: C.pri, w: 1 }); });   // 罐頭標籤紙的兩條邊
+          s += solidLine(a, b, { w: 3 }) + solidLine(d, c0, { w: 3 });
+          if (!o.round || (f > 0 && i === 0)) s += solidLine(a, d, { w: 3 }); if (!o.round || (f > 0 && i === L.length - 2)) s += solidLine(b, c0, { w: 3 });
         });
-        s += h.g(o.lid, h.poly(flat(top), { fill: C.blueL, c: C.ink, w: 2.5 })) + h.g(1 - o.lid, h.poly(flat(top), { c: C.no, w: 2.5, dash: '7 6' }));
+        s += o.lid ? h.poly(flat(top), { fill: C.blueL, c: C.ink, w: 3 }) : h.poly(flat(top), { c: C.no, w: 3, dash: '8 7' });
         if (t < 0.01) s += solid(h, V, o.base, 0, o.H, { wire: 1, round: o.round });   // 還沒翻開：補上看不到的虛線
-        return { s, P, L, bot, top, u };
+        return { s, P: Q, L, bot, top, u, flat };
       };
-      const dep = (V, e) => (e.p[0] + e.q[0]) * V.d[0] + (e.p[1] + e.q[1]) * V.d[1];
-      let s = '';
+      // 切割墊：左右鋪滿的淡格線
+      let s = ''; for (let i = -32; i <= 55; i++) s += h.line(i * 28 + 12, -20, i * 28 + 12, 400, { c: C.mute, w: 1, op: 0.35 }); for (let j = 0; j < 14; j++) s += h.line(-900, j * 28 + 10, 1540, j * 28 + 10, { c: C.mute, w: 1, op: 0.35 });
 
       // ── 三角柱：3 綠、4 橘、5 紫 ──
-      const a = late(v.A) * v.in, CS = [GR, OR, PU];
-      if (a > 0.01) {
-        const n = net(v.un, { line: triLine, base: TRI, yh: 0, H: TH, az: -30, u: UT, cx: lerp(210, 186, c1(v.un * 2)), cy: 204, col: i => CS[i], lid: 1 }), P = n.P; let g = n.s;
-        const solidT = c1(1 - v.un * 40), A = P(0, 0, 0), Cc = P(0, -TA, 0), up = P(0, -TA, TH), B1 = P(TB, 0, TH);
-        g += h.g(solidT, T(A[0] - 14, A[1] + 26, '3 公分', 24, { anchor: 'end' }) + T(A[0] + 20, A[1] + 26, '4 公分', 24, { anchor: 'start' }) + T((up[0] + B1[0]) / 2, Math.min(up[1], B1[1]) - 10, '5 公分', 24) + tall(Cc[0] - 14, Cc[1], up[1], '6 公分'));
-        const l = P(-TA, 0, 0), r = P(TB + TC, 0, 0), rt = P(TB + TC, 0, TH), fl = c1(v.un * 12 - 11);
-        g += h.g(fl, T(r[0] + 38, (r[1] + rt[1]) / 2 - 6, '高', 24) + T(r[0] + 38, (r[1] + rt[1]) / 2 + 24, '6 公分', 24));
-        if (v.eg > 0.01) {   // 底面一圈的三條邊，和長方形的長，塗同樣的顏色
-          const c = P(...n.bot[2]), b = P(TB, 0, 0), a0 = P(0, 0, 0), k = { w: 8 };
-          g += h.g(v.eg, ln(l, a0, { ...k, c: C.ok }) + ln(a0, c, { ...k, c: C.ok }) + ln(c, b, { ...k, c: C.pur }) + ln(b, r, { ...k, c: C.pur }) + ln(a0, b, { ...k, c: C.pri }) +
-            T((l[0] + a0[0]) / 2, l[1] - 14, '3 公分', 24) + T((a0[0] + b[0]) / 2, l[1] - 14, '4 公分', 24) + T((b[0] + r[0]) / 2, l[1] - 14, '5 公分', 24) +
-            T(a0[0] - 12, (a0[1] + c[1]) / 2 + 12, '3 公分', 24, { anchor: 'end' }) + T((b[0] + c[0]) / 2 + 16, (b[1] + c[1]) / 2 + 24, '5 公分', 24, { anchor: 'start' }) +
-            arrow(l[0], r[0], l[1] - 92) + T((b[0] + r[0]) / 2, l[1] - 104, '長 12 公分', 24));
+      if (P5 < 0.08) {
+        const un = at(p2, 0.24, 0.85), n = net(un, { line: triLine, base: TRI, yh: 0, H: TH, az: -30, u: UT, cx: L0(212, 184, at(un, 0, 0.5)), cy: 192, col: i => [[C.okL, C.ok], [C.priL, C.pri], [C.purL, C.pur]][i], lid: 1 }), Q = n.P; let g = n.s;
+        const a0 = Q(0, 0, 0), c0 = Q(0, -TA, 0), up = Q(0, -TA, TH), b1 = Q(TB, 0, TH);
+        if (p2 < 0.24) {
+          g += h.g(out(2), h.g(at(P(1), 0.35, 0.45), h.text(a0[0] - 14, a0[1] + 28, '3 公分', { size: 32, anchor: 'end' }) + h.text(a0[0] + 18, a0[1] + 28, '4 公分', { size: 32, anchor: 'start' }) + h.text((up[0] + b1[0]) / 2, Math.min(up[1], b1[1]) - 12, '5 公分', { size: 32 })) + h.g(at(P(1), 0.5, 0.6), tall(c0[0] - 14, c0[1], up[1], '6 公分')));
+          if (p2 > 0.02) { const e = h.mix(up, c0, E(at(p2, 0.03, 0.22))); g += solidLine(up, e, { c: C.no, w: 5 }) + scissors(e[0], e[1] - 24); }
         }
-        s += h.g(a, g);
+        if (un === 1) {
+          const l = Q(-TA, 0, 0), b = Q(TB, 0, 0), r = Q(TB + TC, 0, 0), rt = Q(TB + TC, 0, TH), c = Q(...n.bot[2]), y = l[1], dim = out(4);
+          g += h.g(out(3), h.rect(l[0], rt[1], r[0] - l[0], y - rt[1], { c: C.no, w: 7, rx: 3, op: at(p2, 0.86, 0.9) }));
+          // 底面的邊跟長方形的長，同色同長，一條一條對
+          [[[a0, c], [a0, l], C.ok, 3], [[a0, b], [a0, b], C.pri, 4], [[b, c], [b, r], C.pur, 5]].forEach(([e1, e2, col, len], i) => {
+            const t = at(p3, 0.05 + i * 0.2, 0.2 + i * 0.2), k = E(t); if (t <= 0) return;
+            g += solidLine(e1[0], e1[1], { w: 8, c: col }) + (i === 1 ? '' : solidLine(e2[0], h.mix(e2[0], e2[1], k), { w: 8, c: col }));
+            g += h.g(dim, h.pop((e2[0][0] + e2[1][0]) / 2, y - 14, at(t, 0.7, 1), tx(len, 36, col)) + (i === 1 ? '' : h.pop(i ? (b[0] + c[0]) / 2 + 24 : a0[0] - 20, (y + c[1]) / 2 + 18, at(t, 0, 0.3), tx(len, 36, col))));
+          });
+          g += h.g(at(p3, 0.8, 0.9), wide(r[0] + 14, y, rt[1], '6'));
+          g += h.g(dim, h.g(at(p3, 0.68, 0.76), h.arrow([(l[0] + r[0]) / 2, y - 66], [l[0] + 4, y - 66]) + h.arrow([(l[0] + r[0]) / 2, y - 66], [r[0] - 4, y - 66])) + h.pop((l[0] + r[0]) / 2, y - 104, at(p3, 0.7, 0.8), chip('長 12', 130, 38)));
+          const mid = [(l[0] + r[0]) / 2, (y + rt[1]) / 2 + 18];
+          g += h.pop(mid[0], mid[1], at(p4, 0.12, 0.26), chip('72', 110, 50)) + h.pop(a0[0] + 34, y + 42, at(p4, 0.4, 0.5), tx('6', 36, C.blue)) + h.pop(a0[0] + 34, rt[1] - 16, at(p4, 0.48, 0.58), tx('6', 36, C.blue));
+        }
+        s += h.g(out(5), rise(212, 330, at(P(1), 0, 0.3), g));
+        s += say(1, 0.62, 2, X, 130, '2 個底面', 40, C.blue) + say(1, 0.72, 2, X, 186, '＋', 40) + say(1, 0.8, 2, X, 242, '3 個側面', 40);
+        s += say(2, 0.86, 3, X, 170, '接成 1 個', 40) + say(2, 0.9, 3, X, 222, '長方形', 46, C.no);
+        s += say(3, 0.03, 4, X, 110, '繞一圈', 38);
+        [['3', C.ok, -92, 0.12], ['＋', C.ink, -60, 0.32], ['4', C.pri, -28, 0.32], ['＋', C.ink, 4, 0.52], ['5', C.pur, 36, 0.52], ['＝12', C.ink, 90, 0.68]].forEach(([t, c, x, a]) => { s += say(3, a, 4, X + x - 6, 168, t, 36, c); });
+        s += say(3, 0.86, 4, X, 262, '寬＝高 6', 38);
+        s += say(4, 0.1, 5, X, 84, '12×6＝72', 40) + say(4, 0.4, 5, X, 150, '6×2＝12', 40, C.blue) + say(4, 0.68, 5, X, 240, '72＋12', 40) + say(4, 0.82, 5, X, 296, '＝84', 50) + say(4, 0.88, 5, X, 342, '平方公分', 34);
       }
-      s += h.g(late(v.q1), T(X, 92, '2 個底面', 28, { fill: C.blue }) + T(X, 134, '（藍色）', 24) + T(X, 200, '3 個側面', 28) + T(X, 240, '有 1 個在後面', 24) + T(X, 310, '表面積＝？', 32));
-      s += h.g(late(v.q2), T(X, 150, '3 個側面', 28) + T(X, 192, '接成 1 個', 28) + T(X, 234, '大長方形', 28));
-      s += h.g(late(v.q3), T(X, 76, '繞底面一圈', 26) + box(94, '3＋4＋5＝12', OR, 28) + T(X, 176, '就是長方形的長', 26) + T(X, 262, '柱子的高 6', 26) + T(X, 298, '就是長方形的寬', 26));
-      s += h.g(late(v.q4), T(X, 50, '側面', 26) + box(64, '12×6＝72', OR, 28) + T(X, 152, '2 個底面', 26) + box(166, '6×2＝12', BL, 28) + T(X, 254, '全部加起來', 26) + box(268, '72＋12＝84', GR, 30) + T(X, 350, '平方公分', 26));
 
-      // ── 圓柱 ──
-      const b = late(v.B);
-      if (b > 0.01) {
-        const n = net(v.cu, { line: cirLine, base: ring(R), yh: R, H: CH, az: 0, u: UC, cx: lerp(222, 186, c1(v.cu * 2)), cy: 204, col: () => OR, lid: v.lid, round: 1 }), P = n.P; let g = n.s;
-        const st = c1(1 - v.cu * 40), o = P(0, 0, CH), e = P(R, 0, CH), bl = P(-R, 0, 0), tl = P(-R, 0, CH);
-        if (v.rim > 0.01) g += h.g(v.rim, h.path('M' + n.L.map(p => P(p[0], p[1], 0)).map(p => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'), { c: C.pur, w: 7, op: c1(v.cu * 3 - 1) }) + h.poly(n.bot.map(p => P(...p)), { c: C.pur, w: 7 }));
-        g += h.g(st, h.circ(o[0], o[1], 4.5) + ln(o, e, { w: 3 }) + T(o[0], o[1] - R * n.u * 0.35 - 12, '半徑 3 公分', 24) + tall(bl[0] - 14, bl[1], tl[1], '5 公分'));
-        const l = P(-Math.PI * R, R, 0), r = P(Math.PI * R, R, 0), t = P(0, R, CH), fl = c1(v.cu * 12 - 11), W = r[0] - l[0], D = 2 * R * n.u;
-        g += h.g(fl, T(r[0] + 38, (l[1] + t[1]) / 2 - 6, '高', 24) + T(r[0] + 38, (l[1] + t[1]) / 2 + 24, '5 公分', 24));
-        const cb = P(...n.bot[0]), cc = [P(0, R, 0)[0], cb[1]];   // 下面那個圓的圓心
-        g += h.g(late(v.len), T(l[0] + W / 2, t[1] + 34, '長 18.84 公分', 26) + arrow(l[0] + 3, r[0] - 3, t[1] + 50));
-        g += h.g(fl * c1(1 - v.dia * 2), h.circ(cc[0], cc[1], 4) + h.line(cc[0], cc[1], cc[0] + D / 2, cc[1], { w: 2.5 }) + T(cc[0], cc[1] - 12, '半徑 3', 22));
-        if (v.dia > 0.01) {   // 直徑一條一條排在長方形的長上面：3 條還差一點點
-          let d = h.rect(l[0], t[1], D, l[1] - t[1], { fill: C.noL, c: C.no, w: 4 }) + h.line(cc[0] - D / 2, cc[1], cc[0] + D / 2, cc[1], { c: C.no, w: 6 }) + T(cc[0], cc[1] - 12, '直徑 6', 24);
-          for (let i = 0; i < 3; i++) d += h.g(c1(v.dia * 4 - 1 - i), h.line(l[0] + i * D + 4, l[1] - 18, l[0] + (i + 1) * D - 4, l[1] - 18, { c: C.no, w: 6 }) + h.line(l[0] + (i + 1) * D, l[1] - 30, l[0] + (i + 1) * D, l[1] - 6, { c: C.no, w: 3 }) + T(l[0] + (i + 0.5) * D, l[1] - 34, '直徑 6', 24));
-          g += h.g(late(v.dia), d);
+      // ── 罐頭 ──
+      if (P5 > 0) {
+        const cu = at(p6, 0.22, 0.88), n = net(cu, { line: cirLine, base: ring(R), yh: R, H: CH, az: 0, u: UC, cx: L0(232, 184, at(cu, 0, 0.5)), cy: 192, col: () => [C.priL, C.pri], lid: p10 === 0, round: 1 }), Q = n.P; let g = '';
+        g += n.s;
+        if (p6 > 0 && p6 < 0.24) { const a = Q(0, -R, CH), e = h.mix(a, Q(0, -R, 0), E(at(p6, 0.03, 0.2))); g += solidLine(a, e, { c: C.no, w: 5, dash: '10 9' }) + scissors(e[0], e[1] - 20); }   // 剪的是背面那條線，所以畫虛線
+        const o = Q(0, 0, CH), bl = Q(-R, 0, 0), tl = Q(-R, 0, CH);
+        if (p6 === 0) g += h.g(at(P5, 0.35, 0.45), h.circ(o[0], o[1], 5) + solidLine(o, Q(R, 0, CH), { w: 4 }) + h.text(o[0], o[1] - R * n.u * 0.35 - 14, '半徑 3 公分', { size: 34 })) + h.g(at(P5, 0.5, 0.6), tall(bl[0] - 14, bl[1], tl[1], '5 公分'));
+        if (cu === 1) {
+          const l = Q(-Math.PI * R, R, 0), r = Q(Math.PI * R, R, 0), t = Q(0, R, CH), W = r[0] - l[0], D = 2 * R * n.u, cc = [t[0], n.flat(n.bot).reduce((q, p) => q + p[1], 0) / N], ct = [t[0], n.flat(n.top).reduce((q, p) => q + p[1], 0) / N], mid = (l[1] + t[1]) / 2 + 13;
+          g += h.g(at(p6, 0.9, 1), wide(r[0] + 14, l[1], t[1], '5'));
+          // 底面滾一圈有多長，長方形的長就有多長
+          const k = E(at(p7, 0.05, 0.45)); if (k > 0) { const m = Math.round(k * N), ar = Array.from({ length: m + 1 }, (_, i) => { const a = (i / N * 2 - 0.5) * Math.PI; return `${(cc[0] + D / 2 * Math.cos(a)).toFixed(1)} ${(cc[1] + D / 2 * Math.sin(a)).toFixed(1)}`; }); g += h.path('M' + ar.join('L'), { c: C.pur, w: 7 }) + h.line(l[0], l[1], l[0] + W * k, l[1], { c: C.pur, w: 7 }); }
+          if (p8 === 0) g += h.circ(cc[0], cc[1], 5) + h.line(cc[0], cc[1], cc[0] + D / 2, cc[1], { w: 4 }) + h.text(cc[0], cc[1] - 12, '3', { size: 34 });
+          g += h.g(out(8), h.pop(t[0], mid, at(p7, 0.45, 0.57), tx('長 18.84', 40)));
+          if (p8 > 0 && p9 < 0.08) {   // 直徑一條一條搬上去排：3 條還差一點點
+            let d = h.rect(l[0], t[1], D, l[1] - t[1], { fill: C.noL, c: C.no, w: 4, op: at(p8, 0.3, 0.38) }) + h.line(cc[0] - D / 2, cc[1], cc[0] + D / 2, cc[1], { c: C.no, w: 6 }) + h.text(cc[0], cc[1] - 12, '6', { size: 36 });
+            for (let i = 0; i < 3; i++) { const e = at(p8, 0.08 + i * 0.22, 0.28 + i * 0.22), k2 = E(e), x = L0(cc[0] - D / 2, l[0] + i * D, k2) + 4, y = L0(cc[1], l[1] - 22, k2); if (e > 0) d += h.line(x, y, x + D - 8, y, { c: C.no, w: 6 }) + h.pop(l[0] + (i + 0.5) * D, l[1] - 38, at(e, 0.9, 1), tx('6', 36, C.no)); }
+            g += h.g(out(9), d + h.rect(l[0] + 3 * D, t[1], W - 3 * D, l[1] - t[1], { fill: C.pur, op: at(p8, 0.74, 0.84) }));
+          }
+          g += h.pop(t[0], mid + 2, at(p9, 0.08, 0.2), tx('94.2', 46)) + h.pop(cc[0], cc[1] + 12, at(p9, 0.28, 0.4), tx('28.26', 34, C.blue)) + (p10 === 0 ? h.pop(ct[0], ct[1] + 12, at(p9, 0.4, 0.52), tx('28.26', 34, C.blue)) : '');
+          if (p10 > 0 && p10 < 0.6) g += h.g(1, h.circ(0, 0, D / 2, { fill: C.blueL, c: C.ink, w: 3 }) + h.text(0, 12, p10 < 0.12 ? '28.26' : '', { size: 34, fill: C.blue }), `translate(${(ct[0] + 60 * at(p10, 0, 0.6)).toFixed(1)} ${(ct[1] - 190 * Math.pow(at(p10, 0, 0.6), 2)).toFixed(1)}) rotate(${(50 * at(p10, 0, 0.6)).toFixed(1)})`);   // 蓋子飛走
         }
-        s += h.g(b, g);
+        s += rise(222, 330, at(P5, 0.05, 0.32), g);
+        s += say(5, 0.62, 6, X, 160, '側面是彎的', 40) + say(5, 0.8, 6, X, 226, '怎麼算？', 46, C.pri) + say(6, 0.88, 7, X, 190, '長方形！', 48, C.pri);
+        s += say(7, 0.1, 8, X, 92, '繞一圈', 38, C.pur) + say(7, 0.47, 8, X, 142, '6×3.14＝18.84', 32) + say(7, 0.68, 8, X, 238, '側面', 38, C.pri) + say(7, 0.76, 8, X, 288, '18.84×5＝94.2', 32);
+        s += say(8, 0.3, 9, X, 130, '只用 6×5 ✗', 38, C.no) + say(8, 0.8, 9, X, 220, '3 條多一點', 38) + say(8, 0.88, 9, X, 268, '才是一圈', 38, C.pur);
+        s += say(9, 0.1, 0, X, 110, '94.2', 40) + say(9, 0.45, 10, X, 166, '＋28.26×2', 40, C.blue) + say(9, 0.7, 10, X, 250, '＝150.72', 46);
+        s += say(9, 0.78, 10, X, 300, '平方公分', 34) + say(10, 0.68, 0, X, 300, '平方公分', 34) + say(10, 0.3, 0, X, 166, '＋28.26', 40, C.blue) + say(10, 0.6, 0, X, 250, '＝122.46', 46);
       }
-      s += h.g(late(v.p1), T(X, 110, '2 個底面是圓', 26, { fill: C.blue }) + T(X, 176, '側面是彎的', 26) + T(X, 262, '表面積＝？', 32));
-      s += h.g(late(v.p2), T(X, 130, '紫色的邊', 26, { fill: C.pur }) + T(X, 168, '本來繞底面一圈', 26) + T(X, 234, '攤平以後', 26) + T(X, 272, '是長方形的長', 26));
-      s += h.g(late(v.p3), T(X, 76, '長＝圓周長', 26, { fill: C.pur }) + box(92, '6×3.14＝18.84', PU, 24) + T(X, 200, '側面的面積', 26) + box(216, '18.84×5＝94.2', OR, 24) + T(X, 300, '平方公分', 24));
-      s += h.g(late(v.p4), box(90, '✗ 6×5＝30', RD, 28) + T(X, 176, '直徑是從這邊', 24) + T(X, 208, '到對面，不是一圈', 24) + T(X, 272, '一圈＝3.14 條直徑', 23) + box(290, '✓ 18.84×5', GR, 28));
-      s += h.g(late(v.p5), T(X, 46, '側面 94.2', 26) + T(X, 104, '1 個底面 28.26', 25) + T(X, 146, '2 個底面', 25) + box(160, '28.26×2＝56.52', BL, 23) + T(X, 254, '全部加起來', 24) + box(268, '150.72', GR, 32) + T(X, 350, '平方公分', 24));
-      s += h.g(late(v.p6), T(X, 60, '側面 94.2', 26) + T(X, 100, '1 個底面 28.26', 26) + box(122, '122.46', GR, 32) + T(X, 204, '平方公分', 24) + box(258, '✗ 150.72', RD, 28) + T(X, 342, '蓋子也算進去了', 25));
       return s;
     },
     prac: [

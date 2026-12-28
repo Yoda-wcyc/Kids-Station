@@ -19,14 +19,32 @@ ok(at(dots(draw(2), C.pri, 9), walk(3, 2)) && has(t[1], '往上走 2 格', '(3, 
 { const s = draw(3), a = lines(s, C.no, 7); ok(at(dots(s, C.no, 9), k.b) && at(dots(s, C.pri, 9), k.a) && a.length === 2 && Math.abs(a[0][1][0]) < 0.01 && k.b.join() !== k.a.join() && k.b.join() === [k.a[1], k.a[0]].join() && has(t[2], '往上 3', '往右 2', nm(k.b)), '走反到 (2, 3)，是不同的點'); }
 ok(at(dots(draw(4), C.pri, 9), walk(-3, 2)) && has(t[3], nm(k.l), '往左走 3 格', '往上走 2 格'), '第 4 步到 (−3, 2)');
 // 象限：底色的位置、名字、正負號要對
-{ const s = draw(6), rc = [...s.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)"/g)].map(m => cellOf(+m[1] + m[3] / 2, +m[2] + m[4] / 2)), sg = rc.map(q => `${Math.sign(q[0])}${Math.sign(q[1])}`).join('|');
-  ok(rc.length === 4 && sg === '11|-11|-1-1|1-1', '四塊逆時針：' + sg);
-  const nameAt = x => { const m = new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${x}<`).exec(s); return m && cellOf(+m[1], +m[2]).map(Math.sign).join(); };
-  ok(nameAt('第一象限') === '1,1' && nameAt('第二象限') === '-1,1' && nameAt('第三象限') === '-1,-1' && nameAt('第四象限') === '1,-1', '名字寫在對的象限');
-  [['(＋, ＋)', '1,1'], ['(−, ＋)', '-1,1'], ['(−, −)', '-1,-1'], ['(＋, −)', '1,-1']].forEach(([x, w]) => ok(nameAt(x.replace(/[()]/g, '\\$&')) === w, '正負號寫在對的象限 ' + x)); }
-ok(at(dots(draw(7), C.pri, 7), k.z) && k.z[0] === 0 && has(t[6], nm(k.z), '往下走 4 格', 'y 軸'), '(0, −4) 在 y 軸上');
+{ const s = draw(6), side = 4 * pl.u, fills = [C.priL, C.okL, C.purL, C.blueL];
+  const rc = [...s.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" width="([\d.]+)" height="([\d.]+)" rx="0" fill="([^"]*)"/g)].filter(m => +m[3] === side && +m[4] === side), sg = rc.map(m => cellOf(+m[1] + side / 2, +m[2] + side / 2).map(Math.sign).join('')).join('|');
+  ok(rc.length === 4 && sg === '11|-11|-1-1|1-1' && rc.every((m, i) => m[5] === fills[i]), '四塊逆時針：' + sg);
+  const texts = [...s.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*fill="([^"]*)"[^>]*>([^<]*)</g)].map(m => ({ x: +m[1], q: cellOf(+m[1], +m[2]).map(Math.sign).join(), c: m[3], s: m[4] })).filter(m => m.x < pl.ox + side);   // 只看坐標平面上的字
+  [['第一象限', '1,1'], ['第二象限', '-1,1'], ['第三象限', '-1,-1'], ['第四象限', '1,-1']].forEach(([nm1, w]) => { ok(texts.filter(m => m.s === nm1).map(m => m.q).join('|') === w, '名字寫在對的象限 ' + nm1);
+    const sign = c => texts.filter(m => m.q === w && m.c === c && '＋−'.includes(m.s)).map(m => m.s).join(''), want = w.split(',').map(x => +x > 0 ? '＋' : '−');
+    ok(sign(A.h.T.blue) === want[0] && sign(A.h.T.pur) === want[1], '正負號寫在對的象限（藍＝x、紫＝y）' + nm1); }); }
+ok(at(dots(draw(7), C.pri, 9), k.z) && k.z[0] === 0 && has(t[6], nm(k.z), '往下走 4 格', 'y 軸'), '(0, −4) 在 y 軸上');
 { const s = draw(8), a = lines(s, C.pur, 7)[0], b = lines(s, C.blue, 7)[0], len = q => Math.hypot(q[0][0] - q[1][0], q[0][1] - q[1][1]); ok(Math.abs(len(a) - 2) < 0.02 && Math.abs(a[1][1]) < 0.01 && Math.abs(len(b) - 3) < 0.02 && Math.abs(b[1][0]) < 0.01 && has(t[7], 'x 軸是 2 格', 'y 軸是 3 格'), '離 x 軸 2、離 y 軸 3'); }
 { const a = lines(draw(9), C.pur, 7)[0]; ok(Math.abs(a[0][1] - 2) < 0.01 && Math.abs(a[0][0] - k.m[0]) < 0.01 && has(t[8], '一直是 2 格'), '左右移，離 x 軸還是 2'); }
+
+// 每一步停下來：右邊的字一列一列（同一列由左到右接起來）、圖上標的坐標，要跟這一步該有的一模一樣
+{ const want = [
+    ['x|(3,2)|往右 3 格', ''],
+    ['xy|(3,2)|往右 3 格|往上 2 格', '(3, 2)'],
+    ['(3,2)|≠|(2,3)|順序反了 ✗', '(3, 2)|(2, 3)'],
+    ['(−3,2)|往左 3 格|往上 2 格', '(−3, 2)'],
+    ['四個象限|逆時針數|一二三四', ''],
+    ['x 看左右|右邊 ＋|左邊 −|y 看上下|上面 ＋|下面 −', ''],
+    ['(0,−4)|左右不走|往下 4 格|在 y 軸上|不屬於任何象限', '(0, −4)'],
+    ['(−3,2)|離 x 軸 2 格|看上下|離 y 軸 3 格|看左右', '(−3, 2)'],
+    ['(−3,2)|(−1,2)|還是 2 格|看 y 坐標', '(−1, 2)']
+  ], see = i => { const T = [...draw(i).matchAll(/<text x="([\d.-]+)" y="([\d.-]+)"[^>]*>([^<]*)</g)].map(m => [+m[1], +m[2], m[3]]), R = {}; T.filter(m => m[0] > 398).forEach(m => (R[m[1]] = R[m[1]] || []).push(m));
+    return [Object.keys(R).sort((a, b) => a - b).map(y => R[y].sort((a, b) => a[0] - b[0]).map(m => m[2]).join('')).join('|'), T.filter(m => m[0] < 398 && /^\(.+\)$/.test(m[2])).map(m => m[2]).join('|')]; };
+  ok(want.length === S.steps.length, '每一步都有對');
+  want.forEach((w, i) => { const g = see(i + 1); ok(g.join('／') === w.join('／'), `第 ${i + 1} 步圖上的字：${g.join('／')}`); }); }
 
 // 練習：把 −6～6 的格子點全部試一次
 const all = []; for (let x = -6; x <= 6; x++) for (let y = -6; y <= 6; y++) all.push([x, y]);

@@ -1,69 +1,84 @@
-/* anim/CU.js — 🎬 CU 中垂線和角平分線（八下 3-4）：AB＝8、P 離 AB 有 3 → PA＝PB＝5（SAS）；OQ＝10 → 到兩邊的垂直距離都是 6（AAS）；斜著量 10 不是距離。介面見 math/anim.js 檔頭。 */
+/* anim/CU.js — 🎬 CU 中垂線和角平分線（八下 3-4）：AB＝8、P 離 AB 有 3 → PA＝PB＝5（SAS）；OQ＝10 → 到兩邊的垂直距離都是 6（AAS）；斜著量 10 不是距離。介面見 math/anim.js 檔頭。
+   2026-12-28 新畫法：旁白、數字、練習跟原版一樣，只換畫法。 */
 (function (G) {
   'use strict';
   const AB = 8, HP = 3, OFF = 1, OQ = 10, DQ = 6, FOOT = Math.sqrt(OQ * OQ - DQ * DQ);    // P 離 AB 多遠、往右偏多少；OQ、Q 到兩邊的距離、O 到垂足
   const U = 44, A = [144, 300], B = [A[0] + AB * U, 300], M = [(A[0] + B[0]) / 2, 300], HA = Math.asin(DQ / OQ);   // HA＝角的一半
   const S = {
-    id: 'CU', title: '中垂線和角平分線', icon: '🎯', H: 400,
+    id: 'CU', title: '中垂線和角平分線', icon: '🎯', H: 400, look: 2,
     key: { ab: AB, hp: HP, off: OFF, oq: OQ, dq: DQ, foot: FOOT, u: U, A, B, M },
     v0: { p: 0 },   // p＝演到第幾步
     steps: [
-      { t: 'AB 長 8，中垂線從中點 M 垂直穿過去。P 在中垂線上走，PA 和 PB 會怎樣？', v: { p: 1 }, ms: 2800 },
-      { t: '沿著中垂線對折，A 剛好疊到 B，PA 和 PB 看起來一樣長。但看起來還不夠，要說出理由。', v: { p: 2 }, ms: 2400 },
-      { t: '左右兩個三角形：底都是 4、中間都是直角、共用 PM，所以 SAS 全等。對應邊一樣長，所以 PA＝PB。', v: { p: 3 }, ms: 3200 },
-      { t: 'P 離 AB 有 3 的時候，PA＝PB＝5。P 走到中垂線的哪裡，兩邊都一樣長。', v: { p: 4 }, ms: 3000 },
-      { t: '倒過來也對：到 A、B 一樣遠的點，都在中垂線上。往右偏一點，PA 約 5.8、PB 約 4.2，離 B 比較近。', v: { p: 5 }, ms: 1800 },
-      { t: '換成角：Q 在角平分線上，到兩邊的距離一樣嗎？先記住，距離要垂直量！', v: { p: 6 }, ms: 2800 },
-      { t: '兩個三角形：角各一半、都有直角、共用 OQ，所以 AAS 全等。OQ＝10 時，兩段垂直距離都是 6。', v: { p: 7 }, ms: 3200 },
-      { t: '錯法：上面斜著量到 10，下面垂直量是 6，就說不一樣遠。斜的那段不是距離！', v: { p: 8 }, ms: 2800 },
-      { t: '等腰三角形沿頂角平分線對折，左右也是 SAS 全等。所以這條線也是底邊的中垂線，兩個底角一樣大。', v: { p: 9 }, ms: 3200 },
-      { t: '分清楚：中垂線是到兩個「點」一樣遠，角平分線是到兩條「邊」一樣遠。', v: { p: 10 }, ms: 2800 }
+      { t: 'AB 長 8，中垂線從中點 M 垂直穿過去。P 在中垂線上走，PA 和 PB 會怎樣？', v: { p: 1 }, ms: 3800, lin: ['p'] },
+      { t: '沿著中垂線對折，A 剛好疊到 B，PA 和 PB 看起來一樣長。但看起來還不夠，要說出理由。', v: { p: 2 }, ms: 3200, lin: ['p'] },
+      { t: '左右兩個三角形：底都是 4、中間都是直角、共用 PM，所以 SAS 全等。對應邊一樣長，所以 PA＝PB。', v: { p: 3 }, ms: 4600, lin: ['p'] },
+      { t: 'P 離 AB 有 3 的時候，PA＝PB＝5。P 走到中垂線的哪裡，兩邊都一樣長。', v: { p: 4 }, ms: 4000, lin: ['p'] },
+      { t: '倒過來也對：到 A、B 一樣遠的點，都在中垂線上。往右偏一點，PA 約 5.8、PB 約 4.2，離 B 比較近。', v: { p: 5 }, ms: 3400, lin: ['p'] },
+      { t: '換成角：Q 在角平分線上，到兩邊的距離一樣嗎？先記住，距離要垂直量！', v: { p: 6 }, ms: 3600, lin: ['p'] },
+      { t: '兩個三角形：角各一半、都有直角、共用 OQ，所以 AAS 全等。OQ＝10 時，兩段垂直距離都是 6。', v: { p: 7 }, ms: 4600, lin: ['p'] },
+      { t: '錯法：上面斜著量到 10，下面垂直量是 6，就說不一樣遠。斜的那段不是距離！', v: { p: 8 }, ms: 4000, lin: ['p'] },
+      { t: '等腰三角形沿頂角平分線對折，左右也是 SAS 全等。所以這條線也是底邊的中垂線，兩個底角一樣大。', v: { p: 9 }, ms: 4200, lin: ['p'] },
+      { t: '分清楚：中垂線是到兩個「點」一樣遠，角平分線是到兩條「邊」一樣遠。', v: { p: 10 }, ms: 4000, lin: ['p'] }
     ],
     draw(v, h) {
-      const K = h.C, c1 = h.clamp01, sub = (t, x, y) => c1((t - x) / (y - x));
-      const a = n => sub(v.p, n - 0.7, n), see = (i, j) => Math.min(sub(v.p, i - 0.85, i - 0.7), 1 - sub(v.p, j, j + 0.15));   // a(n)＝第 n 步演到哪；see(i, j)＝第 i～j 步看得到
-      const T = (x, y, s, o) => h.math(x, y, s, Object.assign({ size: 26 }, o));
-      const side = (p, q, s, d, o) => { const L = h.dist(p, q), m = h.mix(p, q, 0.5); return T(m[0] + (q[1] - p[1]) / L * d, m[1] - (q[0] - p[0]) / L * d + 9, s, o); };   // 線段旁邊的字；d 正的在 p→q 的左手邊
-      const tri = (ps, col, op) => h.poly(ps, { fill: K[col + 'L'], c: K[col], w: 4, op }), ghost = (ps, op) => h.poly(ps, { c: K.mute, w: 3, dash: '7 6', op });
-      const halfs = (o, dir, g) => [1, -1].map(z => h.circ(o[0] + 36 * Math.cos(dir + z * g / 2), o[1] + 36 * Math.sin(dir + z * g / 2), 4)).join('');   // 平分的兩個半角各點一點＝一樣大；dir＝平分線的方向、g＝半角
-      let s = '';
-      if (see(1, 5) > 0) {
-        // P 的高度和偏右：第 1 步 1→5，第 4 步 5→2→3，第 5 步往右偏 1
-        const k4 = a(4), hi = v.p <= 3 ? h.lerp(1, 5, a(1)) : k4 < 0.5 ? h.lerp(5, 2, k4 / 0.5) : h.lerp(2, HP, (k4 - 0.5) / 0.5), x = OFF * a(5), P = [M[0] + x * U, 300 - hi * U];
-        const pa = Math.sqrt((AB / 2 + x) ** 2 + hi * hi), pb = Math.sqrt((AB / 2 - x) ** 2 + hi * hi), num = sub(v.p, 3.15, 3.3), f = v.p <= 2 ? a(2) : 1 - sub(v.p, 2, 2.3), k3 = sub(v.p, 2.3, 3), out = 1 - sub(v.p, 3, 3.15), off = sub(v.p, 4.05, 4.3), step2 = v.p > 1 && v.p < 2.4;
-        s += h.g(see(1, 5), h.g(k3 * out, tri([A, M, P], 'blue') + tri([B, M, P], 'pri')) +
-          (step2 && f > 0.01 ? tri([B, M, P], 'pri') + ghost([A, M, P], 1) + tri([h.refl(A, M, [M[0], 0], f), M, P], 'blue', 0.85) : '') +
-          h.line(M[0], 24, M[0], 336, { c: K.ok, w: 4 }) + h.seg(A, B, { w: 5 }) + h.right(M, B, [M[0], 0]) +
-          (f > 0.01 ? '' : h.seg(P, A, { c: K.blue, w: 5 })) + h.seg(P, B, { c: K.pri, w: 5 }) + h.pt(A, 'A', { dy: 28 }) + h.pt(B, 'B', { dy: 28 }) + h.pt(M, 'M', { dx: -20, dy: 24 }) + h.pt(P, 'P', { dx: 24, dy: -14, r: 7 }) +
-          T(560, 60, '中垂線', { size: 24, fill: K.ok, op: see(1, 2) }) + T(320, 384, 'AB＝8', { op: see(1, 2) }) +
-          h.g(k3 * out, h.g(sub(k3, 0.1, 0.25), T(232, 338, '4') + T(408, 338, '4') + h.tick(A, M, 1) + h.tick(M, B, 1)) + h.g(sub(k3, 0.3, 0.45), h.right(M, A, [M[0], 0])) + h.g(sub(k3, 0.5, 0.65), h.seg(P, M, { c: K.pur, w: 7 }) + T(352, 240, '共用', { size: 24, fill: K.pur })) + h.g(sub(k3, 0.75, 0.95), h.tick(P, A, 2) + h.tick(P, B, 2) + T(320, 384, '△PAM ≅ △PBM（SAS）', { size: 26 }))) +
-          h.g(num, side(A, P, h.n(pa, 1), 30, { fill: K.blue }) + side(P, B, h.n(pb, 1), 30, { fill: K.pri })) + h.g(see(4, 4), h.seg(P, M, { c: K.pur, w: 5 }) + T(344, (P[1] + 300) / 2 + 9, h.n(hi, 1), { fill: K.pur })) +
-          T(320, 384, 'PA＝PB', { op: see(4, 4), fill: K.ok }) + T(320, 384, 'PA＞PB，離 B 比較近', { op: off, fill: K.no }));
-      }
-      if (see(6, 7) > 0) {
-        const u = 30, O = [90, 200], on = (r, g) => [O[0] + r * u * Math.cos(HA), O[1] - g * r * u * Math.sin(HA)], Q = [O[0] + OQ * u, 200], k6 = a(6), at = h.lerp(3, FOOT, sub(k6, 0.2, 0.9)), F = [on(at, 1), on(at, -1)], sq = sub(k6, 0.9, 1), k7 = a(7);
-        const fold = [O, h.mix(F[0], F[1], sub(k7, 0.15, 0.6)), Q], fo = sub(k7, 0.05, 0.12) * (1 - sub(k7, 0.62, 0.72));
-        s += h.g(see(6, 7), h.g(sub(k7, 0, 0.1), tri([O, F[0], Q], 'blue') + tri([O, F[1], Q], 'pri')) + (fo > 0.01 ? tri(fold, 'blue', fo) : '') + h.seg(O, on(10.6, 1), { w: 5 }) + h.seg(O, on(10.6, -1), { w: 5 }) + h.seg(O, [450, 200], { c: K.ok, w: 4 }) +
-          h.seg(Q, F[0], { c: K.blue, w: 5 }) + h.seg(Q, F[1], { c: K.pri, w: 5 }) + h.g(sq, h.right(F[0], O, Q) + h.right(F[1], O, Q)) + h.ang(O, F[0], Q, '', { r: 50 }) + h.ang(O, F[1], Q, '', { r: 50 }) + halfs(O, 0, HA) +
-          h.pt(O, 'O', { dx: -24, dy: 0 }) + h.pt(Q, 'Q', { dx: 14, dy: -24, r: 7 }) + h.pt(F[0], 'C', { dx: -18, dy: -20, op: sq }) + h.pt(F[1], 'D', { dx: -18, dy: 22, op: sq }) + T(368, 28, 'A', { size: 24 }) + T(368, 388, 'B', { size: 24 }) +
-          T(530, 150, '到兩邊的距離', { size: 24, op: see(6, 6) }) + T(530, 188, '要垂直量', { size: 24, op: see(6, 6), fill: K.ok }) +
-          h.g(sub(k7, 0.72, 0.85), T(235, 190, '10') + side(F[0], Q, '6', 32, { fill: K.blue }) + side(Q, F[1], '6', 32, { fill: K.pri }) + h.tick(Q, F[0], 1) + h.tick(Q, F[1], 1)) + h.g(sub(k7, 0.85, 1), T(540, 176, '△OQC') + T(540, 212, '≅ △OQD') + T(540, 252, 'AAS', { fill: K.ok, size: 28 })));
-      }
-      if (see(8, 8) > 0) {
-        const u = 19, O = [90, 200], on = (r, g) => [O[0] + r * u * Math.cos(HA), O[1] - g * r * u * Math.sin(HA)], Q = [O[0] + OQ * u, 200], k = a(8), at = FOOT + Math.sqrt(OQ * OQ - DQ * DQ) * sub(k, 0.15, 0.8), F = on(at, 1), D = on(FOOT, -1), bad = sub(k, 0.8, 1);
-        s += h.g(see(8, 8), h.seg(O, on(16.8, 1), { w: 5 }) + h.seg(O, on(16.8, -1), { w: 5 }) + h.seg(O, [420, 200], { c: K.ok, w: 4 }) + h.g(bad, h.seg(Q, on(FOOT, 1), { c: K.ok, w: 4, dash: '7 6' }) + h.right(on(FOOT, 1), O, Q)) + h.seg(Q, D, { c: K.ok, w: 6 }) + h.right(D, O, Q) + h.seg(Q, F, { c: K.no, w: 6 }) +
-          h.pt(O, 'O', { dx: -24, dy: 0 }) + h.pt(Q, 'Q', { dx: 24, dy: 24, r: 7 }) + side(Q, D, '6', 22, { fill: K.ok }) + side(Q, F, h.n(Math.hypot(DQ, at - FOOT), 1), -26, { fill: K.no }) + T(510, 110, '斜著量 ✗', { fill: K.no, op: bad }) + T(510, 300, '垂直量 ✓', { fill: K.ok }));
-      }
-      if (see(9, 9) > 0) {
-        const k = a(9), t = 1 - Math.abs(2 * sub(k, 0, 0.75) - 1), A1 = [320, 56], B1 = [160, 330], C1 = [480, 330], D1 = [320, 330], done = sub(k, 0.75, 1), low = [320, 370];
-        s += h.g(see(9, 9), tri([A1, D1, C1], 'pri') + ghost([A1, B1, D1], t > 0.01 ? 1 : 0) + tri([A1, h.refl(B1, A1, D1, t), D1], 'blue', 0.85) + h.seg([320, 40], low, { c: K.ok, w: 4 }) + h.pt(A1, 'A', { dx: 26, dy: -10 }) + h.pt(B1, 'B', { dx: -18, dy: 24 }) + h.pt(C1, 'C', { dx: 18, dy: 24 }) + h.pt(D1, 'D', { dx: 18, dy: 24 }) +
-          h.g(done, h.ang(A1, B1, D1, '', { r: 46 }) + h.ang(A1, C1, D1, '', { r: 46 }) + h.tick(A1, B1, 1) + h.tick(A1, C1, 1) + h.tick(B1, D1, 2) + h.tick(D1, C1, 2) + h.right(D1, A1, C1) + h.ang(B1, A1, D1, '', { r: 40, n: 2, c: K.pri }) + h.ang(C1, A1, D1, '', { r: 40, n: 2, c: K.pri }) + halfs(A1, Math.PI / 2, Math.atan2(C1[0] - D1[0], D1[1] - A1[1])) + T(545, 120, '底角一樣大', { size: 24, fill: K.pri })));
-      }
-      if (see(10, 10) > 0) {
-        const k = a(10), y = h.lerp(200, 90, Math.sin(k * Math.PI * 0.75) / 1), A1 = [50, 240], B1 = [270, 240], P = [160, y], O = [360, 165], r = h.lerp(90, 200, Math.sin(k * Math.PI * 0.75)), Q = [O[0] + r, 165], on = (d, g) => [O[0] + d * Math.cos(HA), O[1] - g * d * Math.sin(HA)], F = r * Math.cos(HA);
-        s += h.g(see(10, 10), h.line(160, 40, 160, 270, { c: K.ok, w: 4 }) + h.seg(A1, B1, { w: 4 }) + h.seg(P, A1, { c: K.blue, w: 5 }) + h.seg(P, B1, { c: K.pri, w: 5 }) + h.tick(P, A1, 1) + h.tick(P, B1, 1) + h.right([160, 240], B1, P) + h.circ(50, 240, 9, { fill: K.blue }) + h.circ(270, 240, 9, { fill: K.pri }) + T(50, 276, 'A', { size: 24 }) + T(270, 276, 'B', { size: 24 }) + h.pt(P, 'P', { dx: 24, dy: -14, r: 7 }) +
-          h.line(318, 40, 318, 380, { c: K.mute, dash: '8 8' }) + h.seg(O, on(225, 1), { c: K.blue, w: 7 }) + h.seg(O, on(225, -1), { c: K.pri, w: 7 }) + h.seg(O, [600, 165], { c: K.ok, w: 4 }) + h.seg(Q, on(F, 1), { c: K.blue, w: 5 }) + h.seg(Q, on(F, -1), { c: K.pri, w: 5 }) + h.tick(Q, on(F, 1), 1) + h.tick(Q, on(F, -1), 1) + h.right(on(F, 1), O, Q) + h.right(on(F, -1), O, Q) + h.pt(O, 'O', { dx: -20, dy: 0 }) + h.pt(Q, 'Q', { dx: 16, dy: -24, r: 7 }) +
-          T(160, 336, '中垂線', { fill: K.ok }) + T(160, 376, '到兩個「點」一樣遠', { size: 24 }) + T(480, 336, '角平分線', { fill: K.ok }) + T(480, 376, '到兩條「邊」一樣遠', { size: 24 }));
+      const K = h.C, at = (x, a, b) => h.clamp01((x - a) / (b - a)), E = (x, a, b) => { const k = at(x, a, b); return k * k * (3 - 2 * k); };
+      const N = Math.max(1, Math.ceil(v.p - 1e-9)), t = v.p - N + 1;   // 第 N 步演到 t（0～1）
+      const pop = (x, y, k, s, z, c) => { const m = (a, b) => h.math(a, b + z * 0.36, s, { size: z, fill: c }); return k >= 1 ? m(x, y) : h.pop(x, y, k, m(0, 0)); };   // 彈出來的字，(x, y)＝正中央
+      const say = (x, y, a, s, z, c, b) => b && t >= b ? '' : pop(x, y, at(t, a, a + 0.1), s, z, c);   // a 出現、b 收掉
+      const side = (p, q, s, d, c, k) => { const L = h.dist(p, q), m = h.mix(p, q, 0.5); return pop(m[0] + (q[1] - p[1]) / L * d, m[1] - (q[0] - p[0]) / L * d, k, s, 42, c); };   // 線段旁邊的字；d 正的在 p→q 的左手邊
+      const dot = (p, s, dx, dy, c, r) => h.circ(p[0], p[1], r || 9, { fill: c, c: K.ink, w: 3 }) + pop(p[0] + dx, p[1] + dy, 1, s, 36, c);
+      const face = (ps, c, op) => h.poly(ps, { fill: c, op });   // 半透明的色塊，疊在紙上也看得到
+      const axis = (p, q) => h.seg(p, q, { c: K.pur, w: 6, dash: '14 10' });   // 摺線＝中垂線、角平分線，都是紫色虛線
+      const halfs = (o, dir, g) => [1, -1].map(z => h.circ(o[0] + 36 * Math.cos(dir + z * g / 2), o[1] + 36 * Math.sin(dir + z * g / 2), 5)).join('');   // 平分的兩個半角各點一點＝一樣大；dir＝平分線的方向、g＝半角
+      let s = h.band(0, K.blueL);
+      if (N < 6) {   // 一張紙：左半橘、右半白，P 在中間那條線上走
+        const hi = N === 1 ? h.lerp(1, 5, E(t, 0.3, 0.8)) : N < 4 ? 5 : N === 4 ? (t < 0.4 ? h.lerp(5, 2, E(t, 0, 0.36)) : h.lerp(2, HP, E(t, 0.42, 0.62))) : HP, x = N === 5 ? OFF * E(t, 0.04, 0.4) : 0, P = [M[0] + x * U, 300 - hi * U];
+        const f = N === 2 ? E(t, 0.02, 0.5) : N === 3 ? 1 - E(t, 0, 0.2) : 0, top = [M[0], 10], F = p => h.refl(p, M, top, f), A1 = F(A), W = 226, flat = f < 0.02, leg = N > 1 ? 1 : E(t, 0.1, 0.3);
+        const half = (z, fill) => h.path('M' + [[M[0], 10], [M[0] + z * W, 10], [M[0] + z * W, 350], [M[0], 350]].map(p => (z < 0 ? F(p) : p).map(n => n.toFixed(1)).join(' ')).join('L'), { fill, c: K.ink, w: 4 });
+        s += half(1, K.paper) + (flat ? '' : h.rect(M[0] - W, 10, W, 340, { c: K.mute, w: 3, dash: '9 9' })) + half(-1, K.priL);
+        const k3 = [0.22, 0.38, 0.54].map(a => N === 3 ? at(t, a, a + 0.08) : 0), all = N === 3 ? at(t, 0.72, 0.8) : 0;   // 第 3 步：底、直角、共用邊，一樣一樣亮
+        s += face([A, M, P], K.pri, 0.4 * all) + face([B, M, P], K.blue, 0.3 * all) + axis([M[0], 350], top);
+        s += h.g(1, h.right(M, B, top, { s: 24, c: K.pur, w: 5 }) + (Math.abs(f - 0.5) > 0.1 ? h.right(M, A1, top, { s: 24, c: K.pur, w: 5 }) : '')) + (k3[1] ? h.g(k3[1], h.right(M, B, top, { s: 30, c: K.pur, w: 9 }) + h.right(M, A, top, { s: 30, c: K.pur, w: 9 })) : '');
+        s += h.seg(M, B, { c: K.blue, w: 6 + 6 * k3[0] }) + h.seg(M, A1, { c: K.pri, w: 6 + 6 * k3[0] });
+        if (N === 5) s += h.g(0.6, h.seg([M[0], P[1]], A, { c: K.pri, w: 4, dash: '8 9' }) + h.seg([M[0], P[1]], B, { c: K.blue, w: 4, dash: '8 9' }) + h.circ(M[0], P[1], 7, { fill: K.pur }));
+        s += h.seg(P, h.mix(P, B, leg), { c: K.blue, w: 8 }) + h.seg(P, h.mix(P, A1, leg), { c: K.pri, w: 8, dash: f > 0.97 ? '14 14' : '' });
+        if (k3[2]) s += h.g(k3[2], h.seg(P, M, { c: K.pur, w: 12 }));
+        const eq = N === 1 ? 0 : N === 3 ? at(t, 0.84, 0.9) : N === 4 ? 1 : 0; if (eq) s += h.g(eq, h.tick(P, A, 2, { s: 14, at: 0.74 }) + h.tick(P, B, 2, { s: 14, at: 0.74 }));
+        s += dot(B, 'B', 0, 30, K.blue) + h.circ(A1[0], A1[1], 9, { fill: K.pri, c: K.ink, w: 3 }) + (flat ? pop(A[0], 330, 1, 'A', 36, K.pri) : pop(B[0] + 28, 274, at(f, 0.93, 1), 'A', 36, K.pri)) + dot(M, 'M', 28, 30, K.ink) + dot(P, 'P', N === 5 ? 28 : 32, -14, K.pur, 11);
+        if (N === 1) s += pop(254, 34, 1, '中垂線', 36, K.pur) + say(98, 376, 0.02, 'AB＝8', 40) + say(420, 376, 0.8, 'PA、PB 會怎樣？', 40);
+        if (N === 2) s += say(190, 376, 0.52, 'A 疊到 B', 40, K.ok) + say(450, 376, 0.78, '理由是什麼？', 40);
+        if (N === 3) s += pop(232, 328, k3[0], '4', 40, K.pri) + pop(408, 328, k3[0], '4', 40, K.blue) + say(120, 376, 0.22, '底都是 4', 38, K.ink, 0.72) + say(320, 376, 0.38, '都是直角', 38, K.pur, 0.72) + say(520, 376, 0.54, '共用 PM', 38, K.pur, 0.72) + say(190, 376, 0.72, 'SAS 全等', 44, K.ok) + say(450, 376, 0.86, 'PA＝PB', 48, K.ok);
+        if (N === 4) s += h.seg(P, M, { c: K.pur, w: 8, op: at(t, 0.62, 0.68) }) + pop(346, 244, at(t, 0.64, 0.72), '3', 42, K.pur) + side(A, P, '5', 32, K.pri, at(t, 0.72, 0.8)) + side(P, B, '5', 32, K.blue, at(t, 0.72, 0.8)) + say(320, 376, 0.06, '一直一樣長', 40, K.ink, 0.78) + say(320, 376, 0.8, 'PA＝PB＝5', 48, K.ok);
+        if (N === 5) s += side(A, P, h.n(Math.hypot(AB / 2 + OFF, HP), 1), 54, K.pri, at(t, 0.44, 0.54)) + side(P, B, h.n(Math.hypot(AB / 2 - OFF, HP), 1), 42, K.blue, at(t, 0.54, 0.64)) + say(170, 376, 0.68, 'PA＞PB', 44) + say(450, 376, 0.82, '離 B 比較近', 40, K.blue);
+      } else if (N < 9) {   // 角：上面那邊橘、下面那邊藍；第 8 步鏡頭拉遠，才放得下斜的那段
+        const u = N === 8 ? h.lerp(30, 19, E(t, 0, 0.14)) : 30, O = [90, 200], on = (r, g) => [O[0] + r * u * Math.cos(HA), O[1] - g * r * u * Math.sin(HA)], Q = [O[0] + OQ * u, 200], arm = 318 / u, foot = N === 6 ? h.lerp(3.4, FOOT, E(t, 0.16, 0.66)) : FOOT, C = on(foot, 1), D = on(foot, -1), sq = N === 6 ? at(t, 0.68, 0.76) : 1;
+        const k = [0.02, 0.18, 0.34].map(a => N === 7 ? at(t, a, a + 0.08) : 0), all = N === 7 ? at(t, 0.48, 0.54) : 0, fo = N === 7 ? E(t, 0.54, 0.74) : 0, X = 540;
+        s += face([O, C, Q], K.pri, 0.4 * all) + face([O, D, Q], K.blue, 0.3 * all) + (fo > 0 && fo < 1 ? h.poly([O, h.mix(C, D, fo), Q], { fill: K.priL, c: K.pri, w: 5, op: 0.85 }) : '');
+        s += h.seg(O, on(arm, 1), { c: K.pri, w: 7 }) + h.seg(O, on(arm, -1), { c: K.blue, w: 7 }) + axis(O, [O[0] + (N === 8 ? 300 : 350), 200]) + h.g(k[2], h.seg(O, Q, { c: K.pur, w: 12 }));
+        s += [[C, K.pri], [D, K.blue]].map(([p, c]) => h.ang(O, p, Q, '', { r: 58, c, w: 4 + 4 * k[0] }) + h.g(sq, h.right(p, O, Q, { s: 24, c: K.ink, w: 4 + 3 * k[1] }))).join('') + halfs(O, 0, HA);
+        if (N < 8) s += h.seg(Q, C, { c: K.pri, w: 9 }) + h.seg(Q, D, { c: K.blue, w: 9 }) + pop(C[0] - 26, C[1] - 28, sq, 'C', 36, K.pri) + pop(D[0] - 26, D[1] + 28, sq, 'D', 36, K.blue) + pop(382, 24, 1, 'A', 36, K.pri) + pop(382, 376, 1, 'B', 36, K.blue);
+        if (N === 6) s += say(X, 60, 0.03, '一樣遠嗎？', 38) + say(X, 340, 0.76, '要垂直量', 44, K.ok);
+        if (N === 7) s += say(X, 50, 0.02, '角各一半', 38) + say(X, 104, 0.18, '都有直角', 38) + say(X, 158, 0.34, '共用 OQ', 38, K.pur) + say(X, 340, 0.48, 'AAS 全等', 44, K.ok) + pop(250, 172, at(t, 0.76, 0.84), '10', 42, K.pur) + side(C, Q, '6', 32, K.pri, at(t, 0.84, 0.92)) + side(Q, D, '6', 32, K.blue, at(t, 0.84, 0.92));
+        if (N === 8) {
+          const z = E(t, 0.2, 0.5), bad = on(FOOT + Math.sqrt(OQ * OQ - DQ * DQ) * z, 1), land = at(t, 0.5, 0.58), hue = z > 0.12 ? K.no : K.pri;   // 還垂直時是對的（橘），斜了才變紅
+          s += h.g(at(t, 0.76, 0.84), h.seg(Q, C, { c: K.ok, w: 7, dash: '10 10' })) + h.seg(Q, D, { c: K.ok, w: 10 }) + h.seg(Q, bad, { c: hue, w: 10 }) + h.circ(bad[0], bad[1], 8, { fill: hue, c: K.ink, w: 3 });
+          s += side(Q, D, '6', 30, K.ok, at(t, 0.1, 0.18)) + side(bad, Q, '10', 40, K.no, land) + say(520, 80, 0.56, '距離 10 ✗', 44, K.no) + say(530, 136, 0.78, '斜的不算', 38, K.no) + say(530, 300, 0.12, '垂直量是 6', 40, K.ok);
+        }
+        s += dot(O, 'O', -34, 0, K.ink) + dot(Q, 'Q', N === 8 ? 34 : 32, N === 8 ? 24 : -22, K.pur, 11);
+      } else if (N === 9) {   // 等腰三角形也是一張紙：左半橘、右半藍，摺過去再打開
+        const f = t < 0.4 ? E(t, 0.02, 0.32) : 1 - E(t, 0.42, 0.64), A1 = [320, 56], B1 = [160, 330], C1 = [480, 330], D1 = [320, 330], q = h.refl(B1, A1, D1, f), done = at(t, 0.66, 0.74), same = at(t, 0.84, 0.92), g = Math.atan2(160, 274);
+        s += h.poly([A1, D1, C1], { fill: K.paper, c: K.ink, w: 5 }) + (f > 0.02 ? h.poly([A1, B1, D1], { c: K.mute, w: 3, dash: '9 9' }) : '') + h.poly([A1, q, D1], { fill: K.priL, c: K.ink, w: 5 }) + axis([320, 20], [320, 392]);
+        s += h.ang(A1, q, D1, '', { r: 54, c: K.pri, w: 5 }) + h.ang(A1, C1, D1, '', { r: 54, c: K.blue, w: 5 }) + (f < 0.02 ? halfs(A1, Math.PI / 2, g) : '');
+        s += h.tick(A1, q, 1, { s: 13 }) + h.tick(A1, C1, 1, { s: 13 }) + h.g(done, h.tick(B1, D1, 2, { s: 13 }) + h.tick(D1, C1, 2, { s: 13 }) + h.right(D1, A1, C1, { s: 24, c: K.pur, w: 5 }) + h.right(D1, A1, B1, { s: 24, c: K.pur, w: 5 })) + h.g(same, h.ang(B1, A1, D1, '', { r: 50, n: 2, c: K.ok, w: 5 }) + h.ang(C1, A1, D1, '', { r: 50, n: 2, c: K.ok, w: 5 }));
+        s += dot(A1, 'A', 36, -14, K.ink) + h.circ(q[0], q[1], 9, { fill: K.pri, c: K.ink, w: 3 }) + (f < 0.02 ? pop(B1[0], 366, 1, 'B', 36, K.pri) : pop(516, 312, at(f, 0.93, 1), 'B', 36, K.pri)) + dot(C1, 'C', 0, 36, K.blue) + dot(D1, 'D', 28, 36, K.ink);
+        s += say(118, 60, 0.32, 'SAS 全等', 42, K.ok) + say(530, 60, 0.7, '也是中垂線', 38, K.pur) + say(530, 116, 0.86, '底角一樣大', 38, K.ok);
+      } else {   // 左：到兩個點；右：到兩條邊。P、Q 一起沿著紫線走
+        const w = E(t, 0.08, 0.4) - 0.5 * E(t, 0.44, 0.66), A1 = [60, 262], B1 = [260, 262], m = [160, 262], P = [160, h.lerp(196, 70, w)], O = [368, 158], r = h.lerp(96, 210, w), Q = [O[0] + r, 158], on = (d, g) => [O[0] + d * Math.cos(HA), O[1] - g * d * Math.sin(HA)], F = r * Math.cos(HA);
+        s += h.rect(14, 10, 296, 380, { fill: K.paper, c: K.ink, w: 4, rx: 16 }) + h.rect(330, 10, 296, 380, { fill: K.paper, c: K.ink, w: 4, rx: 16 });
+        s += axis([160, 290], [160, 22]) + h.seg(A1, B1, { c: K.mute, w: 5 }) + h.right(m, B1, P, { s: 20, c: K.pur, w: 4 }) + axis(O, [610, 158]) + h.seg(O, on(222, 1), { c: K.pri, w: 11 }) + h.seg(O, on(222, -1), { c: K.blue, w: 11 });
+        s += [[P, A1, 'pri'], [P, B1, 'blue'], [Q, on(F, 1), 'pri'], [Q, on(F, -1), 'blue']].map(([p, q, c], i) => h.seg(p, q, { c: K[c], w: 7 }) + h.tick(p, q, i < 2 ? 1 : 2, { s: 12 }) + (i > 1 ? h.right(q, O, Q, { s: 18, w: 4 }) : '')).join('');
+        s += h.circ(60, 262, 14, { fill: K.pri, c: K.ink, w: 4 }) + h.circ(260, 262, 14, { fill: K.blue, c: K.ink, w: 4 }) + dot(P, 'P', 30, -14, K.pur, 11) + dot(Q, 'Q', 26, -24, K.pur, 11);
+        s += pop(160, 318, at(t, -0.05, 0.06), '中垂線', 40, K.pur) + pop(478, 318, at(t, 0, 0.1), '角平分線', 40, K.pur) + say(160, 364, 0.66, '兩個「點」', 40) + say(478, 364, 0.8, '兩條「邊」', 40);
       }
       return s;
     },

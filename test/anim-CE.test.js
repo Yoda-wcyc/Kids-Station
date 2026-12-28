@@ -24,14 +24,28 @@ ok(k.area / k.b === 2 && has(t[8], '6√3/3', '2√3') && k.area ** 2 === k.b * 
 
 // 圖：√3 畫 k.k 點，所以面積 3 的正方形是 k.k×k.k
 const unit = (w, h, u) => w * h * 3 / u / u;   // 圖上的長方形換回面積
-{ const R = rects(draw(0)).filter(r => r.f === 'none'); ok(R.length === 1 && near(unit(R[0].w, R[0].h, k.k), 12, 0.05), '第 1 步面積 12'); }
+{ const R = rects(draw(0)).filter(r => r.f === C.purL); ok(R.length === 1 && near(unit(R[0].w, R[0].h, k.k), 12, 0.05), '第 1 步面積 12'); }
 [1, 2].forEach(i => { const R = rects(draw(i)).filter(r => r.f === C.purL); ok(R.length === 4 && R.every(r => near(unit(r.w, r.h, k.k), 3, 0.05)) && new Set(R.map(r => r.x + ',' + r.y)).size === 4, `第 ${i + 1} 步 4 塊，每塊 3`); });
-{ const L = lines(draw(2)).filter(l => l.w === 9); ok(L.length === 2 && L.every(l => near(l.x2 - l.x1, k.k)), '第 3 步邊上 2 段 √3'); }
+{ const L = lines(draw(2)).filter(l => l.w === 10 && l.c === C.pri).sort((a, b) => a.x1 - b.x1); ok(L.length === 2 && L.every(l => near(l.x2 - l.x1, k.k)) && near(L[0].x2, L[1].x1), '第 3 步邊上 2 段 √3'); }
 { const s = draw(3), R = rects(s).filter(r => r.f === C.purL || r.f === C.noL), w = Math.max(...R.map(r => r.x + r.w)) - Math.min(...R.map(r => r.x)); ok(R.length === 16 && new Set(R.map(r => r.x + ',' + r.y)).size === 16 && near(w, 4 * R[0].w) && 16 * 3 === 48 && texts(s).filter(x => x.s === '3').length >= 16, '第 4 步 4×4＝16 塊'); }
-{ const s = draw(4), R = rects(s).filter(r => r.w === k.k), L = lines(s).filter(l => l.w === 9).sort((a, b) => a.x1 - b.x1); ok(R.length === 5 && near(L[0].x2 - L[0].x1, 2 * k.k) && near(L[1].x2, L[0].x1 + 3 * k.k), '第 5 步 4 塊＋1 塊，底邊接成 3 段'); }
-{ const s = draw(5), u = k.k / Math.sqrt(3), L = lines(s).filter(l => l.w === 9), end = Math.max(...L.filter(l => l.c !== C.no).map(l => l.x2)), red = L.find(l => l.c === C.no), tick = n => texts(s).find(x => x.s === String(n) && x.y > 290).x, val = x => (x - tick(0)) / (tick(1) - tick(0));
+{ const s = draw(4), R = rects(s).filter(r => r.w === k.k), L = lines(s).filter(l => l.w === 10 && l.c === C.pri).sort((a, b) => a.x1 - b.x1); ok(R.length === 5 && L.length === 3 && L.every((l, i) => near(l.x1, L[0].x1 + i * k.k) && near(l.x2 - l.x1, k.k)), '第 5 步 4 塊＋1 塊，底邊接成 3 段'); }
+{ const s = draw(5), u = k.k / Math.sqrt(3), L = lines(s).filter(l => l.w === 10), end = Math.max(...L.filter(l => l.c !== C.no).map(l => l.x2)), red = L.find(l => l.c === C.no), tick = n => texts(s).find(x => x.s === String(n) && x.y > 290).x, val = x => (x - tick(0)) / (tick(1) - tick(0));
   ok(near(val(end) ** 2, 27, 0.2) && near(val(red.x2) ** 2, 15, 0.2) && near(tick(1) - tick(0), u, 0.2) && val(end) - val(red.x2) > 1, `第 6 步量出來 ${val(end).toFixed(2)}、${val(red.x2).toFixed(2)}`); }
 [6, 7].forEach(i => { const R = rects(draw(i)).filter(r => near(r.w, k.k2) && near(r.h, k.k2)); ok(R.length === 2 && R[0].y === R[1].y && near(2 * unit(R[0].w, R[0].h, k.k2), 6, 0.05), `第 ${i + 1} 步 2 塊面積 3＝6`); });
+
+// 每一步停下來：圖上的字（照畫的順序，√＝根號）要跟這一步該有的一模一樣
+{ const want = [
+    '面積 12 √ 12 邊長＝ √ 12',
+    '√ 12 3 3 3 3 切成 4 塊 12÷4＝3 √ 3 每塊邊長 √ 3',
+    '3 3 3 3 √ 12 √ 3 √ 3 2 段 √ 3 √ 12 ＝ 2 √ 3',
+    '3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 4 √ 3 √ 12 一邊只有 2 塊 16×3＝48 面積不是 12 √ 12 ＝4 √ 3  ✗',
+    '3 3 3 3 3 √ 3 √ 3 √ 3 √ 12 ＋ √ 3 ＝2 √ 3 ＋ √ 3 一共 3 段 ＝3 √ 3',
+    '0 1 2 3 4 5 6 √ 12 ＋ √ 3 約 5.2 √ 15 約 3.9 √ 12 ＋ √ 3 ＝ √ 15  ✗',
+    '3 3 √ 3 √ 12 2 塊 3，一共是 6 √ 12 × √ 3 ＝ √ 36 ＝6',
+    '3 3 √ 3 2 √ 3 √ 3 √ 3 6÷ √ 3 ＝ 2 √ 3',
+    '3 3 √ 3 6 √ 3 × √ 3 × √ 3 ＝ 6 √ 3 3 ＝ 2 √ 3 2 √ 3 大小沒變'
+  ], see = i => [...S.draw(A.stateAt(S, i), A.h).matchAll(/<text [^>]*>([^<]*)<|<path d="M[^"LH]*L[^"LH]*L[^"LH]*L[^"LH]*H[^"]*"/g)].map(m => m[1] == null ? '√' : m[1]).join(' ');
+  ok(want.length === S.steps.length, '每一步都有對'); want.forEach((w, i) => ok(see(i) === w, `第 ${i + 1} 步圖上的字：${see(i)}`)); }
 
 // 練習：正解、錯法都用整數算
 const [P, Q, W] = S.prac, one = (p, v) => p.opts.filter(o => sq(rd(o)) === v).length === 1 && sq(rd(p.opts[p.ans])) === v;

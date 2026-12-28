@@ -18,7 +18,7 @@ const rects = (s, y, fill) => [...s.matchAll(/<rect x="([\d.-]+)" y="([\d.-]+)" 
 ok((draw(0).match(/r="17"/g) || []).length === 20 && rects(draw(0), 72, C.blueL).length === 0, 'step 1: 20 marbles, no bars yet');
 [1, 2, 3, 4].forEach(i => { const s = draw(i); ok(near(rects(s, 72, C.blueL)[0].w, 12 * k.U) && near(rects(s, 162, C.okL)[0].w, 8 * k.U), `step ${i + 1}: 12 and 8 long`); });
 ok(near(rects(draw(1), 72, C.priL)[0].w, 4 * k.U) && near(rects(draw(1), 72, C.priL)[0].x, k.X0 + 8 * k.U), 'the extra 4');
-{ const s = draw(1), fills = [...s.matchAll(/<rect x="([\d.]+)" y="72" width="([\d.]+)"[^>]* fill="([^"]*)"/g)].filter(m => m[3] !== 'none' && +m[1] + +m[2] > k.X0 + 11 * k.U); ok(fills.length > 2 && fills[fills.length - 1][3] === C.priL, 'the extra 4 is drawn on top, not hidden'); }
+{ const s = draw(1), fills = [...s.matchAll(/<rect x="([\d.]+)" y="72" width="([\d.]+)"[^>]* fill="([^"]*)"/g)].filter(m => m[3] !== 'none' && +m[1] + +m[2] > k.X0 + 11 * k.U); ok(fills.map(m => m[3]).join() === [C.blueL, C.priL].join(), 'the extra 4 is drawn on top, not hidden'); }
 ok(near(rects(draw(2), 162, C.paper).filter(r => near(r.w, 4 * k.U))[0].x, k.X0 + 8 * k.U) && 8 + 4 === 12, 'filled 4: same length');
 ok(near(rects(draw(3), 228, C.noL)[0].w, 24 * k.U) && 24 > 20 && rects(draw(4), 228, C.noL).length === 0, 'step 4: the wrong 24 is really drawn');
 const line = (s, y) => [...s.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)" x2="([\d.]+)" y2="([\d.]+)"/g)].filter(m => +m[2] === y).map(m => +m[1]);

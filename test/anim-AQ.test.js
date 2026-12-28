@@ -20,6 +20,15 @@ ok(worth(chips(draw(4))) === sub(a, -b) && sub(a, -b) === 5 && sub(a, -b) === ad
 ok(worth(chips(draw(7))) === sub(-e, f) && sub(-e, f) === -6 && ![2, -2].includes(sub(-e, f)), '−2−4＝−6');
 ok(t.every((_, i) => { const m = [...draw(i).matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="(32|23)"/g)].map(x => [+x[1], +x[2], +x[3]]); return m.length && m.every((p, j) => m.slice(j + 1).every(q => Math.hypot(p[0] - q[0], p[1] - q[1]) >= p[2] + q[2])); }), '停住時片子不重疊');
 ok(has(t[0], '抵消成 0') && has(t[1], '5＋(−3)', '3 對', '2 張正片') && has(t[2], '2−(−3)', '沒有負片') && has(t[4], '剩下 5 張正片') && has(t[5], '2−(−3)＝2＋3＝5') && has(t[6], '錯法', '2−3', '−1') && has(t[7], '−2−4', '−6'), '旁白的數字');
+// 每一步停下來時圖上的大字和算式（字級 36 以下的刻度、片子不算），一個字都不能差
+['有 1 元 欠 1 元 抵消成 0 1 ＋(−1) ＝0',
+  '5 ＋(−3) ＝2',
+  '沒有負片 2 −(−3) ＝？',
+  '0 0 0 2 ＋0 ＋0 ＋0 ＝2',
+  '2 −(−3) ＝5',
+  '原本 2 多了 3 少欠 3 元，就是多 3 元 2 −(−3) ＝ 2 ＋3 ＝5',
+  '✗ 2−3 拿走 3 元 ✓ 2−(−3) 拿走欠的 3 元 −1 5',
+  '原本欠 2 再欠 4 −2 −4 ＝−6'].forEach((w, i) => { const g = [...draw(i).matchAll(/<text [^>]*font-size="([\d.]+)"[^>]*>([^<]*)</g)].filter(m => +m[1] > 36).map(m => m[2]).join(' '); ok(g === w, `第 ${i + 1} 步圖上的字: ${g}`); });
 
 const [P, Q, R] = S.prac, one = (p, x) => p.opts.filter(o => o === n(x)).length === 1 && p.opts[p.ans] === n(x), g = p => sub(p.calc.a, p.calc.b);
 ok(P.q === '(−4)−(−7)＝？' && one(P, g(P)) && g(P) === 3 && P.opts.includes(n(sub(-4, 7))) && P.opts.includes(n(-g(P))) && has(P.why, '−4＋7＝3', '−11', '−3'), '練習 1：3');

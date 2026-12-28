@@ -14,9 +14,13 @@ ok([1, 2, 3].map(squares).join() === '4,7,10' && squares(10) === 31 && k.sum1 ==
 ok([1, 2, 3].map(seats).join() === '4,6,8' && seats(6) === 14 && k.people === 14 && k.tb === 6 && k.pi === seats(2) - seats(1), 'seats 4 6 8 / 14');
 
 // 圖上：一根火柴棒有 1 個紅頭；人是有外框的圓
-const heads = i => (draw(i).match(new RegExp(`<circle [^>]*fill="${C.no.replace(/[()]/g, '\\$&')}"`, 'g')) || []).length;
+const dots = s => [...s.matchAll(/<circle [^>]* r="([\d.]+)" fill="([^"]*)"/g)].filter(m => m[2] === C.no).map(m => +m[1]), LOOSE = 6.5;   // 桌上還沒排的火柴，紅頭半徑 6.5
+const heads = i => dots(draw(i)).filter(r => r !== LOOSE).length, loose = i => dots(draw(i)).filter(r => r === LOOSE).length;
 const men = i => (draw(i).match(/<circle [^>]* r="13"/g) || []).length;
 [[0, 1], [1, 3], [3, 3], [4, 10], [5, 1], [6, 13]].forEach(([i, n]) => ok(heads(i) === squares(n), `step ${i + 1}: ${squares(n)} sticks drawn, got ${heads(i)}`));
+ok([0, 1, 2, 3, 4].every(i => loose(i) === 0) && loose(5) === 40 - squares(1) && loose(6) === 40 - squares(13), `loose sticks: ${loose(5)} left after the first square, ${loose(6)} at the end`);
+[[5, 'f', 0.45], [6, 'g', 0.05]].forEach(([i, key, from]) => { for (let p = from; p < 1; p += 0.05) { const n = dots(S.draw(Object.assign({}, A.stateAt(S, i), { [key]: p }), A.h)).length; ok(n === 40, `step ${i + 1} at ${p.toFixed(2)}: placed + loose = ${n}`); } });   // 倒出來以後，不管排到哪裡都是 40 根
+ok((draw(9).match(/<rect [^>]*stroke-width="4"[^>]*>/g) || []).filter(r => r.includes(`fill="${C.paper}"`) && r.includes('rx="7"')).length === 4, 'step 10: 4 tables, the other 2 are gone');
 ok(heads(2) === 3 * 4, 'step 3 (wrong way): 12 sticks drawn');
 { const red = (draw(2).match(new RegExp(`<line [^>]*stroke="${C.no.replace(/[()]/g, '\\$&')}"`, 'g')) || []).length; ok(red === 12 - squares(3), 'step 3: 2 extra sticks are red: ' + red); }
 ok(men(7) === seats(3) && men(8) === seats(6), `steps 8, 9: ${men(7)}, ${men(8)} people`);

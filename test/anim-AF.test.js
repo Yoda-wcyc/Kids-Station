@@ -22,10 +22,10 @@ ok(rects(1).some(r => r.y === 262 && r.w === 540) && rects(1).some(r => r.x === 
 const hops = i => lines(i).filter(l => l.w === 14 && l.c !== C.ink).length, fifty = i => (draw(i).match(/>50<\/text>/g) || []).length;
 ok(hops(4) === 4 && fifty(4) === 4 && hops(6) === 6 && fifty(6) === 6, '4 and 6 pieces of 50 m');
 ok(draw(7).includes('stroke-width="6"') && !draw(7).includes('>公園<'), 'step 8: the road runs off the map');
-{ const d = draw(8); ok([0, 2, 4, 6, 8].every(n => d.includes(`font-size="24" font-weight="700" fill="${C.ink}" text-anchor="middle" style="--s:24px">${n}</text>`)), 'step 9 scale bar 0 2 4 6 8'); }
+{ const d = draw(8); const n = [...d.matchAll(/<text x="([\d.]+)" y="256" font-size="34"[^>]*>(\d+)<\/text>/g)].map(m => [(+m[1] - k.x0) / k.s1, +m[2]]); ok(n.map(q => q.join(':')).join() === '0:0,1:2,2:4,3:6,4:8', 'step 9 scale bar 0 2 4 6 8, one number per cm: ' + n.join(' ')); }
 
 // 說明文字
-ok(t[0].includes('1：5000') && t[0].includes('4 公分') && t[2].includes('50 格') && t[3].includes(`5000÷100＝${toM(5000)}`) && t[4].includes(`50×4＝${real(5000, 4)} 公尺`) && t[5].includes('4×5000＝20000') && toM(20000) === 200 && t[5].includes('200 公尺') && 20000 / 1000 === 20 && draw(5).includes('20 公里') && t[6].includes(`300÷50＝${onMap(5000, 300)} 公分`) && t[7].includes('300×50＝15000') && t[9].includes(`2000 公尺＝${2 * KM} 公分`) && t[9].includes(`1：${2 * KM}`), 'step text');
+ok(t[0].includes('1：5000') && t[0].includes('4 公分') && t[2].includes('50 格') && t[3].includes(`5000÷100＝${toM(5000)}`) && t[4].includes(`50×4＝${real(5000, 4)} 公尺`) && t[5].includes('4×5000＝20000') && toM(20000) === 200 && t[5].includes('200 公尺') && 4 * 5000 === 20000 && draw(5).includes('>4×5000＝20000 公尺 ✗<') && draw(5).includes(`>20000 公分＝${toM(20000)} 公尺 ✓<`) && !draw(5).includes('公里') && t[6].includes(`300÷50＝${onMap(5000, 300)} 公分`) && t[7].includes('300×50＝15000') && t[9].includes(`2000 公尺＝${2 * KM} 公分`) && t[9].includes(`1：${2 * KM}`), 'step text');
 ok(toM(15000) === 150 && t[7].includes('150 公尺長'), 'step 8: 15000 cm is 150 m');
 
 // 練習
