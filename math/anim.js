@@ -118,6 +118,11 @@
     math: (x, y, s, o = {}) => { if (!vis(o.op)) return ''; const z = o.size || 26, b = lay(parse(s), z), a = o.anchor || 'middle', c = inkOf(o.fill); const g = b.d(a === 'middle' ? x - b.w / 2 : a === 'end' ? x - b.w : x, y, c); return h.g(o.op == null ? 1 : o.op, o.halo ? `<g style="${HALO}">${g}</g>` : g); },
     mathW: (s, size) => lay(parse(s), size || 26).w,
     lerp: (a, b, t) => a + (b - a) * t,
+    // ---------- 新版面（look: 2，2026-12-28）用 ----------
+    back: t => t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2),   // 彈一下再停
+    pop: (x, y, p, inner) => p > 0 ? h.g(1, inner, `translate(${r1(x)} ${r1(y)}) scale(${h.back(p).toFixed(3)})`) : '',   // inner 以 (0, 0) 為中心畫，p 0→1 彈出來
+    man: (x, y, z, c, op) => h.g(op, h.circ(0, -9, 8, { fill: c }) + h.path('M-12 14Q-12 1 0 1Q12 1 12 14Z', { fill: c }), `translate(${r1(x)} ${r1(y)}) scale(${z})`),   // 小人；z＝1 時高約 31
+    band: (y, c, op) => h.rect(-900, y, 2440, 500, { fill: c, op }),   // 地面、桌面、水面：左右多畫一大塊，寬螢幕才滿版
     clamp01: t => Math.max(0, Math.min(1, t))
   };
   A.h = h;
@@ -208,6 +213,8 @@
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; return { seen: o.seen || {}, rot: o.rot || {} }; } catch (e) { return { seen: {}, rot: {} }; } }
   function save(o) { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 私密模式 */ } }
   A.KEY = KEY; A.load = load;
+  // 看完一段時彈出來的「學」標誌（1 秒；減少動態就直接停在最後一格）
+  const LOGO = '<svg class="xue" viewBox="-14 -14 92 92" aria-hidden="true"><g class="xb"><circle cx="-6" cy="8" r="3" fill="#7EE2A8"/><circle cx="70" cy="6" r="3" fill="#8AD3FF"/><circle cx="72" cy="54" r="3" fill="#FF8A3D"/><circle cx="-8" cy="52" r="3" fill="#8a5cd6"/></g><g class="xm"><rect y="3.5" width="64" height="64" rx="14" fill="#e0a92e"/><rect width="64" height="64" rx="14" fill="#ffd166"/><path fill="#263445" d="M11.48 40.73H52.52V44.5H11.48ZM20.18 32.87H40.75V36.21H20.18ZM30.2 39.18H34.77V48.55Q34.77 50.17 34.32 51.05Q33.87 51.94 32.58 52.42Q31.32 52.86 29.46 52.93Q27.6 53 24.94 53Q24.78 52.09 24.34 51Q23.91 49.91 23.44 49.08Q24.68 49.13 25.88 49.15Q27.08 49.17 28.01 49.17Q28.93 49.16 29.27 49.16Q29.81 49.14 30.01 48.99Q30.2 48.83 30.2 48.41ZM39.58 32.87H40.7L41.67 32.63L44.33 35.02Q42.69 36.25 40.69 37.44Q38.69 38.63 36.56 39.69Q34.42 40.75 32.34 41.59Q31.99 41.02 31.32 40.31Q30.66 39.61 30.2 39.18Q31.89 38.51 33.69 37.55Q35.48 36.6 37.04 35.57Q38.61 34.54 39.58 33.67ZM12.35 27.04H51.83V36H47.22V30.47H16.76V36H12.35ZM44.96 12.28H49.38Q49.24 15 49.06 18.02Q48.88 21.04 48.65 23.87Q48.42 26.7 48.17 28.8H43.69Q43.99 26.63 44.25 23.79Q44.5 20.95 44.68 17.93Q44.87 14.91 44.96 12.28ZM38.23 12.28H46.77V15.28H38.23ZM24.09 11 26.05 13.73Q23.97 14.54 21.34 15.1Q18.71 15.66 16.64 15.99L15 13.41Q16.36 13.16 18.02 12.74Q19.67 12.33 21.29 11.86Q22.9 11.39 24.09 11ZM17.31 17.21H25.73V20.18H17.31ZM17.46 22.11H25.88V25.08H17.46ZM38.5 17.21H46.37V20.18H38.5ZM38.26 22.11H46.06V25.08H38.26ZM33.93 11.03 37 11.92Q35.48 14.01 33.12 15.88Q30.77 17.76 28.46 18.99Q28.07 18.55 27.3 17.88Q26.53 17.22 25.96 16.85Q28.31 15.78 30.47 14.26Q32.63 12.74 33.93 11.03ZM26.89 13.33 29.05 11.46Q30.5 12.11 32.07 12.99Q33.63 13.88 35.03 14.79Q36.42 15.71 37.32 16.52L35.04 18.59Q34.2 17.78 32.84 16.83Q31.47 15.88 29.92 14.96Q28.36 14.04 26.89 13.33ZM34 18.7 37.09 19.65Q35.46 21.88 32.98 23.87Q30.5 25.85 28.01 27.17Q27.64 26.7 26.89 25.97Q26.14 25.23 25.62 24.82Q28.03 23.73 30.34 22.13Q32.64 20.53 34 18.7ZM26.68 21.04 28.89 19.18Q30.39 19.91 32.03 20.86Q33.68 21.81 35.15 22.82Q36.62 23.83 37.55 24.72L35.2 26.82Q34.34 25.93 32.91 24.89Q31.48 23.86 29.85 22.84Q28.22 21.81 26.68 21.04ZM15 13.41 19.43 14.55 20.27 28.63H15.93Z"/></g></svg>';
 
   if (typeof module !== 'undefined' && module.exports) { module.exports = A; return; }
 
@@ -234,26 +241,28 @@
     }
     if (!S) { document.title = M.t; $('lede').innerHTML = `這一段現在打不開。請先看別段，或等一下再試。 <a class="btn" href="${list(M.g)}">🎬 動畫清單</a>`; return; }
     document.querySelector('.mu').classList.toggle('jh', M.g > 5);   // 國中：分數、根號多的行距放寬（A～AO 不動）
+    document.querySelector('.mu').classList.toggle('v2', S.look === 2);   // 新版面：只有寫了 look: 2 的那幾段
     document.title = S.title;
     heading(id, M);
     $('play').hidden = false;
     const svg = $('svg');
     svg.setAttribute('viewBox', `0 0 640 ${S.H || 300}`);
-    svg.setAttribute('aria-label', S.title + ' 動畫');
-    let i = 0, cur = stateAt(S, -1), raf = 0, pr = null;
+    svg.setAttribute('aria-label', S.title + ' 動畫'); svg.style.setProperty('--ar', (S.H || 300) / 640);
+    let i = 0, cur = stateAt(S, -1), raf = 0, pr = null, busy = false;
     const draw = v => { svg.innerHTML = S.draw(v, h); };
     function animate(to, ms, lin) {
-      cancelAnimationFrame(raf);
+      cancelAnimationFrame(raf); busy = true;
       const from = cur, dur = reduce() ? 0 : (ms || 900), t0 = performance.now();
       const frame = now => {
         const p = dur ? Math.min(1, Math.max(0, now - t0) / dur) : 1, e = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, v = {};
         Object.keys(to).forEach(k => { const a = from[k], b = to[k]; v[k] = typeof a === 'number' && typeof b === 'number' ? a + (b - a) * (lin && lin.indexOf(k) >= 0 ? p : e) : b; });
         cur = v; draw(v);
-        if (p < 1) raf = requestAnimationFrame(frame);
+        if (p < 1) raf = requestAnimationFrame(frame); else busy = false;
       };
       if (dur) raf = requestAnimationFrame(frame); else frame(t0);
     }
     function show(n, back) {
+      if (S.look === 2 && busy) cur = stateAt(S, i);   // 動到一半就按：這一步先直接到位，不然船和人會疊在一起
       i = n; const st = S.steps[i];
       $('cap').innerHTML = fmt(st.t);
       $('stepno').textContent = `第 ${i + 1} / ${S.steps.length} 步`;
@@ -264,7 +273,7 @@
     }
     $('prev').onclick = () => { if (!$('prac').hidden) { show(i); return; } if (i > 0) show(i - 1, true); };
     $('next').onclick = () => { if (i < S.steps.length - 1) show(i + 1); else practice(); };
-    $('again').onclick = () => { if (!$('prac').hidden) $('prac').hidden = true; cur = stateAt(S, i - 1); show(i); };
+    $('again').onclick = () => { if (!$('prac').hidden) $('prac').hidden = true; busy = false; cur = stateAt(S, i - 1); show(i); };
 
     // 練習：2～3 題輪流
     function practice() {
@@ -293,7 +302,7 @@
         $('prac').querySelectorAll('input,.opt,.pm').forEach(x => { x.disabled = true; });
         $('psub').hidden = true;
         const ks = (A.vols(M.g).find(v => v.ks.includes(id)) || { ks: [] }).ks, nx = ks[ks.indexOf(id) + 1];   // 空號、還沒做好的自動跳過；不跨冊
-        $('pfb').innerHTML = `<div class="fb ok" id="pdone"><div class="fbh">看完了 ✓</div><p>${fmt(pr.why)}</p></div><div class="acts"><a class="btn" href="${list(M.g)}">🎬 動畫清單</a>${nx ? `<a class="btn primary" href="anim.html?id=${nx}">下一段：${esc(META[nx].t)} ▶</a>` : ''}</div>`;
+        $('pfb').innerHTML = `<div class="fb ok" id="pdone">${S.look === 2 ? LOGO : ''}<div class="fbh">看完了 ✓</div><p>${fmt(pr.why)}</p></div><div class="acts"><a class="btn" href="${list(M.g)}">🎬 動畫清單</a>${nx ? `<a class="btn primary" href="anim.html?id=${nx}">下一段：${esc(META[nx].t)} ▶</a>` : ''}</div>`;
       } else {
         $('pfb').innerHTML = `<div class="fb no" id="pwrong"><div class="fbh">再想想 👀</div>${r.near ? '<p>數值一樣，但要寫到題目要的位數。</p>' : ''}<p>${fmt(pr.why)}</p><p class="muted">改好答案再按一次「確定」。</p></div>`;
       }

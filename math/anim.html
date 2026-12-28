@@ -64,6 +64,16 @@ html[data-kt=pixel] .stepno,html[data-kt=pixel] .mu-head p{color:var(--on-bg)}  
 a.btn{text-decoration:none}
 .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}
 #prac h2{margin:0 0 6px;font-size:1.25rem}
+/* 新版面（.v2，2026-12-28）：圖滿版、限制高度讓「下一步」不用捲；只有「下一步」是主色 */
+.v2 .stage{padding:0;border-radius:var(--r,20px)}
+.v2 .stage svg{height:min(calc((100vw - 32px)*var(--ar,.6)),max(190px,calc(100dvh - 340px)),500px);overflow:visible}
+html[data-kt=night] .v2 #svg{--an-t-mute:#b9c3d0}
+.v2 .cap{min-height:3.4em;margin:10px 2px 8px}
+.v2 #prac .fb{position:relative}
+.xue{float:right;width:84px;height:84px;margin:-6px -4px 0 8px}
+@media (prefers-reduced-motion:no-preference){.xm{transform-origin:32px 32px;animation:xm .7s cubic-bezier(.3,1.7,.5,1) both}.xb{transform-origin:32px 32px;animation:xb .8s .2s ease-out both}}
+@keyframes xm{from{transform:scale(0) rotate(-20deg)}to{transform:none}}
+@keyframes xb{from{transform:scale(.4);opacity:0}40%{opacity:1}to{transform:none}}
 :root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
 <script src="../nocopy.js?v=0ddb862c72"></script><script src="../kids-home.js?v=ad7ed1697b"></script>
 </head>
@@ -90,7 +100,7 @@ a.btn{text-decoration:none}
 <script src="anim/reg-g8.js?v=f77ac3af0d"></script>
 <script src="anim/reg-g9.js?v=64965f0e3d"></script>
 <script src="../grades.js?v=4d14a81f53" data-gate></script>
-<script src="anim.js?v=c5a14f6946"></script>
+<script src="anim.js?v=36767a243a"></script>
 <script>ANIM.page();</script>
 <svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
 </html>
