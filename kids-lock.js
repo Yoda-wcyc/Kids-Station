@@ -476,8 +476,8 @@
 
   // ---------- 家長頁：已上鎖單元逐一解鎖、這冊重來（都要家長密碼）----------
   function lockedList() {
-    const S = snap(), out = [], seen = {};
-    S.ps.forEach(p => p.items.forEach(u => { if (seen[u.key]) return; seen[u.key] = 1; const st = state(u.key); if (st.locked) out.push({ key: u.key, title: st.title, n: st.n, book: st.book }); }));
+    const S = snap(), out = [], seen = {}, KG = window.KidsGrades, see = k => !KG || !KG.allowed || KG.allowed('', k);   // 帳號鎖定年級：別的年級的不列
+    S.ps.forEach(p => p.items.forEach(u => { if (seen[u.key] || !see(u.key)) return; seen[u.key] = 1; const st = state(u.key); if (st.locked) out.push({ key: u.key, title: st.title, n: st.n, book: st.book }); }));
     return out;
   }
   function parentHtml() {

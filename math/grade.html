@@ -316,8 +316,9 @@ function fixLink(f) {
   if (!f) return '';
   var m = /^(g\d[ab]\d+)#(.+)$/.exec(f);
   if (m && !MGL.has(m[1])) return '';   // 國二、國三那個單元還沒做好：只給說明，不放連結
-  if (!m) return ' <a class="fix" href="' + esc(f) + '" target="_blank" rel="noopener">🔗 去練習</a>';
+  if (!m) return !kgOk(f.replace(/\.html.*$/, '')) ? '' : ' <a class="fix" href="' + esc(f) + '" target="_blank" rel="noopener">🔗 去練習</a>';
   var lab = /^steps-/.test(m[2]) ? '🎞️ 看步驟動畫' : /^w-/.test(m[2]) ? '🧩 開互動' : '📖 回看重點';
+  if (!kgOk(m[1])) return '';
   if (m[1] === UID) return ' <a class="fix" href="#' + esc(m[2]) + '" data-fix="' + esc(m[2]) + '">' + lab + '</a>';
   return ' <a class="fix" href="grade.html?u=' + m[1] + '#' + esc(m[2]) + '" target="_blank" rel="noopener">' + lab + '</a>';
 }
@@ -429,7 +430,9 @@ function mountLearn() { if (!window.G7UI || !G7UI.mount) return; Array.prototype
 // 關 0＝先備小測（g7a9-x1～x8，8 題對 6 題就過；沒過給前置頁連結，規格 §6-2、§6-3）；gate 0 不能用 || 1 補預設
 function gateNo(q) { return q.gate == null ? 1 : q.gate; }
 function gateDone(qs) { return M.gatePass(qs, ldOk()); }
-var PRE_LINKS = '<p class="muted pre-l">還沒過？先複習：<a href="balance.html" target="_blank" rel="noopener">⚖️ 天平（□ 是多少）</a>、<a href="fracadd.html" target="_blank" rel="noopener">分數加減</a>、<a href="grade.html?u=g6b1" target="_blank" rel="noopener">六下 小數與分數的計算</a>、<a href="grade.html?u=g6a3" target="_blank" rel="noopener">六上 數量關係</a></p>';
+// 帳號鎖定年級：這個單元看不看得到（沒鎖定＝都看得到）
+function kgOk(id) { var k = KG(); return !k || !k.allowed || k.allowed('math', id); }
+var PRE_LINKS = !['balance', 'fracadd', 'g6b1', 'g6a3'].every(kgOk) ? '' : '<p class="muted pre-l">還沒過？先複習：<a href="balance.html" target="_blank" rel="noopener">⚖️ 天平（□ 是多少）</a>、<a href="fracadd.html" target="_blank" rel="noopener">分數加減</a>、<a href="grade.html?u=g6b1" target="_blank" rel="noopener">六下 小數與分數的計算</a>、<a href="grade.html?u=g6a3" target="_blank" rel="noopener">六上 數量關係</a></p>';
 function gateQ(Q) { return '<div class="gq" data-q="' + Q.id + '">' + ctxHTML(Q.ctx) + qHTML(Q) + '<p class="msg" role="status" aria-live="polite"></p><div class="row"><button type="button" class="btn primary" data-gok="' + Q.id + '">確定</button></div></div>'; }
 function gatesHTML() {
   var by = {}, gs = []; M.checks(UID).forEach(function (q) { var g = gateNo(q); if (!by[g]) { by[g] = []; gs.push(g); } by[g].push(q); });
@@ -470,7 +473,7 @@ function setupHTML(Q) {
 }
 function pQ() {
   var Q = P.items[P.idx], su = !!Q.setupOpts; P.done = false; P.step = su ? 1 : 2; P.setupE = null;
-  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(Q.b || M.label(Q.u)) + '　' : P.daily ? '🧮 每日四則運算　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span>' + (Q.ext ? '<span class="ext" title="可能超出課本範圍的延伸題，段考複習和單元測驗不出">延伸</span>' : '') + '<span class="muted">答對 ' + P.ok + ' 題</span></div>' +
+  $('prac').innerHTML = '<div class="prog">' + (P.mk ? '📕 錯題練習　' + esc(!kgOk(Q.u) ? '四則運算' : Q.b || M.label(Q.u)) + '　' : P.daily ? '🧮 每日四則運算　' : '') + '<span>第 ' + (P.idx + 1) + ' / ' + P.items.length + ' 題</span>' + (Q.ext ? '<span class="ext" title="可能超出課本範圍的延伸題，段考複習和單元測驗不出">延伸</span>' : '') + '<span class="muted">答對 ' + P.ok + ' 題</span></div>' +
     '<div class="card" id="p-card">' + ctxHTML(Q.ctx) + (su ? '<p class="q-text">' + html(Q.q) + '</p>' + (Q.svg || '') + setupHTML(Q) + '<div id="p-ans" hidden><p class="muted" style="margin:8px 0 0">第 2 步：算出答案</p>' + inputHTML(Q) + '</div>' : qHTML(Q)) + '<p class="msg" id="p-msg" role="status" aria-live="polite"></p><div class="row" id="p-row"><button type="button" class="btn primary big" id="p-ok">確定</button></div></div>';
   var f = $('p-card').querySelector('input'); if (f && !su) try { f.focus({ preventScroll: true }); } catch (e) { }
   window.scrollTo(0, 0);
@@ -643,9 +646,10 @@ if (MK) {
   if (onlyT) items = items.filter(function (Q) { return tOf(Q.id) === onlyT; });
   else if (kg && kg.only) items = kg.only(items, function (Q) { return tOf(Q.id); }, { subject: 'math' });   // 🏝️ 沒帶 &t=：只出目前這座島的（12-04 再追加：國二島不借國一）
   else if (viewT) items = items.filter(function (Q) { return tOf(Q.id) === viewT; }).concat(items.filter(function (Q) { return tOf(Q.id) !== viewT; }));
+  if (kg && kg.allowed) items = items.filter(function (Q) { return kg.allowed('math', Q.id); });   // 帳號鎖定年級：五、六年級同一座島，再照冊別分
   items = items.slice(0, 30);
   document.title = '數學錯題練習';
-  $('title').textContent = items.some(function (Q) { return /^g[89]/.test(Q.u); }) ? '📕 數學錯題練習' : items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（五上～國一）' : '📕 數學錯題練習（五上～六下）';   // 12-07c 五上整冊上線（12-06d）：標題改成從五上起算（原本只寫線對稱和五下起），同 grades.js 島的年級範圍寫法
+  $('title').textContent = items.some(function (Q) { return /^g[89]/.test(Q.u); }) ? '📕 數學錯題練習' : items.some(function (Q) { return M.track(Q.u) !== 'G5'; }) ? '📕 數學錯題練習（五上～國一）' : '📕 數學錯題練習（五上～六下）'.replace('五上～六下', kg && kg.g5Range ? kg.g5Range() : '五上～六下');   // 12-07c 五上整冊上線（12-06d）：標題改成從五上起算（原本只寫線對稱和五下起），同 grades.js 島的年級範圍寫法
   $('lede').textContent = '答錯過的題目再做一次。同一題連續答對 3 次就會畢業 🎓';
   $('prac').hidden = false;
   P = { items: items, idx: 0, ok: 0, grad: 0, mk: true };   // 練習額度在錯題庫按「只練錯題」時已經算過
@@ -653,7 +657,7 @@ if (MK) {
 } else if (DAILY) {
   document.title = '每日四則運算 5 題';
   $('title').textContent = '🧮 今天的四則運算 5 題';
-  $('lede').innerHTML = '5 種題型各 1 題（五上單元八 整數四則運算），同一天都是這 5 題。答錯會看到解說、收進 📕 錯題本。<span class="pend">以學校課本為準</span>';
+  $('lede').innerHTML = '5 種題型各 1 題（' + (kgOk('g5a8') ? '五上單元八 ' : '') + '整數四則運算），同一天都是這 5 題。答錯會看到解說、收進 📕 錯題本。<span class="pend">以學校課本為準</span>';
   $('prac').hidden = false; $('prac').innerHTML = '<div class="card center"><p>題目準備中…</p></div>';
   document.addEventListener('DOMContentLoaded', dStart);   // 等 kids-auth.js 載入再檢查登入（同 ?tab=）
 } else if (BK && M.ready(BK.id)) {

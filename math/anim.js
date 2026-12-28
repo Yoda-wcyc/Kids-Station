@@ -216,8 +216,9 @@
     const $ = id => document.getElementById(id), id = (/[?&]id=([A-Z]{1,2})(?:&|$)/.exec(location.search) || [])[1], M = id && META[id], S = id && A.segs[id];
     const reduce = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
     const list = g => 'anim.html' + (g > 5 ? '?g=' + g : ''), NM = { 5: '', 7: '國一', 8: '國二', 9: '國三' };
+    const kg = () => { try { const G = window.KidsGrades || window.top.KidsGrades; return G && G.allowed ? G : null; } catch (e) { return null; } };   // 帳號鎖定年級（清單只列看得到的冊）
     if (!M) {   // 清單：只列一座島（?g=7／8／9；沒寫＝五六年級），不載任何一段的檔
-      const g = +(/[?&]g=([789])(?:&|$)/.exec(location.search) || [0, 5])[1], seen = load().seen, V = A.vols(g), left = v => v.ks.some(k => !seen[k]), last = Object.keys(seen).filter(k => META[k] && META[k].g === g).sort((a, b) => seen[b] - seen[a])[0];
+      const g = +(/[?&]g=([789])(?:&|$)/.exec(location.search) || [0, 5])[1], seen = load().seen, KG = kg(), V = A.vols(g).filter(v => !KG || KG.allowed('math', v.n)), left = v => v.ks.some(k => !seen[k]), last = Object.keys(seen).filter(k => META[k] && META[k].g === g).sort((a, b) => seen[b] - seen[a])[0];
       const on = V.find(v => v.ks.includes(last) && left(v)) || V.find(left) || V[0];   // 先打開最近在看的那一冊；看完了或沒看過＝第一個還沒看完的
       if (NM[g]) $('title').textContent = document.title = '🎬 ' + NM[g] + '數學動畫';
       $('lede').textContent = V.length ? '按「下一步」一步一步看，最後有 1 題練習，答對就打 ✓。' : '還沒有動畫。';

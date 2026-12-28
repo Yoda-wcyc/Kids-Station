@@ -40,7 +40,7 @@
   const GRADED = ['chinese', 'math', 'social', 'science', 'english'], PORT = ['history', 'geo', 'ai', 'game', 'finance'];   // PORT＝港口那幾區（12-04 再追加：只在五六年級島，grades.js G5_ONLY）
   const THEME = G.KidsIslandThemes || { g5: { pal: {}, sea: '#74cbe0', shal: '#b5ebee', grass: '#8fd16a', forest: '#79c25e' } }, ART = G.KidsIslandArt || { tree: {}, mark: {} }, no = () => '';   // 外觀表＋畫法（island-themes.js，要先載入；沒載到＝素色島，不壞）
   // 這科開放的冊：國小（一律開）＋登記檔 ready 的冊＋只有動畫的冊（e.anim：國二、國三數學）；冊碼交給 only() 認島
-  const openBooks = (k, KG) => ['g5a'].concat(...KG.entries(k).map(e => (e.books || []).filter(b => KG.bookReady(e, b) || e.anim).map(b => b.id)));
+  const openBooks = (k, KG) => ['g5a', 'g6a'].concat(...KG.entries(k).map(e => (e.books || []).filter(b => KG.bookReady(e, b) || e.anim).map(b => b.id)));
   // 島有哪些年級的內容（只算已開放的冊）：null＝不分年級（共用港口）
   const islTracks = (k, KG) => (!KG || KG.SHARED.indexOf(k) >= 0 ? null : openBooks(k, KG).map(KG.bookTrack).filter((t, i, a) => a.indexOf(t) === i));
   // 這座島畫哪些小島：[{k}]；這座島沒有開放內容的科不畫（12-04 再追加：三座島各自獨立，港口那幾區只在五六年級島、國二數學不借用國一）
@@ -374,7 +374,7 @@
   }
 
   // ---------- 導覽（3 步，看過記在本機；按 ？ 可以再看） ----------
-  const TOUR = [['🏝️', '歡迎來到學習島！', '每一座小島是一個科目。點一座島，鏡頭會飛過去，旁邊出現這座島可以玩的活動。最上面的「五六年級島｜國一島｜國二島｜國三島」可以換島。'],
+  const TOUR = [['🏝️', '歡迎來到學習島！', '每一座小島是一個科目。點一座島，鏡頭會飛過去，旁邊出現這座島可以玩的活動。' + (isls => isls.length > 1 ? `最上面的「${isls.join('｜')}」可以換島。` : '')(KG() ? KG().ISLANDS.filter(x => KG().TRACKS.indexOf(x.track) >= 0).map(x => x.name) : ['五六年級島', '國一島', '國二島', '國三島'])],
     ['🚩', '今天的任務在哪裡？', '島上插著「！」旗的是今天要做的任務，做完會變成「✓」。🦉 貓頭鷹會停在下一個任務旁邊，點牠就出發。'],
     ['☰', '找不到活動？', '按上面的「☰ 清單」可以看全部活動、打字搜尋。學得越多，島會越來越熱鬧喔！按「？」可以再看一次導覽。']];
   function tour(i) {

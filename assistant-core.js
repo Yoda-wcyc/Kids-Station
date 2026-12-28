@@ -31,10 +31,11 @@
   function gradeOf(snap) {
     const g = obj(snap.grade), KG = KGx(), view = g.view || 'G5', off = Array.isArray(g.off) ? g.off : [], only = !!g.only && view !== 'G5';
     const tr = (k, u) => { try { return KG ? KG.trackOf(k, u.key) : ''; } catch (e) { return ''; } };
+    const see = (k, id) => !KG || !KG.allowed || KG.allowed(k, id);   // 帳號鎖定年級：別的年級的單元、錯題不推
     const mine = (k, u) => { const t = tr(k, u); return !t || t === view; };
-    return { only, hide: (k, u) => off.indexOf(k + ':' + tr(k, u)) >= 0 || (only && !mine(k, u)), mine, pref: (k, xs) => { const a = xs.filter(u => mine(k, u)); return a.length ? a : xs; },
+    return { only, see, lock: !!(KG && KG.lock && KG.lock()), hide: (k, u) => off.indexOf(k + ':' + tr(k, u)) >= 0 || !see(k, u.key) || (only && !mine(k, u)), mine, pref: (k, xs) => { const a = xs.filter(u => mine(k, u)); return a.length ? a : xs; },
       mineOf: (k, o) => Object.fromEntries(Object.entries(obj(o)).filter(([id]) => mine(k, { key: id }))),
-      subj: xs => only ? xs.filter(s => off.indexOf(s.k + ':' + view) < 0).map(s => (s.k === 'chinese' ? Object.assign({}, s, { name: '國文' }) : s)) : xs };
+      subj: xs => only || (KG && KG.lock && KG.lock() && view !== 'G5') ? xs.filter(s => off.indexOf(s.k + ':' + view) < 0).map(s => (s.k === 'chinese' ? Object.assign({}, s, { name: '國文' }) : s)) : xs };
   }
 
   // ================= 可調常數（優先順序規則） =================
@@ -194,7 +195,7 @@
     const GR = gradeOf(snap);   // 看不到的年級拿掉；目前檢視年級的單元排前面（穩定排序，下面「只算到練過的最後一冊」也照這個順序）
     built.forEach(s => { const us = (s.units || []).filter(u => !GR.hide(s.k, u)); out[s.k] = us.filter(u => GR.mine(s.k, u)).concat(us.filter(u => !GR.mine(s.k, u))); });
     // 國語：沒載入目錄（首頁）→ 用完成篇數當一個大單元（國中主年級的家長摘要不放：那是國小國語）
-    if (!out.chinese && !GR.only) {
+    if (!out.chinese && !GR.only && GR.see('chinese', 'zh:all')) {
       const d = obj(obj(ctx.done).zh), zl = obj(snap.zhLocal), n = new Set(Object.keys(d).concat(Object.keys(zl).filter(k => obj(zl[k]).done))).size;
       out.chinese = [{ key: 'zh:all', title: '閱讀素養 300 篇', href: 'index.html#s/chinese/reading', status: n >= ZH_TOTAL ? 'done' : n ? 'doing' : 'todo', pct: Math.min(100, Math.round(n / ZH_TOTAL * 100)),
         checklist: [{ label: `讀完一篇再一篇（已完成 ${n} 篇）`, ok: n >= ZH_TOTAL, detail: '' }] }];
@@ -274,7 +275,8 @@
     snap = snap || {};
     const now = +snap.now || Date.now(), today = dayIdx(now), ctx = obj(snap.ctx), GR = gradeOf(snap);
     // 家長摘要（only）：錯題只算主年級的（同錯題本的島）、科目只列這個年級做好的（SUBJ_）；沒有 only＝照舊
-    const mk = GR.only ? Object.fromEntries(Object.keys(obj(snap.mk)).map(k => [k, GR.mineOf(k, snap.mk[k])])) : obj(snap.mk), keMk = GR.only ? GR.mineOf('english', snap.keMk) : obj(snap.keMk);
+    const sees = (k, o) => GR.lock ? Object.fromEntries(Object.entries(obj(o)).filter(([id]) => GR.see(k, id))) : o;
+    const mk = GR.lock ? Object.fromEntries(Object.keys(obj(snap.mk)).map(k => [k, sees(k, GR.only ? GR.mineOf(k, snap.mk[k]) : snap.mk[k])])) : GR.only ? Object.fromEntries(Object.keys(obj(snap.mk)).map(k => [k, GR.mineOf(k, snap.mk[k])])) : obj(snap.mk), keMk = sees('english', GR.only ? GR.mineOf('english', snap.keMk) : obj(snap.keMk));
     const A = activity(snap), U = units(snap), LK = lockOf(snap), SUBJ_ = GR.subj(SUBJ), CN = (SUBJ_.find(s => s.k === 'chinese') || SBY.chinese).name;
     const allDays = new Set(); SK.forEach(k => A[k].days.forEach(d => allDays.add(d)));
     const isNew = !allDays.size && SK.every(k => U[k].every(u => u.status === 'todo')) && !live(keMk).length && SK.every(k => !live(mk[k]).length);
@@ -325,7 +327,7 @@
     }
     // 社會／自然〈📄 單元測驗〉最近一次 < EXAM_WEAK 分 → 列為弱點（同單元已有錯題組就併進去）
     { const ex = obj(snap.exam);
-      Object.keys(ex).forEach(key => { const m = /^(social|science):([a-z0-9]+)$/.exec(key), sc = num(obj(ex[key]).last); if (!m || sc == null || sc >= RULES.EXAM_WEAK) return;
+      Object.keys(ex).forEach(key => { const m = /^(social|science):([a-z0-9]+)$/.exec(key), sc = num(obj(ex[key]).last); if (!m || sc == null || sc >= RULES.EXAM_WEAK || !GR.see(m[1], m[2])) return;
         const k = m[1], u = m[2], i = mmIdx(k, u); if (i < 0) return;
         const g = groups.find(x => x.k === k && x.kind === 'mm' && x.unit === u);
         if (g) g.exam = sc;

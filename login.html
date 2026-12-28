@@ -73,8 +73,9 @@ html[data-kt=night] select.inp{background-image:url("data:image/svg+xml,%3Csvg x
     <label class="fld"><span>再打一次密碼</span><span class="pw"><input class="inp" type="text" name="password2" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" required><button type="button" class="btn eye" data-eye aria-label="隱藏密碼" aria-pressed="true">🙈 隱藏</button></span></label>
     <div class="two">
       <label class="fld"><span>你幾歲？</span><select class="inp" name="age" required><option value="">請選擇</option></select></label>
-      <label class="fld"><span>你讀幾年級？</span><select class="inp" name="grade" required><option value="">請選擇</option></select></label>
+      <label class="fld"><span>你讀幾年級？</span><select class="inp" name="grade" required aria-describedby="g-note"><option value="">請選擇</option></select></label>
     </div>
+    <p class="muted" id="g-note" style="margin:-4px 0 14px">註冊後只會看到這個年級的課程，請選正確。</p>
     <label class="agree"><input type="checkbox" name="consent" required><span>爸爸或媽媽已經同意我註冊小朋友學習站</span></label>
     <p class="links muted" style="margin:-6px 0 14px"><a href="terms.html" target="_blank" rel="noopener">📄 看使用條款</a></p>
     <details class="terms"><summary>📄 給爸爸媽媽看的說明</summary><ul>
@@ -85,6 +86,7 @@ html[data-kt=night] select.inp{background-image:url("data:image/svg+xml,%3Csvg x
       <li>練習紀錄存在這台裝置的瀏覽器裡（「裝置同步」是另外的功能，跟帳號分開）。</li>
       <li>完整內容與刪除帳號的方式，請看<a href="terms.html" target="_blank" rel="noopener">使用條款與隱私權說明</a>。</li>
     </ul></details>
+    <p class="center" id="g-pick" role="status" style="margin:0 0 10px;font-weight:700" hidden></p>
     <button class="btn primary big wide" type="submit">註冊並開始 🚀</button>
   </form>
 
@@ -130,6 +132,9 @@ html[data-kt=night] select.inp{background-image:url("data:image/svg+xml,%3Csvg x
   var fr = $('#f-register');
   for (var a = 4; a <= 15; a++) fr.age.add(new Option(a + ' 歲', String(a)));
   A.grades.forEach(function (g) { fr.grade.add(new Option(g[1], g[0])); });
+  // 送出前再看一次選了幾年級（四年級以下、其他看五年級課程，見後端 grade_now）
+  function pick() { var g = fr.grade.value, p = $('#g-pick'); p.hidden = !g; p.textContent = g ? '你選的是「' + A.gradeText(g) + '」' + (/^(G5|G6|J\d)$/.test(g) ? '，註冊後看' + A.gradeText(g) + '的課程。' : '，註冊後先看五年級的課程。') : ''; }
+  fr.grade.addEventListener('change', pick); pick();
   var forms = document.querySelectorAll('form');
   if (!A.configured()) { $('#notready').hidden = false; forms.forEach(function (f) { f.querySelectorAll('input,button').forEach(function (x) { x.disabled = true; }); }); return; }
   var m = A.member();

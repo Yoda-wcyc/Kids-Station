@@ -121,7 +121,7 @@
   var ymdhm = function (t) { var x = new Date(t), p = function (n) { return ('0' + n).slice(-2); }; return x.getFullYear() + '/' + p(x.getMonth() + 1) + '/' + p(x.getDate()) + ' ' + p(x.getHours()) + ':' + p(x.getMinutes()); };
   var nQ = function (p) { return p.sections.reduce(function (n, s) { return n + s.count; }, 0); };
   function recent() {
-    var L = KP.store.list();
+    var L = KP.store.list().filter(KP.mine);
     return '<section class="card" id="pmRecent"><h2>🗂️ 最近出的考卷 <small class="pm-cnt">只存在這台裝置，最多 ' + KP.store.MAX + ' 份</small></h2>'
       + (L.length ? '<ul class="pm-list">' + L.map(function (p) {
         return '<li class="pm-li"><div class="pm-lt"><b>' + esc(p.title) + '</b><small>' + esc(islName(p.isl) + '・' + subjName(p.subj, p.isl) + '・' + nQ(p) + ' 題・' + ymdhm(p.created)) + '</small></div>'

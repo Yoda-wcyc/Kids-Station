@@ -13,6 +13,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var L = function (i) { return String.fromCharCode(65 + i); };
   var ISL = { g5: '國小五、六年級', g7: '國中一年級', g8: '國中二年級', g9: '國中三年級' };
+  if (W.KidsGrades && W.KidsGrades.g5Name() !== '五六年級') ISL.g5 = '國小' + W.KidsGrades.g5Name();   // 帳號鎖定年級才有 KidsGrades（data-gate）
   var SUBJ = { english: '英文', math: '數學', science: '自然', social: '社會' };
   var NOTE = { listen: '🔊 請播放聽力（用「聽力播放」頁），每題念兩次。', tf: '對的畫「○」，錯的畫「✕」。', multi: '複選題要全部選對才給分；多格題每一格都要對。', match: '把代號寫在括號裡。', calc: '把算式寫在框裡，答案寫在橫線上。' };
   var TF = '⭕ 對,❌ 錯', PAREN = '<span class="paren">(　　)</span>';
@@ -128,6 +129,7 @@
     app.after(own);
     ui.ready = false; ui.err = ''; ui.gate = ''; ui.answer = /[#&]answer=1(&|$)/.test(h);
     if (!p) return fail('這個考卷連結打不開', '連結可能不完整（複製時少了一段），或不是考卷連結。請回「我要出考卷」，從「最近出的考卷」重新打開，或重新出一份。');
+    if (!KP.mine(p)) { app.innerHTML = W.KidsGrades.blockHtml('../index.html#home'); return; }
     ui.paper = p;
     var sw = $('pr-sw');
     if (!ui.answer) ui.unlocked = false;   // 回到考卷就重新上鎖：孩子拿到裝置按「看答案卷」要再輸入

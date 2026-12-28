@@ -17,7 +17,9 @@
 (function () {
   'use strict';
   var ER = window.EnReading, QK = window.QuizKit, TTS = window.GeptTTS || null;
-  var ARTS = window.DATA_ER || [], MAIN = ER.seq(ARTS), JA = ER.jArts(ARTS), ORDER = ER.order(MAIN);
+  var GK = window.KidsGrades && KidsGrades.allowed ? KidsGrades : null;
+  function seeA(id) { return !GK || GK.allowed('english', id); }   // 帳號鎖定年級：國中文章照學期，別的年級的不列、不能開（沒鎖定＝都可以）
+  var ARTS = window.DATA_ER || [], MAIN = ER.seq(ARTS), JA = ER.jArts(ARTS).filter(function (a) { return seeA(a.id); }), ORDER = ER.order(MAIN);
   var box = document.getElementById('er');
   var P = new URLSearchParams(location.search), AID = P.get('a') || '', MK = P.get('mistakes') === '1', PREVIEW = P.get('preview') === '1';
   // 📖 每日一篇（12-06c）：?daily=1＝每日清單「📖 英文閱讀」的入口 → 直接開今天這座島挑的那一篇（ER.daily：同一級、用到最多目前這一冊課本的字）；照順序的鎖只對這一篇放行
@@ -36,7 +38,7 @@
       var KG = window.KidsGrades, isl = KG ? KG.island() : 'g5', now = Date.now(), tr = function (a) { return ER.isJ(a) ? ER.jTerm(a.id).g : 'G5'; };   // 文章的年級：j 級照學期（JT.g），其他＝五六年級
       var arts = KG ? KG.only(ARTS, tr, { island: isl }) : ARTS.filter(function (a) { return !ER.isJ(a); });
       var track = KG ? (KG.ISLANDS.filter(function (x) { return x.id === isl; })[0] || {}).track : 'G5';
-      var book = ER.bookOf(window.ER_BOOKS || [], track, KG ? KG.bookTrack : function () { return 'G5'; }, learnedUnits(), now);
+      var book = ER.bookOf((window.ER_BOOKS || []).filter(function (b) { return !GK || GK.allowed('english', b.book); }), track, KG ? KG.bookTrack : function () { return 'G5'; }, learnedUnits(), now);
       return ER.daily(arts, ld(), { seed: ER.dayOf(now) + '|' + isl, now: now, book: book, stems: window.GeptCore && GeptCore.stems });
     } catch (e) { return null; }
   }
@@ -66,7 +68,7 @@
     return c === false;
   }
   function mkRec(id, ok, p) { try { return window.KidsMistakes ? KidsMistakes.record(ER.MK_SUBJ, id, !!ok, p) : null; } catch (e) { return null; } }
-  function mkList() { try { return window.KidsMistakes ? KidsMistakes.list(ER.MK_SUBJ, ER.MK_U) : []; } catch (e) { return []; } }
+  function mkList() { try { return window.KidsMistakes ? KidsMistakes.list(ER.MK_SUBJ, ER.MK_U).filter(function (e) { return seeA(String(e.id).split(':')[1]); }) : []; } catch (e) { return []; } }
   // 每日清單「英文閱讀 1 篇」：第一次完成一篇 → dd 代碼 b（kids-daily.js FIN.er）
   function finishDaily(fresh) { try { if (window.KidsDaily && KidsDaily.finish) KidsDaily.finish('er', fresh); } catch (e) { } }
   // 年級：J1／J2 才看 j 級書架（回傳 'J1'／'J2'，其他＝null；KidsGrades 是 WP0 的 ../grades.js；還沒載到就讀 ke_settings.gview）
@@ -306,5 +308,6 @@
   window.addEventListener('storage', function (e) { if (e.key === ER.KEY || e.key === 'kids_mistakes' || e.key === null) onSynced(); });
 
   window.ERPage = { state: function () { return R; }, arts: ARTS, order: ORDER, jorder: JA, jView: jView, home: home, ld: ld };
-  if (MK) mkView(); else if (AID) artView(ER.find(ARTS, AID)); else home();
+  if (AID && !seeA(AID)) box.innerHTML = GK.blockHtml('../index.html#home');
+  else if (MK) mkView(); else if (AID) artView(ER.find(ARTS, AID)); else home();
 })();

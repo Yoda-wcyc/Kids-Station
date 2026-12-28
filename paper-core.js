@@ -287,8 +287,11 @@
     remove: function (id) { return store.put(store.raw().filter(function (x) { var d = decode(x); return d && d.id !== id; })); }
   };
 
+  // 帳號鎖定年級：這份卷子有別的年級的單元＝不列、不能寫（沒鎖定、沒載 grades.js＝都可以）
+  function mine(p) { var KG = root.KidsGrades; return !KG || !KG.lock || !KG.lock() || p.sections.every(function (s) { return s.qs.every(function (q) { return KG.allowed('', q[0]); }); }); }
+
   var KP = { CATS: CATS, CAT_NAME: CAT_NAME, OFFLINE: OFFLINE, N_DEF: N_DEF, LISTEN_N: LISTEN_N, unitOf: unitOf, scope: scope, avail: avail, liveIds: liveIds, points: points,
-    make: make, resolve: resolve, score: score, listenScript: listenScript, encode: encode, decode: decode, store: store };
+    make: make, resolve: resolve, score: score, listenScript: listenScript, encode: encode, decode: decode, store: store, mine: mine };
   root.KidsPaper = KP;
   if (typeof module !== 'undefined' && module.exports) module.exports = KP;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -44,19 +44,28 @@
   var nowSec = function () { return Math.floor(Date.now() / 1000); };
   function isLoggedIn() { var t = token(); if (!t) return false; var e = exp(); return !e || e > nowSec(); }
   function member() { if (!isLoggedIn()) return null; var m = readMember(); if (!m) return null; var o = {}; Object.keys(m).forEach(function (k) { if (k !== 'exp') o[k] = m[k]; }); return o; }
+  // ---------- 帳號鎖定年級（12-27；規則在 grades.js lock()）：grade_lock、grade_now、grades_open 跟著會員資料存 ----------
+  var GRADE_F = ['grade_lock', 'grade_now', 'grades_open'], NOW = ['G5', 'G6', 'J1', 'J2', 'J3'];
+  // 年級變高（8/1 升級）→ 記 grade_up，下次進站提示一次（四年級以下、「其他」註冊的不提示）；年級改了 → 畫面重畫
+  function gradeMark(old, m) { if (old && old.grade_lock === true && m.grade_lock === true && NOW.indexOf(m.grade) >= 0 && (old.grade_up || NOW.indexOf(m.grade_now) > NOW.indexOf(old.grade_now))) m.grade_up = 1; }
+  function gradeEv(old, m) { var f = function (x) { return JSON.stringify(GRADE_F.map(function (k) { return x && x[k]; })); }; if (f(old) !== f(m)) try { window.dispatchEvent(new Event('kids-grade-changed')); } catch (e) { } }
+  // 換帳號：上一個帳號選的年級（ke_settings.gview／gtrack）不留給下一個人
+  function gradeClear() { try { var s = JSON.parse(get('ke_settings') || 'null'); if (s && (s.gview || s.gtrack)) { delete s.gview; delete s.gtrack; set('ke_settings', JSON.stringify(s)); } } catch (e) { } }
   function saveSession(res) {
     if (!res || !res.token) return false;
-    var m = Object.assign({}, res.member || {}); m.exp = +res.exp || jwtExp(res.token) || 0;
+    var m = Object.assign({}, res.member || {}), old = readMember(), same = !!token() && tokenSub(token()) === tokenSub(res.token); m.exp = +res.exp || jwtExp(res.token) || 0;
+    if (same) gradeMark(old, m); else if (m.grade_lock === true) gradeClear();
     var ok = set(K_JWT, String(res.token)) && set(K_MEMBER, JSON.stringify(m));
-    refreshWidget();
+    refreshWidget(); gradeEv(old, m);
     return ok;
   }
   function logout() {
+    var old = readMember(); if (old && old.grade_lock === true) gradeClear();
     del(K_JWT); del(K_MEMBER); del(K_QUOTA); del(K_VCHK);
     // 帳號自動同步：登出就清掉這台的同步碼（學習紀錄 ke_log 等留在本機）；sync.js 在記憶體裡的狀態也一起清
     del('ke_sync');
     [window, topWin()].forEach(function (w) { try { if (w && w.KESync && typeof w.KESync.unpair === 'function') w.KESync.unpair(); } catch (e) { } });
-    refreshWidget();
+    refreshWidget(); gradeEv(old, null);
   }
   function topWin() { try { if (window.top !== window && window.top.location.origin === location.origin) return window.top; } catch (e) { } return null; }
   function tokenSub(t) { try { var p = String(t || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } }
@@ -364,8 +373,10 @@
     set(K_VCHK, JSON.stringify({ sub: sub, at: now }));
     return api('memberProfile', { token: t }).then(function (r) {
       if (token() !== t) return 'changed';
-      var m = readMember() || {}; Object.assign(m, r.member || {});   // 順便更新本機會員資料（exp 不動）
-      set(K_MEMBER, JSON.stringify(m)); refreshWidget();
+      var old = readMember(), m = Object.assign({}, old, r.member || {});   // 順便更新本機會員資料（exp 不動）
+      if (r.member) GRADE_F.forEach(function (k) { if (!(k in r.member)) delete m[k]; });   // 後端退回舊版（沒有這幾欄）＝不鎖
+      gradeMark(old, m);
+      set(K_MEMBER, JSON.stringify(m)); refreshWidget(); gradeEv(old, m);
       return 'ok';
     }, function (x) {
       if (x && DEAD[x.code] === 1) return 'logged_out';   // api() 已經登出並提示

@@ -158,7 +158,7 @@
     $('#v-email').textContent = m.email || '—';
     $('#v-kid').textContent = m.child_nickname || '小朋友';
     $('#v-age').textContent = m.age ? m.age + ' 歲' : '—';
-    $('#v-grade').textContent = A.gradeText(m.grade) || '—';
+    $('#v-grade').textContent = (m.grade_lock === true ? (m.grade_now === 'G5' && !/^(G5|G6|J\d)$/.test(m.grade) ? '看五年級課程' : A.gradeText(m.grade_now)) : A.gradeText(m.grade)) || '—';
     $('#v-exp').textContent = fmt(A.exp());
   }
   if (!A.configured()) { showOut('會員系統還在準備中，現在不用登入也可以練習和玩遊戲喔！'); $('#out-go').hidden = true; return; }

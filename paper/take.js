@@ -19,6 +19,7 @@
   // ---------- 載題庫 → 重組卷子 ----------
   function boot() {
     if (!PAPER) return box('<p>這份考卷的連結打不開（可能少複製了一段）。請家長從「我要出考卷」再分享一次連結。</p><div class="tk-row">' + HOME + '</div>', true);
+    if (!KP.mine(PAPER)) { app.innerHTML = window.KidsGrades.blockHtml('../index.html#home'); return; }
     box('<p>📚 準備題目中…</p>');
     var keys = []; PAPER.sections.forEach(function (s) { s.qs.forEach(function (q) { if (keys.indexOf(q[0]) < 0) keys.push(q[0]); }); });
     EX.loadFor(keys.map(KP.unitOf).filter(Boolean), '../').then(function () {

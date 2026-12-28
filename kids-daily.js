@@ -71,7 +71,7 @@
   //   M8_FROM 要設成「上線那天的隔天」（同 FIN_FROM）：上線當天已經做完的清單、過去的日子都不會多一項、變成沒完成
   const JH_OFF = { J1: ['history', 'geo', 'finance'], J2: ['history', 'geo', 'finance', 'math'] }, M8_FROM = '261224';
   //   註冊國三的孩子主年級也是 J2（grades.js mainOk：國三還不能當主年級）→ 清單照舊不列數學
-  const regJ3 = () => { try { return JSON.parse(G.localStorage.getItem('kids_member')).grade === 'J3'; } catch (e) { return false; } };
+  const regJ3 = () => { try { const m = JSON.parse(G.localStorage.getItem('kids_member')); return (m.grade_lock === true ? m.grade_now : m.grade) === 'J3'; } catch (e) { return false; } };
   const jhOff = (main, day) => (main === 'J2' && day >= M8_FROM && !regJ3() ? JH_OFF.J1 : JH_OFF[main]);
   // 12-04e 家長頁：國中主年級的「國語」叫國文（同 subjects.js、grades.js 的國文卡）；這週報告各科表只列這個年級做好的科（KidsGrades.ready）
   const SNAME = (s, main) => (s[0] === 'chinese' && JHN[main] ? '國文' : s[2]);
@@ -738,6 +738,14 @@
   // track（第 5 個，GRADE_SWITCH_SPEC §1-7）：這一題的年級（'J1'…）；比主年級高（KidsGrades.isPrep）＝先修 → 另記 y。不傳＝G5，行為不變
   const KG = () => G.KidsGrades || null;
   const isPrepT = t => { try { return !!(t && KG() && KG().isPrep(t)); } catch (e) { return false; } };
+  // 帳號鎖定年級：報告、⭐ 頁不列別的年級的單元（紀錄不動）；看不到五上的（六年級）把每日四則運算（記在 mg:g5a8）換個名字留著
+  const gLock = () => { const g = KG(); return g && g.lock && g.lock() ? g : null; };
+  function rangeNow() {
+    const R = ld(K_RANGE, {}), g = gLock(); if (!g) return R;
+    const d = {}; Object.keys(obj(R.d)).forEach(day => { d[day] = {}; Object.keys(obj(R.d[day])).forEach(sk => { const S = obj(R.d[day][sk]), T = d[day][sk] = {}; Object.keys(S).forEach(id => { if (g.allowed(sk, id)) T[id] = S[id]; else if (id === 'mg:g5a8' && g.allowed(sk, 'ops-daily')) T['ops-daily'] = S[id]; }); }); });
+    return Object.assign({}, R, { d, u: Object.assign({}, R.u, { 'ops-daily': '四則運算' }) });
+  }
+  function mkNow(all) { const g = gLock(); return g ? Object.fromEntries(Object.entries(obj(all)).map(([sk, b]) => [sk, Object.fromEntries(Object.entries(obj(b)).filter(([id]) => g.allowed(sk, id)))])) : all; }
   const mainT = () => { try { return KG() ? KG().main() : 'G5'; } catch (e) { return 'G5'; } };
   // unit（第 6 個，12-03）：{id, name} 這一題的單元／章節（id 跟 kids-lock 的單元 key 一樣，例 'mg:g5b3'、'tb:hanlin-5-u1'、'jc:hl-g7a-u2'）；進本機練習範圍 kids_daily_range（d、u、c 不同步）
   //   12-11a：地理、歷史、財商另記進 kids_daily_range.s（會同步＝du，見 duTok；地理要多給 q＝題目 id 才分得出第幾組）
@@ -841,7 +849,7 @@
   function goalHtml() { try { const main = mainT(); const day = window.KESyncMerge.ddDay(Date.now()); return goalForm(goalOn(ld(K_GOAL, {}), day, main), true, main, day); } catch (e) { return ''; } }
   // 12-10a 卡關、錯最多的單元用的名稱：地理 GEO_UNITS、五六年級數學 MG_BOOKS、財商「第 1 級第 2 單元」，其他用練習範圍存的名稱
   function unitName(sk, id) {
-    const raw = String(id || '').replace(/^(mg|geo|fin):/, ''), KC = window.KidsCompletion;
+    const raw = String(id || '').replace(/^(mg|geo|fin):/, ''), KC = window.KidsCompletion; if (raw === 'ops-daily') return '四則運算';
     try {
       if (sk === 'geo') { const g = (KC.GEO_UNITS || []).find(x => x[0] === raw); if (g) return g[1]; }
       if (sk === 'math') { const m = /^(g[56][ab])(\d+)$/.exec(raw), b = m && (KC.MG_BOOKS || []).find(x => x[0] === m[1]); if (b && b[2][m[2] - 1]) return b[2][m[2] - 1]; }
@@ -856,7 +864,7 @@
     try { const st = G.KidsLock._snap().of(id); if (st && st.title && st.title !== id) return rgShow(st.title); } catch (e) { }
     const m = /^v(\d+)e(\d+)$/.exec(id); return m ? `第 ${m[1]} 冊第 ${m[2]} 話` : /^zh\d/.test(id) ? '閱讀文章' : /^cy/.test(id) ? '成語故事' : '';
   }
-  const dayNow = day => dayView(Object.assign(viewArgs(), { range: ld(K_RANGE, {}), name: dayName }), day);
+  const dayNow = day => dayView(Object.assign(viewArgs(), { range: rangeNow(), name: dayName }), day);
   const toIn = d => '20' + d.slice(0, 2) + '-' + d.slice(2, 4) + '-' + d.slice(4), dayTitle = v => fmtW(v.day) + (v.day === v.today ? ' 今天' : v.day === shift(v.today, -1) ? ' 昨天' : '');
   function dayHtml(day) {
     if (!loggedIn()) return `<section class="card" id="dayCard"><p>登入以後，每天做了哪些學習和練習，才會記在這裡。</p>${G.KidsAuth ? `<a class="btn primary big" href="${escH(KidsAuth.loginUrl(location.href))}">🔑 去登入</a>` : ''}</section>`;
@@ -883,7 +891,7 @@
   function weekCardHtml() {
     const SM = window.KESyncMerge, today = SM.ddDay(Date.now()), done = ld('kids_done', {}), KM = window.KidsMistakes, st = ld('kids_fin_step', {});
     return weekBoardHtml(weekBoard({ dd: ld(K, {}), log: ld('ke_log', []), agg: obj(ld('ke_agg', {})).agg, learned: ld('ke_learned', {}), today, dg: ld(K_GOAL, {}), done, full: fullNow(), main: mainT(),
-      finNeed: finHalf(done, st) ? finNeed(done, st) : '', range: ld(K_RANGE, {}), du: obj(ld(K_RANGE, {})).s, mk: ld('kids_mistakes', {}), keMk: ld('ke_mistakes', {}), unitOf: KM && KM._core ? KM._core.unitOf : null, name: (sk, id) => codeName(unitName(sk, id)), href: unitHref }));
+      finNeed: finHalf(done, st) ? finNeed(done, st) : '', range: rangeNow(), du: obj(ld(K_RANGE, {})).s, mk: mkNow(ld('kids_mistakes', {})), keMk: mkNow({ english: ld('ke_mistakes', {}) }).english, unitOf: KM && KM._core ? KM._core.unitOf : null, name: (sk, id) => codeName(unitName(sk, id)), href: unitHref }));
   }
   // 單元 id → 那個單元的頁：只用 kids-lock.js 路徑上登記的網址；沒登記（英文的主題）、還鎖著＝''（畫面只寫字）
   //   英文單字的主題＝直接出那個主題的題（app.js pLearn）；句型、片語沒有單一主題的入口
@@ -915,7 +923,7 @@
         if (isl) L.hide = (id, sk) => !!(h0 && h0(id)) || !g.only([id], x => x, { subject: sk, island: isl }).length;
         L.isls = open.map(x => ({ id: x.id, name: x.name, on: x.id === isl })).concat({ id: '', name: '全部', on: !isl });
       }
-      return rangeCard(rangeView(ld(K_RANGE, {}), today, L), today, L);
+      return rangeCard(rangeView(rangeNow(), today, L), today, L);
     } catch (e) { return ''; }
   }
   if (typeof window.addEventListener === 'function') window.addEventListener('kids:island', () => { rgIsl = null; });   // 換島：熱度圖回到跟著目前的島

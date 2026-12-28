@@ -142,7 +142,8 @@
     }
     save('ke_mistakes', m);
   }
-  const mistakeIds = () => Object.keys(S.mistakes).filter(id => !S.mistakes[id].d && E.byId[id] && (canSpeak || E.byId[id].type !== 'speak'));
+  const kgOk = id => !window.KidsGrades || KidsGrades.allowed('english', id);   // 帳號鎖定年級：看不看得到（沒鎖定＝都看得到）
+  const mistakeIds = () => Object.keys(S.mistakes).filter(id => !S.mistakes[id].d && E.byId[id] && (canSpeak || E.byId[id].type !== 'speak') && kgOk(id));
   // 🏝️ 孩子看到的題數、練習加錯題：只留目前這座島＋不分年級的（同 #mistakes）；家長頁的總數照舊用 mistakeIds
   const islIds = () => { const KM = window.KidsMistakes; return mistakeIds().filter(id => !KM || KM._core.inIsl(window.KidsGrades, 'english', id)); };
 
@@ -327,8 +328,9 @@
       + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', KI('books', '📚'), '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', PHOTO_ON);   // 直向 iPad：三顆排一排三個，四顆排兩排
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
-    const games = ((window.KidsActs || {}).game || []).map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
-    const park = !window.KidsGrades || KidsGrades.mainIsland() === 'g5';   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口
+    const KG = window.KidsGrades, isl5 = !KG || KG.mainIsland() === 'g5';
+    const games = ((window.KidsActs || {}).game || []).filter(g => isl5 || g.id !== 'scratch-td').map(g => `<a class="btn" href="${esc(g.href || '#s/game/' + g.id)}">${/^</.test(g.icon || '') ? '🎮' : g.icon} ${esc(g.title)}</a>`).join('');
+    const park = isl5 || KG.lock();   // 12-04 Yoda：遊樂園只放五六年級島 → 主年級國一、國二的首頁不放入口；12-27 鎖定年級的國中帳號換不了島 → 首頁給遊樂園（不含 Scratch 塔防）
     corner.innerHTML = (park ? `<details class="park" id="hc-park"><summary class="btn">${KI('game', '🎮')} 遊樂園</summary><div class="park-in">${games}</div></details>` : '') + `<a class="btn" id="hs-theme" href="#theme">${KI('palette', '🎨')} 換風格</a><a class="btn" id="hs-parent" href="#parent">${KI('parent', '👪')} 家長區 ${KI('lock', '🔒')}</a>`;
     if (window.KidsInstall) KidsInstall.mount(corner);   // 📲 安裝到主畫面（install-app.js；已安裝或用 App 打開就不出現）
   }
@@ -500,6 +502,7 @@
   // 國一課本（登記檔 grades/j1-english.js）：ready:false 前不對使用者顯示（直接打網址也擋）；段考模擬範圍讀 data/textbook-g7.js 的 G7.MOCKS
   const tbTrack = id => (window.KidsGrades ? KidsGrades.trackOf('english', 'tb:' + id) : 'G5');
   const tbHidden = id => { const t = tbTrack(id); return !!t && t !== 'G5' && !KidsGrades.ready('english', t); };
+  const tbBlock = id => { if (kgOk('tb:' + id)) return false; app.innerHTML = KidsGrades.blockHtml(); return true; };   // 網址指到別的年級的課：說明＋回首頁
   const MOCKS = () => (window.G7 && G7.MOCKS) || [];
   // 國一英文 done.tb（單元測驗＋段考模擬的最高分，15＋6 筆、最壞約 1.2 KB）：2026-12-03 起接國中分區 jen（原本待接國中分區、只存本機）。
   // 有 window.KidsJH（sync.js）→ KidsJH.put 寫進 kids_done.tb（走 KidsDone.record：做過幾次、單元完成橫幅、排同步照舊；同步時搬到分區、不佔主文件），
@@ -521,6 +524,7 @@
   const tbName = c => { const M = c.kind === 'mock' && MOCKS().find(m => m.id === c.tb); return M ? `${M.book} ${mockName(M)}` : ((E.tbUnit(c.tb) || {}).title || '') + (c.kind === 'kaokao' ? '・🏁 會考風格小考' : ''); };
   function pTb(sub, tab) {
     const M = MOCKS().find(m => m.id === sub);
+    if (sub && tbBlock(M ? M.units[0] : sub)) return;
     if (M) return tbMockPage(M);
     const u = sub && E.tbUnit(sub);
     if (!u || tbHidden(u.id)) return go('#s/english/learn');   // 課本單元卡改在英文科頁（學／練／考三個分頁都依冊列出）
@@ -1196,7 +1200,7 @@
     const KD = window.KidsDaily, KM = window.KidsMistakes, GT = window.KidsGameTime;
     try {
       if (id === 'report') {
-        const n = mistakeIds().length + (KM ? KM.SUBJ.reduce((s, k) => s + KM.count(k), 0) : 0);
+        const n = mistakeIds().length + (KM ? KM.SUBJ.reduce((s, k) => s + KM.list(k).filter(e => !window.KidsGrades || KidsGrades.allowed(k, e.id)).length, 0) : 0);
         // 「⚠️ 可能卡住了」有列出項目＝報告裡有 <ul id="wkStuck">（kids-daily.js weekBoardHtml）
         return { t: `錯題本 ${n} 題`, dot: !!KD && /<ul class="wk-st" id="wkStuck">/.test(KD.reportHtml()) };
       }
@@ -1236,21 +1240,22 @@
     // 壓縮過的舊紀錄（每題一筆）也算進各主題
     const agg = S.agg.agg || {};
     Object.keys(agg).forEach(id => { const m = E.byId[id]; if (!m) return; const p = per[m.tkey] || (per[m.tkey] = { k: m.tkey, n: 0, ok: 0 }); p.n += agg[id].n || 0; p.ok += agg[id].k || 0; });
-    const rows = Object.values(per).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || (p.k.split(':')[0] === 'textbook' ? '課本' : ''), n: p.n, ok: p.ok, acc: p.ok / p.n }));
+    const learned = E.learnedRows(S.learned).filter(x => kgOk(x.itemId));
+    const rows = Object.values(per).filter(p => kgOk(p.k)).map(p => ({ label: E.topicLabel(p.k), mod: KE.MODULES[p.k.split(':')[0]] || (p.k.split(':')[0] === 'textbook' ? '課本' : ''), n: p.n, ok: p.ok, acc: p.ok / p.n }));
     const pct = x => Math.round(x * 100) + '%';
     const KD = window.KidsDaily;
     return [`${KD ? KidsDaily.reportHtml() : ''}
       <details class="pg-more" id="pgMore"><summary>看更多：跟前 7 天比、每一章練多少、每天的紀錄</summary>
-      <p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本（全部的島）</a></p>
+      <p id="pgMk"><a class="btn" href="mistakes.html?all=1">📕 錯題本${window.KidsGrades && KidsGrades.TRACKS.length < 2 ? '' : '（全部的島）'}</a></p>
       ${KD ? KidsDaily.moreHtml() + KidsDaily.rangeHtml() : ''}
       ${KD ? KidsDaily.html(true) : ''}
       <section class="card"><h2>英文各主題正確率（從最低的排起）</h2><p class="muted">從開始到現在，點標題可以換排法。累計 ${S.log.length} 題・完成 ${S.progress.quizzes} 回練習・🏆 ${S.progress.stars}・英文錯題本 ${mistakeIds().length} 題</p><div class="tblwrap"><table class="tbl" id="tt"></table></div></section>
-      <section class="card"><h2>學會紀錄（${E.learnedRows(S.learned).length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section>
+      <section class="card"><h2>學會紀錄（${learned.length} 項，點標題排序）</h2><div class="tblwrap"><table class="tbl" id="lt"></table></div></section>
       ${window.KidsAssistantUI ? KidsAssistantUI.parentHtml() : ''}</details>`, () => {
       $('#pgMk a').onclick = () => { try { sessionStorage.setItem('ks_parent_all', String(Date.now())); } catch (e) { } };   // 錯題本全部：解鎖中才有這顆，給 mistakes.html 一張 1 分鐘、用一次的票（不同步）
       if (KD) KidsDaily.bind(app, render); if (window.KidsLock) KidsLock.bindParent(app, render);   // 練習範圍熱度圖（rgCard）也有解鎖、這冊重來鈕
       sortTable($('#tt'), [{ k: 'label', t: '主題' }, { k: 'mod', t: '單元', f: x => x || '—' }, { k: 'n', t: '題數' }, { k: 'ok', t: '答對' }, { k: 'acc', t: '正確率', f: pct }], rows, PS);
-      sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], E.learnedRows(S.learned), PL);
+      sortTable($('#lt'), [{ k: 'item', t: '項目' }, { k: 'type', t: '類型' }, { k: 'at', t: '學會時間（台北）', f: x => KE.fmtTaipei(x, true) }, { k: 'score', t: '分數' }], learned, PL);
     }];
   }
   function pgAccount() {

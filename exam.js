@@ -60,7 +60,7 @@
   // 五六年級島的國語：語文能力 7 單元（單元清單在 kids-mistakes.js）；課程地圖的國語閱讀、成語是分級不是課本單元，unitOf 認不得、不會列
   function c5Subj() {
     var K = root.KidsMistakes, us = (K && K._core.C5) || [];
-    return { k: 'chinese', name: '國語', icon: '📝', books: [{ name: '語文能力（五年級，不分版本）', units: us.map(function (x) { return { key: x[0], kind: 'c5', uid: x[0], subj: 'chinese', title: x[1], href: 'exam.html?u=' + x[0], locked: false }; }) }] };
+    return { k: 'chinese', name: '國語', icon: '📝', books: [{ name: '語文能力（' + (root.KidsGrades && root.KidsGrades.g5Name && root.KidsGrades.g5Name() === '六年級' ? '' : '五年級，') + '不分版本）', units: us.map(function (x) { return { key: x[0], kind: 'c5', uid: x[0], subj: 'chinese', title: x[1], href: 'exam.html?u=' + x[0], locked: false }; }) }] };
   }
   /* catalog＝KidsCompletion.catalog(data)；only(units, keyFn, opts)＝KidsGrades.only；isl＝島 id；locked(key)＝KidsLock.isLocked
      回 { subjects:[{k, name, icon, books:[{name, units:[{key, kind, uid, title, href, locked}]}]}] } */
@@ -452,7 +452,7 @@
   function cnt(units) { return units.filter(function (u) { return PICK[u.key]; }).length; }
   var open = function (units) { return units.filter(function (u) { return !u.locked; }); };   // 全選只選沒鎖的；家長鎖住的要自己點
   function boxAll(units, attr, val, label) { var us = open(units), full = us.length > 0 && cnt(us) === us.length; return '<label class="ex-all"><input type="checkbox" ' + attr + '="' + esc(val) + '"' + (full ? ' checked' : '') + (!full && cnt(units) ? ' data-mixed="1"' : '') + (us.length ? '' : ' disabled') + '> ' + label + '</label>'; }
-  var FIRST = { g5: '五上', g7: '七上', g8: '八上', g9: '九上' }[ISL];   // 「只選五上」：冊名開頭是這個的＋五年級國語（語文能力不分上下冊，k 只有五六年級島是 'chinese'）
+  var FIRST = { g5: KG && KG.g5Name && KG.g5Name() === '六年級' ? '六上' : '五上', g7: '七上', g8: '八上', g9: '九上' }[ISL];   // 「只選五上」：冊名開頭是這個的＋五年級國語（語文能力不分上下冊，k 只有五六年級島是 'chinese'）
   function renderPick() {
     var n = cnt(allUnits(R));
     app.innerHTML = '<header class="ex-head"><h1>📝 段考複習</h1><p class="muted">' + esc(ISLX.icon + ' ' + ISLX.name) + '：勾選要考的範圍，再按「開始出題」。</p>'

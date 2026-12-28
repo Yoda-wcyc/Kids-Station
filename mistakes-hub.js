@@ -26,7 +26,7 @@
     return pl(p.s || p.a);
   }
   function badgeOf(k, p) {
-    if (k === 'math') return p.type === 'paper' ? (p.src || '紙本') : p.type === 'grade' ? (p.b || '數學') : MATH_LAB[p.type] || '天平';
+    if (k === 'math') return p.type === 'paper' ? (p.src || '紙本') : p.type === 'grade' ? KM.gradeB(p, KGN) : MATH_LAB[p.type] || '天平';
     if (k === 'geo') return GEO_LAB[p.ty] || '地理';
     if (k === 'chinese') return p.t || '閱讀';
     if (k === 'ai') return 'AI 小課堂';
@@ -72,7 +72,7 @@
     KGN = KG;
     var tk = function (t) { return KG ? { track: t } : null; };
     var trOf = function (k, id) { try { return KG ? KG.trackOf(TSUBJ[k] || k, id) || '' : ''; } catch (e) { return ''; } };
-    var inI = function (k, id, isl) { return isl === '*' || KM.inIsl(KG, TSUBJ[k] || k, id, isl); };
+    var inI = function (k, id, isl) { return isl === '*' ? !KG || !KG.allowed || KG.allowed(TSUBJ[k] || k, id) : KM.inIsl(KG, TSUBJ[k] || k, id, isl); };
     // cnt：這份清單要不要算進篩選列的各島題數（不分年級的每座島都算：跟換到那座島看到的總題數一樣）
     var keep = function (k, cnt) { return function (e) { if (cnt) ISL.forEach(function (x) { if (inI(k, e.id, x.id)) seen[x.id] = (seen[x.id] || 0) + 1; }); return inI(k, e.id, I); }; };
     var kids = {}; try { kids = KM.normAll(raw.kids); } catch (e) { kids = {}; }
@@ -117,7 +117,7 @@
     }).filter(function (g) { return g.n; });
     var G_ = {
       chinese: [grp('chinese', '國語（閱讀・成語・語文能力）', 'chinese', zhAll.filter(function (e) { return !isJc(e); }), hub + 'chinese/mistakes-go', 'chinese', hub + 'chinese/mistakes', tk('G5'))].concat(jcG),
-      math: [grp('math', mathUp.length ? '數學・五六年級' : '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper' && up.indexOf(trOf('math', e.id)) < 0; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes', tk('G5'))]
+      math: [grp('math', mathUp.length ? '數學・' + (KG.g5Name ? KG.g5Name() : '五六年級') : '數學', 'math', math.filter(function (e) { return e.p.type !== 'paper' && up.indexOf(trOf('math', e.id)) < 0; }), hub + 'math/mistakes-go', 'math', hub + 'math/mistakes', tk('G5'))]
         .concat(mathUp, [grp('paper', '📝 紙本錯題', 'math', math.filter(function (e) { return e.p.type === 'paper'; }), hub + 'math/paper-mk', 'math', hub + 'math/mistakes', tk('G5'))]),
       // #mistakes/go：一鍵直接開始（2026-12-02，app.js）；國中島的課本題另成一組時，主組只剩不分年級的 → &t=any，按下去出的題＝主組題數
       english: [enG('english', '英文（單字・片語・文法・句型・課本）', enRest, 'index.html#mistakes/go' + (enRest.length < enLive.length ? '&t=any' : ''), '')]

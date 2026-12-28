@@ -22,6 +22,8 @@ var D = window[CFG.data] || {units:[], alts:{}};
 D.alts = D.alts || {};
 /* 國一自然程式題（D.gens，sgen.js；G7_SCIENCE_SPEC §4-2 S2）：固定種子展開成一般題，接在該節練習題後面（練習題、單元測驗、段考都從這裡抽） */
 if(window.SGen && D.gens) D.units.forEach(function(u){ var g = D.gens[u.id]; if(g) try{ u.quiz = (u.quiz || []).concat(window.SGen.build(u.id, g)); }catch(e){ if(window.console) console.error(e); } });   // 程式題湊不出來（測驗會擋）：這一節少程式題，頁面照開
+var KGL = (function(){ try{ var G = window.KidsGrades || window.top.KidsGrades; return G && G.lock && G.lock() ? G : null; }catch(e){ return null; } })();   // 帳號鎖定年級：別的年級的單元不列（沒鎖定＝null，照舊）
+if(KGL) D.units = D.units.filter(function(u){ return KGL.allowed(SUBJ, u.id); });
 var ALL_UNITS = D.units.slice();
 var ONLY = (function(){ var m = /[?&]u=([a-z0-9-]+)/i.exec(location.search); return m ? m[1] : ''; })();
 if(ONLY && ALL_UNITS.some(function(u){ return u.id === ONLY; })) D.units = ALL_UNITS.filter(function(u){ return u.id === ONLY; });
@@ -1162,6 +1164,7 @@ function mockPairs(){ var out = [], has = function(u){ return !!(D.exam && D.exa
   ALL_UNITS.forEach(function(u){ var b = books[books.length - 1]; if(!b || bk(b[0]) !== bk(u)) books.push(b = []); b.push(u); });
   books.forEach(function(us){ for(var i = 0; i + 1 < us.length; i += 2) out.push([us[i], us[i + 1]]); if(us.length % 2 && us.length > 1) out[out.length - 1].push(us[us.length - 1]); });
   return out.filter(function(g){ return g.every(has); }); }
+function mockNote(){ var n = KGL ? KGL.g5Name() : ''; return n === '五年級' ? '社會五下的單元三～五，' : n === '六年級' ? '社會六上的單元三～五，和六下的單元一～三，' : '社會五下、六上的單元三～五，和六下的單元一～三，'; }
 function unitById(id){ return ALL_UNITS.filter(function(x){ return x.id === id; })[0]; }
 function exCard(id, small, title, v){ var r = exRec(id); return '<button class="lit-card' + (r.n ? (r.best >= 90 ? ' done' : ' tried') : '') + '" data-act="exGo" data-v="' + v + '"><small>' + esc(small) + '</small><b>' + esc(title) + '</b><span>' + (r.n ? '🏅 最高 ' + r.best + ' 分・最近 ' + r.last + ' 分' : '⚪ 還沒考過') + '</span></button>'; }
 /* 國一段考模擬・自選範圍：照章分組的勾選框（預設全部不勾）；不存分數 */
@@ -1182,7 +1185,7 @@ function renderExamHome(){
   if(MSEL) return renderSelHome();
   var html = '<div class="mm-wrap">';
   if(MOCK){
-    html += '<h2>📝 ' + CFG.name + '段考模擬</h2><ul class="ex-rules"><li>兩個單元一份（社會五下、六上的單元三～五，和六下的單元一～三，是三個單元一份），每份 30 題、滿分 100 分（前 20 題每題 3 分、後 10 題每題 4 分）。</li><li>題目由易到難，最後是題組：先讀一段資料再回答。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題本；這裡不算進單元完成。</li></ul>' +
+    html += '<h2>📝 ' + CFG.name + '段考模擬</h2><ul class="ex-rules"><li>兩個單元一份（' + mockNote() + '是三個單元一份），每份 30 題、滿分 100 分（前 20 題每題 3 分、後 10 題每題 4 分）。</li><li>題目由易到難，最後是題組：先讀一段資料再回答。</li><li>考試中不說對錯，全部寫完按「交卷」，才看分數和每一題的解析。</li><li>答錯的題會收進錯題本；這裡不算進單元完成。</li></ul>' +
       '<label class="ex-timer-opt"><input type="checkbox" id="exTimed"> ⏱️ 限時 ' + MOCK_MIN + ' 分鐘（時間到自動交卷）</label>' +
       '<div class="lit-grid">' + mockPairs().map(function(p, i){ return exCard('mock-' + p.map(function(x){ return x.id; }).join('-'), p.map(unitLabel).join('＋'), p.map(function(x){ return x.title; }).join('、'), 'mock:' + i); }).join('') + '</div>';
   } else {

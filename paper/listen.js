@@ -138,6 +138,7 @@
   function init() {
     var p = KP && KP.decode(W.location.hash);
     if (!p) return fail('這個連結打不開', '考卷連結不完整或壞掉了。請回「我要出考卷」重新按「聽力播放頁」，或重新複製連結。');
+    if (!KP.mine(p)) { app.innerHTML = W.KidsGrades.blockHtml('../index.html#home'); return; }
     ui.paper = p;
     var ls = p.sections.filter(function (s) { return s.cat === 'listen'; });
     if (!ls.length) return fail('這份卷子沒有聽力題', p.subj === 'english' ? '「' + esc(p.title) + '」沒有勾聽力。要聽力就回「我要出考卷」勾「聽力」再出一份。' : '「' + esc(p.title) + '」不用聽力，直接印考卷就好（只有英文卷有聽力）。');

@@ -143,9 +143,10 @@
   // ---------- 家長區卡（放在「🔧 年級與範圍」的 🎓 年級卡下面） ----------
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function parentHtml() {
+    var KG = root.KidsGrades; if (KG && KG.lock && KG.lock() && !KG.TRACKS.some(function (t) { return t !== 'G5'; })) return '';   // 帳號鎖定五、六年級：看不到國中的課，不出這張卡
     // 主年級是五六年級、也沒選過版本：收起來（還用不到）
     var fold = !!root.KidsGrades && root.KidsGrades.main() === 'G5' && !SUBJ.some(chosen);
-    return '<section class="card" id="pg-tbv"><details class="dg-how"' + (fold ? '' : ' open') + '><summary><b>📚 國中教科書版本</b>' + (fold ? '<small class="muted">（上國中再設就好）</small>' : '') + '</summary><p class="muted">選了版本，國一單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。國文會把選的那一版的冊排前面。段考範圍各校不同，請照學校公告。有登入同步就跟著帳號走，換裝置一樣。</p>'
+    return '<section class="card" id="pg-tbv"><details class="dg-how"' + (fold ? '' : ' open') + '><summary><b>📚 國中教科書版本</b>' + (fold ? '<small class="muted">（上國中再設就好）</small>' : '') + '</summary><p class="muted">選了版本，' + (KG && KG.allowed && !KG.allowed('', 'J1') ? '國中' : '國一') + '單元旁邊會標出「那一版的第幾課」；單元順序照 108 課綱、內容不變。國文會把選的那一版的冊排前面。段考範圍各校不同，請照學校公告。有登入同步就跟著帳號走，換裝置一樣。</p>'
       + SUBJ.map(function (k) {
         var c = chosen(k), wip = k === 'math' || k === 'english' ? !Object.keys(DATA[k]).length : !(root.KidsGrades && root.KidsGrades.ready(k));   // 國文、自然、社會：登記檔還沒 ready＝製作中
         return '<div class="row wrap tbv-row" role="group" aria-label="' + NAMES[k] + '版本"><b class="tbv-n">' + NAMES[k] + '</b>'
