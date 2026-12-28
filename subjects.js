@@ -84,6 +84,7 @@
   const animSeen = () => { try { return (JSON.parse(localStorage.getItem('kids_anim')) || {}).seen || {}; } catch (e) { return {}; } };
   function animDesc(g) { const s = animSeen(), V = []; ANIM_SEGS.filter(x => x.g === (g || 5) && ok('math', x.un[0])).forEach(x => { const u = x.un[0], n = NUMS[u[1] - 1] + (u[2] === 'a' ? '上' : '下'); let v = V.find(y => y[0] === n); if (!v) V.push(v = [n, 0, 0]); v[2]++; if (s[x.c]) v[1]++; }); return '看完：' + V.map(([n, a, b]) => `${n} ${a}／${b}`).join('・'); }
   const COMIC = { n3: '水溶液' }, comicHref = u => `mindmap/comic.html?u=${u}`;
+  const POD = /^[un][1-4]$/, podHref = q => `mindmap/podcast.html?${q}`;   // 🎧 重點播客：五上社會 u1～u4、自然 n1～n4
   const mmLab = (x, i) => x[2] || '單元' + NUMS[i], mmBook = x => x[2] ? x[2].split(' ')[0] : '五上';
   const bkKey = n => { const m = /^([五六七八九])([上下])/.exec(n || ''); return m ? 'g' + (NUMS.indexOf(m[1]) + 1) + (m[2] === '上' ? 'a' : 'b') : ''; };   // 冊別名 → 冊別碼（七上 → g7a；科目頁區塊的 key，給 KG.only 分島）
   // 卡片小字：背架構過了幾關＋複習提醒（kids_mm_progress，key＝'<科>:<單元id>'；最後過關後第 1、3、7 天）
@@ -98,6 +99,8 @@
     // 📝 段考模擬（2026-11-01，mindmap/exam.js）：單元一＋二、三＋四各一份 30 題；不算單元完成（沒有 dk）
     // 📖 單元漫畫（mindmap/comic.html）：排在那個單元後面
     if (k === 'science') Object.keys(COMIC).forEach(u => { const i = ACTS[k].findIndex(a => a.id === u); ACTS[k].splice(i + 1, 0, { id: u + '-comic', key: u, title: COMIC[u] + '漫畫', grp: ACTS[k][i].grp, icon: '📖', href: comicHref(u) }); });
+    // 🎧 聽重點（mindmap/podcast.html）：一科一列，排在五上第四單元後面；key 給年級鎖定判斷用
+    { const v = MM_UNITS[k][3][0], i = ACTS[k].findIndex(a => a.id === v); ACTS[k].splice(i + 1, 0, { id: 'podcast', key: v, title: '聽重點', desc: '四個單元，每個大約 1 分鐘', grp: ACTS[k][i].grp, icon: '🎧', href: podHref('k=' + k) }); }
     ACTS[k].push({ id: 'mock', title: '段考模擬', desc: '兩三個單元一份、30 題由易到難，可以選 40 分鐘限時', icon: '📝', src: `mindmap/${k}.html?mock=1` });
     // 🔁 今天要複習（2026-11-01）：錯題庫裡到期的題＋閃卡（間隔 1 → 3 → 7 天，規則在 kids-mistakes.js）；入口是科目首頁上方的按鈕（reviewBar），不另列卡片
     ACTS[k].push({ id: 'review', title: '今天要複習', icon: '🔁', src: `mindmap/${k}.html?review=1`, hidden: true });
@@ -339,7 +342,7 @@
     const IA = k === 'science' ? ['🧪', '實驗模擬'] : ['🗺️', '互動圖題'], L = MM_UNITS[k].map((x, i) => [x, i]);
     const secs = [...new Set(MM_UNITS[k].map(mmBook))].map(b => ({ t: '📗 ' + b, key: bkKey(b), fold: 1, units: L.filter(([x]) => mmBook(x) === b).map(([x, i]) => {
       const f = (ic, t, md) => A(ic, t, go(k, x[0], md));
-      return U(mmLab(x, i).replace(/^[五六七八九][上下] /, ''), x[1], { learn: [f('📖', '看重點', 'read')].concat(k === 'science' && COMIC[x[0]] ? [A('📖', '看漫畫', comicHref(x[0]))] : []), practice: [f('🧠', '背架構', 'arch'), f('✏️', '考考自己', 'cloze'), f('📝', '練習題', 'quiz'), f('🧩', '素養題組', 'lit'), f(IA[0], IA[1], 'ia'), f('🃏', '閃卡', 'card')], test: [f('📄', '單元測驗', 'exam')] }, `mm:${k}:${x[0]}`);
+      return U(mmLab(x, i).replace(/^[五六七八九][上下] /, ''), x[1], { learn: [f('📖', '看重點', 'read')].concat(k === 'science' && COMIC[x[0]] ? [A('📖', '看漫畫', comicHref(x[0]))] : []).concat(POD.test(x[0]) ? [A('🎧', '聽重點', podHref('u=' + x[0]))] : []), practice: [f('🧠', '背架構', 'arch'), f('✏️', '考考自己', 'cloze'), f('📝', '練習題', 'quiz'), f('🧩', '素養題組', 'lit'), f(IA[0], IA[1], 'ia'), f('🃏', '閃卡', 'card')], test: [f('📄', '單元測驗', 'exam')] }, `mm:${k}:${x[0]}`);
     }) })).concat(k === 'social' ? s7Secs() : []).concat([{ t: '📝 段考模擬', key: 'G5', acts: { test: [A('📝', '段考模擬（兩三個單元一份、30 題）', go(k, 'mock', 'test'))] } }])
       .concat(k === 'science' ? SC7.map(e => ({ t: `📝 ${KG.NAMES[e.track]}自然段考模擬`, key: ((e.books || [])[0] || {}).id || e.track, acts: { test: [A('📝', `${KG.NAMES[e.track]}自然段考模擬（自己勾節，25 題）`, go(k, 'mock-' + e.track.toLowerCase(), 'test'))] } })) : []);
     return byGrade(secs, k, k === 'social' ? '社會' : '自然');

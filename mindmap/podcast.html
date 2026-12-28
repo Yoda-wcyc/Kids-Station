@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>聽重點｜小朋友學習站</title>
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="../icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css?v=c8ffd2d545">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<script src="../grades.js?v=4d14a81f53" data-gate></script>
+<style>
+.mc{box-sizing:border-box;max-width:760px;margin:0 auto;padding:12px}
+.mc .row{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.mc .card{margin:0 0 14px}
+.mc .card h2{margin:0 0 10px}
+.mc audio{display:block;width:100%;height:54px}
+</style>
+</head>
+<body>
+<!-- 重點播客：?u=n3 聽一個單元、?k=social 聽整科。聲音在 podcast/<單元>.m4a -->
+<main class="mc" id="mc"></main>
+<p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
+<script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="../yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
+<script>
+(function () {
+  'use strict';
+  const T = { social: { n: '社會', us: { u1: '臺灣的位置與先民足跡', u2: '臺灣登上國際舞臺', u3: '成為清帝國的領土', u4: '土地的利用與變遷' } },
+    science: { n: '自然', us: { n1: '太陽與光', n2: '植物世界', n3: '水溶液', n4: '力與運動' } } };
+  const q = new URLSearchParams(location.search), u = q.get('u') || '', k = u ? (u[0] === 'u' ? 'social' : 'science') : q.get('k') || 'social';
+  const S = T.hasOwnProperty(k) ? T[k] : null, ids = !S ? [] : u ? (S.us.hasOwnProperty(u) ? [u] : []) : Object.keys(S.us);
+  const back = `<div class="row"><a class="btn" href="../index.html${S ? '#s/' + k : ''}">← 回${S ? S.n : '首頁'}</a></div>`, box = document.getElementById('mc');
+  box.innerHTML = back + (!ids.length ? '<p>找不到這個單元的聲音。</p>'
+    : `<h1>🎧 聽${S.n}重點</h1><p class="muted">聲音由 AI 製作，每個單元大約 1 分鐘</p>`
+      + ids.map(x => `<section class="card"><h2>${S.us[x]}</h2><audio controls controlslist="nodownload" preload="none" src="podcast/${x}.m4a" aria-label="${S.us[x]}重點"></audio><p class="muted" role="status"></p><div class="row"><a class="btn primary" href="../index.html#s/${k}/${x}/quiz">📝 去做練習題</a></div></section>`).join(''));
+  const A = [...box.querySelectorAll('audio')];
+  A.forEach(a => {
+    const m = a.nextElementSibling;
+    a.onplay = () => { m.textContent = ''; A.forEach(b => { if (b !== a) b.pause(); }); };   // 一次只播一個
+    a.onerror = () => { m.textContent = '聲音沒載到，請檢查網路，再重新整理這一頁。'; };
+  });
+})();
+</script>
+<script src="../migrate/banner.js?v=fc333f8cc3"></script>
+</body>
+</html>

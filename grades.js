@@ -323,6 +323,7 @@
     }
     if ((m = /^math\/([a-z-]+)$/.exec(f))) return allowed('math', m[1]);
     if (f === 'mindmap/social' || f === 'mindmap/science') return vis('G5') && (!u || allowed(f.slice(8), u));
+    if (f === 'mindmap/podcast') return vis('G5') && (!u || allowed(u[0] === 'u' ? 'social' : 'science', u));
     if (f === 'mindmap/comic') return vis('G5') && (!u || allowed('science', u));
     if (f === 'mindmap/science7' || f === 'social7/unit') return u || /^g/.test(k) ? allowed('', u || k) : vis('J1');
     if (f === 'jh/jh') return u || k ? allowed('', u || k) : vis('J1') || vis('J2');
