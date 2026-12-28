@@ -91,7 +91,7 @@ ok(KL.getV(n1, 'mg:g5a7') % 3 === 2, 'kids-lock (12-03): another practice round 
 
 // ---------- 答對 2 次的題跨裝置同步：pg f 旗標 'Ms2'（2026-11-26 拿掉 'Ms1'：答對 1 次只影響抽題順序，用本機的）----------
 const OLD = require(path.join(__dirname, 'fixtures', 'syncmerge-old-1121.js'));   // 凍結的舊版（線上 11-21；不認得 Ms 群組）
-const allC = Object.fromEntries(qs.filter(q => !/^(ax|sper|scor|saxq)/.test(q.k)).map((q, i) => [q.id, i % 3]));   // 2026-11-30 七邊形 ax*、12-10 sper／scor／saxq 題型只存本機，不在 MG_K   // 0／1／2 輪流
+const allC = Object.fromEntries(qs.filter(q => !/^(ax|sper|scor|saxq|isym|nax|dax|hpt|hset|perp)/.test(q.k)).map((q, i) => [q.id, i % 3]));   // 2026-11-30 七邊形 ax*、12-10 sper／scor／saxq 題型只存本機，不在 MG_K   // 0／1／2 輪流
 const two2 = c => Object.fromEntries(Object.entries(c).filter(([, v]) => v >= 2));
 { const pg = SM.pgFromLocal({ mg: { c: allC } }), back = SM.pgApply(pg, {}).mg.c;
   ok(SM.canon(back) === SM.canon(two2(allC)), 'encode → decode: only the ids answered right twice come back (1 stays local) ' + JSON.stringify(pg));

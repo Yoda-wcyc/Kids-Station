@@ -3,7 +3,7 @@
    八邊形頂點 0～7 照圖繞一圈（0＝左上），頂點 i 的對稱點＝7－i；邊 j＝頂點 j 到 j+1，邊 3、邊 7 被甲線平分，其他邊 j 的對稱邊＝(14－j)%8。字母可以整圈轉（s），圖可以橫放（h）。
    fixed＝第 13 回紙本上錯的兩題原題（id g5a7-pp1、g5a7-pp2）＋評量 7-2 的同型改寫題（g5a7-pp3，2026-11-30），不進練習題庫；math/paper.js MG_ROWS 補進錯題庫。
    2026-11-30 加七邊形「軸上的點對摺不動」17 題（axp、axh、axe、axr；頂點 0 和 M 在甲線上）。
-   2026-12-10 加紙本作業常錯三種專練各 8 題（sper 數邊算周長、scor 找對稱角／對稱邊、saxq 這是不是對稱軸）＋各一題同型題 fixed pp4～pp6（paper.js MG_ROWS 補進錯題庫）。 */
+   2026-12-28 補四種題型（isym、nax／dax、hpt／hset、perp／perp2）；12-10 加紙本作業常錯三種專練各 8 題（sper 數邊算周長、scor 找對稱角／對稱邊、saxq 這是不是對稱軸）＋各一題同型題 fixed pp4～pp6（paper.js MG_ROWS 補進錯題庫）。 */
 (function (MG) {
   'use strict';
   var H = MG.H, INK = H.INK, RED = '#d6336c', BLUE = '#1864ab', PUR = '#5f3dc4';
@@ -234,6 +234,125 @@
     return H.Q('下圖是' + nm + ex + '，虛線 ' + ls.join('、') + ' 哪些是它的對稱軸？', why, H.mc(ans, fix ? subs : H.shuffle(subs, r)),
       { segs: segs, lines: lns.map(function (x) { return x.slice(0, 4); }), ls: ls }, { svg: H.svg(300, 300, b, nm + '和幾條虛線') });
   }
+  /* ---- 2026-12-28 補四種題型（題目原創）：isym 是不是線對稱圖形、nax 有幾條對稱軸／dax 畫對稱軸、hpt／hset 方格紙畫另一半、perp／perp2 對稱點連線和對稱軸 ----
+     PL＝圖形；a＝對稱軸（手寫，驗算檔另外用座標對摺算）：外框上第 b 個點，雙數 2i＝頂點 i、單數 2i+1＝邊 i 的中點 */
+  var reg = function (n) { var p = []; for (var i = 0; i < n; i++) p.push([90 * Math.sin(2 * Math.PI * i / n), -90 * Math.cos(2 * Math.PI * i / n)]); return p; };
+  var PL = [
+    { n: '等腰三角形', p: [[0, -90], [55, 80], [-55, 80]], a: [[0, 3]], w: '從上面的尖角往底邊正中間對摺' },
+    { n: '正三角形', p: reg(3), a: [[0, 3], [2, 5], [4, 1]], w: '三個角都可以往對面那條邊的正中間對摺' },
+    { n: '正方形', p: [[-72, -72], [72, -72], [72, 72], [-72, 72]], a: [[1, 5], [3, 7], [0, 4], [2, 6]], w: '左右對摺、上下對摺、沿兩條對角線對摺都可以' },
+    { n: '長方形', p: [[-90, -52], [90, -52], [90, 52], [-90, 52]], a: [[1, 5], [3, 7]], w: '左右對摺、上下對摺可以；沿對角線對摺疊不起來' },
+    { n: '菱形', p: [[0, -90], [58, 0], [0, 90], [-58, 0]], a: [[0, 4], [2, 6]], w: '沿兩條對角線對摺都可以' },
+    { n: '等腰梯形', p: [[-45, -60], [45, -60], [90, 60], [-90, 60]], a: [[1, 5]], w: '從上底正中間往下底正中間對摺' },
+    { n: '箏形', p: [[0, -90], [60, -35], [0, 90], [-60, -35]], a: [[0, 4]], w: '從上面的角往下面的角對摺' },
+    { n: '正五邊形', p: reg(5), a: [[0, 5], [2, 7], [4, 9], [6, 1], [8, 3]], w: '五個角都可以往對面那條邊的正中間對摺' },
+    { n: '正六邊形', p: reg(6), a: [[0, 6], [1, 7], [2, 8], [3, 9], [4, 10], [5, 11]], w: '連對面的角有 3 條、連對面邊的正中間有 3 條' },
+    { n: '箭頭', p: [[0, -90], [70, -10], [28, -10], [28, 90], [-28, 90], [-28, -10], [-70, -10]], a: [[0, 7]], w: '從箭頭的尖端往底邊正中間對摺' },
+    { n: '十字形', p: [[-28, -84], [28, -84], [28, -28], [84, -28], [84, 28], [28, 28], [28, 84], [-28, 84], [-28, 28], [-84, 28], [-84, -28], [-28, -28]], a: [[1, 13], [7, 19], [4, 16], [10, 22]], w: '左右、上下、兩個斜的方向對摺都可以' },
+    { n: '平行四邊形', p: [[-40, -50], [95, -50], [40, 50], [-95, 50]], a: [], w: '斜邊對摺後會往另一個方向斜；要轉半圈才會重合，不是對摺' },
+    { n: '三邊不等長的三角形', p: [[-50, -70], [95, 65], [-80, 65]], a: [], w: '三條邊都不一樣長，怎麼摺都疊不起來' },
+    { n: '直角梯形', p: [[-70, -55], [20, -55], [85, 55], [-70, 55]], a: [], w: '一邊是直的、一邊是斜的，對摺疊不起來' },
+    { n: 'L 形', p: [[-55, -90], [-10, -90], [-10, 45], [60, 45], [60, 90], [-55, 90]], a: [], w: '直的那一段和橫的那一段不一樣長，對摺疊不起來' },
+    { n: 'Z 形', p: [[-80, -80], [35, -80], [35, 45], [80, 45], [80, 80], [-35, 80], [-35, -45], [-80, -45]], a: [], w: '要轉半圈才會重合，不是對摺' }
+  ];
+  function turn(p, t) { var c = Math.cos(t * Math.PI / 180), s = Math.sin(t * Math.PI / 180); return p.map(function (q) { return [q[0] * c - q[1] * s, q[0] * s + q[1] * c]; }); }
+  function pgn(p, fill) { return '<polygon points="' + p.map(function (q) { return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ') + '" fill="' + fill + '" stroke="' + INK + '" stroke-width="2.5" stroke-linejoin="round"/>'; }
+  var NO = '①②③④⑤⑥';
+  // 是不是線對稱圖形：四個圖形全部選出來；at＝[圖形, 轉幾度]
+  function isymQ(r) {
+    var yes = H.ri(r, 2, 3), Y = [], N = []; PL.forEach(function (s, i) { (s.a.length ? Y : N).push(i); });
+    var at = H.shuffle(H.shuffle(Y, r).slice(0, yes).concat(H.shuffle(N, r).slice(0, 4 - yes)), r).map(function (i) { return [i, H.pick(r, [0, 0, 90, 25])]; });
+    var b = at.map(function (x, k) { var c = [80 + 150 * (k % 2), 85 + 160 * (k > 1 ? 1 : 0)]; return pgn(turn(PL[x[0]].p, x[1]).map(function (q) { return [c[0] + q[0] * 0.62, c[1] + q[1] * 0.62]; }), '#fff4e6') + tx([c[0] - 62, c[1] - 66], NO[k]); }).join('');
+    var show = function (x) { return NO[x] + ' ' + PL[at[x][0]].n; };
+    return H.Q('下面四個圖形，哪些是線對稱圖形？（全部選出來）',
+      '找得到一條直線，沿著它對摺，兩邊<b>完全疊在一起</b>，就是線對稱圖形。圖形轉了方向也一樣。<br>' + at.map(function (x, k) { return show(k) + (PL[x[0]].a.length ? ' <b>是</b>：' : ' <b>不是</b>：') + PL[x[0]].w + '。'; }).join('<br>'),
+      H.set([0, 1, 2, 3], function (x) { return PL[at[x][0]].a.length > 0; }, show), { ps: at.map(function (x) { return turn(PL[x[0]].p, x[1]); }) }, { svg: H.svg(310, 325, b, '四個圖形') });
+  }
+  function naxQ(i, t) {
+    var S = PL[i], p = turn(S.p, t);
+    return H.Q('下圖是' + (i > 11 ? '一個' : '') + S.n + '，它有幾條對稱軸？', '一條一條試著對摺，兩邊完全疊在一起才算。' + S.n + '：' + S.w + '。<br>所以有 <b>' + S.a.length + ' 條</b>對稱軸。',
+      H.num(S.a.length, { suf: '條' }), { p: p }, { svg: H.svg(220, 220, pgn(p.map(function (q) { return [110 + q[0], 110 + q[1]]; }), '#e6fcf5'), S.n) });
+  }
+  // 畫對稱軸：外框上標 5 個點（頂點或邊的中點），哪兩個點連起來是對稱軸
+  function daxQ(r, i) {
+    var S = PL[i], n = S.p.length, p = turn(S.p, H.pick(r, [0, 90])), at = function (b) { var a = p[b >> 1]; return b % 2 ? mid(a, p[((b >> 1) + 1) % n]) : a; };
+    var ax = H.pick(r, S.a), rest = H.shuffle(p.concat(p).map(function (x, b) { return b; }).filter(function (b) { return ax.indexOf(b) < 0; }), r).slice(0, 3);
+    if (ax.concat(rest).some(function (x, k, a) { return a.slice(k + 1).some(function (y) { var c = at(x), d = at(y); return Math.abs(c[0] - d[0]) + Math.abs(c[1] - d[1]) < 40; }); })) return null;   // 兩點太近，字會疊在一起
+    var bs = ax.concat(rest).sort(function (x, y) { return x - y; }), nm = function (b) { return ABC[bs.indexOf(b)]; }, pr = function (x, y) { return [nm(x), nm(y)].sort().join('和'); };
+    var good = S.a.map(function (x) { return x.join(); }), wr = [];
+    bs.forEach(function (x, k) { bs.slice(k + 1).forEach(function (y) { if (good.indexOf(x + ',' + y) < 0 && good.indexOf(y + ',' + x) < 0) wr.push(pr(x, y)); }); });
+    var C = function (q) { return [130 + q[0], 130 + q[1]]; }, pts = {}, b = pgn(p.map(C), '#eaf5ff');
+    bs.forEach(function (x) { var q = at(x); pts[nm(x)] = q; b += '<circle cx="' + C(q)[0].toFixed(1) + '" cy="' + C(q)[1].toFixed(1) + '" r="4.5" fill="' + RED + '"/>' + tx(C(out(q, 18)), nm(x), { halo: 1 }); });
+    var ans = pr(ax[0], ax[1]);
+    return H.Q('要在這個' + S.n + '上畫一條對稱軸，用直尺連哪兩個點？（在邊上的點都是那條邊的中點）',
+      '連 ' + ans.replace('和', '、') + ' 兩點，沿著這條線對摺，兩邊會<b>完全疊在一起</b>。其他的連法，對摺後兩邊疊不起來。',
+      H.mc(ans, H.shuffle(wr, r)), { p: p, pts: pts }, { svg: H.svg(260, 260, b, S.n + '和五個點') });
+  }
+  /* 方格紙：甲線在正中間（直放或橫放 h），畫好的那一半在 sd（-1 左／上、1 右／下）；half＝那一半不在甲線上的頂點 [離甲線幾格, 第幾排]，top、bot＝甲線上的兩個端點；cand＝標號的點 */
+  var GS = 24;
+  function cell(o, d, y) { var s = [150 + d * GS, 30 + y * GS]; return o.h ? [s[1], s[0]] : s; }
+  function gridFig(o, half, top, bot, names, cand) {
+    var b = '', k, G = function (d, y) { return cell(o, d, y); };
+    for (k = -5; k <= 5; k++) b += line(G(k, 0), G(k, 8), 'stroke="#ced4da" stroke-width="1"');
+    for (k = 0; k <= 8; k++) b += line(G(-5, k), G(5, k), 'stroke="#ced4da" stroke-width="1"');
+    var pts = [[0, top]].concat(half.map(function (q) { return [q[0] * o.sd, q[1]]; }), [[0, bot]]).map(function (q) { return G(q[0], q[1]); });
+    b += '<polyline points="' + pts.map(function (q) { return q.join(','); }).join(' ') + '" fill="#d0ebff" fill-opacity=".6" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>';
+    b += line(G(0, -0.6), G(0, 8.6), 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"') + tx(G(0, 9.2), '甲', { c: RED });
+    names.forEach(function (n, j) { if (n) { var q = G(half[j][0] * o.sd, half[j][1]); b += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="4" fill="' + BLUE + '"/>' + tx([q[0] + (o.h ? 11 : o.sd * 12), q[1] + (o.h ? o.sd * 12 : -11)], n, { c: BLUE, halo: 1 }); } });
+    cand.forEach(function (c, j) { var q = G(-c[0] * o.sd, c[1]); b += '<circle cx="' + q[0] + '" cy="' + q[1] + '" r="10" fill="#fff" stroke="' + PUR + '" stroke-width="2"/>' + tx(q, String(j + 1), { c: PUR, fs: 14 }); });   // 號碼直接蓋在格子點上，不會看錯是哪一點
+    return H.svg(o.h ? 270 : 300, o.h ? 300 : 270, b, '方格紙上，甲線是對稱軸，已經畫好一半的圖形');
+  }
+  var sideN = function (o, s) { return o.h ? (s < 0 ? '上面' : '下面') : (s < 0 ? '左邊' : '右邊'); };
+  function halfQ(r, m, many) {   // m＝幾個頂點不在甲線上；many：把另一半的頂點全部選出來（否則只問一個點）
+    var o = { h: r() < 0.5, sd: r() < 0.5 ? -1 : 1 }, ys = H.shuffle([1, 2, 3, 4, 5, 6, 7], r).slice(0, m).sort(), half = ys.map(function (y) { return [H.ri(r, 2, 4), y]; });
+    if (half.every(function (q) { return q[0] === half[0][0]; })) return null;
+    var top = Math.max(0, ys[0] - H.ri(r, 0, 1)), bot = Math.min(8, ys[m - 1] + H.ri(r, 0, 1)), nm = half.map(function (q, i) { return ABC[i]; });
+    var ln = [[0, top]].concat(half, [[0, bot]]); if (ln.some(function (q, i) { var a = ln[i - 1], c = ln[i + 1]; return a && c && (q[0] - a[0]) * (c[1] - q[1]) === (c[0] - q[0]) * (q[1] - a[1]); })) return null;   // 三點排成一直線＝不是頂點
+    var pick = H.ri(r, 0, m - 1), use = many ? half : [half[pick]], key = function (q) { return q.join(); }, all = half.map(key), cand = use.slice();
+    // 錯的點：離甲線多一格或少一格、同樣格數但排數不對
+    H.shuffle(use.reduce(function (a, q) { return a.concat([[q[0] - 1, q[1]], [q[0] + 1, q[1]], [q[0], q[1] - 1], [q[0], q[1] + 1]]); }, []), r).forEach(function (q) {
+      if (cand.length < (many ? m + 3 : 4) && q[0] > 0 && q[0] < 6 && q[1] >= 0 && q[1] <= 8 && all.indexOf(key(q)) < 0 && cand.map(key).indexOf(key(q)) < 0) cand.push(q); });
+    if (cand.length < (many ? m + 3 : 4)) return null;
+    cand = H.shuffle(cand, r);
+    var here = sideN(o, o.sd), there = sideN(o, -o.sd), no = function (q) { return NO[cand.map(key).indexOf(key(q))]; };
+    var say = function (q) { return '點 ' + nm[half.indexOf(q)] + ' 在甲線' + here + ' ' + q[0] + ' 格，對稱點在甲線' + there + ' <b>' + q[0] + ' 格</b>、同一' + (o.h ? '直行' : '橫排') + '：' + no(q); };
+    var v = { h: o.h, sd: o.sd, half: half, cand: cand, ask: many ? null : pick }, ex = { svg: gridFig(o, half, top, bot, many ? nm : nm.map(function (n, i) { return i === pick ? n : ''; }), cand) }, idx = cand.map(function (q, i) { return i; }), sh = function (i) { return NO[i]; };
+    if (many) return H.Q('方格紙上，甲線是對稱軸，' + here + '畫好了一半。要畫出' + there + '的另一半，' + nm.join('、') + ' 的對稱點是哪 ' + m + ' 個點？（全部選出來）', '一個頂點一個頂點數格子：<br>' + use.map(say).join('<br>') + '<br>點好以後，照順序連起來，就是另一半。',
+      H.set(idx, function (i) { return all.indexOf(key(cand[i])) >= 0; }, sh), v, ex);
+    var a = cand.map(key).indexOf(key(use[0]));
+    return H.Q('方格紙上，甲線是對稱軸，' + here + '畫好了一半。要畫出另一半，點 ' + nm[pick] + ' 的對稱點是哪一個點？', say(use[0]) + '。', H.mc(NO[a], idx.filter(function (i) { return i !== a; }).map(sh)), v, ex);
+  }
+  // 對稱點連線：甲線垂直平分每一條；ds＝每一對離甲線幾公分，字母照順序（左邊、右邊）；lb＝[第幾對, 'L' 半條左／'W' 整條, 字]
+  function linkFig(h, ds, nm, lb) {
+    var mx = Math.max.apply(null, ds), C = function (x, y) { return h ? [40 + y, 150 + x] : [150 + x, 40 + y]; }, H0 = 70 * ds.length + 20, b = line(C(0, -22), C(0, H0 - 14), 'stroke="' + RED + '" stroke-width="2.5" stroke-dasharray="8 6"') + tx(C(0, H0), '甲', { c: RED });
+    ds.forEach(function (d, k) {
+      var x = 50 + 55 * d / mx, y = 35 + 65 * k;
+      b += line(C(-x, y), C(x, y), 'stroke="' + INK + '" stroke-width="2.5"');
+      [[-x, nm[k][0]], [x, nm[k][1]]].forEach(function (e) { var q = C(e[0], y); b += '<circle cx="' + q[0].toFixed(1) + '" cy="' + q[1].toFixed(1) + '" r="4" fill="' + BLUE + '"/>' + tx(C(e[0] + (e[0] < 0 ? -16 : 16), y), e[1]); });
+      if (nm[k][2]) { var c0 = C(0, y); b += '<circle cx="' + c0[0] + '" cy="' + c0[1] + '" r="4" fill="' + RED + '"/>' + tx(C(12, y + 14), nm[k][2], { c: RED, fs: 14, halo: 1 }); }
+      (lb || []).forEach(function (z) { if (z[0] !== k) return; if (z[1] === 'W') b += span(C(-x, y), C(x, y), h ? [-1, 0] : [0, -1], BLUE); b += tx(C(-x / 2, y - (z[1] === 'W' ? (h ? 28 : 21) : 13)), z[2], { c: BLUE, halo: 1 }); });
+    });
+    var W = 300, Ht = H0 + 60; return H.svg(h ? Ht : W, h ? W : Ht, b, '對稱點的連線和對稱軸甲線');
+  }
+  var TIE = '對摺時 ';
+  function perpQ(r, i) {
+    var h = r() < 0.5, t = H.pick(r, [['A', 'F', 'P'], ['B', 'G', 'Q'], ['C', 'H', 'R'], ['D', 'E', 'S']]), a = t[0], c = t[1], p = t[2], d = H.ri(r, 3, 12), hd = '下圖以甲線為對稱軸，' + a + ' 和 ' + c + ' 是對稱點，' + a + c + ' 和甲線相交在 ' + p + ' 點。';
+    var fact = TIE + a + ' 疊到 ' + c + '、' + p + ' 不動，所以 <b>' + a + p + '＝' + c + p + '</b>：對稱點到對稱軸一樣遠。';
+    if (i % 3 === 0) return H.Q(hd + a + c + '＝' + 2 * d + ' 公分，' + a + p + ' 是幾公分？', fact + '<br>' + a + p + '＝' + 2 * d + '÷2＝' + d + '（公分）', H.num(d, { suf: '公分', err: E(d, [[2 * d, '這是整條 ' + a + c + '，' + p + ' 在正中間，要除以 2。']]) }), { whole: 2 * d }, { svg: linkFig(h, [d], [t], [[0, 'W', String(2 * d)]]) });
+    if (i % 3 === 1) return H.Q(hd + a + p + '＝' + d + ' 公分，' + a + c + ' 是幾公分？', fact + '<br>' + a + c + '＝' + d + '×2＝' + 2 * d + '（公分）', H.num(2 * d, { suf: '公分', err: E(2 * d, [[d, '這只是 ' + a + ' 到甲線，還要加上一樣長的 ' + c + p + '。']]) }), { half: d }, { svg: linkFig(h, [d], [t], [[0, 'L', String(d)]]) });
+    return H.Q(hd + a + c + ' 和甲線的交角是幾度？', '沿著甲線對摺，' + p + ' 點旁邊的兩個角會疊在一起，所以一樣大；兩個角合起來是 180°，每個是 180÷2＝<b>90°</b>。<br>所以對稱點的連線和對稱軸<b>互相垂直</b>。', H.mc(90, [180, 45, 60, 100], deg), { x: 5 * d, y: 0 }, { svg: linkFig(h, [d], [t]) });
+  }
+  // 兩對對稱點：i 雙數＝求兩條連線合起來多長；單數＝哪一句一定對
+  function perp2Q(r, i) {
+    var h = r() < 0.5, u = H.ri(r, 2, 9), w = H.ri(r, 2, 9); if (u === w) return null;
+    var hd = '下圖以甲線為對稱軸，A 和 F、B 和 G 都是對稱點。';
+    if (i % 2 === 0) return H.Q(hd + 'A 到甲線 ' + u + ' 公分，B 到甲線 ' + w + ' 公分。AF 和 BG 合起來是幾公分？',
+      '對稱點到對稱軸<b>一樣遠</b>：F 到甲線也是 ' + u + ' 公分，G 到甲線也是 ' + w + ' 公分。<br>AF＝' + u + '×2＝' + 2 * u + '，BG＝' + w + '×2＝' + 2 * w + '，合起來 ' + 2 * u + '＋' + 2 * w + '＝' + 2 * (u + w) + '（公分）',
+      H.num(2 * (u + w), { suf: '公分', err: E(2 * (u + w), [[u + w, '只算到甲線的一邊，另一邊也一樣遠，要再乘 2。']]) }), { u: u, w: w }, { svg: linkFig(h, [u, w], [['A', 'F'], ['B', 'G']], [[0, 'L', String(u)], [1, 'L', String(w)]]) });
+    var st = ['AF 和 BG 互相平行', 'AF 和甲線互相平行', 'AF 和 BG 一樣長', 'AF 和 BG 互相垂直', 'BG 和甲線互相平行'];
+    return H.Q(hd + 'A 到甲線 ' + u + ' 公分，B 到甲線 ' + w + ' 公分。下面哪一句是對的？', '對稱點的連線都和對稱軸<b>垂直</b>。AF、BG 都和甲線垂直，所以 AF 和 BG 互相平行。<br>AF＝' + 2 * u + ' 公分、BG＝' + 2 * w + ' 公分，不一樣長。',
+      H.mc(st[0], H.shuffle(st.slice(1), r)), { u: u, w: w, st: 1 }, { svg: linkFig(h, [u, w], [['A', 'F'], ['B', 'G']], [[0, 'L', String(u)], [1, 'L', String(w)]]) });
+  }
   // 箏形兩個軸上的角：a、c 是 10 的倍數、不一樣大、合起來 120～200（圖才畫得開）
   function kiteAC(r) { for (var t = 0; t < 40; t++) { var a = 10 * H.ri(r, 6, 13), c = 10 * H.ri(r, 6, 13); if (a !== c && a + c >= 120 && a + c <= 200) return [a, c]; } return null; }
   var deg = function (x) { return x + '°'; };
@@ -242,10 +361,10 @@
     id: 'g5a7', pending: '待課本核對',
     cards: [
       { t: '線對稱圖形：沿著一條直線對摺，兩邊會完全疊在一起；這條直線叫做「對稱軸」。',
-        ex: '下圖的八邊形沿著甲線對摺，左右兩邊完全疊在一起，所以它是線對稱圖形，甲線是對稱軸。<br>對摺後疊在一起的點、邊、角，叫做<b>對稱點、對稱邊、對稱角</b>：A 和 H、B 和 G 是對稱點；AB 和 GH 是對稱邊。',
+        ex: '下圖的八邊形沿著甲線對摺，左右兩邊完全疊在一起，所以它是線對稱圖形，甲線是對稱軸。<br>對摺後疊在一起的點、邊、角，叫做<b>對稱點、對稱邊、對稱角</b>：A 和 H、B 和 G 是對稱點；AB 和 GH 是對稱邊。<br>對稱軸不一定只有一條：等腰三角形 1 條、長方形 2 條、正三角形 3 條、正方形 4 條；平行四邊形一條也沒有，不是線對稱圖形。',
         why: '對摺會完全疊在一起，所以疊在一起的東西一定一樣：對稱邊一樣長、對稱角一樣大。', svg: oct({ s: 0, hl: 0 }) },
       { t: '對稱邊一樣長、對稱角一樣大。',
-        ex: '甲線是對稱軸：AB＝GH、BC＝FG、CD＝EF；∠B＝∠G、∠C＝∠F。<br>BC＝5 公分 → FG 也是 <b>5 公分</b>；∠B＝130° → ∠G 也是 <b>130°</b>。',
+        ex: '甲線是對稱軸：AB＝GH、BC＝FG、CD＝EF；∠B＝∠G、∠C＝∠F。<br>BC＝5 公分 → FG 也是 <b>5 公分</b>；∠B＝130° → ∠G 也是 <b>130°</b>。<br>對稱點 B、G 連起來，會和甲線<b>垂直</b>，B、G 到甲線<b>一樣遠</b>。<br>在方格紙上畫另一半：每個頂點離甲線幾格，就在另一邊同一排的<b>同樣格數</b>點一點，再照順序連起來。',
         why: '先想「對摺後疊到哪裡」：B 疊到 G、C 疊到 F，所以邊 BC 疊到邊 FG，∠B 疊到 ∠G。',
         svg: oct({ s: 0, e: [[1, 2, '5'], [5, 6, '5']], g: { 1: '130°', 6: '130°' } }) },
       { t: '對稱軸穿過一條邊時，會從那條邊的正中間（中點）切開。',
@@ -383,7 +502,15 @@
         else o.j = H.pick(r, S.p.map(function (p, k) { return k; }).filter(function (k) { return I0.cr.indexOf(k) < 0; }));
         return corQ(o); } },
       // d2 這是不是對稱軸：中（上下凸出不一樣／一樣）、箏形、菱形、長方形、等腰梯形、平行四邊形、正方形
-      { k: 'saxq', d: 2, n: 8, f: function (r, _, i) { return axisQ(r, i); } }
+      { k: 'saxq', d: 2, n: 8, f: function (r, _, i) { return axisQ(r, i); } },
+      // ---- 2026-12-28 補四種題型（題號只能往後加；答對次數只存本機） ----
+      { k: 'isym', d: 1, n: 8, f: function (r) { return isymQ(r); } },
+      { k: 'nax', d: 1, n: 10, f: function (r, _, i) { return naxQ([3, 2, 1, 0, 5, 4, 7, 8, 11, 10][i], H.pick(r, [0, 0, 90])); } },
+      { k: 'dax', d: 2, n: 6, f: function (r, _, i) { return daxQ(r, [5, 3, 0, 6, 9, 4][i]); } },
+      { k: 'hpt', d: 1, n: 6, f: function (r, _, i) { return halfQ(r, 2 + i % 2, false); } },
+      { k: 'hset', d: 2, n: 6, f: function (r, _, i) { return halfQ(r, 2 + i % 2, true); } },
+      { k: 'perp', d: 1, n: 6, f: function (r, _, i) { return perpQ(r, i); } },
+      { k: 'perp2', d: 2, n: 4, f: function (r, _, i) { return perp2Q(r, i); } }
     ],
     // 第 13 回紙本（線對稱圖形）八邊形 ABCDEFGH、甲線＝MN（直放，A、H 在上）：錯的兩題原題
     fixed: [

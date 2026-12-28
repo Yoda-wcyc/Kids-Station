@@ -80,7 +80,25 @@ function saySet(ls, ok) {
   const all = ['', '', '兩條', '三條'][ls.length];
   return !y.length ? all + '都不是' : y.length === ls.length ? all + '都是' : '只有' + and(y);
 }
+// 2026-12-28 四種題型：對稱軸一律通過重心，把每個頂點、每條邊的中點當方向試，照座標翻過去數有幾條；方格紙照格子座標翻過去
+const segsOf = p => p.map((a, i) => [...a, ...p[(i + 1) % p.length]]);
+function axesOf(p) {
+  const c = [0, 1].map(k => p.reduce((s, q) => s + q[k], 0) / p.length), S = segsOf(p), dirs = [];
+  p.forEach((a, i) => { const b = p[(i + 1) % p.length]; [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]].forEach(q => {
+    if (Math.hypot(q[0] - c[0], q[1] - c[1]) < 1e-6 || !isAxis(S, [...c, ...q])) return;
+    const t = (Math.atan2(q[1] - c[1], q[0] - c[0]) + 2 * Math.PI) % Math.PI; if (!dirs.some(x => { const d = Math.abs(x - t); return Math.min(d, Math.PI - d) < 1e-6; })) dirs.push(t); }); });
+  return dirs.length;
+}
+const NUMS = '①②③④⑤⑥', cellXY = (v, s, q) => (v.h ? [q[1], s * q[0]] : [s * q[0], q[1]]);   // 甲線＝直放 x＝0、橫放 y＝0
+const mirrorHits = (v, j) => { const p = cellXY(v, v.sd, v.half[j]), m = v.h ? [p[0], -p[1]] : [-p[0], p[1]]; return v.cand.map((c, i) => (near(cellXY(v, -v.sd, c), m) ? i : -1)).filter(i => i >= 0); };
 module.exports = {
+  isym: v => v.ps.map((p, i) => (axesOf(p) ? i : -1)).filter(i => i >= 0),
+  nax: v => R(axesOf(v.p)),
+  dax: (v, q) => { const hit = q.opts.filter(o => { const [a, b] = o.split('和').map(k => v.pts[k]); return isAxis(segsOf(v.p), [...a, ...b]); }); return hit.length === 1 ? hit[0] : null; },
+  hpt: v => { const h = mirrorHits(v, v.ask); return h.length === 1 ? NUMS[h[0]] : null; },
+  hset: v => v.half.flatMap((_, j) => mirrorHits(v, j)),
+  perp: v => (v.whole ? div(v.whole, 2) : v.half ? mul(v.half, 2) : R(90)),
+  perp2: v => (v.st ? 'AF 和 BG 互相平行' : R(v.u + v.u + v.w + v.w)),
   sper: perN,
   scor: (v, q) => {
     const F = figN(v);
