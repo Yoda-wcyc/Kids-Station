@@ -33,5 +33,14 @@ module.exports = {
   big: (v, q) => q.ov.reduce((b, e) => ((cmpX(calc(e), calc(b)) > 0) === v.big && cmpX(calc(e), calc(b)) !== 0 ? e : b)),
   three: v => v.ops.reduce((s, op, i) => (op === '＋' ? plus(s, v.xs[i + 1]) : minus(s, v.xs[i + 1])), F(v.xs[0])),
   more: v => (v.t === 0 ? madd(v.x, msub(v.x, v.y)) : v.t === 1 ? madd(madd(v.x, v.y), v.z) : minus(minus(v.T, v.x), v.y)),
-  set: (v, q) => q.ov.filter(e => (v.add ? cmpX(calc(e), 1) > 0 : cmpX(calc(e), [1, 2]) < 0))
+  set: (v, q) => q.ov.filter(e => (v.add ? cmpX(calc(e), 1) > 0 : cmpX(calc(e), [1, 2]) < 0)),
+  // 2026-12-29 補弱點 20 題
+  wsub: v => { if (!v.y) { for (let n = 0; ; n++) if (n + v.w * v.d === v.x[0] * v.d / v.x[1]) return n; } return msub(v.x, v.y); },   // 借 1：一個一個試到 w 又 n/d＝x
+  bug: v => {
+    if (v.near) { const a = msub(v.x, v.y); let b = 0; for (let n = 1; n < 30; n++) if (Math.abs(a[0] / a[1] - n) < Math.abs(a[0] / a[1] - b)) b = n; return b; }
+    if (v.got) return cmpX(minus(v.got, v.w), msub(v.x, v.y)) === 0 ? '② 整數忘了減' : null;   // 再減掉整數就對
+    const t = calc(v), j = v.st.findIndex(s => cmpX(s, t) !== 0); return j < 0 ? '全部都對' : '①②③'[j];
+  },
+  read: v => (typeof v.x === 'string' ? v.x + '＋（' + v.x + '－' + v.y + '）' : v.t === 0 ? minus(plus(v.x, v.x), v.y) : v.t === 1 ? plus(v.a, v.b) : v.t === 2 ? minus(v.a, v.b) : msub(v.x, v.y)),
+  line: v => { if (v.i === 3) return minus(minus(v.S, v.x), v.y); const s = plus(plus(v.C, v.B), v.A); return v.i === 0 ? s : minus(s, plus(v.T, v.i === 1 ? v.A : v.C)); }
 };
