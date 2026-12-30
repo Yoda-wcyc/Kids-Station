@@ -1,4 +1,4 @@
-// node test/exam.test.js [網站資料夾] — 📝 段考複習（12-10b，exam.js／exam.html）
+// node test/exam.test.js [網站資料夾] — 複習區的題庫與判分（exam.js；畫面在 review/、paper/，見 review.test.js）
 // - 範圍：三座島各列哪些科、冊（五六年級島＝五上～六下、國一島＝七上七下、國二島＝八上八下）、每個單元都在這座島（KidsGrades.only）；五六年級國語＝語文能力 7 單元（chinese/g5/data，2026-12-13），國一國二島沒有
 // - 題庫：每個列出來的單元都出得了題（≥ 5 題、id 唯一、題目 id 的島＝這座島）；只用現有題庫（各科 host 頁真的有載那些 script）
 // - 數學：每一題用 test/mg-verify/<單元>.js 的另一種算法驗算答案（同 math-grade.test.js），照畫面的輸入方式填正解會判對
@@ -21,8 +21,8 @@ function mkLS() { const s = {}; return { s, getItem: k => (k in s ? s[k] : null)
 function island(isl) {
   const ctx = { console, Date, Math, JSON, setTimeout, clearTimeout, localStorage: mkLS() }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
   const done = new Set(), run = f => { f = f.split('?')[0]; if (done.has(f)) return; done.add(f); vm.runInContext(read(f), ctx, { filename: f }); };
-  const html = read('exam.html'), list = [...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1]);
-  list.filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|migrate\/banner|exam)\.js$/.test(f)).forEach(run);   // 瀏覽器專用的不載；exam.js 最後
+  const html = read('review/index.html'), list = [...html.matchAll(/<script\b[^>]*\bsrc="\.\.\/([^"?]+)/g)].map(m => m[1]);
+  list.filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|kids-parent-pin|yoda-own|migrate\/banner|paper-core|exam)\.js$/.test(f)).forEach(run);   // 瀏覽器專用的不載；exam.js 最後
   run('exam.js');
   return { ctx, run };
 }
@@ -235,7 +235,7 @@ Object.keys(WANT).forEach(isl => {
 {
   const I = island('g5'), W = I.ctx, EX = W.KidsExam, C = W.KidsMistakes._core, H = require(path.join(SITE, 'mistakes-hub.js')), KG = W.KidsGrades;
   const us = EX.allUnits(EX.ranges([], null, 'g5')).filter(u => u.kind === 'c5');
-  ok(us.every(u => u.href === 'exam.html?u=' + u.key), 'c5：去練連結＝段考複習只勾那個單元');
+  ok(us.every(u => u.href === 'review/index.html?u=' + u.key), 'c5：去練連結＝複習區只勾那個單元');
   const live0 = C.liveList({ 'c5yd-01': { c: 0, w: 1, t: 1, u: 1, p: {} } }); ok(live0.length === 1 && live0[0].p.t === '語文能力・短文閱讀' && live0[0].p.s === '', 'c5：題庫還沒載＝只有單元名，不壞');
   loadKinds(I, us);
   const pools = {};
@@ -281,26 +281,10 @@ const EX = EX0, rnd = EX.seeded('pure');
 }
 
 // ---------- 接線／靜態 ----------
-const js = read('exam.js'), html = read('exam.html');
+const js = read('exam.js');
 ok(!/KidsDaily|KidsCoins|KidsDone\.record|KidsLock\.bump|kids_mg/.test(js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')), 'exam.js 不記每日清單、學習幣、單元完成、做過幾次、kids_mg');
-ok([...js.matchAll(/setItem\('([^']+)'/g)].map(m => m[1]).sort().join() === 'ke_mistakes' && /sv\(PICK_KEY/.test(js) && /PICK_KEY = 'kids_exam_pick'/.test(js), 'localStorage 只寫 ke_mistakes（英文錯題）＋kids_exam_pick（上次的範圍，只在這台）');
-ok(/sv\(SENT_KEY, L\.concat\(id\)\.slice\(-50\)\)/.test(js) && !/kids_exam_sent/.test(read('syncmerge.js') + read('sync.js')), '交過的卷子 id：最多 50 份、不同步');
 ok(!/kids_exam_pick/.test(read('syncmerge.js') + read('sync.js')), 'kids_exam_pick 不在同步範圍');
-ok(/<head>[\s\S]*<script src="nocopy\.js[^"]*"><\/script>[\s\S]*<\/head>/.test(html), 'exam.html <head> 載 nocopy.js');
-[...html.matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].forEach(m => ok(fs.existsSync(path.join(SITE, m[1])), 'exam.html 的 script 都在：' + m[1]));
-ok(/data-kids-auth-slot/.test(html) && /id="ex-app"/.test(html), 'exam.html 頂列、#ex-app');
-ok(/href="exam\.html"/.test(read('island.js')), '學習島頁首有 📝 段考複習');
-ok(/exam\.html/.test(read('app.js')) && /段考複習/.test(read('app.js')), '家長區有 📝 段考複習');
-ok((js.match(/sessionStorage\.setItem/g) || []).length === 1 && !/kids_exam_paper/.test(read('syncmerge.js') + read('sync.js')), '作答只存 sessionStorage、不同步');
-ok(/沒有<\/b>算進今天的每日清單/.test(js), '交卷畫面寫清楚沒算進每日清單');
-{ // 12-10e：額度先判斷（startActivity 回 false 就不出題）、作答中不重出題；負數題有 ± 鈕；kids_exam_pick 壞掉當 {}
-  const st = js.slice(js.indexOf('function start()'), js.indexOf('function unitName'));
-  ok(/!A\.startActivity\([^)]*, start\)\) return;/.test(st) && st.indexOf('startActivity') < st.indexOf('loadFor(') && (st.match(/startActivity\(/g) || []).length === 1, 'start()：額度在出題前判斷、回 false 就停（retry＝start）');
-  ok(/PAPER && !PAPER\.done\) return;/.test(st), 'start()：作答中不重出題');
-  ok(/q\.raw\.neg \?[^:]*data-pm/.test(js) && /hasAttribute\('data-pm'\)/.test(js), '負數題（raw.neg）有 ± 鈕');
-  ok(/function picks\(\)/.test(js) && !/ld\(PICK_KEY, \{\}\)\[/.test(js), 'kids_exam_pick 讀取有型別保護');
-  ok(/confirm\(/.test(js) && /\.mbar/.test(js), '作答中按頂列離開先 confirm');
-}
+ok(!/ex-app/.test(js), 'exam.js 只剩題庫和判分，沒有自己的畫面');
 
 console.log(JSON.stringify(summary));
 console.log(`exam: ${pass} passed, ${fail} failed`);

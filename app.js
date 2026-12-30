@@ -324,7 +324,7 @@
     try { if (KM) { due = KM.due('social', '', true).length + KM.due('science', '', true).length; mk += KM.SUBJ.reduce((n, k) => n + KM.count(k, '', true), 0); } } catch (e) { }
     side.innerHTML = big('ht-photo', 'c2', 'grading/index.html', KI('camera', '📸'), '拍照批改', '拍考卷，馬上知道錯在哪', '').replace('<a ', PHOTO_ON ? '<a ' : '<a hidden ')
       + dayTile('ht-day', '#day')
-      + big('ht-mistakes', 'c3', 'mistakes.html', KI('mistakes', '📕'), '我的錯題本', '同一題連續答對 3 次就消失', due ? `今天要複習 ${due} 題` : mk ? `現在有 ${mk} 題` : '目前沒有錯題 🎉')
+      + big('ht-review', 'c3', 'review/index.html', KI('memo', '📝'), '複習區', '選科目和單元，線上複習或做考卷', due ? `今天要複習 ${due} 題錯題` : mk ? `錯題本有 ${mk} 題` : '')
       + big('ht-all', 'c4', window.KidsGrades ? '#island/' + KidsGrades.mainIsland() : '#island', KI('books', '📚'), '全部科目', window.KidsGrades ? KidsGrades.tileText() : '國語・數學・英文<br>社會・自然・探索', '🏝️ 學習島');
     side.classList.toggle('n2', PHOTO_ON);   // 直向 iPad：三顆排一排三個，四顆排兩排
     if (window.KidsGrades && !inn) KidsGrades.pick();   // 🎓 沒登入、第一次打開：「你讀幾年級？」（GRADE_SWITCH_SPEC §2-4）
@@ -503,7 +503,6 @@
   const tbTrack = id => (window.KidsGrades ? KidsGrades.trackOf('english', 'tb:' + id) : 'G5');
   const tbHidden = id => { const t = tbTrack(id); return !!t && t !== 'G5' && !KidsGrades.ready('english', t); };
   const tbBlock = id => { if (kgOk('tb:' + id)) return false; app.innerHTML = KidsGrades.blockHtml(); return true; };   // 網址指到別的年級的課：說明＋回首頁
-  const MOCKS = () => (window.G7 && G7.MOCKS) || [];
   // 國一英文 done.tb（單元測驗＋段考模擬的最高分，15＋6 筆、最壞約 1.2 KB）：2026-12-03 起接國中分區 jen（原本待接國中分區、只存本機）。
   // 有 window.KidsJH（sync.js）→ KidsJH.put 寫進 kids_done.tb（走 KidsDone.record：做過幾次、單元完成橫幅、排同步照舊；同步時搬到分區、不佔主文件），
   // completion.js／kids-lock.js 直接讀得到。沒有 KidsJH（舊版 sync.js）→ 退回原本只存本機 ke_settings.j1done（格式＝kids_done 的 tb 節）。
@@ -520,12 +519,9 @@
     try { const JH = window.KidsJH; if (!JH || !JH.put || !JH.get) return; const old = j1DoneLocal(), cur = JH.get('en', 'tb');
       Object.keys(old).forEach(k => { const o = old[k]; if (o && o.best != null && !(cur[k] && cur[k].best >= o.best)) JH.put('en', 'tb', k, o.best); }); } catch (e) { }
   })();
-  const mockName = M => `段考模擬 ${M.id.slice(-1)}（${M.units.map(x => (x === '*' ? '全冊複習' : 'U' + ((E.tbUnit(x) || {}).no != null ? E.tbUnit(x).no : x.slice(-1)))).join('、')}）`;
-  const tbName = c => { const M = c.kind === 'mock' && MOCKS().find(m => m.id === c.tb); return M ? `${M.book} ${mockName(M)}` : ((E.tbUnit(c.tb) || {}).title || '') + (c.kind === 'kaokao' ? '・🏁 會考風格小考' : ''); };
+  const tbName = c => { return ((E.tbUnit(c.tb) || {}).title || '') + (c.kind === 'kaokao' ? '・🏁 會考風格小考' : ''); };
   function pTb(sub, tab) {
-    const M = MOCKS().find(m => m.id === sub);
-    if (sub && tbBlock(M ? M.units[0] : sub)) return;
-    if (M) return tbMockPage(M);
+    if (sub && tbBlock(sub)) return;
     const u = sub && E.tbUnit(sub);
     if (!u || tbHidden(u.id)) return go('#s/english/learn');   // 課本單元卡改在英文科頁（學／練／考三個分頁都依冊列出）
     if (!TB_TABS.some(t => t[0] === tab)) tab = 'learn';
@@ -539,13 +535,6 @@
     if (tab === 'learn') return tbLearn(u, body);
     if (tab === 'practice') return tbPractice(u, body);
     return tbTest(u, body);
-  }
-  // 📝 國一段考模擬開考頁（英文科頁「考」分頁的入口 #tb/<G7.MOCKS 的 id>/test）
-  function tbMockPage(M) {
-    if (tbHidden(M.units[0])) return go('#s/english/test');
-    const r = j1Done()[M.id], best = r ? r.best : null;
-    app.innerHTML = top(`📝 ${esc(M.book)} ${esc(mockName(M))}`, '#s/english/test') + `<section class="card" id="tbmock1"><h2>📝 ${esc(M.book)}段考模擬</h2><ul class="rules">${tbTrack(M.units[0]) === 'J2' ? `<li>範圍＝翰林第${'一二三'.charAt(+M.id.slice(-1) - 1)}次段考範圍。</li>` : ''}<li>共 30 題：聽力 10、閱讀 18、中翻英 2，題目從範圍單元抽，每次重抽。</li><li>聽力每題自動播 2 次、不能重播；考試中不給提示，全部答完才看分數。</li><li>${j1Note()}</li></ul>${best != null ? `<p>目前最高分：<b>${best}</b> 分</p>` : ''}<button class="btn primary big" id="tbmockgo">📝 開始段考模擬</button></section>`;
-    $('#tbmockgo').onclick = () => startTb(M.id, 'test', rendered, false, 'mock');
   }
   function tbLearn(u, body) {
     const it = E.tbItems(u.id), wBy = new Map(it.words.map(w => [KE.wordKey(w), w])), phBy = new Map(it.phrases.map(p => [p.id, p]));
@@ -606,7 +595,7 @@
   // kind（國一，mode 都是 test）：'kaokao'＝🏁 會考風格小考（不記完成）、'mock'＝📝 段考模擬（unitId＝G7.MOCKS 的 id，最高分記 kids_done.tb）
   function startTb(unitId, mode, back, oral, kind) {
     if (!authOK(mode === 'test' ? '開始考試' : 'practice')) return;
-    const list = oral ? E.tbOral(unitId) : kind === 'kaokao' ? E.tbKaokao(unitId) : kind === 'mock' ? E.tbMock(MOCKS().find(m => m.id === unitId)) : mode === 'test' ? E.tbExam(unitId) : mode === 'write' ? E.tbWrite(unitId) : E.tbPractice(unitId, { speak: canSpeak });
+    const list = oral ? E.tbOral(unitId) : kind === 'kaokao' ? E.tbKaokao(unitId) : mode === 'test' ? E.tbExam(unitId) : mode === 'write' ? E.tbWrite(unitId) : E.tbPractice(unitId, { speak: canSpeak });
     if (!list.length) return;
     if (mode === 'textbook' && window.KidsLock && KidsLock.gate('tb:' + unitId, { local: 1, retry: () => startTb(unitId, mode, back) })) return;   // 「再一次」也擋（kids-lock：第 3 輪不開）
     if (!quotaOK(mode === 'test' ? 'test' : 'english', () => startTb(unitId, mode, back, oral, kind))) return;
@@ -677,16 +666,14 @@
   // 📝 考試：模擬段考 20 題（每題 5 分），每次隨機組合；不給提示、答完才看結果；錯題進英文錯題庫；送 english:test
   function tbTest(u, body) {
     const back = rendered;
-    body.innerHTML = `<section class="card"><h2>📝 模擬段考：${esc(u.title)}</h2><ul class="rules"><li>共 20 題，每題 5 分，滿分 100 分。</li><li>一、聽力 4 題　二、選擇 5 題　三、填空 3 題　四、重組 3 題　五、中翻英 3 題　六、回答問句 2 題</li><li>考試中不給提示、不說對錯，全部答完才看分數和每一題的正確答案。</li><li>答錯的題目會收進 🩹 錯題本，可以再練。</li></ul><button class="btn primary big" id="tbtest">📝 開始考試</button></section>`;
+    body.innerHTML = `<section class="card"><h2>📝 單元測驗：${esc(u.title)}</h2><ul class="rules"><li>共 20 題，每題 5 分，滿分 100 分。</li><li>一、聽力 4 題　二、選擇 5 題　三、填空 3 題　四、重組 3 題　五、中翻英 3 題　六、回答問句 2 題</li><li>考試中不給提示、不說對錯，全部答完才看分數和每一題的正確答案。</li><li>答錯的題目會收進 🩹 錯題本，可以再練。</li></ul><button class="btn primary big" id="tbtest">📝 開始考試</button></section>`;
     $('#tbtest').onclick = () => startTb(u.id, 'test', back);
-    // 國一：🏁 會考風格小考（本單元）＋本冊 📝 段考模擬（範圍讀 G7.MOCKS）
+    // 國一：🏁 會考風格小考（本單元）；段考模擬併進複習區（review/，2026-12-31）
     if (tbTrack(u.id) !== 'G5') {
-      const ms = MOCKS().filter(M => M.book === u.book), g = document.createElement('div');
-      g.innerHTML = `<section class="card" id="tbkk"><h2>🏁 會考風格小考</h2><ul class="rules"><li>共 25 題、全部選擇題、每題 4 分：聽力 9 題（看圖、基本問答、言談理解）＋閱讀 16 題。</li><li>聽力每題自動播 2 次、不能重播；基本問答只播聲音、不給題目文字（跟會考一樣）。</li><li>只看分數，不算單元完成。</li></ul><button class="btn primary big" id="tbkkgo">🏁 開始會考小考</button></section>`
-        + (ms.length ? `<section class="card" id="tbmock"><h2>📝 ${esc(u.book)}段考模擬</h2><ul class="rules"><li>每份 30 題：聽力 10、閱讀 18、中翻英 2，題目從範圍單元抽，每次重抽。</li><li>${j1Note()}</li></ul><div class="row wrap">${ms.map(M => `<button class="btn big" data-mock="${esc(M.id)}">${esc(mockName(M))}</button>`).join('')}</div></section>` : '');
+      const g = document.createElement('div');
+      g.innerHTML = `<section class="card" id="tbkk"><h2>🏁 會考風格小考</h2><ul class="rules"><li>共 25 題、全部選擇題、每題 4 分：聽力 9 題（看圖、基本問答、言談理解）＋閱讀 16 題。</li><li>聽力每題自動播 2 次、不能重播；基本問答只播聲音、不給題目文字（跟會考一樣）。</li><li>只看分數，不算單元完成。</li></ul><button class="btn primary big" id="tbkkgo">🏁 開始會考小考</button></section>`;
       while (g.firstChild) body.appendChild(g.firstChild);
       $('#tbkkgo').onclick = () => startTb(u.id, 'test', back, false, 'kaokao');
-      $$('[data-mock]').forEach(b => b.onclick = () => startTb(b.dataset.mock, 'test', back, false, 'mock'));
     }
     if (!u.oral) return;
     const sec = document.createElement('section'); sec.className = 'card'; sec.id = 'tboralcard';
@@ -1116,7 +1103,7 @@
   // 放著過了半夜再回來看：沒指定日子的「完成了哪些」要換成新的今天
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && /^#(parent\/)?day$/.test(location.hash) && $('#dayCard')) KEApp.render(); });
   // 12-16：#parent＝8 個圖示；#parent/<id>＝只畫那一類的卡（卡片內容不變，只重新分組）
-  const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['paper', '📝', '我要出考卷', 'memo'], ['scope', '🔧', '年級與範圍', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
+  const PG = [['report', '📊', '學習狀況', 'chart'], ['goals', '🎯', '每日目標', 'target'], ['gametime', '🎮', '遊戲時間', 'game'], ['scope', '🔧', '年級與範圍', 'wrench'], ['account', '⚙️', '帳號與裝置', 'gear'], ['settings', '🔊', '小設定', 'speaker'], ['photo', '📸', '拍照批改', 'camera']];   // [id, emoji, 名稱, 圖示（nocopy.js KidsTheme.icon）]
   const pinIn = (id, ph) => `<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" class="code-in" id="${id}" placeholder="${ph}" aria-label="${ph}">`;
   const jwtSub = t => { try { let p = String(t).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; return String(JSON.parse(atob(p)).sub || ''); } catch (e) { return ''; } };
   function pGate() {
@@ -1219,10 +1206,6 @@
     report: pgReport,
     goals: () => [`<p class="muted">小朋友首頁「今天要做的」照這裡排。</p>${window.KidsDaily ? KidsDaily.goalHtml() : ''}`, () => { if (window.KidsDaily) KidsDaily.bind(app, render); }],
     gametime: () => [window.KidsGameTime ? KidsGameTime.parentHtml() : '', () => { if (window.KidsGameTime) KidsGameTime.bindParent(app); }],
-    paper: () => [`<section class="card" id="pgPaper"><h2>📝 我要出考卷</h2><p>選科目、單元和題型，題數自動配好、總分 100 分。可以印出考卷和答案卷，也可以讓孩子在網站上作答。</p><p><a class="btn primary big" id="pgMake" href="paper/make.html">📝 開始出考卷</a></p>
-      <p class="muted">段考複習：孩子自己選範圍，在網站上練習。</p><p><a class="btn" id="pgExam" href="exam.html">📝 段考複習</a></p></section>`, () => {
-      $('#pgMake').onclick = () => { try { sessionStorage.setItem('kids_parent_pass', String(Date.now())); } catch (e) { } };   // 解鎖中才有這顆：給 paper/make.html 一張 1 分鐘、用一次的票（不同步），出卷頁不用再輸入密碼
-    }],
     scope: () => [`${window.KidsGrades ? KidsGrades.parentHtml() : ''}${window.KidsVersions ? KidsVersions.parentHtml() : ''}${scopeCard()}${window.KidsLock ? KidsLock.parentHtml() : ''}`, () => {
       $('#wsc').onchange = e => { S.settings.wordScope = e.target.value; saveSettings(); };
       if (window.KidsLock) KidsLock.bindParent(app, render); if (window.KidsGrades) KidsGrades.bindParent(app, render); if (window.KidsVersions) KidsVersions.bindParent(app, render);

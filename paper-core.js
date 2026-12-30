@@ -41,17 +41,23 @@
   function pools(W, units, o, rand) {
     var EX = ex(W), by = {};
     units.forEach(function (u) {
+      var have = {};
       EX.pool(W, u, { forPaper: true, rand: rand }).forEach(function (q) {
-        if (!q.cat || (q.ext && !o.ext) || (o.cats && o.cats.indexOf(q.cat) < 0)) return;
+        if (!q.cat || (q.ext && !o.ext) || (o.cats && o.cats.indexOf(q.cat) < 0) || (o.online && (OFFLINE[q.cat] || q.off))) return;
+        if (!q.same && q.kind === 'math') q = Object.assign({}, q, { same: 'st:' + likeOf(q.stem) });   // 題目文字一樣、只換了圖或選項的題，一份卷先只出一題
+        have[q.id] = 1;
         var c = by[q.cat] || (by[q.cat] = {}); (c[u.key] = c[u.key] || []).push(q);
       });
+      if (o.mk && EX.mkPool) EX.mkPool(W, u, have, rand).forEach(function (q) { if (!o.cats || o.cats.indexOf(q.cat) >= 0) { var c = by[q.cat] || (by[q.cat] = {}); (c[u.key] = c[u.key] || []).push(q); } });   // 題庫以外的錯題
     });
     return by;
   }
+  // 題目去掉圖和標籤後的文字（分數的分子、分母留著）
+  function likeOf(stem) { return String(stem || '').replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]+>/g, '|').replace(/\s+/g, ''); }
   var size = function (m) { return Object.keys(m || {}).reduce(function (n, k) { return n + m[k].length; }, 0); };
   // 這些單元每種題型有幾題（給出卷設定畫面）：{cat: n}
   function avail(W, keys, o) {
-    var by = pools(W, keys.map(unitOf).filter(Boolean), { ext: !!(o && o.ext) }), out = {};
+    var by = pools(W, keys.map(unitOf).filter(Boolean), { ext: !!(o && o.ext), mk: !!(o && o.mk) }), out = {};
     CATS.forEach(function (c) { out[c] = size(by[c]); });
     return out;
   }
@@ -78,7 +84,7 @@
   function ptsAt(sec, i) { return sec.pts + (sec.extra && i >= sec.count - sec.extra ? 1 : 0); }
 
   // ---------- 出卷 ----------
-  /* o＝{isl, subj, units:[key], cats:[cat], ext, weak:null|{on:true}, seed, title?, created?} → Paper（見 BRIEF「共用介面」）
+  /* o＝{isl, subj, units:[key], cats:[cat], ext, weak:null|{on:true}, seed, title?, created?, n?（題數，不給＝N_DEF）, online?（只出線上能寫的題）, range?（卷頭印的單元範圍）} → Paper（見 BRIEF「共用介面」）
      題庫要先載好（瀏覽器：KidsExam.loadFor）；沒有題目的大題不出，寫進 warn */
   function make(W, o) {
     o = o || {};
@@ -87,11 +93,11 @@
     (o.units || []).forEach(function (k) { var u = unitOf(k); if (!u || u.subj !== subj) warn.push('「' + k + '」不是這一科的單元，沒有出'); else if (!units.some(function (x) { return x.key === u.key; })) units.push(u); });
     if (!units.length) warn.push('沒有選單元。');
     if (!cats.length) warn.push('沒有勾題型。');
-    var by = pools(W, units, { ext: !!o.ext, cats: cats }, rand), N = N_DEF[subj] || 30, alloc = {};
+    var by = pools(W, units, { ext: !!o.ext, cats: cats, online: !!o.online, mk: weak }, rand), N = o.n > 0 ? Math.min(100, Math.floor(o.n)) : N_DEF[subj] || 30, LN = Math.min(LISTEN_N, Math.max(1, Math.round(N / 4))), alloc = {};
     cats.forEach(function (c) { if (!size(by[c])) warn.push('「' + CAT_NAME[c] + '」這個範圍沒有題目，不出。'); });
     // 題數分給各大題：英文聽力固定 10 題，其他平均（題庫不夠的少出、差額給別的大題，同 EX.plan）
     var rest = N, sizes = {};
-    if (cats.indexOf('listen') >= 0 && size(by.listen)) { alloc.listen = Math.min(LISTEN_N, size(by.listen)); rest -= alloc.listen; }
+    if (cats.indexOf('listen') >= 0 && size(by.listen)) { alloc.listen = Math.min(LN, size(by.listen)); rest -= alloc.listen; }
     cats.forEach(function (c) { if (c !== 'listen' && size(by[c])) sizes[c] = size(by[c]); });
     var p = EX.plan(sizes, rest, rand); Object.keys(p).forEach(function (c) { alloc[c] = p[c]; });
     // 弱點卷：錯題原題配額（總題數一半，各大題輪流分）
@@ -100,6 +106,17 @@
       cats.forEach(function (c) { orig[c] = []; Object.keys(by[c] || {}).forEach(function (k) { by[c][k].forEach(function (q) { if (live[q.id]) { orig[c].push(q); mkUnits[k] = 1; } }); }); take[c] = 0; });
       var T = Math.floor(CATS.reduce(function (n, c) { return n + (alloc[c] || 0); }, 0) / 2), more = true;
       while (T > 0 && more) { more = false; cats.forEach(function (c) { if (T > 0 && take[c] < Math.min(alloc[c] || 0, orig[c].length)) { take[c]++; T--; more = true; } }); }
+      // 錯題集中在某一大題、那一大題分到的題數不夠：從別的大題挪過來（錯題一定要放得進去，Yoda 2026-12-31）
+      more = true;
+      while (T > 0 && more) {
+        more = false;
+        cats.forEach(function (c) {
+          if (T <= 0 || take[c] >= orig[c].length) return;
+          var g = cats.filter(function (x) { return x !== c && (alloc[x] || 0) > take[x] && take[x] >= Math.min(alloc[x] || 0, orig[x].length); }).sort(function (a, b) { return (alloc[b] - take[b]) - (alloc[a] - take[a]); })[0];
+          if (!g) return;
+          alloc[g]--; alloc[c] = (alloc[c] || 0) + 1; take[c]++; T--; more = true;
+        });
+      }
       if (!Object.keys(mkUnits).length) warn.push('錯題本裡這個範圍沒有還沒畢業的錯題，全部出新題。');
       else if (T > 0) warn.push('錯題不夠一半，其他用新題補。');
     }
@@ -131,11 +148,12 @@
     var paper = {
       v: 1, id: 'p' + Math.floor(EX.seeded(JSON.stringify([seed, o.isl, subj, units.map(function (u) { return u.key; }), cats, !!o.ext, weak]))() * 2176782336).toString(36),
       seed: seed, isl: o.isl, subj: subj, title: o.title || defTitle(o.isl, subj, weak), created: o.created || Date.now(), total: 100, ext: !!o.ext,
-      sections: secs.map(function (s, i) { return secOf(s.cat, i, P.pts[i], i === secs.length - 1 ? P.extra : 0, s.items.map(function (q) { return [q.key, q.id, q.ord || 0]; })); }),
+      sections: secs.map(function (s, i) { return secOf(s.cat, i, P.pts[i], i === secs.length - 1 ? P.extra : 0, s.items.map(function (q) { return q.x ? [q.key, q.id, q.ord || 0, q.x] : [q.key, q.id, q.ord || 0]; })); }),
       listen: secs.some(function (s) { return s.cat === 'listen'; }),
       onlineSkip: secs.filter(function (s) { return OFFLINE[s.cat] || s.items.every(function (q) { return q.off; }); }).map(function (s) { return s.cat; }),
       warn: warn
     };
+    if (o.range) paper.range = String(o.range).slice(0, 80);
     if (weak) paper.weakInfo = { fromMistakes: fromMk, fresh: total - fromMk };
     return paper;
   }
@@ -152,7 +170,7 @@
     var sections = (paper.sections || []).map(function (sec) {
       var items = [];
       sec.qs.forEach(function (x, qi) {
-        var q = find(x[0], x[1]), o = x[2];
+        var q = x[3] ? EX.mkItem(x[0], x[1], x[3]) : find(x[0], x[1]), o = x[2];
         // 選項順序對不上現在的題庫（題庫改過）＝當作找不到：不能退回亂數，不然作答時和批改時的順序會不一樣
         if (!q || (Array.isArray(q.ord) ? !(Array.isArray(o) && o.length === q.ord.length && o.slice().sort().join() === q.ord.slice().sort().join()) : Array.isArray(o))) { missing++; return; }
         q = Array.isArray(o) ? Object.assign({}, q, { ord: o, opts: o.map(function (k) { return q.opts[q.ord.indexOf(k)]; }) }) : Object.assign({}, q);   // 選項照卷子的順序
@@ -236,12 +254,13 @@
     var us = [], ui = function (k) { var i = us.indexOf(k); if (i < 0) { us.push(k); i = us.length - 1; } return i; };
     var x = p.sections.map(function (s) {
       return [s.cat, s.pts, s.extra || 0, s.qs.map(function (q) {
-        var o = q[2], i = ui(q[0]); if (Array.isArray(o) && o.some(function (k) { return k > 35; })) return [i, q[1], o];
+        var o = q[2], i = ui(q[0]); if (q[3]) return [i, q[1], o || 0, q[3]]; if (Array.isArray(o) && o.some(function (k) { return k > 35; })) return [i, q[1], o];
         return i.toString(36) + '.' + (Array.isArray(o) ? o.map(function (k) { return k.toString(36); }).join('') : '') + shortId(q[0], q[1]);
       })];
     });
     var u = us.map(function (k, i) { if (!i) return k; var a = us[i - 1], n = 0; while (n < 35 && n < a.length && a[n] === k[n]) n++; return n.toString(36) + k.slice(n); });
     var c = { v: 1, i: p.id, s: p.seed, l: p.isl, j: p.subj, t: p.title, c: p.created, e: p.ext ? 1 : 0, u: u, x: x, o: p.onlineSkip };
+    if (p.range) c.r = p.range;
     if (p.weakInfo) c.w = [p.weakInfo.fromMistakes, p.weakInfo.fresh];
     return b64(JSON.stringify(c));
   }
@@ -258,6 +277,7 @@
         var qs = x[3].map(function (q) {
           var m = str(q) && /^([0-9a-z]+)\.([0-9a-z]*)([\^*=][\s\S]*)$/.exec(q), key, id, o;
           if (m) { key = us[parseInt(m[1], 36)]; id = key && longId(key, m[3]); o = m[2] ? m[2].split('').map(function (k) { return parseInt(k, 36); }) : 0; }
+          else if (Array.isArray(q) && q.length === 4 && str(q[1]) && q[1].length <= 200 && (q[2] === 0 || (Array.isArray(q[2]) && q[2].every(function (k) { return k === Math.floor(k) && k >= 0; }))) && ex(root).mkOk(q[3])) { key = us[q[0]]; if (key) return [key, q[1], q[2], q[3]]; }
           else if (Array.isArray(q) && str(q[1]) && Array.isArray(q[2]) && q[2].every(function (k) { return k === Math.floor(k) && k >= 0; })) { key = us[q[0]]; id = key && q[1]; o = q[2]; }
           if (!id) { bad = true; return null; }
           return [key, id, o];
@@ -271,6 +291,7 @@
         || secs.reduce(function (n, s) { return n + s.max; }, 0) !== 100) return null;
       var p = { v: 1, id: c.i, seed: c.s, isl: c.l, subj: c.j, title: c.t, created: c.c, total: 100, ext: !!c.e, sections: secs, listen: secs.some(function (s) { return s.cat === 'listen'; }),
         onlineSkip: Array.isArray(c.o) ? c.o.filter(function (k) { return CATS.indexOf(k) >= 0; }) : secs.filter(function (s) { return OFFLINE[s.cat]; }).map(function (s) { return s.cat; }), warn: [] };
+      if (str(c.r)) p.range = c.r.slice(0, 80);
       if (Array.isArray(c.w) && c.w.length === 2) p.weakInfo = { fromMistakes: +c.w[0] || 0, fresh: +c.w[1] || 0 };
       return p;
     } catch (e) { return null; }
@@ -290,7 +311,15 @@
   // 帳號鎖定年級：這份卷子有別的年級的單元＝不列、不能寫（沒鎖定、沒載 grades.js＝都可以）
   function mine(p) { var KG = root.KidsGrades; return !KG || !KG.lock || !KG.lock() || p.sections.every(function (s) { return s.qs.every(function (q) { return KG.allowed('', q[0]); }); }); }
 
-  var KP = { CATS: CATS, CAT_NAME: CAT_NAME, OFFLINE: OFFLINE, N_DEF: N_DEF, LISTEN_N: LISTEN_N, unitOf: unitOf, scope: scope, avail: avail, liveIds: liveIds, points: points,
+  // 單元名稱（課程地圖＋五年級國語語文能力）：{key: {t 單元名, g 冊名}}
+  function names(W) {
+    var o = {}, KC = W.KidsCompletion, KD = W.KidsDone, K = W.KidsMistakes;
+    try { KC.catalog(KD ? KD.data() : { textbook: W.DATA_TEXTBOOK || [] }).forEach(function (s) { s.units.forEach(function (u) { o[u.key] = { t: u.title, g: u.group || '' }; }); }); } catch (e) { }
+    ((K && K._core && K._core.C5) || []).forEach(function (x) { o[x[0]] = { t: x[1], g: '語文能力' }; });
+    return o;
+  }
+
+  var KP = { names: names, CATS: CATS, CAT_NAME: CAT_NAME, OFFLINE: OFFLINE, N_DEF: N_DEF, LISTEN_N: LISTEN_N, unitOf: unitOf, scope: scope, avail: avail, liveIds: liveIds, points: points,
     make: make, resolve: resolve, score: score, listenScript: listenScript, encode: encode, decode: decode, store: store, mine: mine };
   root.KidsPaper = KP;
   if (typeof module !== 'undefined' && module.exports) module.exports = KP;

@@ -32,7 +32,7 @@ body { background: #d9d9d9; color: var(--ink); font-family: Arial, "PMingLiU", "
 @media print {
   body { background: #fff; }
   .pbar, .pr-warn, .kmv { display: none !important; }
-  .sheet { width: auto; min-height: 0; margin: 0; padding: 0; box-shadow: none; }
+  .sheet { width: auto; min-height: 0; margin: 0; padding: 0 .4mm 0 0; box-shadow: none; }
 }
 
 /* 版權標註：平常在紙的下面；卷子畫好後移到卷頭下面。印出來多 4mm，第一頁的上邊界就少 4mm（10 → 6），題目能用的高度不變，頁數不變 */
@@ -146,3 +146,7 @@ body { background: #d9d9d9; color: var(--ink); font-family: Arial, "PMingLiU", "
 .script { margin: 0 0 1.5mm; }
 .script .sh { font-size: 9.5pt; font-weight: bold; margin-bottom: .5mm; }
 .script td { font-size: 9.8pt; }
+/* 最後一頁只剩一兩題：print.js 加 .t1～.t3，算式格和行距收一點，讓整份少一頁（還是排不進去就照原樣） */
+.exam.t1 .work { height: 18mm; } .exam.t1 .q, .exam.t1 .grp { margin-bottom: 1mm; } .exam.t1 .st svg { max-height: 44mm; width: auto; }
+.exam.t2 .work { height: 15mm; } .exam.t2 .q, .exam.t2 .grp { margin-bottom: .8mm; } .exam.t2 .st svg { max-height: 36mm; width: auto; } .exam.t2 { line-height: 1.34; }
+.exam.t3 .work { height: 13mm; } .exam.t3 .q, .exam.t3 .grp { margin-bottom: .6mm; } .exam.t3 .st svg { max-height: 31mm; width: auto; } .exam.t3 { line-height: 1.28; font-size: 10.2pt; }

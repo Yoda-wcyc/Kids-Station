@@ -43,7 +43,7 @@ const books = (s, re) => s.list.filter(x => re.test(x)).map(x => x.replace(/^\S+
 let s = show('g5', 'math');
 ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/每日快算/) && !s.wip, '五六年級島・數學：五上～六下＋每日快算，沒有國中冊 ' + s.list);
 s = show('g7', 'math');
-ok(books(s, /^📗/).join() === '七上,七下' && s.has(/國一段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下＋國一段考模擬，沒有國小冊 ' + s.list);
+ok(books(s, /^📗/).join() === '七上,七下' && !s.has(/段考模擬/) && !s.has(/五上|每日快算/) && !s.wip, '國一島・數學：七上、七下，沒有段考模擬、沒有國小冊 ' + s.list);
 // 國二島・數學：12-04 再追加不借國一；12-23 練、考、錯題都有（做好的單元才列；詳細看 four-islands.test.js）
 store.ke_settings = JSON.stringify({ gtrack: 'J2', gview: 'J2' });
 ['learn', 'practice', 'test'].forEach(tab => { ctx.location.hash = '#s/math/' + tab; ctx.dispatchEvent(new Event('hashchange')); ok(ctx.location.hash === '#s/math/' + tab && /📗 八上/.test(el('tab-body').innerHTML) && !/七上|五上|九上/.test(el('tab-body').innerHTML), '國二島・數學 ' + tab + '：只有八上、八下 ' + ctx.location.hash); });
@@ -52,7 +52,7 @@ store.ke_settings = JSON.stringify({ gtrack: 'J2', gview: 'J2' });
 s = show('g5', 'english');
 ok(s.has(/單字・片語/) && s.has(/全民英檢/) && books(s, /^📘/).every(x => /^課本 [五六]/.test(x)) && books(s, /^📘/).length > 0 && !s.wip, '五六年級島・英文：只有五六年級課本＋共用題庫 ' + s.list);
 s = show('g7', 'english');
-ok(s.has(/單字・片語/) && books(s, /^📘/).join() === '課本 七上,課本 七下' && s.has(/七上段考模擬/) && !s.wip, '國一島・英文：課本七上、七下＋段考模擬 ' + s.list);
+ok(s.has(/單字・片語/) && books(s, /^📘/).join() === '課本 七上,課本 七下' && !s.has(/段考模擬/) && !s.wip, '國一島・英文：課本七上、七下 ' + s.list);
 s = show('g8', 'english');
 ok(s.has(/單字・片語/) && (R('english', 'J2') ? books(s, /^📘/).join() === '課本 八上,課本 八下' && !s.wip : !books(s, /^📘/).length && /國二英文內容製作中/.test(s.wip) && !/國小/.test(s.wip)),
   '國二島・英文：' + (R('english', 'J2') ? '課本八上、八下' : '國二課本還沒上線＝製作中占位、不借國一') + ' ' + JSON.stringify(s));
@@ -71,7 +71,7 @@ ok(books(s, /^📙/).map(x => x.replace(/（.*/, '')).join() === '國文 八上,
 // ---- 社會、自然（國一登記檔還沒 ready＝只有製作中占位，不列五年級冊；國二沒有登記檔） ----
 [['social', '社會'], ['science', '自然']].forEach(([k, nm]) => {
   s = show('g5', k);
-  ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && s.has(/段考模擬/) && !s.wip, `五六年級島・${nm}：五上～六下 ` + s.list);
+  ok(books(s, /^📗/).join() === '五上,五下,六上,六下' && !s.has(/段考模擬/) && !s.wip, `五六年級島・${nm}：五上～六下 ` + s.list);
   s = show('g7', k);
   ok(R(k, 'J1') ? books(s, /^📗/).every(x => /^七/.test(x)) && books(s, /^📗/).length > 0 : !books(s, /^📗/).length && new RegExp('國一' + nm + '內容製作中').test(s.wip), `國一島・${nm}：` + (R(k, 'J1') ? '只有七上、七下' : '製作中占位、不列五年級冊') + ' ' + JSON.stringify(s));
   s = show('g8', k);

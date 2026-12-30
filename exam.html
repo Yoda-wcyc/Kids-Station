@@ -2,145 +2,15 @@
 <html lang="zh-Hant-TW">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#fff8ec">
-<meta name="color-scheme" content="light">
-<meta name="format-detection" content="telephone=no">
-<title>段考複習 · 小朋友學習站</title>
-<link rel="apple-touch-icon" href="icons/apple-touch-icon-180.png">
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>複習區 · 小朋友學習站</title>
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="style.css?v=c8ffd2d545">
-<style>
-/* 📝 段考複習（12-10b，exam.js）：選範圍 → 作答 → 交卷；版面照 mistakes.html 的頂列＋卡片 */
-.mbar{position:sticky;top:0;z-index:50;background:var(--card,#fff);border-bottom:3px solid var(--line);box-shadow:0 2px 10px rgba(38,52,69,.06)}
-.mbar-in{max-width:1000px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.mbar-in .brand{flex:1;min-width:0;font-size:1.1rem;font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mwrap{max-width:1000px;margin:0 auto;padding:14px 16px calc(40px + env(safe-area-inset-bottom));box-sizing:border-box}
-.mwrap a.btn,.mbar a.btn{text-decoration:none}
-.ex-head h1{margin:6px 0 4px;font-size:1.5rem}.ex-head p{margin:0 0 12px}
-.ex-subj summary{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:1.2rem;font-weight:800;min-height:44px}
-.ex-sn{flex:1;min-width:0}.ex-sc{font-size:.95rem;color:var(--muted);font-weight:700}
-.ex-book{border:2px solid var(--line);border-radius:14px;margin:10px 0 0;padding:6px 10px 10px;min-width:0}
-.ex-book legend{font-weight:800;padding:0 6px}
-.ex-all{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:800;margin:2px 0}
-.ex-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:4px 12px}
-.ex-u{display:flex;align-items:center;gap:8px;min-height:44px;padding:2px 4px;border-radius:10px;line-height:1.3;min-width:0}
-.ex-u span{min-width:0;word-break:break-word}
-.ex-u.ex-lk span{color:var(--muted)}.ex-lkb{flex:none;background:color-mix(in srgb,#162f50 12%,var(--card,#fff));color:color-mix(in srgb,#010917 31%,var(--muted,#6b7785));border-radius:999px;padding:0 .5em;font-weight:800;white-space:nowrap}
-.ex-units input,.ex-all input,.ex-n input{width:22px;height:22px;flex:none;margin:0}
-.ex-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 10px}
-.ex-n{display:inline-flex;align-items:center;gap:6px;min-height:44px}
-.ex-gobar{position:sticky;bottom:0;z-index:40;background:color-mix(in srgb,#ffc561 12%,var(--card,#fff));padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:2px solid var(--line)}.ex-gobar .btn.big{width:100%}.ex-units input,.ex-all input{scroll-margin-bottom:110px}
-.ex-need{margin:0;color:color-mix(in srgb,#fd1a1c 66%,var(--ink,#263445));font-weight:800;text-align:center}.ex-need:not(:empty){margin:0 0 6px}
-.ex-note{margin:8px 0 0}
-.ex-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:4px 0 6px;font-size:1.05rem}
-.ex-tag{flex:1;min-width:0;color:var(--muted);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ex-clock{font-weight:800;font-variant-numeric:tabular-nums}.ex-hurry{color:color-mix(in srgb,#ff3b20 71%,var(--ink,#263445))}
-.ex-prog{height:8px;border-radius:99px;background:color-mix(in srgb,#717171 12%,var(--card,#fff));overflow:hidden;margin:0 0 10px}.ex-prog i{display:block;height:100%;background:var(--pri)}
-.ex-stem{font-size:1.25rem;line-height:1.6;margin:0 0 12px;word-break:break-word}.ex-stem svg,.ex-fig svg{max-width:100%;height:auto}
-.ex-sub{font-size:1rem;color:var(--muted);margin-top:4px}
-.ex-ctx{background:color-mix(in srgb,#b4c5de 12%,var(--card,#fff));border-left:4px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 12px;line-height:1.7}
-.ex-ctx summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
-.ex-psg .ex-ctx{font-size:1.15rem;line-height:1.85}.ex-ctx p{margin:0 0 .6em;text-indent:2em}
-/* 五年級國語短文題：寬螢幕（iPad 橫向、桌機）短文在左、題目在右 */
-@media (min-width:900px){.ex-psg{display:grid;grid-template-columns:1fr 1fr;gap:0 20px;align-items:start}}
-.ex-opts{display:grid;gap:10px}
-.ex-opt{font:inherit;font-size:1.15rem;text-align:left;min-height:52px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;background:var(--card,#fff);color:var(--ink);cursor:pointer;touch-action:manipulation;word-break:break-word}
-.ex-opt.on{border-color:var(--pri);background:color-mix(in srgb,#ff9b3f 12%,var(--card,#fff));box-shadow:0 0 0 2px var(--pri) inset}
-.ex-opt svg{max-width:100%;height:auto;vertical-align:middle}
-/* 數學圖裡的字手機上至少 11px（同 math/grade.html） */
-@media (max-width:600px){.mg-svg text[style]{font-size:max(var(--s),var(--f))}}
-.ex-opt .mg-svg text[style]{font-size:max(var(--s),calc(var(--f)*1.16))}
-.ex-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.ex-in input{flex:1 1 200px;min-width:0;font:inherit;font-size:1.25rem;padding:10px 12px;border:2px solid var(--line);border-radius:12px}
-.ex-pm{flex:none;min-width:56px;min-height:52px;font-size:1.4rem;font-weight:800}
-.ex-frac{display:flex;align-items:center;gap:10px}.ex-frac input{width:4.2em;font:inherit;font-size:1.2rem;padding:8px;border:2px solid var(--line);border-radius:10px;text-align:center}
-.ex-fnd{display:inline-flex;flex-direction:column;align-items:center;gap:4px}.ex-fnd i{display:block;width:100%;height:3px;background:var(--ink)}
-.ex-nav{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}.ex-nav .btn{flex:1 1 140px;min-height:52px}
-.ex-nums{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
-.ex-no{font:inherit;font-weight:800;min-width:44px;min-height:48px;padding:0;line-height:1.1;border:2px dashed #b9a88c;border-radius:10px;background:var(--card,#fff);color:var(--ink);cursor:pointer;touch-action:manipulation}
-.ex-no.ok{border:2px solid var(--ink);background:color-mix(in srgb,#71bcff 12%,var(--card,#fff))}.ex-no small{display:block}.ex-no[aria-current]{box-shadow:0 0 0 3px var(--pri)}
-.ex-short{font-weight:800;padding:10px 14px}.ex-ask p{margin:0 0 10px;font-weight:700}.ex-ask .btn{flex:1 1 140px;min-height:52px}
-.ex-score{text-align:center}.ex-score h1{margin:4px 0;font-size:1.5rem}.ex-big{margin:4px 0;font-size:1.3rem}.ex-big b{font-size:3rem;color:var(--pri)}
-.ex-daily{background:color-mix(in srgb,#b4c5de 12%,var(--card,#fff));border-radius:12px;padding:10px 12px;text-align:left}
-.ex-wr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line)}.ex-wr span{flex:1 1 220px;min-width:0}
-.ex-t{width:100%;border-collapse:collapse}.ex-t th,.ex-t td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.ex-t td:nth-child(n+2),.ex-t th:nth-child(n+2){text-align:right;white-space:nowrap}
-.ex-w{border-top:1px dashed var(--line);padding:8px 0}.ex-wl summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
-.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .1em}.fr-n{border-bottom:2px solid currentColor;padding:0 .15em}.fr-d{padding:0 .15em}
-@media (max-width:600px){.ex-units{grid-template-columns:1fr}.ex-stem{font-size:1.15rem}}
-</style>
 <script src="nocopy.js?v=0ddb862c72"></script>
+<script src="review/old.js?v=4eff137d3a"></script>
 </head>
 <body>
-<header class="mbar"><div class="mbar-in"><a class="brand" href="index.html">🎈 小朋友學習站</a><a class="btn" href="index.html" id="back">← 回學習站</a><span data-kids-auth-slot></span></div></header>
-<main class="mwrap" id="ex-app"><p class="center muted">載入中…</p></main>
+<p><a href="review/index.html">複習都改到「複習區」了，按這裡打開</a></p>
 <p data-yoda-own style="box-sizing:border-box;max-width:46em;margin:20px auto 0;padding:12px 16px calc(20px + env(safe-area-inset-bottom));font-size:12px;line-height:1.7;text-align:center;text-wrap:balance;overflow-wrap:anywhere;color:var(--muted,inherit)">© 尤達研究工作室（Yoda Research）　本站程式、版面與自編內容，著作權屬尤達研究工作室或合法授權人所有；課本名稱、第三方素材與公開資料屬各自權利人。</p>
 <script>if(window.top===window){window.__yodaOwnNoMark=window.__yodaOwnNoLine=1;window.__yodaOwnHome='https://kids-station-eight.vercel.app/';const yo=document.createElement('script');yo.src="yoda-own.js?v=a4d37a49e3";document.head.append(yo)}</script>
-<script src="data/words.js?v=26a27b1c6d"></script>
-<script src="data/words-2.js?v=0f919101d3"></script>
-<script src="data/words-3.js?v=05a9c66733"></script>
-<script src="data/words-4.js?v=e250bdba75"></script>
-<script src="data/words-5.js?v=69b52ab0b8"></script>
-<script src="data/words-6.js?v=fd9cb63b43"></script>
-<script src="data/words-7.js?v=6ccd79782a"></script>
-<script src="data/words-8.js?v=3b653b967f"></script>
-<script src="data/phrases.js?v=31c3f62e1c"></script>
-<script src="data/phrases-2.js?v=625311bc44"></script>
-<script src="data/en-grade-map.js?v=77b4064e03"></script>
-<script src="data/roots.js?v=745ba139e8"></script>
-<script src="data/roots-jh.js?v=6e3697a620"></script>
-<script src="data/grammar.js?v=702e411e84"></script>
-<script src="data/grammar-g7.js?v=a74fab1bcb"></script>
-<script src="data/grammar-g8-1.js?v=4df52f884e"></script>
-<script src="data/grammar-g8-2.js?v=fb34908c5d"></script>
-<script src="data/grammar-g8-3.js?v=6dfb7ddf31"></script>
-<script src="data/grammar-g8-4.js?v=b7f8203117"></script>
-<script src="data/en-grade-map-gr.js?v=288ba4d130"></script>
-<script src="data/patterns.js?v=1c853f15a5"></script>
-<script src="data/patterns-2.js?v=0591511aeb"></script>
-<script src="data/textbook.js?v=dd2845eb03"></script>
-<script src="data/textbook-g7.js?v=d06ad2859a"></script>
-<script src="data/textbook-g7-words-a.js?v=613cbe469f"></script>
-<script src="data/textbook-g7-words-b.js?v=9cb83cc948"></script>
-<script src="data/textbook-g7-a1.js?v=3e8f33d897"></script>
-<script src="data/textbook-g7-a2.js?v=cdd770c877"></script>
-<script src="data/textbook-g7-a3.js?v=bb71347b0d"></script>
-<script src="data/textbook-g7-b1.js?v=e221dc7a27"></script>
-<script src="data/textbook-g7-b2.js?v=0bb59f2b23"></script>
-<script src="data/textbook-g7-b3.js?v=766aba0b6d"></script>
-<script src="data/textbook-g7-listen.js?v=1f83c28cc7"></script>
-<script src="data/textbook-g8.js?v=3552959889"></script>
-<script src="data/textbook-g8-words-a.js?v=cb7a095d63"></script>
-<script src="data/textbook-g8-words-b.js?v=a62bfccd6e"></script>
-<script src="data/textbook-g8-a1.js?v=82359740ef"></script>
-<script src="data/textbook-g8-a2.js?v=5be8d914df"></script>
-<script src="data/textbook-g8-a3.js?v=588749f3fe"></script>
-<script src="data/textbook-g8-b1.js?v=f8c8e7be74"></script>
-<script src="data/textbook-g8-b2.js?v=3c6c34ae8a"></script>
-<script src="data/textbook-g8-b3.js?v=24af736edf"></script>
-<script src="data/textbook-g8-listen.js?v=4d0bc6f4d0"></script>
-<script src="data/oral.js?v=0b25183302"></script>
-<script src="engine.js?v=337a076f95"></script>
-<script src="kids-auth.js?v=fb5fc497c0"></script>
-<script src="grades.js?v=4d14a81f53"></script>
-<script src="grades/j1-math.js?v=85735ce7bd"></script>
-<script src="grades/j2-math.js?v=b48018a324"></script>
-<script src="grades/j3-math.js?v=7603c82da4"></script>
-<script src="grades/j1-english.js?v=b9fff84f36"></script>
-<script src="grades/j2-english.js?v=9917eddabf"></script>
-<script src="grades/j1-chinese.js?v=4ab8ca257e"></script>
-<script src="grades/j2-chinese.js?v=8f23ffbf06"></script>
-<script src="grades/j1-social.js?v=3cee8b32fd"></script>
-<script src="grades/j1-science.js?v=d16c8249e7"></script>
-<script src="data/textbook-versions.js?v=4d0ba91721"></script>
-<script src="kids-mistakes.js?v=57be87a3a4"></script>
-<script src="syncmerge.js?v=221a3d8fd9"></script>
-<script src="completion.js?v=8ac3d24cc2"></script>
-<script src="kids-done.js?v=e2d8bc58bb"></script>
-<script src="kids-lock.js?v=9f902e83a0"></script>
-<script src="syncauto.js?v=d7ed49f73e"></script>
-<script src="sync.js?v=255c0dff71"></script>
-<script src="exam.js?v=14d144dcd2"></script>
-<script src="migrate/banner.js?v=fc333f8cc3"></script>
 </body>
 </html>

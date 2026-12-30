@@ -227,7 +227,7 @@
   // ---------- 畫面 ----------
   sec.className = 'isl';
   sec.setAttribute('aria-label', '小朋友學習島');
-  sec.innerHTML = `<header class="isl-top"><h1 id="isl-h1">🏝️ 小朋友學習島</h1><a class="isl-b" id="isl-exam" href="exam.html">📝 段考複習</a><a class="isl-b isl-coin" id="isl-coin" href="account.html" hidden></a>`
+  sec.innerHTML = `<header class="isl-top"><h1 id="isl-h1">🏝️ 小朋友學習島</h1><a class="isl-b" id="isl-exam" href="review/index.html">📝 複習區</a><a class="isl-b isl-coin" id="isl-coin" href="account.html" hidden></a>`
     + `<button type="button" class="isl-b" id="isl-time" aria-label="切換時段"></button><button type="button" class="isl-b" id="isl-help" aria-label="看導覽">？</button>`
     + `<button type="button" class="isl-b" id="isl-listbtn" aria-expanded="false" aria-controls="isl-list">☰ 清單</button></header>`
     + `<p class="isl-pool" id="isl-pool" role="status" hidden></p>`
@@ -243,7 +243,6 @@
     for (const k in S0) SUBJ[k] = Object.assign({}, S0[k], (theme().sn || {})[k]);
     ISL.forEach(a => { const o = (theme().bn || {})[a[0]] || a.slice(6); BY[a[0]].b = o[0]; BY[a[0]].line = o[1]; });   // 建築名＋一句話照島（國一社會、自然≠五六年級）
     $('isl-h1').textContent = x ? (x.icon || '🏝️') + ' ' + x.name + (kg.tag(x.track) ? '・' + kg.tag(x.track) : '') : '🏝️ 小朋友學習島';
-    $('isl-exam').hidden = !I.full;
     const row = document.getElementById('all-row');
     if (row) row.querySelectorAll('a[href^="#s/"]').forEach(a => { a.hidden = I.on.indexOf(a.getAttribute('href').split('/')[1]) < 0; });
     const ex = row && row.querySelector('details'); if (ex) ex.hidden = !ex.querySelector('a:not([hidden])');   // 🧩 探索裡全藏（國中島沒有地理、歷史漫畫）＝整個下拉不出現

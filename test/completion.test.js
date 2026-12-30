@@ -180,7 +180,7 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
 {
   const M = KC.build(DATA, {});
   const nS = KC.MM_UNITS.social.length, nN = KC.MM_UNITS.science.length;   // 社會／自然單元數照 MM_UNITS（11-02 加五下：社會 9、自然 8）
-  const nMG = KC.MG_BOOKS.reduce((n, b) => n + b[2].length + 1, 0);   // 數學五下起（2026-11-06）：每冊單元數＋總複習
+  const nMG = KC.MG_BOOKS.reduce((n, b) => n + b[2].length, 0);   // 數學五下起（2026-11-06）：每冊單元數（總複習 2026-12-31 併進複習區）
   // 數學五上舊頁面 6 格（2026-11-24 加的單元七 mg:g5a7 在 12-07 五上整冊進 MG_BOOKS 後算在 nMG 裡）
   ok(M.subjects.map(s => s.k + ':' + s.total).join() === 'english:' + DATA.textbook.length + `,social:${nS},science:${nN},math:${6 + nMG},geo:18,ai:3,scratch:7` && M.total === 16 + 18 + nMG + nS + nN + DATA.textbook.length && M.done === 0 && M.pct === 0, 'map: judgeable units (英文課本單元數照 textbook.js，11-01 加六上 4 課): ' + M.subjects.map(s => s.k + ':' + s.total).join());
   // 五上／五下分冊（2026-11-02）：沒 label 的＝五上「單元X」照舊；有 label 的照 label 顯示、group＝冊別；五上排在五下前面
@@ -319,13 +319,13 @@ const T0 = Date.parse('2026-10-20T01:00:00Z');
     setReady('math', false); setReady('english', false);
     ok(!KC.catalog(D7).find(s => s.k === 'english').units.some(u => u.key === 'tb:en-g7a-u1') && KC.catalog(DATA).find(s => s.k === 'math').units.every(u => !/g7/.test(u.key)), 'g7: 登記檔 ready:false → 課程地圖不列國一課本、國一數學');
     setReady('math', true);
-    const mb = KC.mgBooks(), mu = KC.catalog(DATA).find(s => s.k === 'math').units, n7 = E.books.reduce((n, b) => n + b.units.length + 1, 0);
+    const mb = KC.mgBooks(), mu = KC.catalog(DATA).find(s => s.k === 'math').units, n7 = E.books.reduce((n, b) => n + b.units.length, 0);
     ok(mb.length === KC.MG_BOOKS.length + 2 && mb.slice(-2).map(b => b[0] + b[1] + b[2].length).join() === 'g7a七上11,g7b七下14', 'g7: mgBooks＝五下～六下＋登記檔的七上、七下: ' + mb.slice(-2).map(b => b[0]).join());
-    const u1 = mu.find(u => u.key === 'mg:g7a1'), u14 = mu.find(u => u.key === 'mg:g7b14'), uR = mu.find(u => u.key === 'mg:g7aR');
-    ok(mu.filter(u => /^mg:g7/.test(u.key)).length === n7 && u1.group === '七上' && u1.title === '單元一　負數與數線' && u1.href === 'index.html#s/math/g7a1' && u14.title === '單元十四　三視圖' && uR.title === '七上總複習' && uR.href === 'index.html#s/math/g7ar' && mu.indexOf(u1) > mu.findIndex(u => u.key === 'mg:g6bR'),
-      'g7: 課程地圖數學接上七上 11＋七下 14 單元＋兩冊總複習（單元十四、連結同科目頁 id）');
+    const u1 = mu.find(u => u.key === 'mg:g7a1'), u14 = mu.find(u => u.key === 'mg:g7b14');
+    ok(mu.filter(u => /^mg:g7/.test(u.key)).length === n7 && u1.group === '七上' && u1.title === '單元一　負數與數線' && u1.href === 'index.html#s/math/g7a1' && u14.title === '單元十四　三視圖' && !mu.some(u => /^mg:g\d[ab]R$/.test(u.key)) && mu.indexOf(u1) > mu.findIndex(u => u.key === 'mg:g6b1'),
+      'g7: 課程地圖數學接上七上 11＋七下 14 單元、沒有總複習（單元十四、連結同科目頁 id）');
     const sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
-    ok(sj.includes("ACTS.math.push({ id: b + (i + 1),") && sj.includes("ACTS.math.push({ id: b + 'r',"), 'g7: 地圖連結 #s/math/<單元>、#s/math/<冊>r 跟 subjects.js 科目卡 id 同一套');
+    ok(sj.includes("ACTS.math.push({ id: b + (i + 1),") && !sj.includes("ACTS.math.push({ id: b + 'r',"), 'g7: 地圖連結 #s/math/<單元> 跟 subjects.js 科目卡 id 同一套');
     ok(KC.build(D7, {}).subjects.map(s => s.k).join() === 'english,social,science,math,geo,ai,scratch', 'g7: 五年級檢視 → 科目順序跟以前一樣');
     global.KidsGrades = Object.assign({}, KG, { view: () => 'J1' });
     ok(KC.build(D7, {}).subjects.map(s => s.k).join() === 'math,english,social,science,geo,ai,scratch', 'g7: 國一檢視 → 有國一單元的科（數學）排前面，其他照原順序、不隱藏');

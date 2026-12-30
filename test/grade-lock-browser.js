@@ -51,7 +51,7 @@ function gradesIn(url) {
   return [...out];
 }
 const SEED = `localStorage.clear(); sessionStorage.clear(); const units = [].concat(...['g5', 'g7', 'g8'].map(i => KidsExam.allUnits(KidsExam.ranges(KidsCompletion.catalog(KidsDone.data()), KidsGrades.only, i, null)))), pick = units.filter((u, i) => !units[i - 1] || units[i - 1].key.replace(/\\d+$/, '') !== u.key.replace(/\\d+$/, '') || /u(9|10|17)$|n(8|9|15)$|-u1$/.test(u.key));
-  await KidsExam.loadFor(pick); let R = {}; const KD = KidsDaily._core, SM = KESyncMerge, now = Date.now(); let n = 0;
+  await KidsExam.loadFor(pick, '../'); let R = {}; const KD = KidsDaily._core, SM = KESyncMerge, now = Date.now(); let n = 0;
   pick.forEach((u, i) => { const q = KidsExam.pool(window, u)[0]; if (q) { KidsExam.mistake(window, q, false, {}); n++; } for (let k = 0; k < 12; k++) R = KD.rangeAdd(R, SM.ddDay(now - (i % 5) * 864e5), now - (i % 5) * 864e5 + i * 1000 + k, u.subj || 'english', { id: u.key, name: u.title }, k % 3 > 0); });
   for (let k = 0; k < 5; k++) R = KD.rangeAdd(R, SM.ddDay(now), now + k, 'math', { id: 'mg:g5a8', name: '五上 8 整數四則運算' }, true);
   localStorage.setItem('kids_range', JSON.stringify(R)); localStorage.setItem('kids_island_ui', JSON.stringify({ tour: 1 })); KSParentPin.set('1234', '1234');
@@ -67,10 +67,10 @@ const READ = `const docs = [document].concat([...document.querySelectorAll('ifra
   return { t: t.join('\\n'), l: [...new Set(l)], block: docs.some(d => d.getElementById('g-block')), bar: [...document.querySelectorAll('#nb-grade button')].filter(b => b.offsetWidth).map(b => b.textContent) }`;
 // 難度的說法、題目裡的情境，不是冊別（見範圍表）
 const SAFE = [/三個數（六年級）/g];
-const HOME = ['index.html#home', 'map.html', 'mistakes.html', 'exam.html', 'assistant.html', 'english-reading/index.html', 'index.html#mistakes', 'index.html#listen', 'index.html#practice', 'index.html#learn/words'];
+const HOME = ['index.html#home', 'map.html', 'mistakes.html', 'review/index.html', 'assistant.html', 'english-reading/index.html', 'index.html#mistakes', 'index.html#listen', 'index.html#practice', 'index.html#learn/words'];
 const TABS = [].concat(...['math', 'english', 'chinese', 'social', 'science'].map(k => ['learn', 'practice', 'test', 'mistakes'].map(t => `index.html#s/${k}/${t}`)));
 const FREE = ['index.html#s/geo', 'index.html#s/history', 'index.html#s/finance', 'index.html#s/ai', 'math/anim.html'];
-const PARENT = ['report', 'goals', 'paper', 'scope', 'account'].map(x => 'index.html#parent/' + x);
+const PARENT = ['report', 'goals', 'scope', 'account'].map(x => 'index.html#parent/' + x);
 async function unlock() { await ev(`const i = document.getElementById('pgPin'); if (i) { i.value = '1234'; document.getElementById('pgGo').click(); } return 1`); await sleep(500); }
 function scan(url, r, see) {
   let t = r.t; SAFE.forEach(x => { t = t.replace(x, ''); });
@@ -170,7 +170,7 @@ const CASES = { OLD: () => walk('舊後端全走', mem('K0', 'G5', { old: 1 })),
     ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { const p = pend.get(d.id); pend.delete(d.id); if (p) d.error ? p.no(new Error(p.method + ' ' + d.error.message)) : p.ok(d.result); } else if (d.method === 'Page.javascriptDialogOpening') cdp('Page.handleJavaScriptDialog', { accept: true }).catch(() => { }); else if (d.method === 'Runtime.exceptionThrown') errors.push((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text); };
     await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: 820, height: 1180, deviceScaleFactor: 1, mobile: false });
     await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.hostname === '127.0.0.1') window.__KIDS_TEST_GAS_URL = location.origin + '/__gas/';` });
-    await go('exam.html'); await ev(`for (const f of ['syncmerge.js', 'kids-daily.js', 'parent-pin.js']) { const s = document.createElement('script'); s.src = f; await new Promise(r => { s.onload = r; document.head.appendChild(s); }); } return 1`); const s = await ev(SEED); DATA = s.o; WHO = '假資料'; ok(s.n > 20, '各年級錯題 ' + s.n + ' 題'); console.log(`假資料：${s.units.length} 個單元、錯題 ${s.n} 題`);
+    await go('review/index.html'); await ev(`for (const f of ['syncmerge.js', 'kids-daily.js', 'parent-pin.js']) { const s = document.createElement('script'); s.src = '/' + f; await new Promise(r => { s.onload = s.onerror = r; document.head.appendChild(s); }); } return 1`); const s = await ev(SEED); DATA = s.o; WHO = '假資料'; ok(s.n > 20, '各年級錯題 ' + s.n + ' 題'); console.log(`假資料：${s.units.length} 個單元、錯題 ${s.n} 題`);
     for (const k of (ONLY.length ? ONLY : Object.keys(CASES))) await CASES[k]();
     code = bad.length ? 1 : 0;
   } catch (e) { console.log('✗ 中斷：' + (e && e.stack || e)); }

@@ -218,7 +218,7 @@ if (!ONLY.length) {
   const a = { mg: { g5b1q: 70, g5bR: 50, 'bad!': 1, g4a1q: 9 } }, b = { mg: { g5b1q: 90, g5b2t: 40 } }, mm = SM.mergeDone(a, b).mg;
   ok(JSON.stringify(mm) === JSON.stringify({ g5b1q: 90, g5b2t: 40, g5bR: 50 }) && JSON.stringify(SM.mergeDone(b, a).mg) === JSON.stringify(mm), 'done.mg 同步：取大、丟不合格 key、可交換');
   const cat = KC.catalog({}).find(s => s.k === 'math');
-  ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 17 && cat.units.filter(u => u.key === 'mg:g5a7').length === 1 && cat.units.some(u => u.key === 'mg:g5aR' && u.group === '五上'), '課程地圖：五上 17 格（舊頁面 6 格＋引擎 10 單元＋總複習；mg:g5a7 只有一格）＋上線的冊');
+  ok(live.filter(bk => !REGB.has(bk.id)).every(bk => bk.units.every(x => cat.units.some(u => u.key === 'mg:' + x[0] && u.group === bk.name))) && cat.units.filter(u => u.group === '五上').length === 16 && cat.units.filter(u => u.key === 'mg:g5a7').length === 1 && !cat.units.some(u => /^mg:g\d[ab]R$/.test(u.key)), '課程地圖：五上 16 格（舊頁面 6 格＋引擎 10 單元；mg:g5a7 只有一格）＋上線的冊');
   // 頁面：每題記每日題數、學習幣、錯題；完成紀錄
   ok(html.includes("KidsDaily.rec('math', ok, null, okN(Q.id), null, { id: 'mg:' + Q.u, name: M.label(Q.u) })") && html.includes("KidsCoins.answer(!!ok, 'math')") && html.includes("KidsDone.record('mg', key, v)") && html.includes("KidsAuth.startActivity('math'"), 'grade.html：每日紀錄、學習幣、完成、登入');
   const KM = fs.readFileSync(path.join(root, 'kids-mistakes.js'), 'utf8');

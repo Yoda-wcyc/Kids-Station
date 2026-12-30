@@ -61,7 +61,7 @@ const json = x => JSON.stringify(x), TR = { g5: 'G5', g7: 'J1', g8: 'J2', g9: 'J
     const L = pg('learn'); ok([...L.matchAll(/<summary class="tiles-h">📗 ([^<]*)/g)].map(m => m[1].trim()).join() === bk && (L.match(/<details[^>]* open>/g) || []).length === 1, i + '：' + bk + ' 收合、先打開第一冊 ' + [...L.matchAll(/<summary class="tiles-h">([^<]*)/g)].map(m => m[1]));
     ok(/tabs4/.test(c.el('subject').innerHTML) && !/現在只有動畫/.test(c.el('subject').innerHTML), i + '：有四分頁');
     ok(on.length > 0 && on.every(u => L.includes(`#s/math/${u}/learn`)) && !off.some(u => L.includes(`#s/math/${u}/`)), i + '「學」：做好的單元有看重點，沒做好的沒有');
-    ['practice', 'test'].forEach(t => { const h = pg(t), got = [...new Set([...h.matchAll(/#s\/math\/(g\d[ab]\d+)\//g)].map(m => m[1]))]; ok(got.join() === on.join(), `${i}「${t}」只列做好的單元 ${got}`); if (t === 'test') ok(books.every(b => h.includes(`#s/math/${b.id}r/`) === b.done) && /段考模擬/.test(h) === full.length > 0, i + '：整冊做完才有總複習、段考模擬'); });
+    ['practice', 'test'].forEach(t => { const h = pg(t), got = [...new Set([...h.matchAll(/#s\/math\/(g\d[ab]\d+)\//g)].map(m => m[1]))]; ok(got.join() === on.join(), `${i}「${t}」只列做好的單元 ${got}`); if (t === 'test') ok(!/#s\/math\/g\d[ab]r\//.test(h) && !/段考模擬/.test(h), i + '：沒有總複習、段考模擬（併進複習區）'); });
     pg('mistakes');
     c.go('#island/' + i); const one = segs(YEAR[i])[0][0].toLowerCase();
     ok(c.go(`#s/math/anim-${one}/learn`) === `#s/math/anim-${one}/learn` && KG.island() === i && /href="#s\/math\/learn"/.test(c.el('subject').innerHTML), i + '：單段動畫開得起來、返回到「學」');
@@ -72,7 +72,7 @@ const json = x => JSON.stringify(x), TR = { g5: 'G5', g7: 'J1', g8: 'J2', g9: 'J
   // 看完會記到自己那一冊
   c.mem.kids_anim = json({ seen: { DA: 1 } }); c.go('#island/g9'); c.go('#s/math/learn');
   const t = c.el('tab-body').innerHTML; ok(/✓/.test(t), '看過一段：打 ✓');
-  ok(/G\.full\(x\.track\)|g\.full\(x\.track\)/.test(read('kids-daily.js')) && /KG\.TRACKS\.indexOf\(x\.track\)/.test(read('paper/make.js')), '家長頁練習範圍、出考卷只列有題目的島');
+  ok(/G\.full\(x\.track\)|g\.full\(x\.track\)/.test(read('kids-daily.js')) && /KG\.TRACKS\.indexOf\(x\.track\)/.test(read('review/review.js')), '家長頁練習範圍、出考卷只列有題目的島');
 }
 
 // ---------- 2. 年級設定相容 ----------

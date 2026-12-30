@@ -1,0 +1,31 @@
+/* review/review.css — 🔁 複習區。頂列、內容寬度同其他頁（paper/paper.css 的 mbar、mwrap） */
+.rv-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}.rv-head h1{margin:0;font-size:1.5rem}
+.rv-head select{font:inherit;font-weight:700;min-height:48px;padding:4px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card,#fff);color:var(--ink)}
+.rv-mk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 14px;margin:0 0 12px}
+.rv-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 0 12px}.rv-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.rv-pill{position:relative;display:flex}.rv-pill input{position:absolute;opacity:0;width:1px;height:1px}
+.rv-pill span{flex:1;display:flex;align-items:center;justify-content:center;min-height:48px;padding:4px 12px;border:2px solid var(--line);border-radius:14px;background:var(--card,#fff);font-weight:700;cursor:pointer;white-space:nowrap}
+.rv-pill input:checked+span{border-color:var(--pri);background:color-mix(in srgb,#ff9b3f 12%,var(--card,#fff));box-shadow:0 0 0 2px var(--pri) inset}
+.rv-pill input:focus-visible+span{outline:3px solid #1f6feb;outline-offset:2px}
+.rv-main{display:grid;grid-template-columns:minmax(0,1fr);gap:0 20px}
+.rv-book{border:2px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 12px;background:var(--card,#fff);min-width:0}
+.rv-book summary,.rv-more summary{display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer;list-style:none}
+.rv-book summary::-webkit-details-marker,.rv-more summary::-webkit-details-marker{display:none}
+.rv-book summary::after,.rv-more summary::after{content:"▸";margin-left:auto;color:var(--muted)}.rv-book[open] summary::after,.rv-more[open] summary::after{content:"▾"}
+.rv-book summary small{color:color-mix(in srgb,#8b5000 83%,var(--ink));font-weight:700}
+.rv-units{padding:0 0 8px}
+.rv-u{display:flex;align-items:center;gap:10px;min-height:48px;line-height:1.3;cursor:pointer}.rv-u span{min-width:0;overflow-wrap:anywhere}
+.rv-u input{width:24px;height:24px;flex:none;margin:0;scroll-margin-bottom:150px}.rv-all{font-weight:800;border-bottom:1px dashed var(--line)}
+.rv-lk span{color:var(--muted)}
+.rv-bar{position:sticky;bottom:0;z-index:40;background:var(--card,#fff);border-top:3px solid var(--line);margin:0 -16px 12px;padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.rv-need{margin:0 0 6px;font-weight:700;text-align:center;font-size:.95rem}
+.rv-go{display:grid;grid-template-columns:1fr 1fr;gap:10px}.rv-go .btn{min-height:56px;padding:6px 8px;font-size:1.05rem;white-space:nowrap}
+.rv-more{padding:0 14px;margin:0 0 12px}.rv-more[open]{padding-bottom:10px}.rv-more summary{font-weight:700}
+.rv-paper h2{margin:0 0 6px;font-size:1.15rem;overflow-wrap:anywhere}.rv-paper p{margin:0 0 10px}.rv-acts{display:flex;flex-wrap:wrap;gap:8px}.rv-acts .btn{flex:1 1 140px}
+.rv-list{list-style:none;margin:0 0 8px;padding:0}.rv-list li{display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between;padding:8px 0;border-top:1px dashed var(--line);font-size:.95rem}
+.rv-lb{display:flex;gap:14px}.rv-lb a{min-height:44px;display:inline-flex;align-items:center;font-weight:700}
+@media (min-width:900px){
+  .rv-main{grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+  .rv-side{position:sticky;top:76px}.rv-bar{position:static;border:2px solid var(--line);border-radius:16px;margin:0 0 12px;padding:14px}.rv-go{grid-template-columns:1fr}
+}
+@media (max-width:600px){.rv-seg{gap:6px}.rv-seg .rv-pill span{padding:4px 2px;flex-direction:column;font-size:.9rem;line-height:1.2;min-height:58px}}

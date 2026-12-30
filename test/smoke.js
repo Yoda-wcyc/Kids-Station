@@ -1441,7 +1441,8 @@ const srcs = [...sj.matchAll(/src: '([^']+)'/g)].map(m => m[1]);
 // 2026-12-03：數學段考模擬 hidden 入口（math/grade.html?mock=…，樣板字串、1 處 hidden: true）→ hidden 10 個
 // 2026-12-03：國中國文入口 chinese/jh/jh.html（有冊 ready 才推）→ 24 個 src；國文各課 jc-、國一自然段考模擬、國一社會段考模擬 3 個 hidden（樣板字串）→ hidden 13 個
 // 2026-12-07：五上整冊進 MG_BOOKS，線對稱 g5a7 的寫死卡片改由 MG_ALL 樣板產生 → 23 個 src；🧮 每日四則運算 hidden 入口（math/grade.html?daily=ops）→ 24 個 src、hidden 14 個
-ok(srcs.length === 24 && (sj.match(/hidden: true/g) || []).length === 14 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
+// 2026-12-31：總複習、段考模擬併進複習區 review/ → 24 個 src、hidden 11 個
+ok(srcs.length === 24 && (sj.match(/hidden: true/g) || []).length === 11 && sj.includes('src: `mindmap/${k}.html?review=1`, hidden: true'), 'activity cards: ' + srcs.length);
 srcs.forEach(s => ok(nonEmpty(s.split('?')[0]), 'activity src exists: ' + s));
 
 // ---- 社會、自然：心智圖（mindmap/），每單元一張卡，src＝mindmap/<科>.html?u=<單元id> ----
@@ -1660,7 +1661,7 @@ require('./spaced-review.test.js');
 require('./island.test.js');
 // 🤖 AI・機器人實驗室（2026-12-02，ailab/）：規則、直譯器、判定、每關正解、進度、程式庫、pg Bs1～3 → test/ailab.test.js
 require('./ailab.test.js');
-{ const ap = readN(path.join(root, 'app.js')); ok(!ap.includes('class="tile hs-c"') && /const PHOTO_ON = (true|false);/.test(ap) && ['ht-photo', 'ht-mistakes', 'ht-all'].every(id => ap.includes(`'${id}'`)) && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), '新首頁（2026-12-02）：9 張科目卡拿掉；大按鈕 📸（PHOTO_ON 開關）📕 📚＋角落家長區；分享移到家長區・帳號');
+{ const ap = readN(path.join(root, 'app.js')); ok(!ap.includes('class="tile hs-c"') && /const PHOTO_ON = (true|false);/.test(ap) && ['ht-photo', 'ht-review', 'ht-all'].every(id => ap.includes(`'${id}'`)) && ap.includes('id="hs-parent" href="#parent"') && ap.includes('${shareRow()}'), '新首頁（2026-12-02）：9 張科目卡拿掉；大按鈕 📸（PHOTO_ON 開關）📕 📚＋角落家長區；分享移到家長區・帳號');
   ok(ap.includes('function pLearn(sub, sub2)'), 'app.js pLearn 收 sub2（#learn/words/<來源>；2026-11-15 少了這個參數，單字卡頁 ReferenceError）'); }
 ['social', 'science'].forEach(k => { const h = readN(path.join(root, 'mindmap', k + '.html')); ok(h.includes(`<script src="data/${k}/cards.js`) && h.indexOf('kids-mistakes.js') < h.indexOf('<script src="mindmap.js'), `mindmap/${k}.html loads cards.js (flashcards) and kids-mistakes.js before mindmap.js`); });
 

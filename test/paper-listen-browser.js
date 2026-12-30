@@ -47,7 +47,7 @@ function mkLS() { const s = {}; return { getItem: k => (k in s ? s[k] : null), s
 function island(isl) {
   const ctx = { console, Date, Math, JSON, setTimeout, clearTimeout, localStorage: mkLS() }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
   const done = new Set(), run = f => { f = f.split('?')[0]; if (done.has(f)) return; done.add(f); vm.runInContext(read(f), ctx, { filename: f }); };
-  [...read('exam.html').matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1]).filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|migrate\/banner|exam)\.js$/.test(f)).forEach(run);
+  [...read('review/index.html').matchAll(/<script\b[^>]*\bsrc="\.\.\/([^"?]+)/g)].map(m => m[1]).filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|kids-parent-pin|yoda-own|paper-core|migrate\/banner|exam)\.js$/.test(f)).forEach(run);
   run('exam.js'); run('paper-core.js');
   const W = ctx, EX = W.KidsExam, R = EX.ranges(W.KidsCompletion.catalog({ textbook: W.DATA_TEXTBOOK }), W.KidsGrades.only, isl, () => false);
   const by = {}; EX.allUnits(R).forEach(u => (by[u.kind] = by[u.kind] || []).push(u.uid));

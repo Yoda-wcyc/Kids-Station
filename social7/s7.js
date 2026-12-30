@@ -63,12 +63,6 @@
     if (['p1', 'p2', 'p3', 't'].some(function (k) { return v(k) != null; })) return { c: 'tried', t: '🟡 練習 ' + [1, 2, 3].map(function (g) { return v('p' + g) == null ? '－' : v('p' + g) + '%'; }).join('・') + '　測驗 ' + (v('t') == null ? '－' : v('t')) };
     return { c: '', t: '⚪ 還沒開始' };
   }
-  function mockLinks(b, seg) {
-    var d = load().done;
-    return '<p class="row wrap s7-mocks">' + S7.mocks(CAT).filter(function (m) { return m.book === b && (!seg || m.n === seg); }).map(function (m) {
-      return '<a class="btn" href="unit.html?mock=' + m.id + keep + '">📝 ' + b.name + '第 ' + m.n + ' 次段考模擬' + (d[m.key] != null ? '（最高 ' + d[m.key] + '）' : '') + '</a>';
-    }).join('') + '</p>';
-  }
 
   // ---------- 冊列表 ----------
   function listView() {
@@ -81,7 +75,6 @@
         h += '<details class="s7-sec" open data-sec="' + b.id + s + '"><summary><b>📗 ' + b.name + ' ' + CAT.SUBJ[s] + '</b><small>' + esc(b.parts[s]) + '・' + nd + ' / ' + us.length + ' 完成</small></summary><div class="zr-grid">' +
           us.map(function (x) { var st = statusOf(x.id), alt = S7.altNote(x, v); return '<a class="zr-card ' + st.c + '" href="unit.html?u=' + x.id + keep + '"><b>' + esc(S7.label(x, v)) + '</b>' + (alt ? '<small class="muted">' + esc(alt) + '</small>' : '') + '<span class="zr-st">' + st.t + '</span></a>'; }).join('') + '</div></details>';
       });
-      h += mockLinks(b);
     });
     box.innerHTML = '<div class="zr-wrap">' + h + '</div>';
   }
@@ -133,8 +126,7 @@
   // 📝 考
   function testHTML(cu) {
     var b = load().done[U.id + 't'];
-    return '<div class="card center"><h2>📝 單元測驗</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= S7.PASS ? ' ✅' : '') + '</p>' : '') + '<p>' + S7.N_TEST + ' 題，一題一題作答，全部答完交卷才看分數和解說。<b>' + S7.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" data-s="exam">開始 ▶</button></div>' +
-      '<section class="card"><h2>📝 段考模擬</h2><p class="muted">這一章在' + cu.book.name + '第 ' + cu.seg + ' 次段考範圍（三科一起考）。</p>' + mockLinks(cu.book, cu.seg) + '</section>';
+    return '<div class="card center"><h2>📝 單元測驗</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= S7.PASS ? ' ✅' : '') + '</p>' : '') + '<p>' + S7.N_TEST + ' 題，一題一題作答，全部答完交卷才看分數和解說。<b>' + S7.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" data-s="exam">開始 ▶</button></div>';
   }
 
   // ---------- 一輪（練習、測驗、段考模擬、錯題、補充包）：R＝{mode, g, items:[{q, set, uid}], i, ok, res, round} ----------

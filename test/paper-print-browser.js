@@ -1,5 +1,5 @@
 // test/paper-print-browser.js — 📝 我要出考卷：列印考卷／答案卷（paper/print.html，12-16）headless Chrome 實測（CDP；本機靜態伺服器、擋掉所有外連）。
-// g5 五科、g7 五科、g8 兩科：在 exam.html 用 KidsPaper.make 出一份「全題型」的卷（全部單元、全部 cat）→ print.html#p= 考卷 → 按「看答案卷」→ 答案卷。
+// g5 五科、g7 五科、g8 兩科：在 review/index.html 用 KidsPaper.make 出一份「全題型」的卷（全部單元、全部 cat）→ print.html#p= 考卷 → 按「看答案卷」→ 答案卷。
 // 查：題號 1…N 連續、題數、每題配分、各大題「每題 X 分，共 Y 分」、總分 100（考卷、答案卷、resolve 三邊一樣）；選擇題考卷上那個代號的選項＝正解；
 //   答案卷紅字＝resolve 的 ans、代號＝right；聽力：考卷不印念稿、答案卷有念稿；題組材料同一組只印一次；字 ≥11px、不超出紙；列印時按鈕列不印。
 // 壞連結、沒有 #p=、題目都找不到、題庫載不到 → 寫清楚（不是白頁）。
@@ -34,10 +34,9 @@ const PIN = v => ev(`document.querySelector('#pr-pin').value = '${v}'; document.
 const LEAK = `return { key: !!document.querySelector('.key, .av, .kt, .script'), ready: KidsPrint._ui.ready, go: document.querySelector('#pr-go').disabled, t: (document.querySelector('#pr-gate') || {}).innerText || '' }`;
 const READY = async () => { for (let i = 0; i < 300; i++) { const s = await ev(`const u = window.KidsPrint && KidsPrint._ui; return u ? (u.ready ? 'ok' : u.err ? 'err' : '') : ''`); if (s) return s; await sleep(100); } return 'timeout'; };
 
-// 在 exam.html 出一份全題型的卷（這一科的全部單元）→ encode
-const MAKE = (isl, subj) => `if (!window.KidsPaper) await new Promise(r => { const s = document.createElement('script'); s.src = 'paper-core.js'; s.onload = r; document.body.appendChild(s); });
-  const KP = KidsPaper, keys = KP.scope(KidsExam._ui.ranges, '${subj}').flatMap(b => b.units.map(u => u.key));
-  await KidsExam.loadFor(keys.map(KP.unitOf), '');
+// 在 review/index.html 出一份全題型的卷（這一科的全部單元）→ encode
+const MAKE = (isl, subj) => `const KP = KidsPaper, keys = KP.scope(KidsExam.ranges(KidsCompletion.catalog({ textbook: window.DATA_TEXTBOOK }), KidsGrades.only, '${isl}', () => false), '${subj}').flatMap(b => b.units.map(u => u.key));
+  await KidsExam.loadFor(keys.map(KP.unitOf), '../');
   const p = KP.make(window, { isl: '${isl}', subj: '${subj}', units: keys, cats: KP.CATS, seed: 'print-${isl}-${subj}', created: 1765843200000 });
   return { enc: KP.encode(p), cats: p.sections.map(s => s.cat), n: p.sections.reduce((a, s) => a + s.count, 0), warn: p.warn }`;
 // 兩邊共用：fresh resolve（同一份 paper）、HTML 正規化
@@ -90,10 +89,10 @@ async function main() {
   await size(1180, 900);
   let enc0 = '';
   for (const [isl, gv, subs] of PLAN) {
-    await go('/exam.html?pp'); await ev(SEED(gv)); await go('/exam.html');
+    await go('/review/index.html?pp'); await ev(SEED(gv)); await go('/review/index.html');
     for (const subj of subs) {
       const tag = isl + '-' + subj; if (ONLY && !ONLY.test(tag)) continue;
-      await go('/exam.html');
+      await go('/review/index.html');
       const M = await ev(MAKE(isl, subj)); if (!enc0) enc0 = M.enc;
       assert(M.n > 0 && M.cats.length >= 2, `${tag}：出卷 ${M.n} 題 ${M.cats.join(',')}`);
       await go('/paper/print.html#p=' + M.enc); const s1 = await READY();
@@ -152,12 +151,12 @@ async function main() {
   for (const [n, h] of [['壞連結', '#p=abc!!'], ['沒有 #p=', ''], ['截斷的連結', '#p=' + enc0.slice(0, 40)]]) {
     await go('/paper/print.html?e=' + encodeURIComponent(n) + h); const s = await READY();
     const t = await ev(`const e = document.querySelector('#pr-err'); return { t: e ? e.innerText : '', go: document.querySelector('#pr-go').disabled, sw: document.querySelector('#pr-sw').hidden }`);
-    assert(s === 'err' && /打不開/.test(t.t) && /我要出考卷/.test(t.t) && t.go && t.sw, `${n}：寫明打不開、列印鈕關掉 ` + JSON.stringify(t));
+    assert(s === 'err' && /打不開/.test(t.t) && /複習區/.test(t.t) && t.go && t.sw, `${n}：寫明打不開、列印鈕關掉 ` + JSON.stringify(t));
   }
   await go('/paper/print.html#p=' + enc0); await READY();
   const gone = await ev(`const p = KidsPaper.decode(location.hash); p.sections.forEach(s => { s.qs = s.qs.map(q => [q[0], q[1] + 'zz', q[2]]); }); return KidsPaper.encode(p)`);
   await go('/paper/print.html?gone#p=' + gone); assert(await READY() === 'err' && /找不到/.test(await ev(`return document.querySelector('#pr-err').innerText`)), '題目都找不到：寫明重新出一份');
-  await go('/exam.html'); await ev(SEED('G5')); await go('/exam.html'); const em = await ev(MAKE('g5', 'math'));
+  await go('/review/index.html'); await ev(SEED('G5')); await go('/review/index.html'); const em = await ev(MAKE('g5', 'math'));
   BLOCK = /math\/grade\.html/; await go('/paper/print.html?block#p=' + em.enc); const sb = await READY(); BLOCK = null;
   assert(sb === 'err' && /網路/.test(await ev(`return document.querySelector('#pr-err').innerText`)) && await ev(`return !!document.querySelector('#pr-retry')`), '題庫載不到：寫明網路、有「再試一次」');
 }

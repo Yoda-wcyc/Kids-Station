@@ -29,8 +29,8 @@ const files = fs.readdirSync(dir).filter(f => /^g[89][ab]\d+\.js$/.test(f)).map(
   const W = () => { const c = { console, Event, setTimeout, localStorage: { getItem: () => null, setItem() { } } }; c.window = c; vm.createContext(c); ['grades.js', 'grades/j1-math.js', 'grades/j2-math.js', 'grades/j3-math.js', 'completion.js'].forEach(f => vm.runInContext(read(f), c)); return c; };
   const c = W(), KG = c.KidsGrades, cat = () => c.KidsCompletion.catalog({}).find(s => s.k === 'math').units.map(u => u.key).filter(k => /^mg:g[89]/.test(k)), live = units.filter(u => !u[2]).map(u => 'mg:' + u[0]);
   ok(cat().filter(k => !/R$/.test(k)).join() === live.join(), '課程地圖只列做好的單元 ' + cat());
-  regs.forEach(b => ok(cat().includes('mg:' + b.id + 'R') === b.units.every(u => !u[2]), b.name + '：整冊做完才有總複習'));
-  const e = KG.entries('math', 'J3')[0]; e.books.forEach(b => b.units.forEach(u => { u.length = 2; })); ok(cat().filter(k => /^mg:g9/.test(k)).length === 13 + 2, '國三全部做好 → 13 單元＋2 份總複習');
+  regs.forEach(b => ok(!cat().includes('mg:' + b.id + 'R'), b.name + '：課程地圖沒有總複習'));
+  const e = KG.entries('math', 'J3')[0]; e.books.forEach(b => b.units.forEach(u => { u.length = 2; })); ok(cat().filter(k => /^mg:g9/.test(k)).length === 13, '國三全部做好 → 13 單元');
   ok(KG.full('J3') && !KG.mainOk('J3') && KG.mainOk('J2') && KG.setMain('J3') === false && KG.setView('J3') && KG.view() === 'G5', '國三有題目（full）但不能當主年級（mainOk）');
 }
 

@@ -16,7 +16,7 @@ const path = require('path'), OUT = process.argv[2] || ''; let n = 0, fails = 0;
       const got = await B.ev(`return performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => /^\\/math\\/(grade\\/|short|gcd)/.test(p)).map(p => p.slice(6))`);
       ok(got.sort().join() === 'grade/g7-err.js,grade/g7-ui.js,grade/g8-ui.js,grade/g8a5.js', w + ' g8a5 只下載自己的檔 ' + got);
       const before = await snap();
-      for (const [q, f] of [['?u=g8a5', 'grade/g8a5.js'], ['?u=g8a5&tab=prac', 'grade/g8a5.js'], ['?u=g7a1', 'grade/g7w-a1.js'], ['?u=g5a1', 'math/grade.js'], ['?u=g5a1', 'grade/g8-ui.js'], ['?r=g5a', 'grade/g5a4.js'], ['?mock=g8a,g8b', 'grade/g8b7.js'], ['?mistakes=1', 'grade/g8a5.js'], ['?mistakes=1', 'kids-mistakes.js'], ['?daily=ops', 'grade/g5a8.js']]) {
+      for (const [q, f] of [['?u=g8a5', 'grade/g8a5.js'], ['?u=g8a5&tab=prac', 'grade/g8a5.js'], ['?u=g7a1', 'grade/g7w-a1.js'], ['?u=g5a1', 'math/grade.js'], ['?u=g5a1', 'grade/g8-ui.js'], ['?mistakes=1', 'grade/g8a5.js'], ['?mistakes=1', 'kids-mistakes.js'], ['?daily=ops', 'grade/g5a8.js']]) {
         await block(['*/' + f]); await B.go('/math/grade.html' + q); const a = await see();
         ok(/沒有下載完/.test(a.t) && a.btn >= 43.5 && !a.page && !a.wide && a.hid, w + ' ' + q + ' 載不到 ' + f + '：' + JSON.stringify(a)); if (q === '?u=g8a5') await shot(w + '-載不到');
         ok(await snap() === before, w + ' ' + q + ' 載不到時紀錄不能動');

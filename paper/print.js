@@ -21,7 +21,7 @@
 
   function fail(h, body, retry) {
     ui.err = h; $('pr-go').disabled = true; $('pr-sw').hidden = true;
-    app.innerHTML = '<div class="sheet"><div class="pr-msg" id="pr-err" role="alert"><h2>' + esc(h) + '</h2><p>' + body + '</p>' + (retry ? '<button type="button" id="pr-retry">🔄 再試一次</button>' : '<a href="make.html">← 回「我要出考卷」</a>') + '</div></div>';
+    app.innerHTML = '<div class="sheet"><div class="pr-msg" id="pr-err" role="alert"><h2>' + esc(h) + '</h2><p>' + body + '</p>' + (retry ? '<button type="button" id="pr-retry">🔄 再試一次</button>' : '<a href="../review/index.html">← 回複習區</a>') + '</div></div>';
     if (retry) $('pr-retry').onclick = function () { W.location.reload(); };
   }
   function subjName(p) { return p.subj === 'chinese' ? (p.isl === 'g5' ? '國語' : '國文') : SUBJ[p.subj] || ''; }
@@ -69,12 +69,32 @@
   function examHtml(p, R) {
     var n = R.sections.reduce(function (a, s) { return a + s.items.length; }, 0);
     return '<div class="sheet exam s-' + esc(p.subj) + '"><div class="head"><div class="head-main"><div class="title">' + esc(p.title) + '</div>'
-      + '<div class="info">科目：' + esc(subjName(p)) + '　　年級：' + esc(ISL[p.isl] || '') + '　　共 ' + n + ' 題　　滿分 100 分　　作答時間：40 分鐘</div>'
+      + '<div class="info">' + (p.range ? '範圍：' + esc(p.range) : '科目：' + esc(subjName(p)) + '　　年級：' + esc(ISL[p.isl] || '')) + '　　共 ' + n + ' 題　　滿分 100 分　　作答時間：40 分鐘</div>'
       + '<div class="who"><span class="blank"></span> 年 <span class="blank"></span> 班 <span class="blank"></span> 號　姓名：<span class="blank name"></span></div></div>'
       + '<div class="score"><div class="lab">得分</div><div class="val"></div></div></div><div class="cols">'
       + R.sections.map(function (s) {
         return '<div class="sec" data-cat="' + s.cat + '" data-max="' + s.max + '"><div class="sec-h"><b>' + esc(s.title) + '</b><span class="pts">' + ptsText(s) + '</span>' + (NOTE[s.cat] ? '<div class="note">' + NOTE[s.cat] + '</div>' : '') + '</div>' + itemsHtml(s.items) + '</div>';
       }).join('') + '</div></div>';
+  }
+
+  // 估頁數：照列印的寬高（A4 兩欄、每欄約 272mm 高，第一頁扣卷頭）在畫面外排一次，回最後用到第幾欄
+  function cols(cls) {
+    var h = app.querySelector('.head'), src = app.querySelector('.cols'), mm = 96 / 25.4, H = 271 * mm, box = D.createElement('div');
+    box.className = 'sheet exam ' + (app.querySelector('.exam').className.match(/s-\w+/) || [''])[0] + ' ' + cls;
+    box.style.cssText = 'position:absolute;left:-99999px;top:0;width:188mm;min-height:0;margin:0;padding:0;box-shadow:none';
+    var c = src.cloneNode(true), g = 7 * mm, w = (188 * mm - g) / 2, hd = D.createElement('div');
+    hd.style.cssText = 'height:' + (h.getBoundingClientRect().height + 8 * mm) + 'px;break-inside:avoid'; c.style.cssText = 'columns:auto;column-width:' + w + 'px;column-gap:' + g + 'px;column-fill:auto;height:' + H + 'px;border:0;padding:0;width:' + 188 * mm + 'px';
+    var hd2 = hd.cloneNode(); c.insertBefore(hd, c.firstChild); box.appendChild(c); D.body.appendChild(box);
+    // 第一頁兩欄都要讓出卷頭的高度：第二欄用第二個空塊估（插在排到第二欄的第一題前面）
+    var left = c.getBoundingClientRect().left, at = function (e) { return Math.round((e.getBoundingClientRect().left - left) / (w + g)); }, qs = [].slice.call(c.querySelectorAll('.q')), f = qs.filter(function (q) { return at(q) >= 1; })[0];
+    if (f) { var t = f.closest('.grp') || f; t.parentNode.insertBefore(hd2, t); }
+    var n = Math.max.apply(null, qs.map(at)) + 1, pg = Math.ceil(n / 2), tail = qs.filter(function (q) { return at(q) >= (pg - 1) * 2; }).length;
+    box.remove(); return { pages: pg, tail: tail, total: qs.length };
+  }
+  // 最後一頁少於 5 題 → 收緊一級一級試，少一頁就用
+  function fit() {
+    var ex = app.querySelector('.exam'), a = ex && cols(''); if (!ex || a.pages < 2 || a.tail > 5) return;
+    ['t1', 't2', 't3'].some(function (t) { if (cols(t).pages < a.pages) { ex.classList.add(t); return true; } return false; });
   }
 
   // ---------- 答案卷 ----------
@@ -92,7 +112,7 @@
     return '<div class="script"><div class="sh">聽力念稿（每題念兩次）</div><table>' + it.map(function (x) { return '<tr data-script="' + x.n + '"><td class="n">' + esc(x.label) + '</td><td>' + x.parts.map(function (t) { return (t.who ? '<b>' + t.who + '：</b>' : '') + esc(t.say); }).join(x.parts[0].who ? '<br>' : ' ') + '</td></tr>'; }).join('') + '</table></div>';
   }
   function keyHtml(p, R) {
-    return '<div class="sheet key"><h1>' + esc(p.title) + '　答案卷</h1><div class="sub">科目：' + esc(subjName(p)) + '　年級：' + esc(ISL[p.isl] || '') + '　紅字＝答案；右欄是給家長看的說明。'
+    return '<div class="sheet key"><h1>' + esc(p.title) + '　答案卷</h1><div class="sub">' + (p.range ? '範圍：' + esc(p.range) : '科目：' + esc(subjName(p)) + '　年級：' + esc(ISL[p.isl] || '')) + '　紅字＝答案；右欄是給家長看的說明。'
       + '<table class="pts-t"><tr><th>大題</th>' + R.sections.map(function (s) { return '<td>' + esc(s.title) + '</td>'; }).join('') + '<td>合計</td></tr>'
       + '<tr><th>題數</th>' + R.sections.map(function (s) { return '<td>' + s.items.length + '</td>'; }).join('') + '<td>' + R.sections.reduce(function (a, s) { return a + s.items.length; }, 0) + '</td></tr>'
       + '<tr><th>配分</th>' + R.sections.map(function (s) { return '<td>' + s.max + '</td>'; }).join('') + '<td>' + R.sections.reduce(function (a, s) { return a + s.max; }, 0) + '</td></tr></table></div>'
@@ -128,7 +148,7 @@
     var h = W.location.hash, p = KP && KP.decode(h), raw = (/^#p=([^&]*)/.exec(h) || [])[1] || '';
     app.after(own);
     ui.ready = false; ui.err = ''; ui.gate = ''; ui.answer = /[#&]answer=1(&|$)/.test(h);
-    if (!p) return fail('這個考卷連結打不開', '連結可能不完整（複製時少了一段），或不是考卷連結。請回「我要出考卷」，從「最近出的考卷」重新打開，或重新出一份。');
+    if (!p) return fail('這個考卷連結打不開', '連結可能不完整（複製時少了一段），或不是考卷連結。請回「複習區」，從「最近的考卷」重新打開，或重新出一份。');
     if (!KP.mine(p)) { app.innerHTML = W.KidsGrades.blockHtml('../index.html#home'); return; }
     ui.paper = p;
     var sw = $('pr-sw');
@@ -137,16 +157,17 @@
     var keys = []; p.sections.forEach(function (s) { s.qs.forEach(function (x) { if (keys.indexOf(x[0]) < 0) keys.push(x[0]); }); });
     EX.loadFor(keys.map(KP.unitOf).filter(Boolean), '../').then(function () {
       var R = KP.resolve(W, p), n = R.sections.reduce(function (a, s) { return a + s.items.length; }, 0);
-      if (!n) return fail('題庫載不到', EX.loadBad() ? '題庫沒有載進來，可能是網路斷了。請確認網路後再試一次。' : '這份卷子的題目在題庫裡都找不到（題庫可能更新過）。請回「我要出考卷」重新出一份。', EX.loadBad());
+      if (!n) return fail('題庫載不到', EX.loadBad() ? '題庫沒有載進來，可能是網路斷了。請確認網路後再試一次。' : '這份卷子的題目在題庫裡都找不到（題庫可能更新過）。請回「複習區」重新出一份。', EX.loadBad());
       if (R.missing && EX.loadBad()) return fail('題庫沒有全部載到', '有 ' + R.missing + ' 題載不出來，可能是網路斷了。請確認網路後再試一次。', true);
       ui.R = R;
       app.innerHTML = (R.missing ? '<p class="pr-warn">⚠️ 有 ' + R.missing + ' 題在題庫裡找不到（題庫可能更新過），這份少了 ' + R.missing + ' 題，總分不到 100。建議重新出一份。</p>' : '') + (ui.answer ? keyHtml(p, R) : examHtml(p, R));
       app.querySelector('.head,.sub').after(own);   // 版權標註放卷頭下面（高度見 print.css）
       [].forEach.call(app.querySelectorAll('details'), function (d) { d.open = true; });
+      if (!ui.answer) try { fit(); } catch (e) { if (W.console) W.console.error(e); }
       D.title = p.title + (ui.answer ? ' 答案卷' : '') + ' · 小朋友學習站';
       sw.hidden = false; sw.href = '#p=' + raw + (ui.answer ? '' : '&answer=1'); sw.textContent = ui.answer ? '看考卷' : '看答案卷';
       $('pr-go').disabled = false; ui.ready = true;
-    }).catch(function (e) { if (W.console) W.console.error(e); fail('考卷畫不出來', '這份卷子出了問題。請重新整理再試一次；還是不行，就回「我要出考卷」重新出一份。', true); });
+    }).catch(function (e) { if (W.console) W.console.error(e); fail('考卷畫不出來', '這份卷子出了問題。請重新整理再試一次；還是不行，就回「複習區」重新出一份。', true); });
   }
   $('pr-go').onclick = function () { W.print(); };
   W.addEventListener('hashchange', function () { W.scrollTo(0, 0); main(); });

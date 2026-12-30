@@ -107,7 +107,7 @@ async function run() {
   assert(g8.lb === srt('chinese,math,english') && g8.isl === g8.lb && g8.math && /國二島/.test(g8.h1) && g8.row === 'chinese,math,english' && g8.ex, '國二島：只有國文、數學、英文（地理、歷史漫畫、AI、遊樂園、小銀行只在五六年級島）；3D mesh 也只剩這些；直達列沒有社會自然、🧩 探索整個藏 ' + JSON.stringify(g8));
   await toIsl('g9', 1);
   const g9 = await ev(`return { lb: ${LB}, isl: KidsIsland3D.counts().isl, h1: document.getElementById('isl-h1').textContent, exam: getComputedStyle(document.getElementById('isl-exam')).display, map: [...document.querySelectorAll('.i3-pl')].map(a => a.textContent).join() }`);
-  assert(g9.lb === 'math' && g9.isl === 'math' && /國三島/.test(g9.h1) && g9.exam !== 'none' && /課程地圖/.test(g9.map), '國三島：只有數學，段考複習、課程地圖都有（12-23 有題庫） ' + JSON.stringify(g9));
+  assert(g9.lb === 'math' && g9.isl === 'math' && /國三島/.test(g9.h1) && g9.exam !== 'none' && /課程地圖/.test(g9.map), '國三島：只有數學，複習區、課程地圖都有（12-23 有題庫） ' + JSON.stringify(g9));
   await toIsl('g7', 5);
   assert(await ev(`return ${LB}`) === srt('chinese,math,social,science,english') && !/借用/.test(await ev(`return document.querySelector('.i3-lb[data-k="math"]').textContent`)), '國一島：五科（12-04 再追加：沒有地理、歷史漫畫、AI、遊樂園、小銀行）');
   // 說明卡＋清單的國文活動照島篩（KG.only，跟科目頁一致）：國一島＝國一國文卡（jh）、國二島＝國二國文卡（jh8）、五六年級島＝國語、沒有國中國文

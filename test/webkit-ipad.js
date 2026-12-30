@@ -186,71 +186,14 @@ async function dnRun(w, h) {
   await c.close();
 }
 
-// EX：📝 段考複習（12-10b；五六年級島）：選範圍頁 → 勾 3 個單元 20 題 → 作答中點「← 回學習站」取消（12-10e）→ 用 tap 作答（前 10 題對、後 10 題錯）→ 交卷分數、沒算進每日清單、錯題本；kids_daily 沒動
-async function exRun(w, h) {
-  const tag = `${w}x${h}`, { c, p } = await ctx(w, h);
-  await section('EX ' + tag, async () => {
-    await go(p, '/index.html?ex=1'); await ev(p, SEED('G5')); await go(p, '/exam.html', 1500);
-    const L = await ev(p, `return { n: document.querySelectorAll('[data-k]').length, s: document.querySelectorAll('[data-allsubj]').length, hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
-    check('EX ' + tag + ' 段考複習選範圍', L.n > 50 && L.s === 6 && !L.hs, `單元 ${L.n} 個、科 ${L.s}、橫向捲動 ${L.hs}`);
-    for (let i = 0; i < 6; i++) { const b = await p.$('[data-allsubj]:checked'); if (!b) break; await b.tap(); await sleep(60); }
-    for (const k of ['mg:g5a1', 'tb:hanlin-5-u1', 'geo:m1']) { await p.tap(`[data-k="${k}"]`); await sleep(60); }
-    await shot(p, `wk-${tag}-exam-pick`);
-    await p.tap('#ex-go'); for (let i = 0; i < 50 && !(await ev(p, 'return !!KidsExam._ui.paper')); i++) await sleep(200);
-    const n = await ev(p, 'return KidsExam._ui.paper.qs.length');
-    { // 12-10e：作答中點「← 回學習站」先跳 confirm（Safari 不跳 beforeunload），取消＝留在原地、卷子還在
-      let msg = ''; p.once('dialog', d => { msg = d.message(); d.dismiss(); });
-      await p.tap('#back'); await sleep(600);
-      const st = await ev(p, `return { ex: /exam\.html/.test(location.pathname), q: !!(KidsExam._ui.paper && KidsExam._ui.paper.qs.length) }`);
-      check('EX ' + tag + ' 作答中離開先問', /還沒交/.test(msg) && st.ex && st.q, JSON.stringify([msg, st]));
-    }
-    for (let i = 0; i < n; i++) {
-      const q = await ev(p, `const P = KidsExam._ui.paper, q = P.qs[P.i]; return { t: q.type, r: q.type === 'mc' ? q.ord.indexOf(q.kind === 'math' ? q.raw.a : q.kind === 'english' ? q.raw.options.indexOf(q.raw.answer) : q.a) : null, k: q.opts ? q.opts.length : 0, v: q.type === 'num' ? (MG.H.toDec(q.raw.a) || q.raw.a[0] + '/' + q.raw.a[1]) : q.type === 'text' ? q.raw.answer : null, f: q.type === 'frac' ? MG.H.R(q.raw.a) : null, mx: !!(q.raw && q.raw.mixed) }`);
-      const good = i < n / 2;
-      if (q.t === 'mc') await p.tap(`.ex-opt[data-o="${good ? q.r : (q.r + 1) % q.k}"]`);
-      else if (q.t === 'frac') { const [a, b] = q.f, v = !good ? { n: 1, d: 997 } : b === 1 ? { w: a } : q.mx && a > b ? { w: Math.floor(a / b), n: a % b, d: b } : { n: a, d: b }; for (const k of ['w', 'n', 'd']) if (v[k] != null && await p.$(`[data-f="${k}"]`)) await p.fill(`[data-f="${k}"]`, String(v[k])); }
-      else await p.fill('#ex-v', good ? String(q.v) : 'zzz999');
-      if (i === 0) await shot(p, `wk-${tag}-exam-q1`);
-      if (i === 1) {   // 12-13：重新整理接著寫、交卷確認快點兩下不交
-        const s0 = await ev(p, 'const P = KidsExam._ui.paper; return JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])'); const acc = d => d.accept().catch(() => { }); p.on('dialog', acc); await p.reload(); await sleep(1500); p.off('dialog', acc);
-        const s1 = await ev(p, 'for (let k = 0; k < 50 && !KidsExam._ui.paper; k++) await new Promise(r => setTimeout(r, 100)); const P = KidsExam._ui.paper; return P && JSON.stringify([P.i, P.qs.map(q => [q.id, q.opts]), P.ans])');
-        check('EX ' + tag + ' 重新整理接著寫', s0 === s1, String(s1).slice(0, 80));
-        await sleep(650); await p.tap('#ex-sub'); await p.tap('#ex-sub'); await shot(p, `wk-${tag}-exam-ask`); const a1 = await ev(p, `return { done: KidsExam._ui.paper.done, t: document.querySelector('#ex-msg').innerText }`); check('EX ' + tag + ' 交卷確認', !a1.done && /還有 \d+ 題沒寫：第 3、4/.test(a1.t), a1.t.slice(0, 40)); await p.tap('#ex-stay');
-      }
-      if (i < n - 1) await p.tap('#ex-next'); await sleep(40);
-    }
-    await sleep(650); await p.tap('#ex-sub'); await sleep(300);
-    const R = await ev(p, `const P = KidsExam._ui.paper, t = document.querySelector('#ex-app').innerText, km = JSON.parse(localStorage.getItem('kids_mistakes') || '{}'), ke = JSON.parse(localStorage.getItem('ke_mistakes') || '{}'), ids = Object.keys(km).flatMap(s => Object.keys(km[s])).concat(Object.keys(ke));
-      return { done: P.done, right: P.S.right, total: P.S.total, daily: /沒有算進今天的每日清單/.test(t), weak: document.querySelectorAll('.ex-wr a').length, miss: P.res.filter(r => !r.ok && !ids.includes(r.q.id)).length, dd: localStorage.getItem('kids_daily'), hs: document.documentElement.scrollWidth > innerWidth + 1 }`);
-    await shot(p, `wk-${tag}-exam-result`);
-    check('EX ' + tag + ' 段考複習交卷', R.done && R.total === n && n === 20 && R.right === 10 && R.daily && R.weak >= 1 && !R.miss && R.dd === null && !R.hs, JSON.stringify(R));
-  });
-  await c.close();
-}
-
-// AC：段考複習換帳號（12-13）：甲寫到一半 → 登出＝看不到、收著 → 甲再登入＝接得上 → 換乙（重新整理、返回鍵）＝看不到、乙的錯題本沒東西
-async function acRun(w, h) {
-  const { c, p } = await ctx(w, h, 'window.__REAL_LOGIN = 1;'), b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url'); p.on('dialog', d => d.accept().catch(() => { }));
-  const login = s => ev(p, `localStorage.setItem('kids_jwt', '${b64({ alg: 'x' })}.${b64({ sub: s, exp: Math.floor(Date.now() / 1000) + 864e4 })}.x'); return 1`), out = () => ev(p, 'KidsAuth.logout(); return 1');
-  const st = async () => { await sleep(900); return ev(p, `for (let i = 0; i < 50 && document.querySelector('.ex-wait'); i++) await new Promise(r => setTimeout(r, 100)); const P = KidsExam._ui.paper; return { p: P ? JSON.stringify([P.qs.map(q => q.id), P.ans]) : '', pick: !!document.querySelector('#ex-go'), ss: !!sessionStorage.getItem('kids_exam_paper'), mk: localStorage.getItem('kids_mistakes') || '' }`); };
-  const paper = async () => { await go(p, '/index.html?ac=1'); await ev(p, SEED('G5')); await login('kidA'); await go(p, '/exam.html', 1200); await p.tap('[data-k="geo:m1"]'); await p.tap('#ex-go'); await p.waitForSelector('.ex-q'); await p.tap('.ex-opt'); return st(); };
-  await section('AC ' + w + 'x' + h, async () => {
-    const a = await paper(); await go(p, '/account.html'); await out(); await go(p, '/exam.html'); const o = await st();
-    check('AC 登出', a.p && !o.p && o.pick && o.ss, '看不到卷子、存檔收著 ' + JSON.stringify([!!o.p, o.pick, o.ss]));
-    await login('kidA'); await p.reload(); const b = await st(); check('AC 同帳號再登入', b.p === a.p, '接得上');
-    await go(p, '/account.html'); await out(); await login('kidB'); await go(p, '/exam.html'); const d = await st(); check('AC 換乙', !d.p && d.pick && !d.ss && !d.mk, JSON.stringify([!!d.p, d.pick, d.ss, d.mk]));
-    await paper(); await go(p, '/account.html'); await out(); await login('kidB'); await p.goBack(); const e = await st(); check('AC 乙按返回鍵', !e.p && e.pick && !e.mk, JSON.stringify([!!e.p, e.pick, e.mk]));
-  });
-  await c.close();
-}
+// EX／AC（段考複習）12-31 拿掉：畫面併進複習區，改由 test/review-browser.js、test/paper-browser.js 測
 
 (async () => {
   if (LOCAL) { await new Promise(r => srv.listen(+process.env.WK_PD || 0, '127.0.0.1', r)); ORIGIN = 'http://127.0.0.1:' + srv.address().port; }
   try { browser = await pw.webkit.launch(); } catch (e) { console.log('WebKit 開不起來（npx playwright install webkit？）：' + String(e.message).split('\n')[0]); process.exit(2); }
   console.log('WebKit ' + browser.version() + ' → ' + ORIGIN);
   const only = (process.env.WK_ONLY || '').split(',').filter(Boolean), want = k => !only.length || only.includes(k);
-  for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); if (want('ex')) await exRun(w, h); }
-  if (want('ac')) await acRun(820, 1180);
+  for (const [w, h] of SIZES) { if (want('prod')) await prodRun(w, h); if (want('dn')) await dnRun(w, h); }
   await browser.close(); if (srv) srv.close();
   check('Z console', !errors.length, errors.length ? errors.slice(0, 8).join(' ｜ ') : '頁面錯誤 0');
   console.log('擋掉的請求：' + ([...blocked].join('、') || '無'));

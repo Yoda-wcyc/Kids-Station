@@ -90,10 +90,6 @@ async function run() {
       pending.push(`${tag}：kids-lock.js 的 slot() 還不認 ${KEY}（bump 有呼叫 ${r2.bump.length} 次、n=${r2.n}、第 3 次進練習沒被鎖）→ 等 kids-lock 修好再跑一次`);
       await shot('g8-04-round3-' + tag);
     }
-    // 5. 段考模擬頁
-    await go('/index.html#tb/en-g8a-m1/test'); await sleep(200);
-    assert(await ev(`return /翰林第一次段考範圍/.test(document.getElementById('tbmock1').textContent)`), `${tag}：國二段考模擬 m1 寫「翰林第一次段考範圍」`);
-    assert(await ev(noX), `${tag}：段考模擬頁不左右捲`);
   }
 }
 

@@ -75,7 +75,7 @@ const app = read('app.js'), sj = read('subjects.js'), jh = read('chinese/jh/jh.j
 ok(/tr\(id\) === \(t === 'any' \? '' : t\) : !KM \|\| KM\._core\.inIsl\(KG, 'english', id\)/.test(app), 'app.js #mistakes：&t= 照參數（any＝不分年級）、沒帶照島');
 ok(app.includes("m = /^go(?:&t=(\\w+))?(?:&k=([gr]))?$/.exec(sub || '')") && app.includes("const kindOk = id => (k ? id.indexOf(k + ':') === 0 : !t || t === 'any' || !/^[gr]:/.test(id));") && app.includes("KM._core.inIsl(KG, 'english', id)) && kindOk(id))"), 'app.js #mistakes/go 認 &k=g|r（只出 g:／r:）；&t=J1／J2 課本組不含 g:／r:（12-04）');
 ok(/mistakeN: \(\) => islIds\(\)\.length/.test(app) && /mistakes: islIds\(\)/.test(app) && /錯題[庫本] \$\{mistakeIds\(\)\.length\} 題/.test(app), 'app.js：英文科頁題數、練習加錯題照島；家長頁照舊全部');
-ok(/list\('math', '', true\)/.test(sj) && /KM\(\)\.list\(k, '', true\)/.test(sj) && /count\(k, '', true\)/.test(sj) && /due\(k, '', true\)/.test(sj), 'subjects.js：練錯題選頁、這科錯題題數、今天要複習照島');
+ok(/list\('math', '', true\)/.test(sj) && /KM\(\)\.list\(k, '', true\)/.test(sj) && /count\(k, '', true\)/.test(sj) && /due\(k, '', true\)/.test(read('review/review.js')), 'subjects.js、review.js：練錯題選頁、這科錯題題數、今天要複習照島');
 // jh.js、s7.js 是國中專頁：目前的島有這科才照島篩；停在五六年級島直接開＝照舊全出（j1-social-browser、jh-browser 直接開頁）
 ok(/kg\.entries\('chinese', kg\.view\(\)\)\.length\) L = kg\.only\(L, tOf, \{ subject: 'chinese' \}\)/.test(jh) && /KG\.entries\('social', KG\.view\(\)\)\.length\) L = KG\.only\(L, tOf, \{ subject: 'social' \}\)/.test(s7) && gr.includes("kg.only(items, function (Q) { return tOf(Q.id); }, { subject: 'math' })"), 'jh.js、s7.js、grade.html：沒帶 &t= 用 KidsGrades.only');
 ok(/K\.list\(SUBJ, '', !TRK\)/.test(mm) && /K\.due\(SUBJ, '', !TRK\)/.test(mm), 'mindmap.js：沒帶 &t= 照島');

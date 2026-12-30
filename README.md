@@ -10,10 +10,9 @@ index.html（頂列：🏠／← 全部科目＋「我」🪙 ⭐ 👋；subject
 ├ #all    📚 全部科目＝學習島（island.js／island3d.js）＋直達列（國語・數學・英文・社會・自然・🧩 探索：世界地理、歷史漫畫）
 ├ #s/<科>/<learn|practice|test|mistakes>   科目頁四分頁 📖學 ✏️練 📝考 📕這科錯題（預設練；目錄在 subjects.js CAT）
 ├ #s/<科>/<活動>[/<模式>]                   活動 iframe；從分頁點進來帶 ?tab=<模式>，活動頁直接開在那個模式
-└ #parent 家長區（先驗家長密碼）：8 個圖示（12-16，app.js PG／PG_CAT），點了進 #parent/<類>，每類頁頂「← 回家長區」
+└ #parent 家長區（先驗家長密碼）：7 個圖示（12-31 起「我要出考卷」併進複習區；app.js PG／PG_CAT），點了進 #parent/<類>，每類頁頂「← 回家長區」
      ├ #parent/report   📊 學習狀況（每日紀錄、各科範圍、小助理、最弱主題、錯題本 #pgMk；mistakes.html 的「← 回家長區」回這裡）
      ├ #parent/goals    🎯 每日目標        ├ #parent/gametime 🎮 遊戲時間
-     ├ #parent/paper    📝 我要出考卷 → paper/make.html（狀態行讀 kids_papers 份數）
      ├ #parent/scope    🔧 範圍與上鎖（年級、教科書版本、單元鎖）
      ├ #parent/account  ⚙️ 帳號與裝置（帳號連結、裝置同步卡、家長密碼、備份重設、國文課文）；同步連結 #sync= 配對完跳這裡（sync.js）
      ├ #parent/settings 🔊 小設定（語速、口說）
@@ -56,7 +55,7 @@ index.html（頂列：🏠／← 全部科目＋「我」🪙 ⭐ 👋；subject
 | 分數比較大小（五上，2026-10-27） | `math\fraction.html`（📖 教學免登入：分數條、數線、自己出題比比看／✏️ 練習五種題型：同分母・同分子、跟 1 跟一半比、通分再比、先約分再比、假分數・帶分數；＞＜＝ 大按鈕＋數字鍵盤／📝 考試固定一份 30 題 100 分）＋`math\fraction.js`（純函式，交叉相乘整數比，`node test/fraction.test.js`）；瀏覽器實測 kids-member `tests\fraction-browser.js` | 同一批 |
 | 紙本錯題＋類題 30 題（2026-11-03）＋約分通分 15 題（2026-11-05） | `math\paper.html`＋`math\paper.js`（題目、判分：多答案、組合、約分；`node test/paper.test.js` 暴力法驗算每題答案）。入口在數學錯題庫的「📝 紙本錯題」區，只有打開過加入連結（`math/paper.html?add=<碼>`，要先登入）的帳號才看得到；紙本卷由 `考卷\gen_paper30.js [30|15]` 產生（只留本機） | 同一批 |
 | 乘法快算（2026-10-21） | `math\multiply.html`（✏️ 練習含拆解提示與直式格子／⏱️ 挑戰 20 題計時／📕 錯題重練）＋`math\multiply.js`（純函式，`node test/multiply.test.js`） | 同一批 |
-| 數學五上（2026-12-07 整冊）／五下／六上／六下（康軒，2026-11-06） | `math\grade.html`（`?u=<單元>` 📖 看重點／✏️ 練習 15 題／📝 單元測驗 20 題；`?r=<冊>` 總複習 30 題；`?mistakes=1` 錯題重做）＋`math\grade.js`（引擎：有理數、抽題、判分，純函式）＋`math\grade\<單元>.js`（每單元重點卡＋出題）；`node test/math-grade.test.js` 用 `test\mg-verify\<單元>.js` 的另一種算法逐題驗算；延伸題＝出題器寫 `ext:true`（題目帶 `q.ext`）：練習、錯題有並標「延伸」，單元測驗、總複習、段考複習不出（12-13）；圖的字手機 ≥ 11px：`node test/math-figure-browser.js`；瀏覽器實測 kids-member `tests\grade-browser.js <正本> <暫存> <冊>`。細節見下方「數學五下起」 | 同一批（不含 test） |
+| 數學五上（2026-12-07 整冊）／五下／六上／六下（康軒，2026-11-06） | `math\grade.html`（`?u=<單元>` 📖 看重點／✏️ 練習 15 題／📝 單元測驗 20 題；總複習 12-31 起併進複習區；`?mistakes=1` 錯題重做）＋`math\grade.js`（引擎：有理數、抽題、判分，純函式）＋`math\grade\<單元>.js`（每單元重點卡＋出題）；`node test/math-grade.test.js` 用 `test\mg-verify\<單元>.js` 的另一種算法逐題驗算；延伸題＝出題器寫 `ext:true`（題目帶 `q.ext`）：練習、錯題有並標「延伸」，單元測驗、總複習、段考複習不出（12-13）；圖的字手機 ≥ 11px：`node test/math-figure-browser.js`；瀏覽器實測 kids-member `tests\grade-browser.js <正本> <暫存> <冊>`。細節見下方「數學五下起」 | 同一批（不含 test） |
 | 社會／自然心智圖 | `mindmap\`：`social.html`、`science.html`、`mindmap.js`／`.css`（兩科共用引擎）、`blanks.js`、`data\social\`、`data\science\`；`test\`、`_demo\`、`.md` 只留本機 | 同一批（不含 test、_demo、.md） |
 | AI 三頁 | `ai\hallucinate.html`、`ai\ask-well.html`、`ai\secrets.html` | 同一支 |
 | Scratch 塔防 | `game\scratch-td\`：`_build\`（產生器與驗證）、`積木腳本規格.md`、中文檔名講義與 .sb3 | `game\scratch-td\web\`（ASCII 檔名，由 `_build\gen_handout.py` 產生，不要手改） |
@@ -160,7 +159,7 @@ yoda-own.js       版權標註的小程式（2026-12-24，跟 Yoda Research 網�
 - **五上整冊（2026-12-07，12-06d）**：`grade.js` BOOKS 第一冊 `g5a`（單元一～十，同一份 115 學年度康軒教學計畫的第一學期；g5a7 線對稱 11-24 先上，k、題號不變，EXTRA 清空），有總複習 `?r=g5a`；`subjects.js`、`completion.js` 的 `MG_BOOKS` 第一個就是五上（順序五上 → 五下 → 六上 → 六下）。舊的五上頁面（短除法、倍數、分數比較大小、異分母加減、🎬 動畫）保留，改放在對應單元的「延伸練習・…」連結（學／練／考三個分頁）；課程地圖五上＝舊頁面 6 格＋mg:g5a1～g5a10＋mg:g5aR。每單元的審查（第三種算法）在工作資料夾，題目全部原創、待課本核對。單元的每題答對次數只存本機（同步只有 g5a7 的 Ms2，同 11-24）；done.mg 多 19 個 key（原寫法最壞 127,799 B ≤ 128,000 B，smoke 有算，上限沒動）。
 - **🧮 每日四則運算 5 題（2026-12-08 起，12-06d）**：主年級五年級的每日清單數學列換成「🧮 四則運算 5 題」（取代乘法 10＋異分母 10；乘法快算、異分母加減頁照舊，只是不列每日必做；家長數學目標 0＝照樣不列；國一、國二不動）。題目＝`math/grade.html?daily=ops`（`MG.UNITS.g5a8.daily(台北日期)`：g5a8 的 samep 兩式比大小／nobrk 拿掉括號會不會變／quick 簡便算法／menu 價目表先選列式再算／check 乘回去・加回去驗算 各 1 題，同一天同一組；在 g5a8 題庫裡，驗算同 `test/mg-verify/g5a8.js`）。題數記 `rec('math', ok, 'ops', 0)`＝數學 m＋既有代碼 f（不新增同步欄位；`kids-daily.js` OPS_FROM 起 f 只記四則運算、異分母加減頁不再記 f）；錯題照 grade 格式收。這台做到第幾題記 `kids_ops_day`（本機）。`node test/ops-daily.test.js`。
 - **🎬 動畫教學 41 段**（`math/anim.html`＋`math/anim.js`＋`math/anim/<段>.js`；A～K 五上、L～T 五下、U～AF 六上、AG～AO 六下 2026-12-22）：掛在各單元的「📖 學」（`subjects.js` `g5b`、`g6a`、`g6b`；六下單元一是 AO）；看完＝練習答對，記在 `kids_anim`，沒有新增同步欄位。Z 之後接 AA、AB…，同步照「第幾段」記（`syncmerge.js` `animSlot`），所以只能往後加，不能插隊或改名。加一段：登記在 `math/anim/reg-g5／g7／g8／g9.js`（段名、單元、標題、圖示，一座島一個檔），再加段檔和 `test/anim-<段>.test.js`；播放頁一次只載一段。國中 74 段（國一 AP～BP、國二 CA～CY、國三 DA～DV，中間可以空號），清單 `math/anim.html?g=7／8／9`，四座島不混；圖形的顏色用 `h.C`、字用 `h.T`（`h.text`、`h.frac` 會自動換），不要寫死。
-- **學習幣一輪**（`practice_round`）：國一（g7a／g7b）才送，練習一輪 `math:grade`、單元測驗／總複習／段考模擬 `math:grade-test`（GAS 白名單 @39 已上、`kids-coins.js` MM_RE 已加）；五、六年級單元照舊不送（每題的 answer 照算）。
+- **學習幣一輪**（`practice_round`）：國一（g7a／g7b）才送，練習一輪 `math:grade`、單元測驗 `math:grade-test`（GAS 白名單 @39 已上、`kids-coins.js` MM_RE 已加）；五、六年級單元照舊不送（每題的 answer 照算）。
 
 ## 單元完成與課程地圖（2026-10-20）
 
@@ -321,45 +320,26 @@ ailab/index.html          首頁（10 章站牌、第 1 章 10 關、方塊世�
 - 本機 key（不同步、伺服器為準，`migrate/KEYS.md` C 類）：`kids_gt_status`、`kids_gt_queue`、`kids_gt_bonus`。勇者島舊的 `hi_timer`／`hi_parent`／`hi_cfg` 停用（不讀寫、不刪）。
 - 測試：`node test/gametime.test.js`（假後端；smoke 會跑）、瀏覽器 `node test/gametime-browser.js [網站資料夾] [截圖資料夾]`（三個遊戲 × 有時間／沒時間／上限 × iPad 直橫）。
 
-## 📝 段考複習（exam.html＋exam.js，2026-12-10b）
+## 🔁 複習區（review/，2026-12-31；取代「段考複習」「我要出考卷」「數學總複習」「各科段考模擬」）
 
-入口：學習島頁首「📝 段考複習」、家長區錯題本旁邊；考「目前這座島」（KidsGrades.island()）。
-
-```
-選範圍（科 → 冊 → 單元，全選本科／全選本冊；🔒 家長鎖住的照列、全選會跳過、自己點才選；第一次打開都不勾，有「只選五上」（連國語語文能力 7 單元一起選，國語不分版本）「全部清除」；上次選的記在這台 localStorage kids_exam_pick，不同步）
-  → 題數 20／30／40、⏱️ 限時（每題 1 分鐘，可關）
-  → 出題：各單元平均分（題庫不夠的少出、差額給別的；單元比題數多＝隨機挑單元各 1 題），不連續出同一個單元
-  → 交卷：總分、各單元答對率、最弱 3 個單元＋「去練這個單元 →」（課程地圖的連結）
-```
-
-- 範圍＝課程地圖（KidsCompletion.catalog）照島篩（KidsGrades.only）；五六年級國語不在課程地圖，另列「語文能力」7 單元（下一點）。
-- **五年級國語「語文能力」（2026-12-13，不分版本）**：字音、字形、詞語、成語、句型與標點、修辭、短文閱讀，題庫 `chinese/g5/data/<單元>.js`（`window.DATA_C5`，格式與單元清單見 `kids-mistakes.js` 的 `C5`；題目 id `c5zy-01` 上線後不能改），只給段考複習用：不算完成率、不進每日清單、沒有另做練習頁（「去練」＝`exam.html?u=c5zy`，只勾那個單元）。有短文的題短文放在題目旁邊，同一篇的題一起抽、排在一起。答錯進國語錯題本，**存檔和同步都只有題目 id**（`p` 空的），題目、短文、正解、解說由 `c5P` 從題庫補，在 `chinese/reading.html?mistakes=1` 重練、連對 3 次畢業，只在五六年級島。
-- 題目只用現有題庫：數學 MG.bank（不出 lit／ctx 題）、英文 KE 課本單元（tb-fill／tb-answer 選擇、tb-fill-type／zh2en-type／tb-answer-type 打字；不出聽音、排句）、社會自然 MMExam.unitPaper（國一自然加 SGen）、國一社會 S7（mc／tf，不出地圖、圖表）、地理 Geo（mc 沒圖的）、國文 JC.bank＋JC.toMc。各科題庫檔照它自己的頁（math/grade.html、mindmap/*.html、social7/unit.html、geo/unit.html、chinese/jh/jh.html）的 script 清單載，不另列一份；英文資料在 exam.html 直接載（跟 mistakes.html 同一串）。
-- **作答（2026-12-13）**：下面一排題號（寫過＝實框＋✓，點了跳題）；有空白題時每次交卷都列出沒寫的題號、再按「確定交卷」。作答和成績存 sessionStorage `kids_exam_paper`（只存題目 id、選項順序、作答、結束時間；不同步）：重新整理、返回接著寫，限時照原結束時間；題庫裡找不到的題丟掉。卷子記帳號（`who`）：換帳號＝丟掉，登出＝收著、同帳號再登入才接得上；題庫檔載不到＝顯示「再試一次」，存檔不動。交過的卷子 id 記在 localStorage `kids_exam_sent`（最多 50 份），複製的分頁再交一次不重複記錯題。剛換題 0.6 秒內不收「交卷」。成績頁每題列「你的答案」，數學帶 MG.grade 的提醒。數字題把「=」、句尾「。」、同一個單位一起打進去也算對（`numIn`，不改 MG.grade）。英文同一句先只出一題（`uniqFirst`）。題數不足寫在第一題上方。
-- 判分用各科自己的（MG.grade、E.check、選項比對）；答錯照各科原本格式寫進錯題本（數學 mg:、英文 ke_mistakes、社會自然 uid|X|…／uid|q|…、國一社會 s7:、地理、國文 jc:），錯題 id 本來就帶得出島，不加欄位。
-- **不算**每日清單、學習幣、單元完成、做過幾次（不呼叫 KidsDaily／KidsCoins／KidsDone.record／MG.answer）；分數不存，只有錯題進錯題本。交卷畫面寫清楚。
-- 測試：test/exam.test.js（三座島範圍、每個單元題庫 ≥5、每題判分、數學 mg-verify 驗算、抽題 100 次、錯題格式）、test/exam-browser.js（375／1180、鎖、限時、錯題本、kids_daily 沒動；五年級國語：短文題版面、去練連結、錯題本補字、重練到畢業、國中島看不到）。
-
-## 📝 我要出考卷（paper/＋paper-core.js，2026-12-16）
-
-入口：家長區 📝（`#parent/paper`）→ `paper/make.html`。直接打開 make.html 也要先輸入家長密碼（KSParentPin）。題庫、判分、錯題格式全借 exam.js（`KidsExam.loadFor`／`judge`／`mistake`），不另寫一份。
+入口：首頁大按鈕「🔁 複習區」、學習島頁首、家長區。`review/index.html`（`?i=<年級>&s=<科>&u=<單元key>&b=<冊>` 可帶範圍）。
 
 ```
-paper-core.js   KidsPaper：make（出卷）、resolve（從題庫重組題目）、score（依配分判分）、encode／decode（卷子→網址 #p=）、listenScript、store（最近 10 份）
-paper/make.html 出卷設定：年級 → 科目（一份卷一科，地理算社會的一冊）→ 範圍（🔒 鎖住的照列、預設不勾；含延伸題預設關）→ 題型 → 弱點卷 → 預覽
-                → [列印考卷] [列印答案卷] [聽力播放頁] [線上作答] [換一份] [複製連結]＋最近 10 份
-paper/print.html#p=…（&answer=1＝答案卷）  A4 直式，班級／座號／姓名／分數欄；@media print 藏按鈕
-paper/listen.html#p=…   英文聽力播放（gept/gept-tts.js）：全部播放／暫停／停止、語速、題間停頓
-paper/take.html#p=…     孩子線上作答：requireLogin＋startActivity，交卷看分數和對錯，答錯進錯題本
+選科目 → 冊 → 單元（🔒 家長鎖住的照列、全選會跳過）
+  → 線上複習：20 題（可選 10／20／30），寫一題看一題解說（paper/take.html &m=p）；「像考試一樣」＝限時、交卷才看答案（&m=t）
+  → PDF 考卷：paper/print.html 列印或存成 PDF；答案卷要家長密碼
+  → 最近做過的卷子（kids_papers，最近 10 份，只在這台）
 ```
 
-- 題數自動配（約 40 分鐘）：英文 40（有聽力時聽力 10）、數學 25、國語、自然、社會各 30；題庫不夠就減題並顯示實際題數。配分整數、各大題加起來剛好 100，餘數補在最後一大題。
-- 大題（cat）：聽力、選擇、是非、填充、計算與應用、多格與複選、句子書寫、閱讀題組、配合與排序。多格與複選、配合與排序、tb-write 只能列印，線上自動略過並註明。
-- 同一個 seed＝同一份卷：考卷、答案卷、聽力、線上作答四邊題目和順序都一樣。卷子只存 `[單元key, 題目id, 選項順序]`。
-- 弱點卷：一半出錯題本裡還沒畢業的原題，一半出同單元新題；錯題不夠就全用新題。
-- 線上作答不給學習幣、不算每日清單、不算單元完成；進度存 sessionStorage `kids_paper_take`（續答、換帳號就丟），同一次作答只記一次錯題（`kids_exam_sent`，pid 加 `pp-`）。
-- 出過的卷存 localStorage `kids_papers`（最近 10 份，只在這台、不同步、不搬家）；換裝置用連結（分享連結有 `data-copy-ok`）。
-- 測試：test/paper-core.test.js（純 Node，smoke.js 會跑）、test/paper-make-browser.js、test/paper-print-browser.js、test/paper-listen-browser.js、test/paper-browser.js（線上作答）。注意 test/paper.test.js 是數學紙本錯題（math/paper.js），跟這裡無關。
+- **每一份都放以前的錯題**：勾選範圍裡還沒畢業的錯題先放（最多約一半），其他出新題；卷子上標「📕 以前錯過」（只在線上，不印在考卷）。exam.js 的 `mkPool`（kind 'mk'）把題庫以外的錯題也變成考題：短除法、倍數、分數比大小、異分母、單一格的紙本錯題、社會自然的填空／背架構／閃卡；題目資料帶在卷子裡，畫面一律跳脫。做不成考題的（看圖、拖拉、多格不同格式、天平、乘法快算、沒有課本單元的英文單字和成語）留在錯題本重練。
+- 範圍＝課程地圖（KidsCompletion.catalog）照島篩；五六年級國語另列「語文能力」7 單元（題庫 `chinese/g5/data/<單元>.js`、`window.DATA_C5`，題目 id 上線後不能改；錯題只存題目 id，在 `chinese/reading.html?mistakes=1` 重練）。
+- 舊網址（`exam.html`、`paper/make.html`、`#s/…/mock`、`?mock=`、`?r=<冊>`、`#parent/paper`）由 `review/old.js` 轉到複習區並盡量勾好範圍；`#` 後面主機看不到，所以在頁面裡轉。
+- `exam.js`（KidsExam）只剩題庫、抽題、判分、錯題格式，沒有畫面；`paper-core.js`（KidsPaper）出卷、判分、卷子↔網址；`paper/print.html`、`paper/take.html`、`paper/listen.html` 三頁不能轉址，舊的分享連結照樣開得起來。
+- 題數沒指定時自動配（約 40 分鐘）：英文 40、數學 25、其他 30；題庫不夠就減題並顯示實際題數。多格與複選、配合與排序、句子書寫只能列印。最後一頁題目很少時 print.js 會自動收緊版面。
+- 同一個 seed＝同一份卷；卷子存 `[單元key, 題目id, 選項順序]`（mk 題多一個資料欄）。
+- 判分用各科自己的，答錯照各科原本格式寫進錯題本，同一次作答只記一次（`kids_exam_sent`）。**不算**學習幣、每日清單、單元完成。進度存 sessionStorage `kids_paper_take`（重新整理接著寫、換帳號就丟）。
+- 課程地圖不再列 `mg:<冊>R`（數學總複習）；以前的分數和同步欄位都留著。
+- 測試：`node test/review.test.js`、`test/exam.test.js`、`test/paper-core.test.js`；瀏覽器 `test/review-browser.js`（舊網址、各年級各科、錯題、續答、限時、PDF）、`paper-browser.js`、`paper-print-browser.js`、`paper-listen-browser.js`。`test/paper.test.js` 是數學紙本錯題（math/paper.js），跟這裡無關。
 
 ## 🃏 名詞閃卡＋🔁 隔天複習（社會、自然，2026-11-01）
 

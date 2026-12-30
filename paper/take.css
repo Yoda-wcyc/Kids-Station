@@ -47,3 +47,6 @@
 .tk-ok{color:var(--ok);font-weight:800}.tk-bad{color:var(--no);font-weight:800}
 .fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.1;margin:0 .1em}.fr-n{border-bottom:2px solid currentColor;padding:0 .15em}.fr-d{padding:0 .15em}
 @media (max-width:600px){.tk-stem,.ex-stem{font-size:1.15rem}}
+/* 複習區：一題一解說的對答案、限時的時鐘 */
+.tk-fb{margin-top:12px;border-radius:10px;padding:8px 12px;background:color-mix(in srgb,var(--c) 9%,var(--card,#fff));border-left:4px solid var(--c)}.tk-fb p{margin:4px 0}.tk-fok{--c:var(--ok)}.tk-fno{--c:var(--no)}
+.tk-fb b{color:var(--c)}#tk-clock{margin-left:auto;font-variant-numeric:tabular-nums}

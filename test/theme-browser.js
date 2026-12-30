@@ -87,10 +87,10 @@ async function run() {
   assert(new Set(pr).size === 1 && /\|true$/.test(pr[0]), '考卷 print.html：每個主題都一樣（沒有 style.css、網址列不改） ' + pr[0]);
 
   // ---- 5. 🖼️ 介面小圖示（12-17 第 2 期）：離線＝照舊 emoji；換圖 CSS 只有目前主題那套；#theme 頁不再重複小標 ----
-  const KIQ = `const ki = [...document.querySelectorAll('.ki')]; const css = (document.getElementById('kt-icons') || {}).textContent || ''; return { n: ki.length, txt: ki.every(s => s.textContent.trim() && s.getAttribute('aria-hidden') === 'true'), on: document.documentElement.hasAttribute('data-ki'), w: ki[0] && ki[0].getBoundingClientRect().width, fl: /fluentui-emoji/.test(css), ph: /phosphor-icons/.test(css), px: /pixelarticons/.test(css), theme: (document.getElementById('hs-theme') || {}).textContent, mk: (document.getElementById('ht-mistakes') || {}).textContent }`;
+  const KIQ = `const ki = [...document.querySelectorAll('.ki')]; const css = (document.getElementById('kt-icons') || {}).textContent || ''; return { n: ki.length, txt: ki.every(s => s.textContent.trim() && s.getAttribute('aria-hidden') === 'true'), on: document.documentElement.hasAttribute('data-ki'), w: ki[0] && ki[0].getBoundingClientRect().width, fl: /fluentui-emoji/.test(css), ph: /phosphor-icons/.test(css), px: /pixelarticons/.test(css), theme: (document.getElementById('hs-theme') || {}).textContent, mk: (document.getElementById('ht-review') || {}).textContent }`;
   await setLS({ theme: 'clay' }); await go('/index.html#home'); await sleep(300);
   const k1 = await ev(KIQ);
-  assert(k1.n >= 5 && k1.txt && !k1.on && /🎨/.test(k1.theme) && /📕/.test(k1.mk) && k1.fl && !k1.ph && !k1.px, '首頁小圖示：離線＝emoji 照樣在（<span class="ki" aria-hidden>）、不切換成圖；CSS 只有 clay 那套（Fluent） ' + JSON.stringify(k1));
+  assert(k1.n >= 5 && k1.txt && !k1.on && /🎨/.test(k1.theme) && /📝/.test(k1.mk) && k1.fl && !k1.ph && !k1.px, '首頁小圖示：離線＝emoji 照樣在（<span class="ki" aria-hidden>）、不切換成圖；CSS 只有 clay 那套（Fluent） ' + JSON.stringify(k1));
   const k2 = await ev(`document.documentElement.setAttribute('data-ki', 'clay'); const s = document.querySelector('#hs-theme .ki'); const r = { w: Math.round(s.getBoundingClientRect().width), bg: getComputedStyle(s, '::before').backgroundImage }; document.documentElement.removeAttribute('data-ki'); return r`);
   assert(k2.w >= 14 && k2.w <= 30 && /fluentui-emoji.*artist_palette_3d\.png/.test(k2.bg), '載得到圖（data-ki）→ 🎨 換成 Fluent 3D 圖、大小約一個字 ' + JSON.stringify(k2));
   const pick = IDS.ready.find(x => x !== 'clay');

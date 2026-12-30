@@ -1,4 +1,4 @@
-/* paper/listen.js — 📝 我要出考卷：聽力播放頁（12-16）。listen.html#p=<KidsPaper.encode>。
+/* paper/listen.js — 📝 複習區：聽力播放頁（12-16）。listen.html#p=<KidsPaper.encode>。
    流程：decode → KidsExam.loadFor（英文題庫 listen.html 自己載，同 exam.html）→ resolve → listenScript → 每題一列。
    播放一律走 gept/gept-tts.js 的 speak（男女聲、iPad 吞 onend 的逾時保底都在那裡）；iPad 第一句要在點擊裡：按鈕的 click 一路同步呼叫到 GeptTTS.speak，中間不 await。
    每題念兩次（中間停 2 秒）；全部播放＝念「Number n.」→ 停 1 秒 → 兩次 → 題間停 gap×題數 秒（同參考頁）。
@@ -15,7 +15,7 @@
   var app = $('ls-app');
 
   function fail(h, body, retry) {
-    app.innerHTML = '<div class="msg" id="ls-err"><h2>' + h + '</h2><p>' + body + '</p>' + (retry ? '<button id="ls-retry">🔄 再試一次</button>' : '<a href="make.html">← 回出考卷</a>') + '</div>';
+    app.innerHTML = '<div class="msg" id="ls-err"><h2>' + h + '</h2><p>' + body + '</p>' + (retry ? '<button id="ls-retry">🔄 再試一次</button>' : '<a href="../review/index.html">← 回複習區</a>') + '</div>';
     if (retry) $('ls-retry').onclick = function () { W.location.reload(); };
   }
 
@@ -137,16 +137,16 @@
   // ---------- 開頁 ----------
   function init() {
     var p = KP && KP.decode(W.location.hash);
-    if (!p) return fail('這個連結打不開', '考卷連結不完整或壞掉了。請回「我要出考卷」重新按「聽力播放頁」，或重新複製連結。');
+    if (!p) return fail('這個連結打不開', '考卷連結不完整或壞掉了。請回「複習區」重新按「聽力播放頁」，或重新複製連結。');
     if (!KP.mine(p)) { app.innerHTML = W.KidsGrades.blockHtml('../index.html#home'); return; }
     ui.paper = p;
     var ls = p.sections.filter(function (s) { return s.cat === 'listen'; });
-    if (!ls.length) return fail('這份卷子沒有聽力題', p.subj === 'english' ? '「' + esc(p.title) + '」沒有勾聽力。要聽力就回「我要出考卷」勾「聽力」再出一份。' : '「' + esc(p.title) + '」不用聽力，直接印考卷就好（只有英文卷有聽力）。');
+    if (!ls.length) return fail('這份卷子沒有聽力題', p.subj === 'english' ? '「' + esc(p.title) + '」沒有勾聽力。要聽力就回「複習區」勾「聽力」再出一份。' : '「' + esc(p.title) + '」不用聽力，直接印考卷就好（只有英文卷有聽力）。');
     var keys = []; p.sections.forEach(function (s) { s.qs.forEach(function (q) { if (keys.indexOf(q[0]) < 0) keys.push(q[0]); }); });
     EX.loadFor(keys.map(KP.unitOf).filter(Boolean), '../').then(function () {
       var R = KP.resolve(W, p), want = 0, got = 0, bad = EX.loadBad() || !EX.enEngine(W);   // 整份 resolve：題號跟考卷、答案卷一樣
       R.sections.forEach(function (s) { if (s.cat === 'listen') { want += s.qs.length; got += s.items.length; } });
-      if (!got) return bad ? fail('題庫載不到', '聽力題的題庫沒有載進來，可能是網路斷了。請確認網路後再試一次。', true) : fail('找不到聽力題', '這份卷子的聽力題在題庫裡都找不到（題庫可能更新過）。請回「我要出考卷」重新出一份。');
+      if (!got) return bad ? fail('題庫載不到', '聽力題的題庫沒有載進來，可能是網路斷了。請確認網路後再試一次。', true) : fail('找不到聽力題', '這份卷子的聽力題在題庫裡都找不到（題庫可能更新過）。請回「複習區」重新出一份。');
       ui.items = KP.listenScript(R)[0].items;
       render({ miss: want - got });
     });

@@ -154,9 +154,7 @@ async function run() {
     let r = await ev(`return { wip: !!document.getElementById('grade-wip'), books: [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), open: [...document.querySelectorAll('#tab-body details.book[open] summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), u1: !!document.querySelector('#tab-body a[href="#s/math/g7a1/practice"]') }`);
     assert(!r.wip && r.books[0] === '📗 七上' && r.books[1] === '📗 七下' && r.open[0] === '📗 七上' && r.u1, '國一 ready：七上、七下排最前、七上展開、單元連結 #s/math/g7a1 ' + JSON.stringify(r));
     await hash('#s/math/test'); r = await ev(`return [...document.querySelectorAll('#tab-body a.act')].map(a => a.getAttribute('href')).filter(h => /g7|j1/.test(h))`);
-    assert(r.includes('#s/math/g7ar/test') && r.includes('#s/math/j1-mock/test'), '📝 考：七上總複習、國一段考模擬 ' + JSON.stringify(r));
-    await ev(`document.querySelector('#tab-body a[href="#s/math/j1-mock/test"]').click(); return 1`); await sleep(400);
-    assert(/^math\/grade\.html\?mock=g7a,g7b/.test(await ev(`return document.querySelector('#subject iframe').getAttribute('src')`)), '段考模擬 iframe 開 math/grade.html?mock=g7a,g7b');
+    assert(r.includes('#s/math/g7a1/test') && !r.some(h => /g7ar|mock/.test(h)), '📝 考：有單元測驗，沒有總複習、段考模擬（在複習區） ' + JSON.stringify(r));
     await go('/index.html'); await ev(`localStorage.setItem('ke_settings', JSON.stringify({ gtrack: 'G5', gview: 'J1' })); return 1`);
     await go('/index.html?prep=1#s/math/practice'); await sleep(400);
     r = await ev(`return { books: [...document.querySelectorAll('#tab-body details.book summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), open: [...document.querySelectorAll('#tab-body details.book[open] summary')].map(e => e.textContent.replace(/[0-9]+ 個單元/, '')), n: document.querySelectorAll('#tab-body details.book[open] .unit').length }`);

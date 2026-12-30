@@ -29,7 +29,7 @@ const PS = KL.paths(DATA), keys = [...new Set(PS.flatMap(p => p.items.map(u => u
       'kids-lock: 成語 300 則／30 篇／30 單元測驗都有自己的格子（cy／cy1／cy2）'); }
   const ids = p => (PS.find(x => x.id === p) || { items: [] }).items.map(u => u.key), grp = re => PS.filter(p => re.test(p.id)).flatMap(p => p.items.map(u => u.key));
   ok(grp(/^english:/).length === W.window.DATA_TEXTBOOK.length && grp(/^social:/).length === KC.MM_UNITS.social.length && grp(/^science:/).length === KC.MM_UNITS.science.length && grp(/^geo:/).length === 18 && ids('ai').length === 3, 'paths: 課本／社會／自然／地理／AI 照課程地圖');
-  ok(ids('math:五上')[0] === 'math:balance' && ids('math:五下')[0] === 'mg:g5b1' && ids('math:六下').slice(-1)[0] === 'mg:g6bR' && PS.find(p => p.id === 'math:五下').name === '數學 五下', 'paths: 數學一冊一條（12-03：整冊練滿才一起解鎖）');
+  ok(ids('math:五上')[0] === 'math:balance' && ids('math:五下')[0] === 'mg:g5b1' && /^mg:g6b\d+$/.test(ids('math:六下').slice(-1)[0]) && PS.find(p => p.id === 'math:五下').name === '數學 五下', 'paths: 數學一冊一條（12-03：整冊練滿才一起解鎖）');
   ok(grp(/^zh:L/).length === 300 && ids('zh:L1')[0] === 'zh1-01' && ids('zh:L4').slice(-1)[0] === 'zh4-75' && grp(/^cy:U/).filter(k => /^cy\d/.test(k)).length === cyCat.idioms.filter(c => c.ready !== false).length && ids('cyu').length === 30 && grp(/^comic:/).length === comics.vols.reduce((n, v) => n + v.eps.filter(e => e.ready).length, 0), 'paths: 國語一級一冊、成語一單元一冊、單元測驗、漫畫一冊一條');
   ok(PS.filter(p => /^gp:/.test(p.id)).length === Object.keys(gept).filter(lv => lv !== 'u').reduce((n, lv) => n + Object.keys(gept[lv]).length, 0) && !PS.some(p => /^gp:u/.test(p.id)) && ids('gp:eL1')[0] === 'e-L1-01' && /gept\/mock\.html\?set=e-M-01$/.test(PS.find(p => p.id === 'gp:eM').items[0].href) && /task\.html/.test(PS.find(p => p.id === 'gp:eW1').items[0].href), 'paths: 英檢每個級別×部分一條（練習／模擬考／寫作口說各自的頁面）');
   ok(ids('mx').join() === 'mx:nn,mx:d21,mx:d22t,mx:d22,mx:d31,mx:d32' && ids('pat').join() === 'pat:1,pat:2,pat:3' && !PS.some(p => p.id === 'ph'), 'paths: 乘法快算 九九 → … → 三位×二位；句型 1 → 3；片語不列（12-04 英文四區不上章節鎖）');
@@ -199,8 +199,8 @@ const T = (done, key, data) => KL.times(done, key, KL.floorOf(key, data || {}, {
     const m0 = KL.paths({}).filter(p => /^math:/.test(p.id)).flatMap(p => p.items.map(u => u.key));
     ok(!E.ready ? !m0.some(k => /g7/.test(k)) : m0.includes('mg:g7a1'), 'kids-lock 國一：登記檔 ready:' + E.ready + ' → 路徑' + (E.ready ? '有' : '沒有') + '國一');
     KG.entries('math', 'J1').forEach(e => { e.ready = true; });   // 同年級同科 add 不會重複 → 直接改 ready 模擬上線
-    const mps = KL.paths({}).filter(p => /^math:/.test(p.id)), ks = mps.flatMap(p => p.items.map(u => u.key)), n7 = E.books.reduce((n, b) => n + b.units.length + 1, 0), b7 = mps.find(p => p.id === 'math:七下');
-    ok(ks.indexOf('mg:g7a1') === ks.indexOf('mg:g6bR') + 1 && ks.slice(-1)[0] === 'mg:g7bR' && ks.filter(k => /^mg:g7/.test(k)).length === n7 && b7 && b7.items.find(u => u.key === 'mg:g7b14').title === '七下 單元十四　三視圖',
+    const mps = KL.paths({}).filter(p => /^math:/.test(p.id)), ks = mps.flatMap(p => p.items.map(u => u.key)), n7 = E.books.reduce((n, b) => n + b.units.length, 0), b7 = mps.find(p => p.id === 'math:七下');
+    ok(/^mg:g6b\d+$/.test(ks[ks.indexOf('mg:g7a1') - 1]) && ks.slice(-1)[0] === 'mg:g7b14' && ks.filter(k => /^mg:g7/.test(k)).length === n7 && b7 && b7.items.find(u => u.key === 'mg:g7b14').title === '七下 單元十四　三視圖',
       'kids-lock 國一：ready → 七上、七下各一冊（冊別名寫在標題前）');
     const bad7 = ks.filter(k => /g7/.test(k) && (!KL.slot(k) || KL.keyOf(...KL.slot(k)) !== k));
     ok(!bad7.length, 'kids-lock 國一：每個國一單元都有自己的格子 ' + bad7);

@@ -79,6 +79,7 @@ body{background:var(--bg)}
 .opts:has(svg){grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}   /* 圖當選項（數線 444px、坐標圖）：一列最多兩張，字才不會縮到看不清 */
 .opts .btn .mg-svg{margin:4px auto}
 :root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+<script src="../review/old.js"></script>
 <script src="../nocopy.js"></script><script src="../kids-home.js"></script>
 </head>
 <body>
@@ -546,7 +547,7 @@ function eHome() {
   E = null; var b = bestOf(eKey()), n = BK ? M.REVIEW_N : M.TEST_N;
   $('exam').innerHTML = '<div class="card center"><h2>' + (BK ? '📝 ' + BK.name + '總複習' : '📝 單元測驗') + '</h2>' + (b != null ? '<p><b>最高 ' + b + ' 分</b>' + (b >= M.PASS ? ' ✅' : '') + '</p>' : '') +
     '<p>' + n + ' 題' + (BK ? '，從' + BK.name + '每個單元抽' : '，從這個單元的題庫抽') + '，題目不重複、由簡單到難。寫完按「交卷」才看分數和每題解說，答錯的題會收進 📕 錯題本。<b>' + M.PASS + ' 分以上就過關。</b></p><button type="button" class="btn primary big" id="e-go">開始 ▶</button>' +
-    (G7 ? '<p style="margin:14px 0 0"><a class="btn" href="grade.html?mock=' + (BK ? BK.id : M.bookOf(UID).book.id) + '">📝 段考模擬（自己選範圍）</a></p>' : '') + '</div>';
+    '</div>';
 }
 function eStart() {
   if (!authOK() || !startAct(eStart)) return;

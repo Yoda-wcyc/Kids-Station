@@ -11,14 +11,15 @@
   var SS = 'kids_paper_take', SENT = 'kids_exam_sent', MAX_PLAY = 3;
   var $ = function (s) { return document.querySelector(s); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var MODE = (/&m=([pt])(&|$)/.exec(location.hash) || [])[1] || '', PRAC = MODE === 'p', TIMED = MODE === 't', LOG = 'kids_review_log', tick = 0;   // 複習區（review/）進來的：p＝一題一解說、t＝限時（每題 1 分鐘）；沒有＝家長分享的考卷連結，照舊
   var H = String(location.hash || '').replace(/^#?p=/, '').split('&')[0], PAPER = KP.decode(H), R = null, ON = [], OFF = [], S = null, RES = null;
 
   function box(html, err) { app.innerHTML = '<div class="card' + (err ? ' tk-err' : '') + '"' + (err ? ' role="alert"' : '') + '>' + html + '</div>'; }
-  var HOME = '<a class="btn" href="../index.html">← 回學習站</a>';
+  var HOME = MODE ? '<a class="btn" href="../review/index.html">← 回複習區</a>' : '<a class="btn" href="../index.html">← 回學習站</a>';
 
   // ---------- 載題庫 → 重組卷子 ----------
   function boot() {
-    if (!PAPER) return box('<p>這份考卷的連結打不開（可能少複製了一段）。請家長從「我要出考卷」再分享一次連結。</p><div class="tk-row">' + HOME + '</div>', true);
+    if (!PAPER) return box('<p>這份考卷的連結打不開（可能少複製了一段）。請回複習區再出一份。</p><div class="tk-row">' + HOME + '</div>', true);
     if (!KP.mine(PAPER)) { app.innerHTML = window.KidsGrades.blockHtml('../index.html#home'); return; }
     box('<p>📚 準備題目中…</p>');
     var keys = []; PAPER.sections.forEach(function (s) { s.qs.forEach(function (q) { if (keys.indexOf(q[0]) < 0) keys.push(q[0]); }); });
@@ -34,7 +35,7 @@
       });
       if (!ON.length) return box('<h1>' + esc(PAPER.title) + '</h1><p>這份考卷的題目都要用紙本寫，請家長印出來給你寫。</p><div class="tk-row">' + HOME + '</div>', true);
       S = restore();
-      if (!S) return intro();
+      if (!S) return MODE ? begin() : intro();
       if (!login()) return;
       if (S.done) { result(); } else renderQ();
     });
@@ -42,11 +43,11 @@
   // 接回這個分頁存的作答（同一份卷子才接；壞掉＝當作沒有）
   function restore() {
     var s = null; try { s = JSON.parse(sessionStorage.getItem(SS)); } catch (e) { }
-    if (!s || typeof s !== 'object' || s.h !== H || !Array.isArray(s.ans) || typeof s.pid !== 'string') return null;
+    if (!s || typeof s !== 'object' || s.h !== H || (s.m || '') !== MODE || !Array.isArray(s.ans) || typeof s.pid !== 'string') return null;
     var me = who(); if (me && s.who !== me) { try { sessionStorage.removeItem(SS); } catch (e) { } return null; }   // 別的帳號的作答＝丟掉；沒登入＝先收著（登入後 begin 再比一次）
     var ans = PAPER.sections.map(function (_, si) { return Array.isArray(s.ans[si]) ? s.ans[si] : []; });
     var k = Math.max(0, Math.min(ON.length - 1, +s.s || 0));
-    return { h: H, who: s.who, pid: s.pid, ans: ans, s: k, i: Math.max(0, Math.min(ON[k].items.length - 1, +s.i || 0)), plays: s.plays && typeof s.plays === 'object' ? s.plays : {}, done: !!s.done };
+    return { h: H, m: MODE, chk: s.chk && typeof s.chk === 'object' ? s.chk : {}, end: +s.end || 0, who: s.who, pid: s.pid, ans: ans, s: k, i: Math.max(0, Math.min(ON[k].items.length - 1, +s.i || 0)), plays: s.plays && typeof s.plays === 'object' ? s.plays : {}, done: !!s.done, old: Array.isArray(s.old) ? s.old : [] };
   }
   // 現在是哪個帳號（同 exam.js who：票的 sub）；後端沒上線＝'local'、沒登入＝''。好幾個孩子共用一台 iPad：換了帳號就不接別人的作答
   function who() {
@@ -80,9 +81,12 @@
     if (S) return S.done ? result() : renderQ();   // 接著寫（重新整理時沒登入、登入後再按）；作答中額度的 retry 晚到也不重來
 
     try { if (A && A.startActivity && !A.startActivity(PAPER.subj, begin)) return; } catch (e) { }
-    S = { h: H, who: who(), pid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ans: PAPER.sections.map(function () { return []; }), s: 0, i: 0, plays: {}, done: false };
+    S = { h: H, m: MODE, chk: {}, end: TIMED ? Date.now() + count() * 60000 : 0, who: who(), pid: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), ans: PAPER.sections.map(function () { return []; }), s: 0, i: 0, plays: {}, done: false, old: MODE ? oldIds() : [] };
     keep(); renderQ(); W.scrollTo(0, 0);
   }
+
+  // 這份裡哪些是以前錯過的（開始時記下來，這次才答錯的不算）
+  function oldIds() { var L = KP.liveIds(W), o = []; ON.forEach(function (x) { x.items.forEach(function (q) { if (L[q.id]) o.push(q.id); }); }); return o; }
 
   // ---------- 作答 ----------
   var val = function (si, qi) { var v = (S.ans[si] || [])[qi]; return v == null ? null : v; };
@@ -99,19 +103,40 @@
     var left = MAX_PLAY - (S.plays[o.si + ':' + q.qi] || 0);
     return '<button type="button" class="btn tk-play" id="tk-play"' + (left > 0 ? '' : ' disabled') + '>🔊 ' + (left > 0 ? '播放（還可以播 ' + left + ' 次）' : '已經播 ' + MAX_PLAY + ' 次了') + '</button>';
   }
+  // ---------- 一題一解說（m=p） ----------
+  var ck = function (o, q) { return o.si + ':' + q.qi; };
+  function feedback(o, q) {
+    var v = val(o.si, q.qi), j = EX.judge(W, q, v);
+    return '<div class="tk-fb ' + (j.ok ? 'tk-fok' : 'tk-fno') + '" id="tk-fb"><p><b>' + (j.ok ? '⭕ 答對了' : '❌ 再記一次') + '</b></p>' + (j.ok ? '' : (j.msg ? '<p>💡 ' + j.msg + '</p>' : '') + '<p>正確答案：<b>' + j.ans + '</b></p>') + (q.type === 'mc' && q.parts ? '<p class="muted">' + esc(q.say || '') + '</p>' : '') + (j.why ? '<p>' + j.why + '</p>' : '') + '</div>';
+  }
+  function check() {
+    readIn(); var o = ON[S.s], q = o.items[S.i], v = val(o.si, q.qi);
+    if (v == null) { $('#tk-msg').innerHTML = '<p class="tk-skip">先寫答案，再對答案。</p>'; return; }
+    if (S.chk[ck(o, q)]) return;
+    if (TTS) TTS.stop();
+    var j = EX.judge(W, q, v); S.chk[ck(o, q)] = 1; keep(); EX.mistake(W, q, j.ok, j); renderQ();
+    var f = $('#tk-fb'); if (f) f.scrollIntoView({ block: 'nearest' });
+  }
+  function clock() {
+    clearInterval(tick); if (!TIMED || !S || S.done || !S.end) return;
+    var f = function () { var l = Math.max(0, Math.ceil((S.end - Date.now()) / 1000)), c = $('#tk-clock'); if (c) c.textContent = '⏱️ ' + Math.floor(l / 60) + ':' + ('0' + l % 60).slice(-2); if (l <= 0) { clearInterval(tick); if (S && !S.done) { readIn(); submit(); } } };
+    f(); if (!S.done) tick = setInterval(f, 1000);
+  }
   function renderQ() {
     var o = ON[S.s], q = o.items[S.i], n = o.items.length, last = S.s === ON.length - 1 && S.i === n - 1, done = o.items.filter(function (x) { return !blank(o, x); }).length;
+    var seen = PRAC && S.chk[ck(o, q)];
     app.innerHTML = '<div class="tk-secs" role="group" aria-label="大題">' + ON.map(function (x, k) { var d = x.items.filter(function (y) { return !blank(x, y); }).length; return '<button type="button" class="tk-sec" data-s="' + k + '"' + (k === S.s ? ' aria-current="true"' : '') + '>' + esc(x.sec.title) + ' ' + d + '/' + x.items.length + '</button>'; }).join('') + '</div>'
       + '<h2 class="tk-sh">' + esc(o.sec.title) + '</h2><p class="tk-sp">每題 ' + o.sec.pts + ' 分，共 ' + o.sec.max + ' 分</p>'
       + (S.s === 0 && S.i === 0 ? skipNote() : '')
-      + '<div class="tk-bar"><span>第 <b>' + (S.i + 1) + '</b> / ' + n + ' 題</span><span class="muted">（考卷第 ' + q.no + ' 題）</span></div>'
+      + '<div class="tk-bar"><span>第 <b>' + (S.i + 1) + '</b> / ' + n + ' 題</span><span class="muted">' + (MODE ? (S.old || []).indexOf(q.id) >= 0 ? '📕 以前錯過' : '' : '（考卷第 ' + q.no + ' 題）') + '</span>' + (TIMED ? '<b id="tk-clock"></b>' : '') + '</div>'
       + '<div class="tk-prog"><i style="width:' + Math.round(done / n * 100) + '%"></i></div>'
-      + '<div class="card tk-q' + (q.ctx ? ' tk-psg' : '') + '">' + (q.ctx || '') + '<div>' + playBtn(o, q) + '<div class="ex-stem">' + q.stem + '</div>' + inputHtml(q, val(o.si, q.qi)) + '</div></div>'
+      + '<div class="card tk-q' + (q.ctx ? ' tk-psg' : '') + '">' + (q.ctx || '') + '<div>' + playBtn(o, q) + '<div class="ex-stem">' + q.stem + '</div>' + inputHtml(q, val(o.si, q.qi)) + (seen ? feedback(o, q) : '') + '</div></div>'
       + '<div class="tk-nav"><button type="button" class="btn" id="tk-prev"' + (S.s || S.i ? '' : ' disabled') + '>← 上一題</button>'
-      + '<button type="button" class="btn primary" id="tk-next"' + (last ? ' disabled' : '') + '>' + (S.i === n - 1 && !last ? '下一大題 →' : '下一題 →') + '</button>'
-      + '<button type="button" class="btn' + (last ? ' primary' : '') + '" id="tk-sub">交卷</button></div>'
+      + (PRAC && !seen ? '<button type="button" class="btn primary" id="tk-chk">對答案</button>' : '<button type="button" class="btn primary" id="tk-next"' + (last ? ' disabled' : '') + '>' + (S.i === n - 1 && !last ? '下一大題 →' : '下一題 →') + '</button>')
+      + '<button type="button" class="btn' + (last ? ' primary' : '') + '" id="tk-sub">' + (PRAC ? '看成績' : '交卷') + '</button></div>'
       + '<div id="tk-msg" role="status"></div><div class="tk-nums" role="group" aria-label="題號"></div>';
-    nums();
+    if (seen) [].forEach.call(document.querySelectorAll('.tk-q input,.tk-opt,.tk-pm'), function (x) { x.disabled = true; });
+    nums(); clock();
   }
   function nums() {
     var o = ON[S.s], tab = $('.tk-sec[aria-current]'); $('#tk-msg').innerHTML = '';
@@ -120,7 +145,7 @@
   }
   function put(v) { var o = ON[S.s], q = o.items[S.i]; S.ans[o.si][q.qi] = v; }
   function readIn() {
-    var q = ON[S.s].items[S.i];
+    var q = ON[S.s].items[S.i]; if (PRAC && S.chk[ck(ON[S.s], q)]) return;
     if (q.type === 'frac') { var f = {}; [].forEach.call(document.querySelectorAll('[data-f]'), function (x) { f[x.getAttribute('data-f')] = x.value.trim(); }); put(f.w || f.n || f.d ? f : null); }
     else if (q.type === 'ex') { var a = W.EXUI.read(document, q.raw, 'v'); put(a.join('') ? a : null); }
     else if (q.type !== 'mc') { var x = $('#tk-v'); if (x) put(x.value.trim() || null); }
@@ -136,6 +161,7 @@
   function onQ(b) {
     var o = ON[S.s], q = o.items[S.i];
     if (b.hasAttribute('data-pm')) { var f = $('#tk-v'), s = f.value.trim(); f.value = /^[-−－]/.test(s) ? s.replace(/^[-−－]\s*/, '') : '−' + s; return onInput(); }   // 同 exam.js：iPad 數字鍵盤沒有負號
+    if (b.id === 'tk-chk') return check();
     if (b.hasAttribute('data-o')) { put(+b.getAttribute('data-o')); [].forEach.call(document.querySelectorAll('.tk-opt'), function (x) { x.classList.toggle('on', x === b); }); keep(); return nums(); }
     if (b.hasAttribute('data-n')) return go(S.s, +b.getAttribute('data-n'));
     if (b.hasAttribute('data-s')) return go(+b.getAttribute('data-s'), 0);
@@ -146,6 +172,7 @@
     }
     if (b.id === 'tk-prev') return go(S.s, S.i - 1);
     if (b.id === 'tk-next') return go(S.s, S.i + 1);
+    if (b.id === 'tk-sub' && PRAC) { if (!Object.keys(S.chk).length) { $('#tk-msg').innerHTML = '<p class="tk-skip">至少對一題答案，才有成績。</p>'; return; } return submit(); }
     if (b.id === 'tk-sub') { readIn(); keep(); var n = blanks(); if (!n) return submit(); $('#tk-msg').innerHTML = '<div class="card tk-ask"><p>還有 <b>' + n + '</b> 題沒寫，確定要交卷嗎？</p><div class="tk-row"><button type="button" class="btn primary" id="tk-stay">繼續寫</button><button type="button" class="btn" id="tk-sure">確定交卷</button></div></div>'; return $('#tk-msg').scrollIntoView({ block: 'nearest' }); }
     if (b.id === 'tk-stay') { $('#tk-msg').innerHTML = ''; return; }
     if (b.id === 'tk-sure') return submit();
@@ -157,9 +184,26 @@
   function submit() {
     if (TTS) TTS.stop();
     S.done = true; keep();
-    RES = KP.score(W, PAPER, S.ans);
-    if (!sent('pp-' + S.pid)) RES.res.forEach(function (r) { if (!r.skip) EX.mistake(W, r.q, r.ok, r); });
+    clearInterval(tick); RES = tally();
+    var again = sent('pp-' + S.pid); if (!again && MODE) log();
+    if (!again && !PRAC) RES.res.forEach(function (r) { if (!r.skip) EX.mistake(W, r.q, r.ok, r); });
     result(); W.scrollTo(0, 0);
+  }
+  // 一題一解說：只算對過答案的題；沒對的當作沒出
+  function tally() {
+    var r = KP.score(W, PAPER, S.ans); if (!PRAC) return r;
+    r.got = r.max = 0; r.bySec = R.sections.map(function () { return { got: 0, max: 0, skip: true }; });
+    var si = {}; R.sections.forEach(function (s, i) { si[s.cat] = i; });
+    r.res.forEach(function (x) { var i = si[x.q.cat]; if (x.skip || !S.chk[i + ':' + x.q.qi]) { x.skip = true; return; } var b = r.bySec[i]; b.skip = false; b.got += x.got; b.max += x.pts; r.got += x.got; r.max += x.pts; });
+    return r;
+  }
+  var pctOf = function () { return RES.max ? Math.round(RES.got / RES.max * 100) : 0; };
+  // 複習區「最近的複習」：只在這台、最多 30 筆
+  function log() { try { var L = JSON.parse(localStorage.getItem(LOG) || '[]'); if (!Array.isArray(L)) L = []; localStorage.setItem(LOG, JSON.stringify([{ t: Date.now(), who: S.who, subj: PAPER.subj, isl: PAPER.isl, title: PAPER.title, pct: pctOf() }].concat(L).slice(0, 30))); } catch (e) { } }
+  // 各單元答對率，低的在前
+  function unitHtml() {
+    var N = KP.names(W), u = EX.summary(RES.res.filter(function (r) { return !r.skip; })).units;
+    return '<div class="card" id="tk-units"><h2>各單元答對率</h2><table class="tk-t"><tbody>' + u.map(function (x) { var n = N[x.key] || { t: x.key, g: '' }; return '<tr><td>' + esc((n.g ? n.g + '　' : '') + n.t) + '</td><td>' + x.right + ' / ' + x.total + '</td><td><b>' + x.pct + '%</b></td></tr>'; }).join('') + '</tbody></table></div>';
   }
   function mine(q, v) {
     if (v == null) return '沒作答';
@@ -169,19 +213,19 @@
     return esc(v);
   }
   function result() {
-    if (!RES) RES = KP.score(W, PAPER, S.ans);
+    if (!RES) RES = tally();
     var on = RES.res.filter(function (r) { return !r.skip; }), wrong = on.filter(function (r) { return !r.ok; }), nb = wrong.filter(function (r) { return r.v == null; }).length;
-    var pct = RES.max ? Math.round(RES.got / RES.max * 100) : 0;
-    app.innerHTML = '<div class="card tk-score"><h1>📝 交卷了</h1><p class="muted">' + esc(PAPER.title) + '</p><p class="tk-big"><b>' + pct + '</b> 分</p><p>得分 <b>' + RES.got + '</b> / ' + RES.max + '（線上能批改的滿分 ' + RES.max + ' 分，換算成 100 分）</p>'
-      + '<p class="tk-note">📋 這份考卷<b>沒有</b>算進今天的每日清單，也不給學習幣。' + (wrong.length ? '答錯 ' + (wrong.length - nb) + ' 題' + (nb ? '、沒寫 ' + nb + ' 題' : '') + '，已經放進錯題本。' : '全部答對，錯題本沒有新增。') + '</p>' + skipNote() + '</div>'
-      + '<div class="card"><h2>各大題得分</h2><table class="tk-t"><thead><tr><th>大題</th><th>得分</th></tr></thead><tbody>' + R.sections.map(function (sec, si) { var b = RES.bySec[si] || {}; var part = !b.skip && ON.some(function (o) { return o.si === si && o.items.length < sec.items.length; }); return '<tr><td>' + esc(sec.title) + '</td><td>' + (b.skip ? '紙本' : b.got + ' / ' + b.max + (part ? '（另有紙本題）' : '')) + '</td></tr>'; }).join('') + '</tbody></table></div>'
+    var pct = pctOf();
+    app.innerHTML = '<div class="card tk-score"><h1>' + (MODE ? '🔁 複習完了' : '📝 交卷了') + '</h1><p class="muted">' + esc(PAPER.title) + '</p><p class="tk-big"><b>' + pct + '</b> 分</p>' + (MODE ? '<p>答對 <b>' + (on.length - wrong.length) + '</b> / ' + on.length + ' 題</p>' : '<p>得分 <b>' + RES.got + '</b> / ' + RES.max + '（線上能批改的滿分 ' + RES.max + ' 分，換算成 100 分）</p>')
+      + '<p class="tk-note">' + (MODE ? '' : '📋 這份考卷<b>沒有</b>算進今天的每日清單，也不給學習幣。') + (wrong.length ? '答錯 ' + (wrong.length - nb) + ' 題' + (nb ? '、沒寫 ' + nb + ' 題' : '') + '，已經放進錯題本。' : '全部答對，錯題本沒有新增。') + '</p>' + skipNote() + '</div>'
+      + (MODE ? '<div class="tk-row"><a class="btn primary" id="tk-more" href="../review/index.html?again=1">再練一次（換新題）</a>' + HOME + '</div>' + unitHtml() : '<div class="card"><h2>各大題得分</h2><table class="tk-t"><thead><tr><th>大題</th><th>得分</th></tr></thead><tbody>' + R.sections.map(function (sec, si) { var b = RES.bySec[si] || {}; var part = !b.skip && ON.some(function (o) { return o.si === si && o.items.length < sec.items.length; }); return '<tr><td>' + esc(sec.title) + '</td><td>' + (b.skip ? '紙本' : b.got + ' / ' + b.max + (part ? '（另有紙本題）' : '')) + '</td></tr>'; }).join('') + '</tbody></table></div>')
       + ON.map(function (o) {
-        return '<div class="card tk-rs"><h2>' + esc(o.sec.title) + '</h2>' + RES.res.filter(function (r) { return !r.skip && r.q.cat === o.sec.cat; }).map(function (r) {
+        return RES.res.some(function (r) { return !r.skip && r.q.cat === o.sec.cat; }) ? '<div class="card tk-rs"><h2>' + esc(o.sec.title) + '</h2>' + RES.res.filter(function (r) { return !r.skip && r.q.cat === o.sec.cat; }).map(function (r) {
           return '<div class="tk-r"><p>第 ' + r.q.no + ' 題　' + (r.ok ? '<span class="tk-ok">⭕ 答對</span>' : '<span class="tk-bad">❌ ' + (r.v == null ? '沒寫' : '答錯') + '</span>') + '　' + r.got + ' / ' + r.pts + ' 分</p><div class="ex-stem">' + r.q.stem + '</div>'
             + '<p>你的答案：<b>' + mine(r.q, r.v) + '</b></p>' + (r.msg && r.v != null ? '<p>💡 ' + r.msg + '</p>' : '') + '<p>正確答案：<b>' + r.ans + '</b></p>' + (r.why ? '<p class="muted">' + r.why + '</p>' : '') + '</div>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' : '';
       }).join('')
-      + '<div class="tk-row"><button type="button" class="btn primary" id="tk-again">再寫一次</button>' + HOME + '</div>';
+      + (MODE ? '' : '<div class="tk-row"><button type="button" class="btn primary" id="tk-again">再寫一次</button>' + HOME + '</div>');
   }
 
   app.addEventListener('click', function (e) {
@@ -192,7 +236,7 @@
     if (S && !S.done) onQ(b);
   });
   app.addEventListener('input', function () { if (S && !S.done) onInput(); });
-  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && S && !S.done && e.target.tagName === 'INPUT') { e.preventDefault(); var n = $('#tk-next'); if (n && !n.disabled) { n.click(); var x = document.querySelector('.tk-q input'); if (x) x.focus(); } } });
+  app.addEventListener('keydown', function (e) { if (e.key === 'Enter' && S && !S.done && e.target.tagName === 'INPUT') { e.preventDefault(); if ($('#tk-chk')) return check(); var n = $('#tk-next'); if (n && !n.disabled) { n.click(); var x = document.querySelector('.tk-q input'); if (x) x.focus(); } } });
   W.addEventListener('hashchange', function () { location.reload(); });   // 同一個分頁換另一份卷子
   boot();
   W.KidsPaperTake = { SS: SS, get paper() { return PAPER; }, get resolved() { return R; }, get online() { return ON; }, get state() { return S; }, get result() { return RES; } };

@@ -90,7 +90,7 @@ async function run() {
 
   // ---- 4. 會考小考 ----
   await go('/index.html#tb/en-g7a-u1/test'); await ev(HOOK); await sleep(200);
-  assert(await ev(`return !!document.getElementById('tbkkgo') && document.querySelectorAll('[data-mock]').length === 3`), '考試頁：🏁 會考小考＋七上 3 份段考模擬（G7.MOCKS）');
+  assert(await ev(`return !!document.getElementById('tbkkgo') && !document.querySelector('[data-mock]')`), '考試頁：有 🏁 會考小考，沒有段考模擬（在複習區）');
   await shot('j1e-05-test-ipad-portrait');
   await ev(`document.getElementById('tbkkgo').click(); return 1`); await sleep(300);
   q = await ev(QS);
@@ -109,26 +109,12 @@ async function run() {
   assert(await ev(`return /考試結果/.test(document.getElementById('app').textContent) && !__done.some(x => /en-g7a-u1/.test(x))`), '會考小考交卷看結果、不記單元完成');
   await shot('j1e-08-kaokao-result-ipad-portrait');
 
-  // ---- 5. 段考模擬 ----
-  await go('/index.html#tb/en-g7a-u1/test'); await ev(HOOK); await sleep(200);
-  await ev(`document.querySelector('[data-mock="en-g7a-m1"]').click(); return 1`); await sleep(300);
-  q = await ev(QS);
-  assert(/第 1 \/ 30 題/.test(q.count) && /段考模擬 1/.test(await ev(`return document.querySelector('.drill-note').textContent`)), '段考模擬 30 題、標題 ' + q.count);
-  for (let i = 0; i < 30; i++) { q = await ev(QS); if (!q) break; await ev(ANSWER()); await sleep(60); }
-  assert(await ev(`const tb = (JSON.parse(localStorage.getItem('kids_done') || '{}').tb || {}); return !!tb['en-g7a-m1'] && tb['en-g7a-m1'].best != null && !__done.some(x => /en-g7a-u/.test(x)) && !JSON.parse(localStorage.getItem('ke_settings') || '{}').j1done`),
-    '段考模擬交卷：最高分進 kids_done.tb（KidsJH，同步時搬到國中分區）、ke_settings.j1done 不寫入 ' + await ev(`return JSON.stringify((JSON.parse(localStorage.getItem('kids_done') || '{}').tb || {})['en-g7a-m1']) + ' ' + JSON.stringify(JSON.parse(localStorage.getItem('ke_settings') || '{}').j1done) + ' ' + JSON.stringify(__done)`));
+  // ---- 5. 考試頁窄螢幕 ----
   await size(375, 812); await hash('#tb/en-g7a-u1/test'); await sleep(200); assert(await noScroll(), '375 寬考試頁不左右捲');
 
-  // ---- 6. 英文科目頁「考」分頁：國一段考模擬入口 → 開考頁（顯示本機最高分）----
-  await size(820, 1180); await go('/index.html#s/english/test'); await ev(HOOK); await sleep(400);
-  assert(await ev(`return document.querySelectorAll('a[href="#tb/en-g7a-m1/test"], [data-go="#tb/en-g7a-m1/test"]').length >= 1 && document.querySelectorAll('a[href^="#tb/en-g7b-m"], [data-go^="#tb/en-g7b-m"]').length === 3`), '英文科目頁考試分頁：七上、七下各 3 份段考模擬入口');
-  await shot('j1e-10-english-subject-test-ipad-portrait');
-  await size(375, 812); assert(await noScroll(), '375 寬英文科目頁不左右捲'); await size(820, 1180);
-  await hash('#tb/en-g7a-m1/test'); await sleep(300);
-  assert(await ev(`return !!document.getElementById('tbmockgo') && /目前最高分/.test(document.getElementById('app').textContent)`), '段考模擬開考頁：開始鈕＋本機最高分');
-  await shot('j1e-11-mock-page-ipad-portrait');
-  await ev(`document.getElementById('tbmockgo').click(); return 1`); await sleep(300);
-  assert(/第 1 \/ 30 題/.test((await ev(QS)).count), '從科目頁進的段考模擬 30 題');
+  // ---- 6. 舊的段考模擬網址 → 複習區（七上全部勾好）----
+  await size(820, 1180); await go('/index.html#tb/en-g7a-m1/test'); await sleep(800);
+  assert(await ev(`return /\\/review\\/index\\.html\\?s=english&i=g7&b=g7a$/.test(location.href) && document.querySelectorAll('[data-k]:checked').length >= 5`), '舊的段考模擬網址轉到複習區');
 }
 
 (async () => {

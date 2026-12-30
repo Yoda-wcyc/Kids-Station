@@ -272,12 +272,12 @@ function checkAll() {
   // ⑧ app.js／subjects.js 接線
   const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8'), sj = fs.readFileSync(path.join(root, 'subjects.js'), 'utf8');
   ok(/KidsDaily\.rec\('english', res\.ok, KE\.dailyKind\(q\), prev, trk && trk !== 'G5' \? trk : undefined, enUnit\(q\), E\.byId\[q\.id\] \|\| q\)/.test(app) && /KidsGrades\.trackOf\('english', q\.id\)/.test(app), '⑧ KidsDaily.rec 第 5 參數＝年級（國一題 J1）；第 7 參數＝題目 meta（12-04 國二島四區）');
-  ok(/G7\.MOCKS/.test(app) && /tbKaokao\(/.test(app) && /tbMock\(/.test(app) && /kind !== 'kaokao'/.test(app), '⑧ app.js 接 tbKaokao／tbMock（G7.MOCKS）、會考小考不記完成');
+  ok(/tbKaokao\(/.test(app) && !/tbMock/.test(app) && /kind !== 'kaokao'/.test(app), '⑧ app.js 接 tbKaokao、段考模擬已併進複習區、會考小考不記完成');
   ok(/tbTrack\(Q\.cfg\.tb\) === 'G5' \? \(window\.KidsDone && KidsDone\.record\('tb'/.test(app) && /function j1DoneRecord\(key, pct\)[\s\S]{0,300}cur\.j1done = [\s\S]{0,120}save\('ke_settings', cur\)/.test(app) && /'tbv'\]\.concat\('j1done'\)/.test(app) && /function j1DoneRecord\(key, pct\) \{\s*try \{ const JH = window\.KidsJH; if \(JH && JH\.put && JH\.put\('en', 'tb', key, pct\)\) return;/.test(app) && !/kids_done_j1/.test(app),
     '⑧ 國一 done.tb 走 j1DoneRecord（有 KidsJH → kids_done.tb、同步進國中分區；舊版 sync.js 才退回本機 ke_settings.j1done、saveSettings 不蓋掉），五年級照舊 KidsDone.record');
   const syn = fs.readFileSync(path.join(root, 'sync.js'), 'utf8') + fs.readFileSync(path.join(root, 'syncmerge.js'), 'utf8');
   ok(/不同步：[^\n]*ke_settings/.test(syn) && !/getItem\(\s*['"]ke_settings|=\s*'ke_settings'/.test(syn), '⑧ ke_settings 不進同步（sync.js 列在「不同步」、不讀它）→ 國一 done.tb 同步增量 0 B');
-  ok(/if \(M\) return tbMockPage\(M\)/.test(app) && /G7\.MOCKS[\s\S]{0,300}#tb\/\$\{M\.id\}\/test/.test(sj), '⑧ 英文科目頁「考」分頁有國一段考模擬入口（#tb/<模擬 id>/test → tbMockPage）');
+  ok(!/G7\.MOCKS/.test(sj) && !/段考模擬/.test(sj.replace(/\/\/.*$/gm, '')), '⑧ 科目頁沒有段考模擬入口（併進複習區）');
   ok(/<script src="gept\/gept-tts\.js"><\/script>/.test(fs.readFileSync(path.join(root, 'index.html'), 'utf8')), '⑧ index.html 載入 gept/gept-tts.js（聽力男女聲）');
 }
 

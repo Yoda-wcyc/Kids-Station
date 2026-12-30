@@ -84,13 +84,9 @@
       var b = x.b, us = JC.units({ books: [b] });
       h += '<details class="jc-book" data-key="' + b.key + '"' + (x.open ? ' open' : '') + '><summary><b>' + esc(JC.bookLabel(b)) + '</b><small>' + us.filter(function (u) { return statusOf(u).c === 'done'; }).length + ' / ' + us.length + ' 完成</small></summary><div class="zr-grid">' +
         us.map(function (u) { var s = statusOf(u); return '<a class="zr-card ' + s.c + '" href="jh.html?u=' + u.id + keep + '"><b>' + esc(JC.unitNo(u) + '　' + u.title) + '</b><span class="zr-tags"><span class="zr-tag">' + srcTag(u) + '</span></span><span class="zr-st">' + s.t + '</span></a>'; }).join('') +
-        '</div>' + mockLinks(b) + '</details>';
+        '</div></details>';
     });
     box.innerHTML = '<div class="zr-wrap">' + h + '</div>';
-  }
-  function mockLinks(b) {
-    var m = loadZh().m;
-    return (b.mocks || []).length ? '<p class="row wrap">' + b.mocks.map(function (x) { return '<a class="btn" href="jh.html?mock=' + x[0] + keep + '">📝 段考模擬 ' + x[0].slice(-1) + (m[x[0]] != null ? '（最高 ' + m[x[0]] + '）' : '') + '</a>'; }).join('') + '</p>' : '';
   }
 
   // 還沒開放的冊（直接打網址進來）：友善說明頁，不載課文、不出題
@@ -177,8 +173,7 @@
   // 📝 考
   function testHTML() {
     var u = U, r = JC.rec(loadZh(), u.id);
-    return '<section id="qs" class="zr-qs"><div class="card center" id="jc-start"><p>單元測驗 <b>' + Math.min(JC.TEST_N, JC.bank(T).length) + '</b> 題，全部寫完按「交卷」才看分數和解說。' + (r.test != null ? '<br>目前最高：' + r.test + ' 分' : '') + '</p><button type="button" class="btn primary big" data-j="exam">📝 開始測驗</button></div></section>' +
-      '<section class="card"><h2>📝 段考模擬（' + esc(u.book.name) + '）</h2>' + mockLinks(u.book) + '</section>';
+    return '<section id="qs" class="zr-qs"><div class="card center" id="jc-start"><p>單元測驗 <b>' + Math.min(JC.TEST_N, JC.bank(T).length) + '</b> 題，全部寫完按「交卷」才看分數和解說。' + (r.test != null ? '<br>目前最高：' + r.test + ' 分' : '') + '</p><button type="button" class="btn primary big" data-j="exam">📝 開始測驗</button></div></section>';
   }
 
   // ---------- 一輪題目（練習、測驗、段考模擬、對照課文、錯題）----------

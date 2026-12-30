@@ -71,7 +71,7 @@ async function run() {
   // 冊列表
   const L = await ev(`return { secs: [...document.querySelectorAll('.s7-sec summary b')].map(b => b.textContent), cards: document.querySelectorAll('.zr-card').length, mocks: document.querySelectorAll('.s7-mocks a').length, local: !!document.getElementById('s7-local'), jso: !!(window.KESyncMerge && KESyncMerge.JH_PARTS && KESyncMerge.JH_PARTS.jso && KESyncMerge.JH_PARTS.jso.on) }`);
   // 社會分區 jso 已開（syncmerge.js JH_PARTS.jso.on）→ s7.js localNote() 不再顯示「📱 進度只在這台」
-  assert(L.secs.length === 6 && L.secs[0] === '📗 七上 地理' && L.cards === 37 && L.mocks === 6 && L.jso && !L.local, '冊列表（preview）：6 區、37 單元、6 份段考模擬、社會分區 jso 開著 → 不顯示「進度只在這台」 ' + JSON.stringify(L));
+  assert(L.secs.length === 6 && L.secs[0] === '📗 七上 地理' && L.cards === 37 && L.mocks === 0 && L.jso && !L.local, '冊列表（preview）：6 區、37 單元、沒有段考模擬、社會分區 jso 開著 → 不顯示「進度只在這台」 ' + JSON.stringify(L));
   await layout('820 冊列表'); await shot('820-list.png');
   await go('/social7/unit.html'); assert(await ev(`return !document.getElementById('s7-wip') && document.querySelectorAll('.s7-sec').length === 6 && document.querySelectorAll('.zr-card').length === 37`), '冊列表（正式）：catalog READY:true（上線包）→ 不用 preview 也列 6 區 37 單元');
   // g7ag1 📖 學
@@ -106,15 +106,6 @@ async function run() {
   const M = await cur(); assert(M.id === wrongId && M.n >= 1, '錯題重練：出剛剛錯的那題 ' + M.id);
   await ev('S7Page.solve(true); return 1');
   assert(await ev(`return /答對了/.test(document.getElementById('s7-fb').textContent)`), '錯題重練：答完馬上看解說');
-  // 段考模擬：只勾 g7ag1（不記最高分）
-  await go('/social7/unit.html?mock=g7a1');
-  const MO = await ev(`return document.querySelectorAll('input[name=s7u]').length`); assert(MO >= 6, '段考模擬：列出範圍各章可勾（' + MO + ' 章）');
-  await layout('820 段考模擬設定');
-  await ev(`document.querySelectorAll('input[name=s7u]').forEach(x => { x.checked = x.value === 'g7ag1'; }); return 1`);
-  await press('#s7-mockgo'); for (let i = 0; i < 30 && !(await ev('return !!(window.S7Page && S7Page.run())')); i++) await sleep(100);
-  const MK0 = await cur(); assert(MK0.n > 0 && MK0.n <= 45 && !(await ev('return S7Page.run().full')), '只勾一章：出 ' + MK0.n + ' 題、不是全範圍');
-  await finishRound(-1, false); await sleep(150);
-  assert(await ev(`return !!document.getElementById('s7-result') && !('g7aM1' in ${SO}.done)`), '自選範圍交卷：不記段考最高分');
   // 時間軸（假資料 g7bh6）：第 1 張真的拖，其餘點
   await go('/social7/unit.html?u=' + F + '&tab=prac'); await press('[data-s="go"][data-v="1"]');
   const C = await cur(); assert(C.type === 'order' && C.tl, '假資料第 1 題是時間軸排序');

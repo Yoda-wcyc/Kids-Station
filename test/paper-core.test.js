@@ -12,11 +12,11 @@ let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; if (fail < 60) console.error('FAIL paper-core:', m); } };
 const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
 function mkLS() { const s = {}; return { s, getItem: k => (k in s ? s[k] : null), setItem: (k, v) => { s[k] = String(v); }, removeItem: k => { delete s[k]; }, key: i => Object.keys(s)[i] || null, get length() { return Object.keys(s).length; } }; }
-// 載一座島（同 exam.test.js：exam.html 的 script＋各科 host 頁的題庫）＋paper-core.js
+// 載一座島（同 exam.test.js：review/index.html 的 script＋各科 host 頁的題庫）＋paper-core.js
 function island(isl) {
   const ctx = { console, Date, Math, JSON, setTimeout, clearTimeout, localStorage: mkLS() }; ctx.window = ctx; ctx.globalThis = ctx; vm.createContext(ctx);
   const done = new Set(), run = f => { f = f.split('?')[0]; if (done.has(f)) return; done.add(f); vm.runInContext(read(f), ctx, { filename: f }); };
-  [...read('exam.html').matchAll(/<script\b[^>]*\bsrc="([^"?]+)/g)].map(m => m[1]).filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|migrate\/banner|exam)\.js$/.test(f)).forEach(run);
+  [...read('review/index.html').matchAll(/<script\b[^>]*\bsrc="\.\.\/([^"?]+)/g)].map(m => m[1]).filter(f => !/^(nocopy|kids-auth|syncauto|sync|kids-done|kids-parent-pin|yoda-own|migrate\/banner|paper-core|exam)\.js$/.test(f)).forEach(run);
   run('exam.js'); run('paper-core.js');
   const W = ctx, EX = W.KidsExam, R = EX.ranges(W.KidsCompletion.catalog({ textbook: W.DATA_TEXTBOOK }), W.KidsGrades.only, isl, k => k === LOCK[isl]);
   const by = {}; EX.allUnits(R).forEach(u => (by[u.kind] = by[u.kind] || []).push(u.uid));

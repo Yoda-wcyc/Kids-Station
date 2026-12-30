@@ -47,9 +47,9 @@ async function run() {
 
   // ---- 1. 首頁 4 個大按鈕＋角落＋「我」 ----
   const h = await ev(`const v = id => { const e = document.getElementById(id); return !!e && !e.hidden && !!e.getBoundingClientRect().height; };
-    return { today: v('assist') && !!document.querySelector('#assist .td-title') && !!document.getElementById('td-next'), photoDom: !!document.getElementById('ht-photo'), photo: v('ht-photo'), mk: v('ht-mistakes') && document.getElementById('ht-mistakes').getAttribute('href'), all: v('ht-all') && document.getElementById('ht-all').getAttribute('href'),
+    return { today: v('assist') && !!document.querySelector('#assist .td-title') && !!document.getElementById('td-next'), photoDom: !!document.getElementById('ht-photo'), photo: v('ht-photo'), mk: v('ht-review') && document.getElementById('ht-review').getAttribute('href'), all: v('ht-all') && document.getElementById('ht-all').getAttribute('href'),
       park: v('hc-park'), parent: v('hs-parent') && document.getElementById('hs-parent').getAttribute('href'), theme: v('hs-theme') && document.getElementById('hs-theme').getAttribute('href'), old: document.querySelectorAll('.tile.hs-c, .stabs, .stab').length, star: document.getElementById('me-star').textContent, island: getComputedStyle(document.getElementById('island')).display }`);
-  assert(h.today && h.photoDom && !h.photo && h.mk === 'mistakes.html' && h.all === '#island/g5' && h.park && h.parent === '#parent' && h.theme === '#theme' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📕 錯題本、📚 全部科目、🎮 遊樂園、🎨 換風格、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
+  assert(h.today && h.photoDom && !h.photo && h.mk === 'review/index.html' && h.all === '#island/g5' && h.park && h.parent === '#parent' && h.theme === '#theme' && !h.old && h.island === 'none', '首頁：🎯 今天要做的（接著做）、📸 藏著（PHOTO_ON 關）、📝 複習區、📚 全部科目、🎮 遊樂園、🎨 換風格、👪 家長區；沒有舊科目卡／分頁列；學習島不在首頁 ' + JSON.stringify(h));
   assert(h.star === '⭐ 3', '右上「我」⭐＝答對 2 次的題數 ' + h.star);
   const park = await ev(`document.querySelector('#hc-park summary').click(); await new Promise(r => setTimeout(r, 50)); return [...document.querySelectorAll('#hc-park .park-in a')].map(a => a.getAttribute('href'))`);
   assert(park.includes('game/hero-island/') && park.includes('game/hero-world/') && park.includes('game/kids-town/') && park.includes('#s/game/scratch-td'), '🎮 遊樂園：勇者島、方塊世界、小朋友鎮、Scratch 塔防 ' + JSON.stringify(park));
@@ -106,11 +106,11 @@ async function run() {
   await hash('#s/math/test');
   const BOOKS = `return [...document.querySelectorAll('details.book')].map(d => [d.querySelector('summary').textContent, [...d.querySelectorAll(':scope > .acts .act')].map(a => a.textContent).join('|')])`;
   const mt = await ev(BOOKS);
-  assert(mt.length === 4 && mt.every(([, a]) => /總複習/.test(a)) && mt.every(([b]) => !/七/.test(b)), '數學・考：總複習在冊的那一層（五上〔12-06d 整冊〕、五下、六上、六下）；五六年級島不列國一冊 ' + JSON.stringify(mt));
+  assert(mt.length === 4 && mt.every(([, a]) => !/總複習|段考模擬/.test(a)) && mt.every(([b]) => !/七/.test(b)), '數學・考：五上、五下、六上、六下，沒有總複習（在複習區）；五六年級島不列國一冊 ' + JSON.stringify(mt));
   await hash('#island/g7'); await hash('#s/math/test');   // 國一冊在國一島
   const m7 = await ev(BOOKS);
-  // 五年級主年級看國一島：七上拆成「單元一～三（先修推薦）」＋「單元四之後」，總複習掛在後者
-  assert(m7.length && m7.every(([b]) => /七[上下]/.test(b)) && m7.some(([, a]) => /七上總複習/.test(a)) && m7.some(([, a]) => /七下總複習/.test(a)), '數學・考（國一島）：七上、七下總複習在冊的那一層、不列五六年級冊 ' + JSON.stringify(m7));
+  // 五年級主年級看國一島：七上拆成「單元一～三（先修推薦）」＋「單元四之後」
+  assert(m7.length && m7.every(([b]) => /七[上下]/.test(b)) && m7.every(([, a]) => !/總複習|段考模擬/.test(a)), '數學・考（國一島）：沒有總複習、不列五六年級冊 ' + JSON.stringify(m7));
   await hash('#island/g5');   // 換回五六年級島，後面的測試照五年級
   await hash('#s/social/practice');
   const so = await ev(`const u = document.querySelector('#tab-body details[open] .unit'); return [...u.querySelectorAll('.act')].map(a => a.textContent.trim())`);
@@ -121,7 +121,7 @@ async function run() {
 
   // ---- 4. 從分頁點活動：直接開在那個模式；← 回原分頁 ----
   const DIRECT = [['#s/math/practice', 'a[href="#s/math/fraction/practice"]', 'math/fraction.html?tab=practice', '#s/math/practice'], ['#s/math/learn', 'a[href="#s/math/g5a7/learn"]', 'math/grade.html?u=g5a7&tab=learn', '#s/math/learn'],
-    ['#s/math/test', 'a[href="#s/math/g5br/test"]', 'math/grade.html?r=g5b&tab=test', '#s/math/test'], ['#s/math/practice', 'a[href="#s/math/short-division-word/practice"]', 'math/short-division.html?tab=word', '#s/math/practice'],
+    ['#s/math/test', 'a[href="#s/math/g5b1/test"]', 'math/grade.html?u=g5b1&tab=test', '#s/math/test'], ['#s/math/practice', 'a[href="#s/math/short-division-word/practice"]', 'math/short-division.html?tab=word', '#s/math/practice'],
     ['#s/math/practice', 'a[href="#s/math/multiply/challenge"]', 'math/multiply.html?tab=challenge', '#s/math/practice'], ['#s/social/practice', 'a[href="#s/social/u1/arch"]', 'mindmap/social.html?u=u1&tab=arch', '#s/social/practice'],
     ['#s/science/test', 'a[href="#s/science/n1/exam"]', 'mindmap/science.html?u=n1&tab=exam', '#s/science/test'], ['#s/geo/practice', 'a[href="#s/geo/m1/practice"]', 'geo/unit.html?u=m1&tab=practice', '#s/geo/practice'],
     ['#s/chinese/learn', 'a[href="#s/chinese/idioms/learn"]', 'chinese/idioms/idioms.html?tab=learn', '#s/chinese/learn'], ['#s/history/learn', 'a[href="#s/history/map/learn"]', 'geo/history.html?tab=learn', '#s/history/learn']];

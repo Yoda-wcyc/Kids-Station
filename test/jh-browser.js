@@ -121,7 +121,6 @@ async function run() {
   // 還沒開放的冊（CLOSE 模擬七下、八下沒開）：直接開單元、段考模擬 → 「這冊還沒開放」；帶 ?preview=1（本機）照開
   CLOSE = true;
   await go('/chinese/jh/jh.html?u=kh-g8b-u2'); assert(await ev(`return !!document.getElementById('jh-notopen') && !document.getElementById('art') && !JCPage.unit()`), '沒開的冊（八下〈木蘭詩〉）直接開 ?u= → 還沒開放頁');
-  await go('/chinese/jh/jh.html?mock=hl-g7b-m1'); assert(await ev(`return !!document.getElementById('jh-notopen') && !document.querySelector('[data-j="mock"]')`), '沒開的冊（七下）段考模擬 → 還沒開放頁');
   await go('/chinese/jh/jh.html?u=kh-g8b-u2&preview=1'); assert(await ev(`return !document.getElementById('jh-notopen') && document.querySelectorAll('#art .jc-par').length > 0`), '本機 ?preview=1：沒開的冊照樣開得了');
   CLOSE = false;
   // 〈論語選〉📖 學
