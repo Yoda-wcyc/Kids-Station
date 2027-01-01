@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="../nocopy.js?v=0ddb862c72"></script>
+<title>力、運動、功與能</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c"><style>output{float:none;margin-left:8px}button{max-width:100%}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="27"></script><script>
+"use strict";
+
+advanced=true;
+let angle=30,m=2,L=6,mu=0,push=0,fraction=0,view=0,rate=.5,frame=0;
+const g=9.8,green="#18724e",purple="#783a9e",fmt=x=>+x.toFixed(2);
+function physics(){
+ let t=angle*rad,parallel=m*g*sin(t),normal=m*g*cos(t),friction=mu*normal;
+ let force=parallel+push-friction,a=force/m,T=sqrt(2*L/a);
+ return {t,parallel,normal,friction,force,a,T}
+}
+function pause(){cancelAnimationFrame(frame);frame=0}
+function reset(){pause();fraction=0}
+function play(){
+ pause();if(fraction>=1)fraction=0;
+ let last=performance.now();
+ function next(now){
+ let dt=clamp((now-last)/1000,0,.1);last=now;
+ fraction=Math.min(1,fraction+rate*dt/physics().T);
+ frame=fraction<1?requestAnimationFrame(next):0;
+ refresh()
+ }
+ frame=requestAnimationFrame(next)
+}
+function arrow(x,y,t,color,len){
+ ctx.save();ctx.translate(x,y);ctx.rotate(t);
+ line([[0,0],[len,0]],color,4);line([[len-9,-6],[len,0],[len-9,6]],color,4);ctx.restore()
+}
+function slope(t,s){
+ const len=Math.min(350,133/sin(t)),base=233,left=(480-len*cos(t))/2;
+ const top=base-len*sin(t),x=left+len*cos(t)*s,y=top+len*sin(t)*s;
+ line([[left,top],[left,base],[480-left,base]],"#708497",2,"#cadde9");
+ line([[left,top],[480-left,base]],ink,4);
+ for(let k=0;k<=10;k++)dot(left+len*cos(t)*k/10,top+len*sin(t)*k/10,3,white,ink,1);
+ ctx.save();ctx.translate(x,y);ctx.rotate(t);
+ ctx.fillStyle=gold;ctx.strokeStyle=ink;ctx.lineWidth=3;
+ ctx.fillRect(-21,-30,42,27);ctx.strokeRect(-21,-30,42,27);line([[-25,-2],[25,-2],[29,-6]],ink,4);ctx.restore();
+ let X=x+16*sin(t),Y=y-16*cos(t);
+ if(view===1){
+ arrow(X,Y,PI/2,red,48);arrow(X,Y,t-PI/2,blue,46);
+ if(mu)arrow(X,Y,t+PI,purple,43);
+ if(push)arrow(X,Y,t,green,43);
+ dot(X,Y,5,ink);
+ }else if(s>0)arrow(X,Y,t,green,25+28*sqrt(s));
+ label(angle+"°",240,253,ink,18)
+}
+function graph(T,a,t){
+ const v=view===2,max=v?a*T:L;
+ line([[68,52],[68,222],[438,222]],ink,2);
+ label(fmt(max),35,62,ink,17);label("0",46,222,ink,18);
+ label(fmt(T)+" s",405,243,ink,18);label(v?"速度（m/s）":"位移（m）",166,56,ink,18);
+ const point=f=>[68+356*f,222-160*(v?f:f*f)];
+ let points=Array.from({length:81},(_,i)=>point(i/80));
+ line(points,"#afbdca",4);line([...points.slice(0,Math.floor(t/T*80)+1),point(t/T)],blue,5);
+ let [x,y]=point(t/T);line([[x,222],[x,y],[68,y]],"#7f609a",1.5);dot(x,y,7,red)
+}
+lab({
+ hint:"按出發或拖時間，觀察滑橇從斜面下滑",
+ help:"滑橇沿坡滑動，不用計算輪子轉動。從靜止開始，沿直斜面向下為正。到坡底就定格，顯示抵達瞬間。</p></details><details><summary>國中公式和模型假設</summary><p>忽略空氣阻力，假設一放手就滑動。重力加速度取 9.8 m/s²。<br>受力箭頭只看方向。重力向下，斜面托住滑橇的力叫正向力。它跟滑動方向垂直，沒有沿坡推或拉滑橇，所以不作功。摩擦力朝坡頂。推力持續朝坡底。合力除以質量就是加速度。運動圖的灰線是預測，藍線是走過的部分。<br>重力位能＝質量 × 重力加速度 × 高度。動能＝質量 × 速度平方 ÷ 2。合力作功等於動能變化。摩擦讓滑橇和坡面增加內能。能量條以起點位能加全程推力作功為滿格。",
+ tasks:["坡度 30°，不推、無摩擦，滑到坡底。","加上摩擦，不推，滑到底看內能增加。","推力設為 5 N，走完 6 m，讓推力作功 30 J。"],
+ controls(c,s){
+ $("result").insertAdjacentHTML("afterend",'<details id="work"><summary>看受力和作功數字</summary><p id="values"></p></details>');
+ c("滑橇實驗",["出發","暫停","前進 0.1 秒","回坡頂"],()=>frame?0:-1,i=>{
+ pause();if(!i)play();if(i===2)fraction=Math.min(1,fraction+.1/physics().T);if(i===3)reset()
+ });
+ s("經過時間",0,1,.001,()=>fraction,v=>{pause();fraction=v},v=>fmt(v*physics().T)+" s");
+ c("觀察",["能量","受力","速度圖","位移圖"],()=>view,i=>view=i);
+ c("播放速度",["¼ 倍","½ 倍","正常"],()=>[.25,.5,1].indexOf(rate),i=>rate=[.25,.5,1][i]);
+ s("坡度",20,50,5,()=>angle,v=>{reset();angle=v},v=>v+"°");
+ s("斜面長度",2,10,1,()=>L,v=>{reset();L=v},v=>v+" m");
+ s("滑橇質量",1,5,.5,()=>m,v=>{reset();m=v},v=>v+" kg");
+ s("動摩擦係數",0,.3,.05,()=>mu,v=>{reset();mu=v});
+ s("沿坡向下推力",0,10,1,()=>push,v=>{reset();push=v},v=>v+" N");
+ c("設定",["恢復原設定"],()=>-1,()=>{reset();angle=30;m=2;L=6;mu=push=view=0;rate=.5})
+ },
+
+ draw(){
+ const {t,parallel,normal,friction,force,a,T}=physics();
+ const time=fraction*T,s=L*fraction*fraction,v=a*time,h=(L-s)*sin(t);
+ const U=m*g*h,K=m*v*v/2,thermal=friction*s,W=push*s,scale=(parallel+push)*L;
+ bg("#ecf8ff");
+ label(fmt(time)+" s　"+fmt(s)+" m　"+fmt(v)+" m/s",240,21,ink,20);
+ if(view<2)slope(t,s/L);else graph(T,a,time);
+ if(view===1){
+ ["重力 "+fmt(m*g),"正向力 "+fmt(normal),"摩擦力 "+fmt(friction),"推力 "+push].forEach((txt,i)=>label(txt+" N",i%2?355:125,i<2?281:316,[red,blue,purple,green][i],18))
+ }else{
+ let x=18;
+ [U,K,thermal].forEach((val,i)=>{
+ let width=444*val/scale,color=[blue,green,purple][i];
+ ctx.fillStyle=color;ctx.fillRect(x,272,width,16);x+=width;
+ label(["位能 ","動能 ","內能增 "][i]+fmt(val)+" J",80+i*160,312,color,17)
+ });
+ ctx.strokeStyle=ink;ctx.lineWidth=1;ctx.strokeRect(18,272,444,16)
+ }
+ let result=(fraction===1?"抵達坡底。":"")+(fraction===0?"滑橇在坡頂，按「出發」。":mu?"滑橇加速，摩擦讓滑橇和坡面變熱。":"滑橇往下滑，位能減少，動能增加。");
+ if(push)result+="推力作功 "+fmt(W)+" J。";
+ let values="高度 "+fmt(h)+" m，沿坡合力 "+fmt(force)+" N，加速度 "+fmt(a)+" m/s²。推力作功 "+fmt(W)+" J。";
+ if(advanced)values+="重力作功 "+fmt(parallel*s)+" J，摩擦力作功 "+fmt(-thermal)+" J，斜面托住滑橇的力跟滑動方向垂直，作功是 0 J。合力作功 "+fmt(force*s)+" J＝動能增加量。";
+ $("values").textContent=values;
+ return [result,fraction===1&&!mu&&!push&&angle===30,fraction===1&&mu>0&&!push,fraction===1&&push===5&&L===6]
+ }
+});
+document.querySelectorAll("#level button").forEach((b,i)=>b.textContent=["觀察","國中"][i]);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>太陽今天走哪裡？</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="8"></script>
+<script>
+"use strict";
+const dist=(x,y,a,b)=>Math.hypot(x-a,y-b);
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ stage.onpointermove=e=>{if(e.pointerId===id)run(move,e)};
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function wash(a,b){
+ const g=ctx.createLinearGradient(0,0,0,340);g.addColorStop(0,a);g.addColorStop(1,b);bg(g)
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+function halo(x,y,r,c){
+ const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c+"00");dot(x,y,r,g)
+}
+const seasons=["春分","夏至","秋分","冬至"],dates=[79,172,266,355,444];
+let day=110,time=9,lat=25,msg="",dragging=false;
+function date(d){
+ const t=new Date(Date.UTC(2027,0,d));return (t.getUTCMonth()+1)+" 月 "+t.getUTCDate()+" 日"
+}
+function clock(t){
+ const m=round(t*60);
+ return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0")
+}
+function orbit(d){
+ if(d<79)d+=365;
+ let k=0;while(d>=dates[k+1])k++;
+ return (k+(d-dates[k])/(dates[k+1]-dates[k]))*PI/2
+}
+const decl=d=>Math.asin(sin(23.44*rad)*sin(orbit(d)));
+function half(d){
+ return Math.acos(clamp(-Math.tan(lat*rad)*Math.tan(decl(d)),-1,1))/rad/15
+}
+function sun(t){
+ const h=(t-12)*15*rad,p=lat*rad,d=decl(day);
+ const e=-cos(d)*sin(h),n=sin(d)*cos(p)-cos(d)*sin(p)*cos(h);
+ const alt=Math.asin(clamp(sin(p)*sin(d)+cos(p)*cos(d)*cos(h),-1,1))/rad;
+ const az=Math.atan2(e,n),r=117*(1-alt/90);
+ return {alt,az,xy:[147+r*sin(az),160-r*cos(az)]}
+}
+function bearing(a){
+ const deg=(a/rad+360)%360;
+ return ["北","東北","東","東南","南","西南","西","西北"][round(deg/45)%8]+" "+round(deg)%360+"°"
+}
+function scene(s,h,up,top,len){
+ wash(up?"#c7f0ff":"#23375a",up?"#fff2c3":"#436280");
+ const fg=up?ink:white;
+ dot(147,160,117,up?"#79cdf3":"#182745",fg,2);
+ for(const r of [39,78])dot(147,160,r,"transparent","#ffffffa0");
+ for(const [x,y,c] of [[147,20,"北"],[147,301,"南"],[15,160,"西"],[280,160,"東"]])label(c,x,y,fg,19);
+ line([[30,160],[264,160]],"#ffffff99",1);line([[147,43],[147,277]],"#ffffff99",1);
+ dot(147,160,4,ink);
+ if(h>0){
+  line(Array.from({length:181},(_,i)=>sun(12-h+i*h/90).xy),"#c95818",4);
+  for(let t=1;t<24;t++)if(sun(t).alt>=0)dot(...sun(t).xy,3,white)
+ }
+ if(up){halo(...s.xy,31,"#fff674");dot(...s.xy,13,gold,"#bc5007",3)}
+ else label("太陽在地平線下",147,123,white,18);
+ box(298,9,174,181,"#faffed");label("地面影子",385,29);
+ ctx.save();ctx.translate(0,-6);
+ dot(385,111,60,"#b2dfaa","#508879");
+ label("北",385,60,ink,18);label("東",435,111,ink,18);
+ if(up&&!top&&Number.isFinite(len)){
+  const r=Math.min(58,len*30);
+  line([[385,111],[385-r*sin(s.az),111+r*cos(s.az)]],"#344662",10)
+ }
+ dot(385,111,8,gold,ink);
+ ctx.restore();
+ label(!up?"夜晚":top?"影長 0":len>2?"超出刻度":"半徑 2 m",385,178,ink,17);
+ box(298,198,174,134,"#153354");
+ label("地球公轉 ↺",385,217,white,18);
+ dot(385,277,40,"transparent","#9ac9ef");dot(385,277,13,gold);
+ const a=orbit(day),x=385+40*cos(a),y=277-40*sin(a);
+ dot(x,y,10,"#54bcff",white);line([[x,y-14],[x,y+14]],white,2);dot(x,y+14,4,"#ff9090");
+ label("天空圖中心是頭頂",147,325,fg,17)
+}
+function update(t){time=clamp(round(t*12)/12,0,287/12);msg=""}
+lab({
+ hint:"沿天空圖的橘線拖動太陽",
+ help:"天空圖和地面圖都上北、右東。橘線是太陽一天的路線，白點相隔一小時。太陽越高，直立一公尺的竿子影子越短。影子往太陽的反方向伸。方位角從北順時針量。公轉圖紅點是地軸北端的投影。用平年與代表日期估計，當地太陽時正午固定 12 點，和手錶時間可能不同。忽略地形、大氣折射和太陽大小。",
+ tasks:["選夏至，在北緯 25° 早上 6 點看太陽","選冬至，在北緯 25° 正午量影子","春分時，把緯度調到赤道，正午看頭頂"],
+ controls(choice,range){
+  range("當地太陽時",0,1435,5,()=>round(time*60),v=>update(v/60),v=>clock(v/60));
+  choice("觀察時刻",["早上 6 點","正午","下午 4 點","午夜"],()=>[6,12,16,0].indexOf(time),i=>update([6,12,16,0][i]));
+  choice("節氣代表日",seasons,()=>dates.indexOf(day),i=>{day=dates[i];msg=""});
+  range("日期",1,365,1,()=>day,v=>{day=v;msg=""},date);
+  range("緯度",-89,89,1,()=>lat,v=>{lat=v;msg=""},v=>v?(v>0?"北緯":"南緯")+abs(v)+"°":"赤道");
+  choice("緯度快選",["北緯 25°","赤道","南緯 25°","北緯 70°"],()=>[25,0,-25,70].indexOf(lat),i=>{lat=[25,0,-25,70][i];msg=""})
+ },
+ draw(){
+  const s=sun(time),h=half(day),up=s.alt>=-1e-7,top=s.alt>89.99999;
+  const len=s.alt<=1e-7?Infinity:1/Math.tan(s.alt*rad);
+  scene(s,h,up,top,len);
+  let out=date(day)+"　"+clock(time)+"　高度角 "+s.alt.toFixed(1)+"°";
+  if(up&&!top)out+=" · "+bearing(s.az);
+  out+="\n"+(!up?"夜晚，沒有日照。":top?"太陽在頭頂，影長為 0。":!Number.isFinite(len)?"太陽在地平線上，影長無法量出。":"竿高 1 m · 影長 "+len.toFixed(2)+" m · 朝"+bearing(s.az+PI));
+  if(advanced){
+   out+="\n"+(h===12?"極晝":!h?"極夜":"日出 "+clock(12-h)+"　日落 "+clock(12+h))+"　白晝 "+(2*h).toFixed(2)+" 小時";
+   out+="\n四季比較（晝／夜，小時）";
+   seasons.forEach((n,i)=>{let v=half(dates[i])*2;out+="\n"+n+"　"+v.toFixed(2)+" ／ "+(24-v).toFixed(2)})
+  }
+  tip(msg||(!h?"這裡整天看不到太陽，換個日期或往赤道移。":!up?"現在是夜晚，按正午或拖橘線找太陽。":"沿橘線拖動太陽，比較早上和下午的影子。"));
+  return [out,day===172&&time===6&&lat===25,day===355&&time===12&&lat===25,day===79&&lat===0&&time===12]
+ }
+});
+function follow(x,y){
+ if(!dragging)return;
+ let best=Infinity,t=0;
+ for(let i=0;i<288;i++){
+  const s=sun(i/12),d=dist(x,y,...s.xy);
+  if(s.alt>=-1e-7&&d<best){best=d;t=i/12}
+ }
+ if(best>43)msg="請沿著橘線拖動，極夜時請先換日期。";else update(t)
+}
+gesture((x,y)=>{dragging=x<290;if(!dragging)msg="請拖左邊天空圖上的橘線。";follow(x,y)},follow,(x,y)=>{follow(x,y);dragging=false});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

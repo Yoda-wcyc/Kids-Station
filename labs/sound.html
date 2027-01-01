@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>聲音與波動</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="6"></script><script>
+"use strict";
+
+let hz=300,amp=45,running=1,time=0,lastTick=0,saved=null,audioContext,voice,notice=""
+const speed=343
+function quiet(){
+ if(voice){voice.gain.gain.cancelScheduledValues(audioContext.currentTime);voice.gain.gain.setTargetAtTime(0,audioContext.currentTime,0.008);voice=null}
+}
+async function listen(freq,level){
+ try{
+  audioContext??=new AudioContext()
+  await audioContext.resume()
+  quiet()
+  const osc=audioContext.createOscillator(),gain=audioContext.createGain(),now=audioContext.currentTime
+  osc.frequency.value=freq
+  gain.gain.setValueAtTime(0,now)
+  gain.gain.linearRampToValueAtTime(level*0.0007,now+0.025)
+  gain.gain.setValueAtTime(level*0.0007,now+1.35)
+  gain.gain.linearRampToValueAtTime(0,now+1.45)
+  osc.connect(gain).connect(audioContext.destination)
+  osc.start();osc.stop(now+1.5)
+  voice={osc,gain,end:now+1.3};notice=""
+ }catch{notice="這台裝置無法發聲，仍可看波形。"}
+ refresh()
+}
+function change(f,v){
+ hz=f;amp=v
+ if(voice){
+  voice.osc.frequency.setTargetAtTime(f,audioContext.currentTime,0.01)
+  if(audioContext.currentTime<voice.end)voice.gain.gain.setTargetAtTime(v*0.0007,audioContext.currentTime,0.01)
+ }
+}
+function render(){
+ bg("#eef8ff")
+ const phase=(x,f)=>2*PI*f*((x-36)/204/speed-time)
+ label("空氣粒子　•　慢動作",149,24,ink,19);label("聲波往右 →",392,24,blue,19)
+ for(let i=0;i<61;i++){
+  const x=36+6.8*i,dx=-amp*0.01*0.60*204*speed/(2*PI*hz)*sin(phase(x,hz))
+  for(let j=0;j<5;j++)dot(x+dx,52+16*j,i===30?4:2.4,i===30?red:blue)
+ }
+ line([[36,146],[444,146]],ink,2)
+ for(let j=0;j<3;j++){
+  line([[36+j*204,141],[36+j*204,151]],ink,2)
+  label(j+" m",36+j*204,166,ink,18)
+ }
+ label(saved?"聲壓　藍：現在　紫：記下的波":"聲壓變化　•　紅點左右振動",240,199,ink,19)
+ line([[36,268],[444,268]],"#9ab6ce",2)
+ function curve(f,v,col){
+  const pts=[]
+  for(let x=36;x<=444;x++)pts.push([x,268-0.51*v*cos(phase(x,f))])
+  line(pts,col,4)
+ }
+ if(saved){ctx.setLineDash([7,6]);curve(saved.f,saved.v,"#8844b0");ctx.setLineDash([])}
+ curve(hz,amp,blue)
+}
+function tick(t){
+ if(running&&t-lastTick>=32){
+  time+=Math.min(60,t-lastTick)/1000000
+  render()
+ }
+ if(t-lastTick>=32)lastTick=t
+ requestAnimationFrame(tick)
+}
+lab({
+ hint:"拖動畫面，左右改音高，上下改振幅。",
+ tasks:["把頻率調到 600 Hz","把振幅降到 20% 以下","記下波形，再把頻率調成兩倍"],
+ help:"先調低裝置音量。按「聽現在」聽一小段。頻率是每秒振動的次數，越快音越高。頻率相同時，振幅越大，通常聽起來越大聲。藍線畫出各地的聲壓變化，線越高的地方，空氣越密。找找看，兩個相鄰波峰隔多遠？",
+ controls(c,r){
+  c("短音試聽",["聽現在","停止發聲"],()=>-1,i=>i?quiet():listen(hz,amp))
+  r("音高 · 頻率",150,900,10,()=>hz,v=>change(v,amp),v=>v+" Hz")
+  r("聲壓振幅",5,100,5,()=>amp,v=>change(hz,v),v=>v+"%")
+  c("波形比較",["記下波形","聽記下的波","清除比較"],()=>-1,i=>{
+   if(!i)saved={f:hz,v:amp}
+   else if(i===1){if(saved)listen(saved.f,saved.v);else notice="請先記下波形。"}
+   else saved=null
+   if(i!==1)notice=""
+  })
+  c("慢動作",["暫停","播放","走一步"],()=>running,i=>{
+   running=+(i===1);if(i===2)time+=1/(hz*12)
+  })
+ },
+ drag(dx,dy){change(clamp(hz+round(dx)*10,150,900),clamp(amp-round(dy)*5,5,100))},
+ draw(){
+  render()
+  let msg=advanced?"20°C 空氣中，波速約 343 m/s，波長約 "+(speed/hz).toFixed(2)+" m，週期約 "+(1000/hz).toFixed(2)+" ms。":"兩公尺內的波峰越多，音越高。拖動圖，左右調音高、上下調強弱。"
+  if(saved)msg+="　記下了 "+saved.f+" Hz、"+saved.v+"%。"+(advanced?"波長約 "+(speed/saved.f).toFixed(2)+" m。":"")
+  return [notice||msg,hz===600,amp<20,saved&&hz===2*saved.f]
+ }
+})
+requestAnimationFrame(tick)
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

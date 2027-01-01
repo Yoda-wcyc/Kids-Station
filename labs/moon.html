@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>月亮變臉記</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="4"></script>
+<script>
+"use strict";
+const dist=(x,y,a,b)=>Math.hypot(x-a,y-b);
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ stage.onpointermove=e=>{if(e.pointerId===id)run(move,e)};
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+function halo(x,y,r,c){
+ const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c+"00");dot(x,y,r,g)
+}
+const names=["新月（朔）","眉月","上弦月","盈凸月","滿月（望）","虧凸月","下弦月","殘月"];
+let angle=45,nodeAngle=90,message="",moving=false;
+const phaseIndex=()=>angle%90===0?angle/45:2*Math.floor(angle/90)+1;
+function setAngle(v){
+ angle=(round(v)+360)%360;message=""
+}
+function lunarDay(age){
+ const d=Math.floor(age)+1,digit="〇一二三四五六七八九十";
+ return d<=10?"初"+digit[d]:d<20?"十"+digit[d-10]:d===20?"二十":d<30?"廿"+digit[d-20]:"三十"
+}
+// 以可見圓盤的每一條水平弦，找出受光的範圍。
+function disk(x,y,r,deg){
+ dot(x,y,r,"#334461","#adcbee",2);
+ const side=deg<=180?1:-1;
+ ctx.save();ctx.translate(x,y);ctx.scale(side,1);
+ ctx.beginPath();
+ for(let i=0;i<=180;i++)ctx.lineTo(r*sin(i*rad),-r*cos(i*rad));
+ for(let i=180;i>=0;i--)ctx.lineTo(r*sin(i*rad)*cos(deg*rad),-r*cos(i*rad));
+ ctx.closePath();ctx.clip();
+ const grad=ctx.createRadialGradient(0,0,1,0,0,r);
+ grad.addColorStop(0,"#fffcec");grad.addColorStop(1,"#efce90");dot(0,0,r,grad);
+ for(const [a,b,s] of [[-.4,-.3,.2],[.24,.4,.13],[.55,-.3,.15],[-.2,.65,.12],[.36,-.6,.08],[-.67,.24,.1]])dot(a*r,b*r,s*r,"#83674a28");
+ ctx.restore()
+}
+lab({
+ hint:"沿左邊的圓圈拖動月球，右邊看亮面",
+ help:"從北方俯看，月球逆時針繞地球。陽光從右邊來。右圖北方朝上，顯示一般月相，沒有畫出食的遮光。從朔到下次朔平均約 29.53 天。朔當天是初一，這裡從初一零時估算，實際日期可能不同。月球軌道有點斜，穿過地球公轉平面的地方叫交點。朔或望又靠近交點，才可能發生食。改交點方向來比較不同月份。",
+ tasks:["拖到上弦月，讓右半邊亮","找到滿月，讓亮面達到 100%","找出左半邊亮的下弦月"],
+ controls(choice,range){
+  range("月球走了多遠",0,359,1,()=>angle,setAngle,v=>v+"°");
+  choice("一輪月相",names,phaseIndex,i=>setAngle(i*45));
+  choice("調整時間",["退約一天","回到朔","進約一天"],()=>-1,i=>setAngle(i===1?0:angle+(i-1)*360/29.53));
+  choice("交點連線",["朝向太陽","轉開 45°","轉開 90°"],()=>nodeAngle/45,i=>{nodeAngle=i*45;message=""},$("controls"),()=>advanced);
+  range("交點方向",0,179,1,()=>nodeAngle,v=>{nodeAngle=v;message=""},v=>v+"°",()=>advanced)
+ },
+ draw(){
+  sky();
+  const a=angle*rad,x=124+92*cos(a),y=149-92*sin(a),n=nodeAngle*rad;
+  label("太空俯視",124,23,white);label("從地球看",377,23,white);
+  dot(124,149,92,"transparent","#759dc4",2);
+  if(advanced){
+   const nodes=[-1,1].map(k=>[124+k*92*cos(n),149-k*92*sin(n)]);
+   line(nodes,"#7df6c1",2);for(const p of nodes)dot(...p,7,"#7df6c1")
+  }
+  for(const b of [115,149,183]){
+   line([[286,b],[250,b]],gold);line([[259,b-6],[250,b],[259,b+6]],gold)
+  }
+  label("陽光",268,86,gold,18);
+  line([[124,149],[x,y]],"#fff9",2);
+  halo(124,149,46,"#1b8ee3");disk(124,149,26,90);
+  dot(124,149,26,"#168ed3bb");line([[133,133],[142,143],[130,151],[128,164]],"#a2df95",7);
+  label("地球",124,193,white,18);
+  dot(x,y,27,"#ffffff19",gold,2);disk(x,y,19,90);
+  disk(381,145,76,angle);label(names[phaseIndex()],381,244,gold);
+  const light=(1-cos(a))*50,age=angle/360*29.53;
+  let status=names[phaseIndex()]+" · 農曆約"+lunarDay(age)+" · 亮面約 "+light.toFixed(2)+"%";
+  if(advanced){
+   const h=sin(a-n),aligned=abs(h)<.0001;
+   box(10,268,460,64,"#071e38");
+   label("側視",45,300,white,18);
+   line([[84,300],[455,300]],"#7df6c1",2);
+   dot(431,300,19,gold);dot(253,300,14,blue,white);
+   dot(253+100*cos(a),300-22*h,8,white);
+   const event=angle===0?"日食":angle===180?"月食":"";
+   status+="\n月齡約 "+age.toFixed(1)+" 天 · 看左邊的俯視圖，從地球看向太陽和月球，兩個方向相差 "+Math.min(angle,360-angle)+"°\n"+(event?(aligned?"正好對齊，可能發生"+event:abs(h)<.25?"接近交點，是否發生"+event+"不確定":"月球偏離交點，試著把綠線轉向太陽。"):"先選朔或望，再看月球是否落在綠線上。")
+  }else label(angle===0?"亮面背向地球":angle===180?"亮面朝向地球":angle<180?"亮面漸多 →":"亮面漸少 →",240,301,white);
+  tip(message||(advanced?"綠線連接兩個交點，下方是從側面看的位置。":"沿左圖圓圈拖動月球，看看哪一邊先亮。"));
+  return [status,angle===90,angle===180,angle===270]
+ }
+});
+function turn(x,y){
+ if(!moving||dist(x,y,124,149)<20)return;
+ let deg=(Math.atan2(149-y,x-124)/rad+360)%360;
+ setAngle(abs(deg-round(deg/45)*45)<3?round(deg/45)*45:deg)
+}
+gesture((x,y)=>{
+ moving=abs(dist(x,y,124,149)-92)<37&&x<250;
+ if(moving)turn(x,y);else message="請按住左圖的軌道，沿著圓圈拖。"
+},turn,(x,y)=>{turn(x,y);moving=false});
+
+// 返回已結束的活動時，讓下一位從頭開始。
+window.addEventListener("pageshow",e=>{
+ if(e.persisted&&document.querySelectorAll("li.done").length===3)location.reload()
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

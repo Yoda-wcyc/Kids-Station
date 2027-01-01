@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>骨骼肌肉運動</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+fieldset:nth-of-type(2n) button[aria-pressed=true]{background:var(--c4)}
+#level fieldset{margin:0}
+canvas{user-select:none}
+fieldset{min-inline-size:0}
+button{max-width:100%;overflow-wrap:anywhere}
+#controls fieldset:last-child{margin-bottom:0}
+#compare{padding:10px 12px;margin-top:8px;border-radius:12px;background:#edf5ff;font-size:16px}
+#compare:empty{display:none}
+@media(min-width:741px){main section:first-child{position:sticky;top:12px}}
+@media(max-width:740px){main section:first-child{position:sticky;top:0;z-index:1}}
+@media(max-height:700px), (min-width:500px) and (max-height:900px){main section:first-child{position:static}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head>
+<body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="18"></script>
+<script>
+"use strict";
+let angle=40,action=0,layer=0,wasBent=false,extended=false;
+let saved=null,play=0,frame=0;
+function pauseMotion(){
+ cancelAnimationFrame(frame);play=0
+}
+function contract(direction){
+ pauseMotion();
+ if(!direction)return;
+ play=direction;
+ let last=performance.now();
+ function tick(now){
+  if(!play)return;
+  move(angle+play*Math.min(60,now-last)*.05);
+  last=now;
+  if(angle===0&&play<0||angle===130&&play>0)pauseMotion();
+  refresh();
+  if(play)frame=requestAnimationFrame(tick)
+ }
+ frame=requestAnimationFrame(tick)
+}
+function position(a){pauseMotion();move(a)}
+function move(a){
+ a=clamp(a,0,130);
+ if(a===angle)return;
+ action=Math.sign(a-angle);angle=a;
+ if(a>=110)wasBent=true;
+ if(wasBent&&a===0)extended=true
+}
+function bone(a,b,w){
+ line([a,b],"#745a42",w+4);line([a,b],"#fff7d6",w);
+ for(let p of [a,b])dot(...p,w*.66,"#fff7d6","#745a42",2)
+}
+function belly(x,y,end,width,color,active){
+ const [u,v]=end;
+ ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(v-y,u-x));
+ const len=Math.hypot(u-x,v-y);
+ line([[0,0],[len,0]],"#83633e",9);line([[0,0],[len,0]],"#ffeabd",5);
+ ctx.beginPath();ctx.ellipse(len*.5,0,len*.38,width,0,0,2*PI);
+ ctx.fillStyle=color;ctx.fill();ctx.strokeStyle=active?ink:"#ffffff";ctx.lineWidth=active?4:2;ctx.stroke();
+ for(let h of [-.44,0,.44])line([[len*.23,h*width],[len*.77,h*width]],"#ffffff88",2);
+ ctx.restore()
+}
+lab({
+ hint:"向上拖動彎曲手肘，向下拖動伸直",
+ help:"摸摸上臂，慢慢彎曲手肘。前側的肌肉有什麼變化？再主動伸直試試。<br>按「前側收縮」或「後側收縮」，在動作中按暫停。記下姿勢，再把前臂移到另一個位置。虛線是上次的位置。<br>肘關節像門的鉸鏈。肌肉透過肌腱拉動骨頭。上臂有肱骨，前臂有橈骨和尺骨。<br>紅色的肱二頭肌幫忙屈肘，藍色的肱三頭肌幫忙伸肘。兩者作用相反，叫作拮抗肌。<br>模型只看主動彎伸，忽略重力和其他肌肉。粗框表示剛才主要出力的一方。停住時，肌肉也可能出力。",
+ tasks:["把手肘彎到 110° 以上。","從 110° 以上回到完全伸直。","只看骨頭，讓手肘彎成直角。"],
+ controls(c,r){
+  c("讓上臂肌肉出力",["前側收縮","暫停","後側收縮"],()=>1-play,i=>contract(1-i));
+  r("手肘彎曲角度",0,130,1,()=>round(angle),position,a=>a+"°");
+  c("直接擺姿勢",["伸直","直角","彎到底"],()=>[0,90,130].indexOf(angle),i=>position([0,90,130][i]));
+  c("看哪一層",["一起看","只看骨頭","突出肌肉"],()=>layer,i=>layer=i);
+  c("比較角度",["記下姿勢","清除虛線"],()=>-1,i=>{pauseMotion();saved=i?null:round(angle)});
+  $("controls").insertAdjacentHTML("beforeend",'<div id="compare"></div>')
+ },
+ drag(dx,dy){position(angle-dy*.7)},
+ draw(){
+  bg("#e5f7f4");
+  let t=angle*rad,p=angle/130;
+  const point=(l,h=0)=>[237+l*cos(t)+h*sin(t),214-l*sin(t)+h*cos(t)];
+  label("↑ 拖動彎曲　↓ 拖動伸直",240,15,ink,18);
+  ctx.setLineDash([6,7]);line([[237,214],[434,214]],"#7aa9ad",2);ctx.setLineDash([]);
+  $("compare").textContent=saved===null?"":"上次 "+saved+"°，現在 "+round(angle)+"°。"+(round(angle)===saved?"角度相同。":"比上次"+(angle>saved?"多彎了 ":"少彎了 ")+abs(round(angle)-saved)+"°。");
+  if(saved!==null){
+   const end=[237+164*cos(saved*rad),214-164*sin(saved*rad)];
+   ctx.setLineDash([7,8]);line([[237,214],end],"#647895",5);
+   dot(...end,20,"#64789520","#647895",3);ctx.setLineDash([])
+  }
+  if(angle){
+   ctx.beginPath();ctx.arc(237,214,67,-t,0);ctx.strokeStyle="#249583";ctx.lineWidth=5;ctx.stroke()
+  }
+  ctx.globalAlpha=layer===2?.22:1;
+  bone([53,214],[237,214],20);
+  for(let h of [-9,9])bone(point(5,h),point(143,h),11);
+  dot(...point(164),20,gold,ink,3);
+  dot(...point(157,-17),8,gold,ink,2);
+  ctx.globalAlpha=1;
+  if(layer!==1){
+   const front=[211-32*p,177],back=[209+14*p,251];
+   // 肌腹留在上臂，跨過手肘的肌腱接到橈骨和尺骨。
+   line([[53,177],[45,197]],"#946638",6);
+   line([[60,251],[54,230]],"#946638",6);
+   line([front,point(36,-9)],"#946638",6);
+   line([back,[247,242],point(11,9)],"#946638",6);
+   belly(53,177,front,12+13*p,"#d34d51",action>0);
+   belly(60,251,back,23-11*p,blue,action<0)
+  }
+  dot(237,214,12,gold,ink,3);
+  label(round(angle)+"°",331,249,ink,24);
+  if(layer===1){
+   label("肱骨",115,176);label("肘關節",237,257);
+   label("前臂有兩根骨頭 · 橈骨、尺骨",240,309,blue)
+  }else{
+   for(let j=0;j<2;j++){
+    let x=119+j*238,color=j?blue:red;
+    label((advanced?["肱二頭肌","肱三頭肌"]:["上臂前側","上臂後側"])[j],x,292,color,20);
+    let len=j?p:1-p;
+    line([[x-71,319],[x+71,319]],"#bfdad9",10);
+    line([[x-71,319],[x+6+65*len,319]],color,10)
+   }
+  }
+  const who=action>0?"紅色的肱二頭肌":"藍色的肱三頭肌";
+  const result=layer===1?"肱骨和前臂的骨頭在肘關節相接。前臂繞著關節轉動。":play?who+"正在縮短，手肘正在"+(play>0?"彎曲。":"伸直。"):action?(action>0?"剛才彎曲，":"剛才伸直，")+who+"縮短，拉動前臂。":"向上拖動手臂，看看哪一條肌肉變短。";
+  return [result+(advanced&&layer!==1?"這對拮抗肌中，"+(action?(action>0?"肱三頭肌":"肱二頭肌")+"被拉長。":"一條屈肘，一條伸肘。"):"")+(layer!==1?"下方色條表示相對長度。":""),wasBent,extended,layer===1&&round(angle)===90]
+ }
+});
+</script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
+</html>

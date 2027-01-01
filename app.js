@@ -1172,7 +1172,7 @@
       app.innerHTML = top('家長專區', '#home') + bar + dayTile('pgDay', '#parent/day', todayDone()) + `<nav class="pgi-grid" id="pgIcons" aria-label="家長區">${PG.map(([id, ic, name, k]) => {
         const st = pgStatus(id);
         return `<a class="pgi${id === 'photo' ? ' pgi-soon' : ''}" id="pgi-${id}" href="#parent/${id}"><span class="pgi-ic" aria-hidden="true">${KI(k, ic)}</span><b>${name}</b><small class="pgi-st">${esc(st.t)}</small>${st.dot ? '<i class="pgi-dot" role="img" aria-label="可能卡住了" title="可能卡住了"></i>' : ''}</a>`;
-      }).join('')}</nav>`;
+      }).join('')}</nav><div class="row wrap">${KidsLabs.links([28,29,30], 'parent', KidsGrades.view(), KidsLabs.band(KidsGrades.lock())).map(a => `<a class="btn" href="${a.href}">${a.i} ${esc(a.t)}</a>`).join('')}</div>`;
     } else {
       const [html, bind] = PG_CAT[g[0]](sub2);
       // 「← 回家長區」放進黏在上面的標題列：往下滑也找得到

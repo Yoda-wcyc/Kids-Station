@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>互動教具</title>
+<style>
+
+h1{margin:12px 0 22px}
+h2{display:flex;align-items:center;gap:12px}
+h2:after{content:"";flex:1;border-top:2px solid var(--line)}
+h3{margin:15px 0 10px;font-size:17px;color:var(--muted)}
+.tile{transition:transform .15s;display:block}
+.tile:hover,.tile:focus-visible{transform:translateY(-3px);border-color:var(--accent)}
+.tile span{display:block;font-size:15px;color:#185977;margin-bottom:5px}
+.grid{align-items:stretch;margin-bottom:24px}h1 small{margin-left:12px}h2{margin-top:28px}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="0"></script>
+<template id="list">
+<h1>互動教具<small></small></h1>
+<h2>數學</h2>
+<div class="grid">
+<a class="tile" style="--accent:var(--c2)" href="multiply.html"><span>02　小二～四</span>乘法練功<small>輪流拉繩，練九九乘法和進位</small></a>
+</div>
+<h2>地理</h2>
+<div class="grid">
+<a class="tile" style="--accent:var(--c1)" href="globe.html"><span>01　小五～六、七年級</span>轉轉地球儀<small>轉動地球，找出赤道和南北半球</small></a>
+</div>
+<h2>自然科學</h2>
+<h3>小三～四、九年級</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c3)" href="magnet.html"><span>03　小三～四、九年級</span>磁鐵與地磁<small>移動磁鐵，追蹤磁針的北極</small></a>
+</div>
+<h3>小四～六、國中</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c4)" href="moon.html"><span>04　小四～六、九年級</span>月亮變臉記<small>拖動月球，看農曆日期和亮面</small></a>
+<a class="tile" style="--accent:var(--c5)" href="circuit.html"><span>05　小四～六、九年級</span>立體電路工作臺<small>接上電池和燈泡，試試開關</small></a>
+<a class="tile" style="--accent:var(--c4)" href="water.html"><span>14　小四～六、九年級</span>3D 水循環<small>調整日照和冷卻程度，觀察蒸發與降雨</small></a>
+<a class="tile" style="--accent:var(--c3)" href="muscle.html"><span>18　小四～六、七年級</span>骨骼肌肉運動<small>讓上臂前側或後側收縮，疊上先前的姿勢比角度。</small></a>
+</div>
+<h3>小五～六、國中</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c1)" href="sound.html"><span>06　小五～六、八年級</span>聲音與波動<small>聽音高，找出空氣密集的地方</small></a>
+<a class="tile" style="--accent:var(--c2)" href="optics.html"><span>07　小五～六、八年級</span>光學<small>轉動光束，移動物體找像</small></a>
+<a class="tile" style="--accent:var(--c3)" href="sun.html"><span>08　小五～六、九年級</span>太陽今天走哪裡？<small>移動太陽，量一量地面影子</small></a>
+<a class="tile" style="--accent:var(--c5)" href="particles.html"><span>10　小五～六、八年級</span>受熱變化的粒子模型<small>加熱或冷卻，看粒子怎麼動</small></a>
+<a class="tile" style="--accent:var(--c1)" href="transfer.html"><span>11　小五～六、八年級</span>熱的傳播與應用<small>換材料、調厚度，比較熱傳導</small></a>
+<a class="tile" style="--accent:var(--c2)" href="terrain.html"><span>12　小五～六、九年級</span>3D 大地的變動<small>改變雨量，觀察河流侵蝕和堆積</small></a>
+<a class="tile" style="--accent:var(--c3)" href="forces.html"><span>13　小五～六、八年級</span>基礎力學<small>拉動箱子，觀察摩擦力和速度</small></a>
+<a class="tile" style="--accent:var(--c5)" href="weather.html"><span>15　小五～六、九年級</span>地面天氣圖<small>移動高低氣壓，觀察風向和氣壓</small></a>
+<a class="tile" style="--accent:var(--c1)" href="taiwan.html"><span>16　小五～六、九年級</span>臺灣天氣型態<small>換季節與風向，記下雨勢，再移開山做對照。</small></a>
+<a class="tile" style="--accent:var(--c2)" href="solution.html"><span>17　小五～六、八年級</span>水溶液偵探<small>拖入石蕊試紙，看鹽能溶多少</small></a>
+</div>
+<h3>小六、九年級</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c4)" href="zodiac.html"><span>09　小六、九年級</span>黃道十二宮<small>沿著地球和太陽的連線找天區</small></a>
+<a class="tile" style="--accent:var(--c4)" href="coil.html"><span>19　小六、九年級</span>電流磁效應與電磁鐵<small>反接電池看磁針，記下鐵片數，試著只改一個條件。</small></a>
+<a class="tile" style="--accent:var(--c5)" href="motor.html"><span>20　小六、九年級</span>電與磁應用<small>反轉馬達，逐格看受力，再轉動發電機觀察交流電壓。</small></a>
+<a class="tile" style="--accent:var(--c1)" href="spectrum.html"><span>21　小六、九年級</span>電磁波應用<small>配對七種波的用途，記下波長，算出頻率差幾倍。</small></a>
+<a class="tile" style="--accent:var(--c2)" href="lever.html"><span>22　小六、九年級</span>槓桿平衡挑戰<small>用砝碼和支點挑戰兩關平衡</small></a>
+<a class="tile" style="--accent:var(--c3)" href="wheel.html"><span>23　小六、九年級</span>輪軸<small>輪軸 ・ 換邊拉繩，比一比力和距離</small></a>
+</div>
+<h3>七年級</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c4)" href="blood.html"><span>24　七年級</span>循環系統<small>運輸 ・ 跟著血球走一圈，預測下一站</small></a>
+</div>
+<h3>八年級</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c5)" href="elements.html"><span>25　八年級</span>物質組成與週期表<small>物質組成與元素 ・ 拼原子、找同族、混合分子</small></a>
+<a class="tile" style="--accent:var(--c1)" href="heat.html"><span>26　八年級</span>溫度與熱<small>熱量與比熱 ・ 比較等量供熱，追蹤熱平衡</small></a>
+</div>
+<h3>九年級</h3>
+<div class="grid">
+<a class="tile" style="--accent:var(--c2)" href="energy.html"><span>27　九年級</span>力、運動、功與能<small>力學 ・ 改變坡度和推力，讀圖追蹤能量</small></a>
+</div>
+</template>
+<script>
+const list=$("list").content;
+for(const a of list.querySelectorAll(".tile")){
+ const n=KidsLabs.items.findIndex(x=>x && x[0]+".html"===a.getAttribute("href"));
+ if(!KidsLabs.allowed(n,labBand)){a.remove();continue}
+ const span=a.querySelector("span");
+ if(labBand)span.textContent=span.textContent.split("、")[labBand==="J" && span.textContent.includes("、")?1:0];
+ const junior=labBand==="J" || (!labBand && n!==2 && KidsGrades.view().startsWith("J"));
+ a.setAttribute("href",a.getAttribute("href")+(labSubject?"?from="+labSource:"")+(junior?"#junior":""));
+}
+for(const g of list.querySelectorAll(".grid")){
+ const heading=g.previousElementSibling;
+ if(!g.childElementCount){heading.remove();g.remove()}
+ else if(labBand && heading.tagName==="H3")heading.remove();
+}
+list.querySelector("h1 small").textContent="共 "+list.querySelectorAll(".tile").length+" 項";
+document.body.innerHTML='<nav><a href="'+labBack+'">'+KidsTheme.icon("home","🏠")+' 回學習站</a></nav>';
+document.body.append(list);
+document.body.insertAdjacentHTML("beforeend",foot);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

@@ -1,0 +1,262 @@
+[
+  {
+    "no": 1,
+    "file": "globe.html",
+    "name": "轉轉地球儀",
+    "subject": "地理",
+    "grade": "小五～六、七年級",
+    "unit": "半球、經緯度、晝夜、四季直射點與理想時區"
+  },
+  {
+    "no": 2,
+    "file": "multiply.html",
+    "name": "乘法練功",
+    "subject": "數學",
+    "grade": "小二～四",
+    "unit": "乘法"
+  },
+  {
+    "no": 3,
+    "file": "magnet.html",
+    "name": "磁鐵與地磁",
+    "subject": "自然",
+    "grade": "小三～四、九年級",
+    "unit": "磁力"
+  },
+  {
+    "no": 4,
+    "file": "moon.html",
+    "name": "月亮變臉記",
+    "subject": "自然科學",
+    "grade": "小四～六、九年級",
+    "unit": "月相、農曆日期與日月食條件"
+  },
+  {
+    "no": 5,
+    "file": "circuit.html",
+    "name": "立體電路工作臺",
+    "subject": "自然科學",
+    "grade": "小四～六、九年級",
+    "unit": "拖線、短路、串並聯與歐姆定律"
+  },
+  {
+    "no": 6,
+    "file": "sound.html",
+    "name": "聲音與波動",
+    "subject": "自然",
+    "grade": "小五～六、八年級",
+    "unit": "聲音"
+  },
+  {
+    "no": 7,
+    "file": "optics.html",
+    "name": "光學",
+    "subject": "自然",
+    "grade": "小五～六、八年級",
+    "unit": "光"
+  },
+  {
+    "no": 8,
+    "file": "sun.html",
+    "name": "太陽今天走哪裡？",
+    "subject": "自然科學",
+    "grade": "小五～六、九年級",
+    "unit": "太陽視軌跡、影長、公轉與四季晝夜"
+  },
+  {
+    "no": 9,
+    "file": "zodiac.html",
+    "name": "黃道十二宮",
+    "subject": "自然",
+    "grade": "小六、九年級",
+    "unit": "星空"
+  },
+  {
+    "no": 10,
+    "file": "particles.html",
+    "name": "受熱變化的粒子模型",
+    "subject": "自然",
+    "grade": "小五～六、八年級",
+    "unit": "物質三態"
+  },
+  {
+    "no": 11,
+    "file": "transfer.html",
+    "name": "熱的傳播與應用",
+    "subject": "自然科學",
+    "grade": "國小五～六年級、國中八年級",
+    "unit": "傳熱"
+  },
+  {
+    "no": 12,
+    "file": "terrain.html",
+    "name": "3D 大地的變動",
+    "subject": "自然科學",
+    "grade": "國小五～六年級、國中九年級",
+    "unit": "地表變動"
+  },
+  {
+    "no": 13,
+    "file": "forces.html",
+    "name": "基礎力學",
+    "subject": "自然科學",
+    "grade": "國小五～六年級、國中八年級",
+    "unit": "力與運動"
+  },
+  {
+    "no": 14,
+    "file": "water.html",
+    "name": "3D 水循環",
+    "subject": "自然科學",
+    "grade": "國小四～六年級、國中九年級",
+    "unit": "水循環"
+  },
+  {
+    "no": 15,
+    "file": "weather.html",
+    "name": "地面天氣圖",
+    "subject": "自然科學",
+    "grade": "國小五～六年級、國中九年級",
+    "unit": "天氣圖"
+  },
+  {
+    "no": 16,
+    "file": "taiwan.html",
+    "name": "臺灣天氣型態",
+    "subject": "自然科學",
+    "grade": [
+      "小五～六",
+      "九年級"
+    ],
+    "unit": "季風",
+    "description": "換季節與風向，記下雨勢，再移開山做對照。"
+  },
+  {
+    "no": 17,
+    "file": "solution.html",
+    "name": "水溶液偵探",
+    "subject": "自然科學",
+    "grade": "小五～六、八年級",
+    "unit": "溶解、重量百分濃度、石蕊、pH 與指示劑"
+  },
+  {
+    "no": 18,
+    "file": "muscle.html",
+    "name": "骨骼肌肉運動",
+    "subject": "自然科學",
+    "grade": [
+      "小四～六",
+      "七年級"
+    ],
+    "unit": "運動系統",
+    "description": "讓上臂前側或後側收縮，疊上先前的姿勢比角度。"
+  },
+  {
+    "no": 19,
+    "file": "coil.html",
+    "name": "電流磁效應與電磁鐵",
+    "subject": "自然科學",
+    "grade": [
+      "小六",
+      "九年級"
+    ],
+    "unit": "電磁鐵",
+    "description": "反接電池看磁針，記下鐵片數，試著只改一個條件。"
+  },
+  {
+    "no": 20,
+    "file": "motor.html",
+    "name": "電與磁應用",
+    "subject": "自然科學",
+    "grade": [
+      "小六",
+      "九年級"
+    ],
+    "unit": "電磁應用",
+    "description": "反轉馬達，逐格看受力，再轉動發電機觀察交流電壓。"
+  },
+  {
+    "no": 21,
+    "file": "spectrum.html",
+    "name": "電磁波應用",
+    "subject": "自然科學",
+    "grade": [
+      "小六",
+      "九年級"
+    ],
+    "unit": "波",
+    "description": "配對七種波的用途，記下波長，算出頻率差幾倍。"
+  },
+  {
+    "no": 22,
+    "file": "lever.html",
+    "name": "槓桿平衡挑戰",
+    "subject": "自然科學",
+    "grade": "小六、九年級",
+    "unit": "等臂天平、支點、力臂與力矩"
+  },
+  {
+    "no": 23,
+    "file": "wheel.html",
+    "name": "輪軸",
+    "subject": "自然科學",
+    "grade": "小六、九年級",
+    "unit": "輪軸"
+  },
+  {
+    "no": 24,
+    "file": "blood.html",
+    "name": "循環系統",
+    "subject": "自然科學",
+    "grade": "七年級",
+    "unit": "運輸"
+  },
+  {
+    "no": 25,
+    "file": "elements.html",
+    "name": "物質組成與週期表",
+    "subject": "自然科學",
+    "grade": "八年級",
+    "unit": "物質組成與元素"
+  },
+  {
+    "no": 26,
+    "file": "heat.html",
+    "name": "溫度與熱",
+    "subject": "自然科學",
+    "grade": "八年級",
+    "unit": "熱量與比熱"
+  },
+  {
+    "no": 27,
+    "file": "energy.html",
+    "name": "力、運動、功與能",
+    "subject": "自然科學",
+    "grade": "九年級",
+    "unit": "力學"
+  },
+  {
+    "no": 28,
+    "file": "seats.html",
+    "name": "座位表",
+    "subject": "老師和家長工具",
+    "grade": "小一～九年級",
+    "unit": "班級經營"
+  },
+  {
+    "no": 29,
+    "file": "tags.html",
+    "name": "名牌",
+    "subject": "老師和家長工具",
+    "grade": "小一～九年級",
+    "unit": "班級經營"
+  },
+  {
+    "no": 30,
+    "file": "schedule.html",
+    "name": "課表與行程表",
+    "subject": "老師和家長工具",
+    "grade": "小一～九年級",
+    "unit": "時間管理"
+  }
+]

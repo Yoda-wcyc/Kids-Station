@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>座位表</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+input,select,textarea{font:inherit;color:inherit;background:white;border:2px solid var(--line);border-radius:10px;width:100%;min-height:44px;padding:4px}
+.row>label{flex:1 1 105px}
+.row{margin:8px 0}
+.primary{background:var(--c1);border-color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+#work{padding:12px}
+#work h2{margin-top:0}
+@media print{nav,aside,details,footer,header .row,.tools,#result{display:none!important}body{background:white;padding:0}main{display:block}#work{border:none;box-shadow:none}*{print-color-adjust:exact}}
+
+#room{display:grid;gap:5px;margin:12px 0}
+#room button{padding:2px 0;min-height:60px;border:2px solid transparent;box-shadow:none;touch-action:none;font-size:20px;line-height:1.25;border-radius:10px}
+#room small{display:block;font-size:12px;color:inherit}
+#room button.fixed{border-color:var(--ink);border-style:dashed}
+#room button[aria-pressed=true],#room button.over{outline:3px solid #1655a0;outline-offset:0}
+#desk{text-align:center;background:#25564e;color:white;border-radius:8px;padding:6px;margin:auto;width:65%;letter-spacing:5px}
+#layout.reverse{display:flex;flex-direction:column-reverse}
+@media(max-width:400px){#work{padding:7px}#room{gap:4px}}
+
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="28"></script>
+<header><h1>座位表</h1><div class="row"><button id="junior">國小</button><button id="senior">國中</button><button id="print">列印</button></div></header>
+<main><section id="work"><div class="row tools"><button id="swap">換位</button><button id="lock">固定／解開</button><button id="flip">換視角</button></div>
+<div id="layout"><div id="desk">講臺</div><div id="room"></div></div>
+<p id="summary"></p><div id="result" role="status"></div></section>
+<aside><section><h2>安排教室</h2>
+<div class="row"><label>橫排數<input id="rows" type="number" min="1" max="10" value="5"></label><label>每排座位<input id="cols" type="number" min="1" max="6" value="5"></label></div>
+<label>人數（從 1 號開始）<input type="number" id="people" min="1" max="60" value="24"></label>
+<div class="row"><button id="build" class="primary">依序重排</button><button id="random">抽座位</button><button id="undo">復原</button></div>
+<label><span id="label"></span><select id="style"></select></label>
+<small>重排會解除固定。抽座位會保留固定的位置。</small></section>
+<section style="margin-top:14px"><h2>試試看 <small id="progress">0 / 3</small></h2><ul aria-live="polite"><li>○ 交換兩個座號</li><li>○ 固定一個座號</li><li>○ 保留固定的座號抽座位</li></ul></section>
+<details><summary>怎麼玩？</summary><p>拖一個座號到另一格‍‍⁠‍⁠‍‍⁠‍‍‍⁠⁠‍‍⁠‍⁠‍‍⁠⁠⁠‍‍‍‍‍⁠‍⁠‍，或依序點兩格。空位也能換。選「固定／解開」再點座位，虛線框代表已固定。國小用顏色分組，國中依位置分區。換視角可以從講臺看全班。</p></details></aside></main>
+<script>
+document.body.insertAdjacentHTML("afterbegin",nav);
+document.body.insertAdjacentHTML("beforeend",foot);
+$("print").onclick=()=>window.print();
+function report(message){$("result").textContent=message}
+function finish(i){
+ const item=document.querySelectorAll("li")[i];
+ if(item.className)return;
+ item.className="done";item.textContent="✓ 完成　"+item.textContent.slice(2);
+ $("progress").textContent=document.querySelectorAll(".done").length+" / 3";
+}
+function levels(){
+ if(labBand)$(labBand==="J"?"junior":"senior").hidden=true;
+ $("junior").setAttribute("aria-pressed",!advanced);
+ $("senior").setAttribute("aria-pressed",advanced);
+}
+$("junior").onclick=()=>setMode(false);
+$("senior").onclick=()=>setMode(true);
+let rows=5,cols=5,people=24,places=Array.from({length:25},(_,i)=>(i+1)%25);
+let locked=new Set(),pick=null,locking=false,flipped=false;
+const historyStack=[];
+function save(){
+ historyStack.push({rows,cols,people,places:places.slice(),locked:new Set(locked)});
+ if(historyStack.length>50)historyStack.shift();
+}
+function render(message){
+ const room=$("room");
+ room.style.gridTemplateColumns="repeat("+cols+",1fr)";
+ room.replaceChildren();
+ $("layout").className=flipped?"reverse":"";
+ $("swap").setAttribute("aria-pressed",!locking);
+ $("lock").setAttribute("aria-pressed",locking);
+ $("undo").disabled=!historyStack.length;
+ const width=+$("style").value;
+ for(let j=0;j<places.length;j++){
+  const i=flipped?places.length-1-j:j,r=Math.floor(i/cols),c=i%cols;
+  const group=advanced? Math.floor(width===1?r*3/rows:c*3/cols):
+   Math.floor(r/2)*Math.ceil(cols/width)+Math.floor(c/width);
+  const name=advanced?(width===1?["前區","中區","後區"]:["左區","中區","右區"])[group]:(group+1)+"組";
+  const b=document.createElement("button"),fixed=locked.has(i);
+  b.dataset.pos=i;b.className=fixed?"fixed":"";
+  b.setAttribute("aria-pressed",pick===i);
+  b.style.background=places[i]?"var(--c"+(group%5+1)+")":"#edf1f4";
+  b.innerHTML=(places[i]||"空")+"<small>"+(fixed?"鎖":"")+name+"</small>";
+  b.setAttribute("aria-label","第"+(r+1)+"排第"+(c+1)+"位，"+(places[i]?places[i]+"號":"空位")+name+(fixed?"已固定":""));
+  room.append(b);
+ }
+ $("summary").textContent=(flipped?"講臺":"學生")+"視角 · "+people+" 人 · "+(places.length-people)+" 空位 · 固定 "+locked.size+" 格";
+ report(message);
+}
+function exchange(a,b){
+ pick=null;
+ if(locking||locked.has(a)||locked.has(b))return render("請先解開固定，再用換位。");
+ if(a===b||places[a]===places[b])return render("已取消選取。");
+ save();
+ if(places[a]&&places[b])finish(0);
+ [places[a],places[b]]=[places[b],places[a]];
+ render("已交換位置。");
+}
+function choose(i){
+ if(locking){
+  save();
+  if(locked.has(i))locked.delete(i);
+  else{locked.add(i);if(places[i])finish(1)}
+  render(locked.has(i)?"已固定。":"已解開。");
+ }else if(locked.has(i))report("這格已固定。");
+ else if(pick===null){pick=i;render("再點一格交換位置。")}
+ else exchange(pick,i);
+}
+$("build").onclick=()=>{
+ const [r,c,n]=["rows","cols","people"].map(id=>$(id).valueAsNumber);
+ if(!["rows","cols","people"].every(id=>$(id).reportValidity()))return;
+ if(![r,c,n].every(Number.isInteger)||n>r*c)return report("請填整數，人數不能超過座位數。");
+ save();rows=r;cols=c;people=n;pick=null;locked.clear();
+ places=Array.from({length:r*c},(_,i)=>i<n?i+1:0);render("已依座號排好。");
+};
+$("random").onclick=()=>{
+ const free=places.map((_,i)=>i).filter(i=>!locked.has(i));
+ if(free.length<2||!free.some(i=>places[i]))return report("請多解開幾格，讓座號有地方移動。");
+ save();pick=null;
+ for(let j=free.length-1;j>0;j--){
+  const a=free[j],b=free[Math.floor(Math.random()*(j+1))];
+  [places[a],places[b]]=[places[b],places[a]];
+ }
+ if([...locked].some(i=>places[i]))finish(2);
+ render("抽好了！固定的位置都沒動。");
+};
+$("undo").onclick=()=>{
+ if(!historyStack.length)return;
+ ({rows,cols,people,places,locked}=historyStack.pop());
+ $("rows").value=rows;$("cols").value=cols;$("people").value=people;pick=null;
+ render("已回到上一步。");
+};
+$("lock").onclick=()=>{locking=true;pick=null;render("點座位固定或解開。")};
+$("swap").onclick=()=>{locking=false;pick=null;render("點兩格或拖曳換位。")};
+$("flip").onclick=()=>{flipped=!flipped;render("已換視角，座位沒有改變。")};
+$("style").onchange=()=>render("顏色已更新。");
+function setMode(value){
+ if(labBand && value !== (labBand==="J"))return;
+ advanced=value;levels();pick=null;
+ $("label").textContent=value?"分區方向（學生視角）":"小組大小";
+ $("style").replaceChildren(...(value?["前、中、後","左、中、右"]:["兩人一組","四人一組","六人一組"]).map((t,i)=>new Option(t,i+1)));
+ $("style").value=value?1:2;
+ render(locking?"點座位固定或解開。":"拖一個座號，或點兩格換位。");
+}
+function enableMove(board,activate,move){
+ // 避免快速拖曳結束後，瀏覽器將緊接的點按視為停止慣性捲動。
+ board.addEventListener("touchmove",e=>{
+  if(e.cancelable&&e.touches.length===1&&e.target.closest("button[data-pos]"))e.preventDefault();
+ },{passive:false});
+ let start,suppress=false;
+ board.onpointerdown=e=>{
+  const b=e.target.closest("[data-pos]");
+  if(!b||e.button!==0)return;
+  suppress=false;start={b,x:e.clientX,y:e.clientY,id:e.pointerId};
+  b.setPointerCapture(e.pointerId);
+ };
+ board.onpointermove=e=>{
+  if(!start||e.pointerId!==start.id)return;
+  if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){
+   start.dragging=true;start.b.style.opacity=".5";
+   board.querySelector(".over")?.classList.remove("over");
+   document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-pos]")?.classList.add("over");
+  }
+ };
+ function clear(){
+  if(start)start.b.style.opacity="";
+  board.querySelector(".over")?.classList.remove("over");start=null;
+ }
+ board.onpointercancel=clear;
+ board.onpointerup=e=>{
+  if(!start||start.id!==e.pointerId)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-pos]");
+  const {b,dragging}=start;clear();suppress=dragging;
+  if(dragging&&target&&target!==b)move(+b.dataset.pos,+target.dataset.pos);
+ };
+ board.onclick=e=>{
+  if(e.detail&&suppress)return;
+  const b=e.target.closest("[data-pos]");
+  if(b)activate(+b.dataset.pos);
+ };
+}
+enableMove($("room"),choose,exchange);setMode(advanced);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

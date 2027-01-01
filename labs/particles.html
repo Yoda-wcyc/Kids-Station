@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>受熱變化的粒子模型</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="10"></script><script>
+"use strict";
+
+let wasSteam=false
+let step=35,direction=0,clock=0,freeze=0,track=1,previous=0,elapsed=0
+const phases=["冰","冰和水","液態水","水和水蒸氣","水蒸氣"]
+const energy=[0,41.8,374.8,793.4,3053.4,3093.6],temps=[-20,0,0,100,100,120]
+function state(){
+ const i=step===100?0:step===300?2:Math.min(4,Math.floor(step/100)),t=step/100-i
+ const temperature=temps[i]+(temps[i+1]-temps[i])*t
+ const heat=energy[i]+(energy[i+1]-energy[i])*t
+ const ice=i===1?clamp(round(36*(1-t)),1,35):i===0?36:0,gas=i===3?clamp(round(36*t),1,35):i===4?36:0
+ return {i,t,temperature,heat,ice,gas}
+}
+function setStep(v){step=clamp(v,0,500);direction=0}
+function bounce(z){return 1-abs(z%2-1)}
+function paint(){
+ const {i,temperature,heat,ice,gas}=state()
+ const liquid=36-ice-gas
+ bg("#f1f9ff")
+ label("純水 · 1 大氣壓",110,24,ink,19)
+ label(+temperature.toFixed(1)+" °C",356,24,temperature>50?red:blue,25)
+ ctx.fillStyle="#ffffff";ctx.fillRect(26,49,428,192)
+ const floor=229,depth=liquid*2.25,top=floor-depth
+ if(liquid){
+  ctx.fillStyle="#b5e6ff";ctx.fillRect(26,top,428,241-top)
+ }
+ line([[26,49],[26,241],[454,241],[454,49]],"#577791",5)
+ const positions=[]
+ for(let j=0;j<36;j++){
+  let x,y,col
+  if(j<ice){
+   x=48+(j%12)*35+1.8*sin(clock*9+j)
+   y=top-9-Math.floor(j/12)*34+1.8*cos(clock*10+j)
+   col="#ade9f4"
+  }else if(j<36-gas){
+   x=41+398*bounce(j*0.618+clock*(0.054+0.006*(j%5)))
+   y=floor-(depth-1)*bounce(j*0.414+clock*(0.29+0.02*(j%7)))
+   col="#48b2ef"
+  }else{
+   x=40+400*bounce(j*0.373+clock*(0.35+j%6*0.08))
+   y=62+(top-74)*bounce(j*0.57+clock*(0.8+j%5*0.17))
+   col="#ffa56e"
+  }
+  positions.push({x,y,col})
+ }
+ // Separate nearby liquid dots for legibility within their layer.
+ for(let n=0;n<5;n++)for(let j=ice;j<36-gas;j++)for(let k=j+1;k<36-gas;k++){
+  const a=positions[j],b=positions[k],dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||0.001
+  if(d>=18)continue
+  for(const [o,s] of [[a,1],[b,-1]]){
+   o.x=clamp(o.x+s*dx*(18-d)/d/2,39,441)
+   o.y=clamp(o.y+s*dy*(18-d)/d/2,Math.min(top+8,floor),floor)
+  }
+ }
+ positions.forEach(({x,y,col},j)=>dot(x,y,8,col,ink,1.5))
+ if(track){
+  const {x,y}=positions[17];dot(x,y,9,gold,red,3)
+ }
+ if(advanced){
+  const pt=(q,t)=>[36+q*403/energy[5],309-(t+20)*0.35]
+  line(energy.map((v,j)=>pt(v,temps[j])),blue,3)
+  dot(...pt(heat,temperature),6,red)
+  label("溫度 ↑　　　　累計淨吸熱量 →",240,326,ink,18)
+ }else{
+  label("冰 "+ice+"　水 "+liquid+"　水蒸氣 "+gas,240,272)
+  label(track?"追蹤黃點，看它怎麼動":"每顆圓點代表一個水分子",240,312,blue,19)
+ }
+}
+function animate(t){
+ const dt=Math.min(80,t-previous)
+ if(dt>=32){
+  previous=t
+  if(!freeze)clock+=dt*0.001*sqrt((state().temperature+273.15)/273.15)
+  if(direction){
+   elapsed+=dt
+   if(elapsed>=80){
+    elapsed-=80;step=clamp(step+direction,0,500)
+    if(step===0||step===500)direction=0
+    refresh()
+   }else paint()
+  }else if(!freeze)paint()
+ }
+ requestAnimationFrame(animate)
+}
+lab({
+ hint:"按加熱或冷卻，也能左右拖動，觀察水的三態。",
+ tasks:["讓冰和液態水各有 18 個水分子","讓水和水蒸氣同時出現","從水蒸氣冷卻回冰（先到最右端，再回最左端）"],
+ help:"各階段用一樣長的滑桿區段，方便慢慢看。加熱進度不代表時間。冰裡的分子在原位附近振動，液態水裡能互相滑過，水蒸氣會散開。圓點顏色只標示狀態。這裡只看主要的變化，省略沸騰前的蒸發。國中圖的橫軸才是吸收的熱量。",
+ controls(c,r){
+  c("改變熱量",["冷卻","停止","加熱"],()=>direction+1,i=>{direction=i-1;freeze=0})
+  r("變化進度",0,500,1,()=>step,setStep,()=>phases[state().i])
+  c("跳到指定狀態",["冰","冰水共存","水","水和水蒸氣","水蒸氣"],()=>[0,150,250,350,500].indexOf(step),i=>setStep([0,150,250,350,500][i]))
+  c("觀察粒子",["全部","追蹤一顆"],()=>track,i=>track=i)
+  c("",["定格","繼續運動"],()=>1-freeze,i=>{freeze=1-i;if(freeze)direction=0})
+ },
+ drag(dx){setStep(round(step+dx*1.25))},
+ draw(){
+  const {i,ice,gas,heat,t}=state()
+  if(step===500)wasSteam=true
+  paint()
+  const phase=i===1?(direction<0?"凝固":"熔化"):i===3?(direction<0?"凝結":"沸騰"):""
+  let msg=phases[i]+"。"+(phase?(direction?phase+"中，":"兩種狀態共存，")+"溫度維持在 "+temps[i]+"°C。":["在固定位置附近振動。","","分子能互相滑過。","","分子分散到各處。"][i])
+  if(advanced)msg+="每公斤從 −20°C 起算，淨吸熱約 "+heat.toFixed(1)+" kJ。"+(phase?(i===1?"液態":"氣態")+"占 "+round(t*100)+"%。":"")
+  return [msg,ice===18,gas>0&&gas<36,wasSteam&&step===0]
+ }
+})
+requestAnimationFrame(animate)
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

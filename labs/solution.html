@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>水溶液偵探</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="17"></script>
+<script>
+"use strict";
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ stage.onpointermove=e=>{if(e.pointerId===id)run(move,e)};
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function wash(a,b){
+ const g=ctx.createLinearGradient(0,0,0,340);g.addColorStop(0,a);g.addColorStop(1,b);bg(g)
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+const samples=["純水／食鹽水","稀鹽酸","稀氫氧化鈉溶液"];
+let success=false;
+let sample=0,water=100,salt=0,dose=1,indicator=0,tested=0,msg="",held=-1,point;
+const colors=["#cb384e","#1969bf"];
+function clean(){tested=0;msg="";held=-1}
+function test(i){
+ held=-1;
+ const changed=sample===1&&i===1||sample===2&&i===0;
+ msg=changed?"試紙末端變"+(i?"紅":"藍")+"了！再拿另一種試紙比一比。":tested&1<<i?"這張已測過，換另一張或換一杯。":"這張沒變色，再用另一種試紙確認。";
+ tested|=1<<i;
+ if(tested===3)msg=sample?"兩種都測過了，換一杯比較看看。":"兩張都沒有變色，這杯呈中性。"
+}
+function add(n){
+ clean();
+ if(sample){
+  if(dose===5)msg="已達這杯的上限，請加水或重新配製。";
+  else dose=Math.min(5,dose+n)
+ }else{
+  if(salt===100)msg="已加到 100 克，請增加水量或清空。";
+  salt=Math.min(100,salt+n)
+ }
+}
+function chemistry(){
+ const dissolved=Math.min(salt,water*36/100),rest=salt-dissolved;
+ // 強酸及強鹼採固定莫耳數，以水量估計溶液體積。
+ const molarity=dose*.1/water;
+ const ph=sample===0?7:sample===1?-Math.log10(molarity):14+Math.log10(molarity);
+ return {ph,molarity,dissolved,rest,percent:100*dissolved/(water+dissolved)}
+}
+function strip(i,x,y,wet,surface){
+ box(x-18,y-63,36,126,ink,5);box(x-15,y-60,30,120,colors[i],3);
+ if(wet)box(x-15,surface,30,y+60-surface,colors[sample?sample-1:i],2)
+ box(x-12,y-55,24,28,white,4);label(i?"藍":"紅",x,y-40,ink,18);
+}
+function bench(s){
+ wash("#dcf5ff","#fff5dd");
+ box(0,274,480,70,"#b8dacd");box(0,274,480,7,"#6caa9c");
+ const level=268-(42+water*.54),active=advanced?indicator:0;
+ const dye=active===1?["#55bd85","#ffda40","#5286ed"][sample]:active===2&&sample===2?"#fe7db5":"#a4ddf3";
+ box(44,54,240,218,"#ffffffab");
+ box(51,level,226,268-level,dye,4);
+ line([[51,level],[277,level]],"#357c9d",2);
+ line([[27,52],[47,62],[47,255],[57,270],[270,270],[281,255],[281,54],[296,54]],"#285978",5);
+ for(let k=0;k<7;k++)line([[49,85+k*25],[k%2?65:75,85+k*25]],"#397397",3);
+ if(!sample){
+  for(let i=0;i<round(s.percent*1.6);i++)dot(80+i*73%185,level+7+(i*37%100)/100*(248-level),3,"#ffffffad");
+  for(let i=0;i<Math.ceil(s.rest*1.8);i++)box(60+i*53%201,260-Math.floor(i/25)*5,7,6,white,1)
+ }
+ label(sample?samples[sample]:salt?"食鹽水":"純水",164,26);
+ box(311,18,158,240,"#fffefa");label("石蕊試紙",390,41);
+ for(let i=0;i<2;i++){
+  const wet=!!(tested&1<<i),x=353+74*i;
+  if(i!==held){
+   strip(i,x,128,false);
+   if(wet)strip(i,119+i*80,Math.max(109,level-22),true,level)
+  }
+  label(wet?(sample===1&&i?"變紅":sample===2&&!i?"變藍":"不變"):"拖入杯",x,224,ink,18)
+ }
+ if(held>=0)strip(held,...point,false);
+ if(advanced){
+  for(let k=0;k<14;k++)box(30+k*30,300,30,15,"hsl("+k*19+" 68% 51%)",2);
+  const x=30+30*s.ph;
+  line([[x-7,287],[x+7,287],[x,300]],ink,2,ink);
+  label("酸性",58,327,ink,17);label("7 中性",240,327,ink,17);label("鹼性",420,327,ink,17)
+ }else label(sample?"試紙下端碰到液面就能比色":s.rest>0?"杯底還有鹽，試著加水":"觀察杯底有沒有鹽粒",240,307)
+}
+lab({
+ hint:"把右邊的紅、藍石蕊試紙拖進左邊杯子",
+ help:"藍色石蕊試紙遇酸變紅，紅色石蕊試紙遇鹼變藍。沒變色時，再測另一張。選純水就能加食鹽，杯底白粒是還沒溶的鹽。重量百分濃度只算溶進去的鹽。淡藍色標出水位，圓點代表已溶的鹽。國中用 25°C 的理想模型，每份酸或鹼有 0.1 毫莫耳，溶液體積近似水的體積。換試劑會重新取樣。下方色帶只標 pH 位置。BTB 是溴百里酚藍。只操作畫面中的模擬。",
+ tasks:["用藍色試紙測出酸性","用紅色試紙測出鹼性","加食鹽到杯底有剩，再加水讓它全溶"],
+ controls(choice,range){
+  choice("換一杯",samples,()=>sample,i=>{sample=i;salt=0;dose=1;clean()});
+  choice("直接放入",["紅色試紙","藍色試紙"],()=>-1,test);
+  range("水量",50,300,10,()=>water,v=>{
+   const before=chemistry();clean();
+   if(!sample&&before.rest>0&&v>water&&salt<=v*.36)success=true;
+   water=v
+  },v=>v+" 克");
+  choice("食鹽",["加 5 克","加 20 克","清空食鹽"],()=>-1,i=>{
+   if(i===2){salt=0;clean()}else add(i?20:5)
+  },$("controls"),()=>!sample);
+  choice("酸或鹼的溶質",["加一份","回到一份"],()=>-1,i=>{
+   if(i){dose=1;clean()}else add(1)
+  },$("controls"),()=>sample!==0);
+  choice("另取一杯比色",["不加指示劑","BTB","酚酞"],()=>indicator,i=>{indicator=i;clean()},$("controls"),()=>advanced)
+ },
+ draw(){
+  const s=chemistry();bench(s);
+  let out=sample?"溶質 "+dose+" 份 · 水 "+water+" 克":"加入 "+salt+" g · 已溶 "+s.dissolved.toFixed(1)+" g · 剩 "+s.rest.toFixed(1)+" g\n重量百分濃度 "+s.percent.toFixed(2)+"% · "+(salt>=water*.36?"飽和":"未飽和");
+  if(advanced){
+   out+="\npH 約 "+s.ph.toFixed(2)+" · "+["中性","酸性","鹼性"][sample];
+   if(sample)out+=" · "+s.molarity.toFixed(5)+" mol/L";
+   if(indicator)out+="\n"+(indicator===1?"BTB 呈"+["綠色","黃色","藍色"][sample]:"酚酞"+(sample===2?"呈粉紅色":"無色"))
+  }
+  tip(msg||(!sample&&s.rest?"調高水量，看看杯底的鹽會不會消失。":"把右邊的試紙拖進水裡，也可以按按鈕。"));
+  return [out,sample===1&&(tested&2),sample===2&&(tested&1),success]
+ }
+});
+gesture((x,y)=>{
+ held=x>315&&y>52&&y<204?+(x>=390):-1;
+ point=[x,y];msg=held<0?"從右邊拿一張試紙，拖到水面下。":"讓試紙下端碰到水。"
+},(x,y)=>{point=[x,y]},(x,y)=>{
+ if(held<0)return;
+ if(x>47&&x<281&&y+60>226-water*.54&&y<274)test(held);
+ else {held=-1;msg="還沒碰到水，請把試紙拖到杯子裡。"}
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

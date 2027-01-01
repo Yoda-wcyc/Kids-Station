@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>電流磁效應與電磁鐵</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+fieldset:nth-of-type(2n) button[aria-pressed=true]{background:var(--c4)}
+#level fieldset{margin:0}
+canvas{user-select:none}
+fieldset{min-inline-size:0}
+button{max-width:100%;overflow-wrap:anywhere}
+#controls fieldset:last-child{margin-bottom:0}
+#compare{padding:10px 12px;margin-top:8px;border-radius:12px;background:#edf5ff;font-size:16px}
+#compare:empty{display:none}
+@media(min-width:741px){main section:first-child{position:sticky;top:12px}}
+@media(max-width:740px){main section:first-child{position:sticky;top:0;z-index:1}}
+@media(max-height:700px), (min-width:500px) and (max-height:900px){main section:first-child{position:static}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head>
+<body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="19"></script>
+<script>
+"use strict";
+let mode=0,power=0,dir=1,turns=8,current=1,iron=1,probe=0;
+const poles=new Set();
+let record=null;
+function snapshot(){
+ const score=power*turns*current*(iron?2:1);
+ const count=Math.ceil(score/16);
+ return {turns,current,iron,dir,score,count,
+  name:turns+" 圈、"+["","弱","中","強"][current]+"電流、"+(iron?"有鐵芯":"空心")+"、"+(dir>0?"原接法":"反接")}
+}
+function comparison(now){
+ if(!record||mode)return "";
+ const changes=["turns","current","iron","dir"].filter(k=>record[k]!==now[k]);
+ const delta=now.count-record.count;
+ return "上次 "+record.name+"，吸起 "+record.count+" 片。"+(!power?"接通開關再比比看。":
+ (delta===0?"這次片數相同。":"這次"+(delta>0?"多":"少")+"吸了 "+abs(delta)+" 片。")+
+ (changes.length>1?"改了好幾項，試著只改一項。":changes.length===0?"現在只改一項試試。":changes[0]==="dir"?"兩極對調，吸起的片數不變。":
+ "模型中的磁場"+(now.score>record.score?"變強":"變弱")+"。"+(delta===0?"差異還不足一片。":"")))
+}
+function arrow(x,y,t,c,w=17){
+ ctx.save();ctx.translate(x,y);ctx.rotate(t);
+ line([[-w,0],[w,0]],c,4);
+ line([[w-11,-7],[w,0],[w-11,7]],c,4);ctx.restore()
+}
+function compass(x,y,t){
+ dot(x,y,30,white,ink,3);
+ if(!power){label("—",x,y);return}
+ ctx.save();ctx.translate(x,y);ctx.rotate(t);
+ line([[0,-8],[26,0],[0,8]],red,1,red);
+ line([[0,-8],[-26,0],[0,8]],blue,1,blue);
+ dot(0,0,4,ink);ctx.restore()
+}
+function wire(){
+ const a=probe*PI/2;
+ label(power?(dir>0?"⊙ 電流朝向你":"⊗ 電流遠離你"):"尚未通電",240,26);
+ for(let j=1;j<=3;j++){
+  const r=35+j*25;
+  if(power){
+   ctx.beginPath();ctx.arc(240,171,r,0,2*PI);ctx.strokeStyle="#75bba9";ctx.lineWidth=2;ctx.stroke();
+   if(j===3)for(let k=0;k<4;k++){
+    const b=k*PI/2;
+    arrow(240+r*cos(b),171+r*sin(b),b-dir*PI/2,"#106d60",12)
+   }
+  }
+ }
+ dot(240,171,30,"#feae64",ink);
+ if(power&&dir>0)dot(240,171,8,ink);
+ if(power&&dir<0)for(let s of [-1,1])line([[225,171+15*s],[255,171-15*s]],ink,6);
+ compass(240+110*cos(a),171+110*sin(a),a-dir*PI/2);
+ label("磁針",64,146);label("紅端 N",64,175,red);
+ label(advanced?"右手拇指指電流，四指彎向磁場方向":"沿著圓圈移動磁針",240,323,ink,18)
+}
+function coil(strength){
+ label("磁針紅端是 N 極",240,22,ink,18);
+ if(power){
+  for(let j=0;j<2;j++){
+   ctx.beginPath();ctx.ellipse(240,150,173+j*18,75+j*19,0,0,2*PI);
+   ctx.strokeStyle="#71b3b2";ctx.lineWidth=2;ctx.stroke()
+  }
+  arrow(240,216,dir>0?PI:0,"#146858")
+ }
+ compass(240,69,dir>0?PI:0);
+ line([[140,186],[140,260],[71,260],[71,289]],ink,4);
+ line([[340,114],[378,114],[378,260],[266,260]],ink,4);
+ line([[244,260],[150,260],[150,289]],ink,4);
+ for(let j of [-1,1]){
+  const positive=dir===j,x=255+11*j,h=positive?14:7;
+  line([[x,260-h],[x,260+h]],ink,4);
+  label(positive?"+":"−",255+30*j,243,positive?red:blue,20)
+ }
+ for(let i=1;i<turns;i++){
+  const step=200/(turns-1),x=140+i*step;
+  line([[x,186],[x-step,114]],"#aa602f",6)
+ }
+ line([[71,289],[150,power?289:312]],power?"#168358":red,5);
+ for(let x of [71,150])dot(x,289,6,gold,ink);
+ label(power?"已接通":"開關斷開",110,326,ink,18);
+ ctx.fillStyle=iron?"#8094aa":"#ffffff";ctx.fillRect(106,127,268,46);
+ for(let i=0;i<turns;i++){
+  let x=140+i*200/(turns-1);
+  line([[x,114],[x,186]],"#8c421a",10);
+  line([[x,114],[x,186]],"#ffa34d",6)
+ }
+ if(power){
+  for(let j=0;j<2;j++){
+   let north=j===(dir>0?1:0);
+   dot(78+324*j,150,22,north?red:blue);
+   label(north?"N":"S",78+324*j,151,white)
+  }
+  if(advanced)arrow(240,150,dir*PI/2,ink,26)
+ }
+ for(let j=0;j<6;j++){
+  const x=434+(j%3)*15,y=(j<strength?162:305)-Math.floor(j/3)*25;
+  line([[x,y],[x,y-16]],ink,10);line([[x,y],[x,y-16]],"#b8c7db",6)
+ }
+ label("鐵片",438,327,ink,18);
+ label(iron?"有鐵芯":"空心",291,289);
+ label(advanced&&power?"黑箭頭是正面電流":"線圈 "+turns+" 圈",291,313,ink,18)
+}
+lab({
+ hint:"接通開關，試著反接電池",
+ help:"把電流打開。改變圈數時，先讓電流大小保持一樣。再換成空心試試。按「記下這次」後，只改一個條件。</p></details><details><summary>怎麼看電路和磁場？</summary><p>鐵片數只用來比較強弱，片數相同時磁場強度也可能不同。<br>長線是電池正極，短線是負極。這裡把電流大小和圈數分開控制。<br>電流會產生磁場。磁針的紅端沿著磁場方向。關掉電源後，這裡不畫地磁和鐵芯剩下的磁性。<br>從右端看，電流逆時針繞，右端就是 N 極。用右手四指順著線圈電流彎，大拇指就指向 N 極。<br>換成直導線。圓點像箭頭朝你飛來，叉叉像看見箭尾。直導線只畫橫切面，電源和其餘接線省略。",
+ tasks:["接通線圈，再反接電池，讓右端先後出現兩種磁極。","裝上鐵芯，把吸起的鐵片增加到 6 片。","換成直導線，讓右邊磁針的紅端朝下。"],
+ controls(c,r){
+  c("觀察裝置",["線圈","直導線"],()=>mode,i=>mode=i);
+  c("開關",["斷開","接通"],()=>power,i=>power=i);
+  c("電池接法",["原接法","反接"],()=>+(dir<0),i=>dir=i?-1:1);
+  r("線圈圈數",4,16,4,()=>turns,i=>turns=i,i=>i+" 圈",()=>!mode);
+  r("電流設定",1,3,1,()=>current,i=>current=i,i=>["","弱","中","強"][i],()=>!mode);
+  c("中間放什麼",["空心","鐵芯"],()=>iron,i=>iron=i,$("controls"),()=>!mode);
+  c("通電比較",["記下這次","清除紀錄"],()=>-1,i=>record=i?null:snapshot(),$("controls"),()=>!mode&&!!power);
+  $("controls").insertAdjacentHTML("beforeend",'<div id="compare" role="status"></div>');
+  c("磁針放在導線哪邊",["右","下","左","上"],()=>probe,i=>probe=i,$("controls"),()=>!!mode)
+ },
+ draw(){
+  bg("#e2f6f5");
+  const now=snapshot(),strength=now.count;
+  $("compare").textContent=comparison(now);
+  if(mode)wire();else coil(strength);
+  if(power&&!mode)poles.add(dir);
+  let msg=power?(mode?"磁場繞著導線"+(dir>0?"逆時針":"順時針")+"轉。紅端朝"+["上","右","下","左"][(probe+(dir<0?2:0))%4]+"。":"吸起 "+strength+" 片（示意）。右端是 "+(dir>0?"N":"S")+" 極。"):"沒有電流。按「接通」看磁針。";
+  if(advanced&&power&&!mode)msg+="正面電流向"+(dir>0?"下":"上")+"。" +"從右端看，電流"+(dir>0?"逆時針":"順時針")+"，線圈內磁場向"+(dir>0?"右":"左")+"。";
+  return [msg,poles.size===2,!mode&&strength===6,mode&&power&&dir<0&&probe===0]
+ }
+});
+</script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
+</html>

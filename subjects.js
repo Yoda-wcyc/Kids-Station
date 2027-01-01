@@ -276,6 +276,10 @@
   function allRow(t) {
     const el = $id('all-row'), ex = el && el.querySelector('details'); if (!el) return;
     const has = k => t === 'G5' || KG.has(k, t);
+    if (ex) {
+      ex.querySelector('.lab-science')?.remove();
+      if (!has('science')) ex.querySelector('.explore').insertAdjacentHTML('beforeend', '<a class="lab-science" href="index.html#s/science/learn">🔬 自然・動手玩</a>');
+    }
     el.innerHTML = [['chinese', '📝', t === 'G5' ? '國語' : '國文'], ['math', '🔢', '數學'], ['english', '🔤', '英文'], ['social', '🌏', '社會'], ['science', '🔬', '自然']].filter(x => has(x[0]))
       .map(([k, i, n]) => `<a href="#s/${k}/${defTab(k)}">${KI(KI_OF[k], i)} ${n}</a>`).join('') + (ex ? ex.outerHTML : '');
   }
@@ -377,7 +381,9 @@
   const verTag = (k, dk) => { const V = window.KidsVersions, t = V && k && dk ? V.label(k, String(dk).replace(/^.*:/, '')) : ''; return t ? `<small class="tbv">${esc(t)}</small>` : ''; };
   const unitH = (u, tab, k) => `<div class="unit${lockOff(u.dk)}"><h3>${u.un ? `<span class="un">${esc(u.un)}</span>` : ''}${esc(u.name)}${verTag(k, u.dk)}${lockTag(u.dk)}${doneTag(u.dk)}</h3><div class="acts">${u.T[tab].map(actH).join('')}</div></div>`;
   function tabHtml(k, tab) {
-    const parts = CAT[k]().map(sec => ({ sec, units: (sec.units || []).filter(u => (u.T[tab] || []).length), acts: (sec.acts || {})[tab] || [] })).filter(p => p.units.length || p.acts.length || p.sec.note);
+    const sections = CAT[k]();
+    if (tab === 'learn' && window.KidsLabs) KidsLabs.attach(sections, k, KG ? KG.view() : 'G5', KG && KG.lock());
+    const parts = sections.map(sec => ({ sec, units: (sec.units || []).filter(u => (u.T[tab] || []).length), acts: (sec.acts || {})[tab] || [] })).filter(p => p.units.length || p.acts.length || p.sec.note);
     // 冊別收合：預設打開第一冊還沒學完的（使用者開關過就照他的；沒有 dk 的單元不算「還沒學完」）；12-04 起只剩這座島的冊
     const unfinished = p => p.units.some(u => { if (!u.dk) return false; try { const r = window.KidsDone && KidsDone.result(u.dk); return !r || r.status !== 'done'; } catch (e) { return true; } });
     const folds = parts.filter(p => p.sec.fold), last = k === 'math' ? mathBook.get() : '', fo = (last && folds.find(p => bkName(p.sec.t) === last) || folds.find(unfinished) || folds[0] || {}).sec;
@@ -453,7 +459,7 @@
       if (homeEl) homeEl.hidden = true; app.hidden = true; box.hidden = false; nav('app'); box.innerHTML = KG.blockHtml(); setH(); return;
     }
     // 國三島（KG.mainOk＝false）只有數學：開別的頁、別的科、別年級的活動 → 先換回主年級的島，照原本的內容開
-    if (KG && view !== 'all' && !KG.mainOk(KG.view()) && !(view === 'subj' && KG.has(k, KG.view()) && (TAB4.includes(sub) || /^mistakes/.test(sub) || mine(k, sub)))) KG.setIsland(KG.mainIsland());
+    if (KG && view !== 'all' && !KG.mainOk(KG.view()) && !(view === 'subj' && (KG.has(k, KG.view()) || (k === 'science' && sub === 'learn')) && (TAB4.includes(sub) || /^mistakes/.test(sub) || mine(k, sub)))) KG.setIsland(KG.mainIsland());
     const s0 = SUBJ.find(x => x.k === k);
     // 12-04e：國中島的數學什麼都還沒有就直接打網址進來 → 回這座島，不放「製作中」頁（國一、五六年級的數學照舊）
     //   12-22 國二數學只有動畫：練、考、錯題的網址 → 學；別年級的活動 → 回這座島

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>磁鐵與地磁</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="3"></script><script>
+"use strict";
+
+let mode=0,mx=144,my=180,flip=0,other=0,decl=0,gap=72,arrows=1
+function field(x,y){
+ const d=advanced?decl*rad:0
+ let u=sin(d),v=-cos(d)
+ if(mode===0)for(const k of [-1,1]){
+  const dx=x-mx-k*54,dy=y-my
+  const strength=(flip?-k:k)*21000/(dx*dx+dy*dy+36)**1.5
+  u+=dx*strength;v+=dy*strength
+ }
+ return Math.atan2(v,u)
+}
+function bar(x,y,f){
+ ctx.save();ctx.translate(x,y);ctx.scale(f?-1:1,1)
+ ctx.fillStyle=blue;ctx.fillRect(-64,-24,64,48)
+ ctx.fillStyle=red;ctx.fillRect(0,-24,64,48)
+ ctx.restore()
+ label(f?"N":"S",x-36,y,white,26);label(f?"S":"N",x+36,y,white,26)
+}
+function vector(x,y,a,len,color){
+ ctx.save();ctx.translate(x,y);ctx.rotate(a)
+ line([[-len,0],[len,0]],color,3)
+ line([[len-7,-5],[len,0],[len-7,5]],color,3)
+ ctx.restore()
+}
+lab({
+ hint:"拖曳磁鐵或調整滑桿，紅端是 N 極。",
+ help:"指北針也是小磁鐵。紅色 N 極順著當地水平磁場指。條形磁鐵外，磁場從 N 極出來，進入 S 極。地磁和磁鐵會一起影響指針。拿走磁鐵，再切國中，試著改變磁北和真北的夾角。兩塊磁鐵的實驗只看彼此的作用。",
+ tasks:["先選「磁鐵與指針」。把「上下位置」拉到正中間（對齊），再把「左右位置」拉到顯示「到位」。","拿走磁鐵，看地磁","選兩塊磁鐵，讓相同的磁極相對"],
+ controls(c,r){
+  c("實驗",["磁鐵與指針","拿走磁鐵","兩塊磁鐵"],()=>mode,i=>mode=i)
+  c("左邊磁鐵",["右端 N","右端 S"],()=>flip,i=>flip=i,$("controls"),()=>mode!==1)
+  c("右邊磁鐵",["左端 S","左端 N"],()=>other,i=>other=i,$("controls"),()=>mode===2)
+  r("左右位置",70,224,1,()=>mx,v=>mx=v,v=>v>=210?"到位":"往右拉 →",()=>mode===0)
+  r("上下位置",80,280,1,()=>my,v=>my=v,v=>v===180?"對齊":v<180?"往右拉 →":"← 往左拉",()=>mode===0)
+  r("磁鐵間距",12,200,1,()=>gap,v=>gap=v,String,()=>mode===2)
+  r("磁偏角（假設值）",-30,30,1,()=>decl,v=>decl=v,v=>v?(v>0?"東":"西")+abs(v)+"°":"0°",()=>advanced&&mode!==2)
+  c("磁場方向",["隱藏","顯示"],()=>arrows,i=>arrows=i,$("controls"),()=>advanced&&mode!==2)
+ },
+ drag(dx,dy){
+  if(mode===0){mx=clamp(round(mx+dx),70,224);my=clamp(round(my+dy),80,280)}
+  if(mode===2)gap=clamp(round(gap-2*dx),12,200)
+ },
+ draw(){
+  bg("#e3f7f4")
+  const repel=flip!==other
+  if(mode===2){
+   const offset=64+gap/2,len=42-gap/8
+   label("拖左邊磁鐵，改變間距",240,40)
+   for(const k of [-1,1]){
+    bar(240+k*offset,169,k<0?flip:other)
+    vector(240+k*offset,230,k*(repel?1:-1)>0?0:PI,len,ink)
+   }
+   label(repel?"同極相斥":"異極相吸",240,295,repel?red:blue,28)
+   return ["箭頭表示受力方向。靠得越近，作用越強。",false,false,repel]
+  }
+  if(advanced&&arrows)for(let x=22;x<480;x+=40)for(let y=67;y<328;y+=40){
+   if((x-370)**2+(y-180)**2>6400)vector(x,y,field(x,y),11,"#65a59f")
+  }
+  label(mode?"只留下地磁":"拖動磁鐵，看紅端轉向",175,28)
+  label("真北 ↑",370,28,ink,19)
+  if(!mode)bar(mx,my,flip)
+  const a=field(370,180),bearing=(round(a/rad)+450)%360
+  dot(370,180,74,white,ink,4)
+  for(let j=0;j<36;j++){
+   const t=j*10*rad
+   line([[370+cos(t)*62,180+sin(t)*62],[370+cos(t)*69,180+sin(t)*69]],ink,j%9?1:4)
+  }
+  label("北",370,87);label("南",370,274);label("東",461,180)
+  ctx.save();ctx.translate(370,180);ctx.rotate(a)
+  for(const k of [-1,1])line([[0,-12],[58*k,0],[0,12]],ink,1,k>0?red:blue)
+  ctx.restore();dot(370,180,6,gold,ink)
+  label("紅端 N　藍端 S",240,319)
+  return [(advanced?"指針方位角 "+bearing+"°（從真北順時針量）":mode?"假設磁北和真北同方向。":"紅端偏向"+(bearing===0?"北":bearing<180?"東側":"西側")+"。翻轉磁鐵再觀察。"),mode===0&&mx>=210&&my===180,mode===1,false]
+ }
+})
+
+// 返回已結束的活動時，讓下一位從頭開始。
+window.addEventListener("pageshow",e=>{
+ if(e.persisted&&document.querySelectorAll("li.done").length===3)location.reload()
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

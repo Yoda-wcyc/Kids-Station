@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="../nocopy.js?v=0ddb862c72"></script>
+<title>輪軸</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c"><style>output{float:none;margin-left:8px}button{max-width:100%}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="23"></script><script>
+"use strict";
+
+let R=30,r=10,weight=60,reverse=0,turn=0;
+function reset(){turn=0}
+const fmt=x=>+x.toFixed(2);
+lab({
+ hint:"向下拖輪子左側拉繩，向上拖放回",
+ help:"輪和軸黏在一起，轉的圈數一樣。拉大輪，手要走更遠，卻比較省力。手拉繩子的速度一樣時，改拉小軸，重物會升得比較快。這裡忽略摩擦，繩子不打滑，只算慢慢等速拉起時的力。<br>力矩＝力 × 垂直力臂。兩邊力矩大小相等。功＝力 × 沿力方向的距離。N 是牛頓，J 是焦耳。畫面數字各自四捨五入。",
+ tasks:["拉大輪，把重物升高 30 公分以上。","讓輪半徑是軸的 4 倍，拉大輪轉一圈。","改拉小軸，讓重物上升的距離超過手拉的距離。"],
+ controls(c,s){
+ c("手拉哪一邊？",["拉大輪","拉小軸"],()=>reverse,i=>{reverse=i;reset()});
+ c("轉動輪軸",["放回","拉 ¼ 圈","拉一圈"],()=>-1,i=>turn=i?Math.min(1,turn+(i===1?.25:1)):0);
+ s("轉了幾圈",0,1,.01,()=>turn,v=>turn=v,v=>fmt(v)+" 圈");
+ s("輪半徑",20,40,1,()=>R,v=>{R=v;reset()},v=>v+" cm");
+ s("軸半徑",5,15,1,()=>r,v=>{r=v;reset()},v=>v+" cm");
+ s("重物的重量",20,120,10,()=>weight,v=>{weight=v;reset()},v=>v+" N")
+ },
+ drag(dx,dy){turn=clamp(turn+dy/180,0,1)},
+ draw(){
+ let a=reverse?r:R,b=reverse?R:r,F=weight*b/a,d=2*PI*a*turn,h=2*PI*b*turn;
+ bg("#def5f4");
+ const X=240,Y=126,A=X-a*2.3,B=X+b*2.3;
+ label("往下拖拉繩 ↓",90,25,blue,19);label("↑ 提起重物",393,25,red,19);
+ dot(X,Y,R*2.3,"#ffda79",ink,4);
+ for(let j=0;j<8;j++){
+ let t=j*PI/4-2*PI*turn;
+ line([[X,Y],[X+cos(t)*R*2.1,Y+sin(t)*R*2.1]],"#d69036",6)
+ }
+ dot(X,Y,r*2.3,"#ff926a",ink,3);
+ dot(X,Y,5,ink);dot(X+sin(2*PI*turn)*R*2.05,Y+cos(2*PI*turn)*R*2.05,7,blue,white);
+ const L=225+d*.30,H=297-h*.30;
+ line([[A,Y],[A,L]],blue,5);line([[A-22,L],[A+22,L]],ink,10);
+ line([[B,Y],[B,H]],red,5);
+ ctx.fillStyle=red;ctx.fillRect(B-36,H-2,72,35);label(weight+" N",B,H+15,white,18);
+ label("手拉",66,123,blue);label(fmt(F)+" N",66,153,blue,19);
+ label("上升",410,123,red);label(fmt(h)+" cm",410,153,red,18);
+ label(fmt(turn)+" 圈",64,302,ink,18);
+ return ["手拉 "+fmt(d)+" cm，重物升高 "+fmt(h)+" cm。"+(reverse?"費力，升得遠。":"省力，多拉一段。")+(advanced?" 施力＝"+weight+" × "+b+" ÷ "+a+" ≈ "+fmt(F)+" N。兩側力矩大小各 "+fmt(weight*b/100)+" N·m，輸入與輸出功各 "+fmt(weight*h/100)+" J。":""),
+ !reverse&&h>=30,!reverse&&R===4*r&&turn===1,reverse&&h>d]
+ }
+})
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

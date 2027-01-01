@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>光學</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="7"></script><script>
+"use strict";
+
+let experiment=0,angle=36,material=0,reverse=0,concave=0,p=30,focal=10
+function ray(x,y,u,v,color){
+ line([[x,y],[u,v]],color,3)
+ const a=Math.atan2(v-y,u-x),cx=x+(u-x)*0.63,cy=y+(v-y)*0.63
+ for(const s of [-1,1])line([[cx,cy],[cx-10*cos(a+s*0.48),cy-10*sin(a+s*0.48)]],color,3)
+}
+function arrow(x,y,col){
+ line([[x,175],[x,y]],col,5)
+ const d=Math.sign(175-y)*Math.min(10,abs(175-y)*0.6)
+ line([[x-6,y+d],[x,y],[x+6,y+d]],col,4)
+}
+function lens(){
+ bg("#f2f8ff")
+ const f=concave?-focal:focal,q=p===f?Infinity:p*f/(p-f),finite=Number.isFinite(q),m=-q/p
+ const left=Math.max(p,focal,q<0?-q:0),right=Math.max(focal,finite?q:0)
+ const scale=406/(left+right),cx=37+left*scale,x=cx-p*scale,h=Math.min(53,finite?105/abs(m):53),y=175-h
+ line([[10,175],[470,175]],"#7b93aa",2)
+ ctx.beginPath()
+ if(concave){
+  ctx.moveTo(cx-16,63);ctx.quadraticCurveTo(cx+8,175,cx-16,287);ctx.lineTo(cx+16,287);ctx.quadraticCurveTo(cx-8,175,cx+16,63)
+ }else{
+  ctx.moveTo(cx,63);ctx.quadraticCurveTo(cx+36,175,cx,287);ctx.quadraticCurveTo(cx-36,175,cx,63)
+ }
+ ctx.closePath();ctx.fillStyle="#8ad3ff88";ctx.fill();ctx.strokeStyle=blue;ctx.lineWidth=2;ctx.stroke()
+ for(const k of [-1,1]){
+  const fx=cx+k*focal*scale
+  dot(fx,175,5,ink);label("F",fx,198,ink,18)
+ }
+ const dx=465-cx
+ ray(x,y,cx,y,"#cf6a00");ray(x,y,cx,175,"#17838a")
+ ray(cx,y,465,y+h*dx/(f*scale),"#cf6a00")
+ ray(cx,175,465,175+h*dx/(p*scale),"#17838a")
+ if(finite){
+  const ix=cx+q*scale,iy=175-m*h
+  if(q<0){
+   ctx.setLineDash([6,5])
+   line([[cx,y],[ix,iy],[cx,175]],"#8759ab",2)
+   ctx.setLineDash([])
+  }
+  arrow(ix,iy,red)
+ }
+ arrow(x,y,blue)
+ label("藍：物體　紅：像　F：焦點",240,26,ink,20)
+ label(!finite?"出射光平行":q<0?"虛線是光線反向延長線":"光線會合，可用白紙接到像",240,315,ink,19)
+ const type=!finite?"物體在焦點，有限距離內沒有清晰的像。":q<0&&abs(m)>1?"紅箭頭朝上，放大了。這種像叫正立虛像，用紙接不到。":(q>0?"倒立實像":"正立虛像")+"，"+(abs(m)===1?"等大":abs(m)>1?"放大":"縮小")+"。"
+ return [type+(advanced&&finite?"像在鏡片"+(q<0?"左":"右")+"側 "+abs(q).toFixed(1)+" cm，倍率大小 "+abs(m).toFixed(2)+"。":""),false,false,!concave&&q<0]
+}
+lab({
+ hint:"左右拖曳光源調角度，透鏡模式可拖動物體。",
+ tasks:["讓平面鏡的反射角是 45°","從水射向空氣，調到全反射","選「透鏡」和「凸透鏡」，讓紅箭頭朝上，比藍箭頭大。"],
+ help:"拖動圖或用滑桿。法線垂直於表面，角度從法線量起。光從空氣斜射進水裡時，折射光會偏向法線。反過來，超過臨界角就只剩反射光。換到透鏡，把物體移到焦點兩側，看紅箭頭怎麼變。透鏡圖會自動縮放。",
+ controls(c,r){
+  c("光的實驗",["平面鏡","折射","透鏡"],()=>experiment,i=>experiment=i)
+  c("透明材料",["水","玻璃"],()=>material,i=>material=i,$("controls"),()=>experiment===1)
+  c("入射方向",["從空氣射入","射向空氣"],()=>reverse,i=>reverse=i,$("controls"),()=>experiment===1)
+  r("入射角",0,85,1,()=>angle,v=>angle=v,v=>v+"°",()=>experiment!==2)
+  c("鏡片",["凸透鏡","凹透鏡"],()=>concave,i=>concave=i,$("controls"),()=>experiment===2)
+  r("物體到鏡片",5,50,1,()=>p,v=>p=v,v=>v+" cm",()=>experiment===2)
+  r("焦距大小",10,20,5,()=>focal,v=>focal=v,v=>v+" cm",()=>experiment===2)
+ },
+ drag(dx,dy){
+  if(experiment===2)p=clamp(p-round(dx/3),5,50)
+  else angle=clamp(angle-round(dx/2+dy/3),0,85)
+ },
+ draw(){
+  if(experiment===2)return lens()
+  const glass=material?"玻璃":"水",n=material?1.52:1.333,n1=reverse?n:1,n2=reverse?1:n
+  const t=angle*rad,s=n1*sin(t)/n2,tir=experiment===1&&s>1,b=Math.asin(Math.min(1,s))
+  bg(reverse&&experiment?"#bce6ff":"#fff7de")
+  ctx.fillStyle=!experiment?"#ccd5df":reverse?"#fff7de":"#bce6ff"
+  ctx.fillRect(0,170,480,170)
+  line([[0,170],[480,170]],ink,4)
+  ctx.setLineDash([6,6]);line([[240,35],[240,304]],ink,2);ctx.setLineDash([])
+  label("法線",240,18,ink,18)
+  label(reverse&&experiment?glass:"空氣",53,24)
+  label(!experiment?"平面鏡":reverse?"空氣":glass,64,312)
+  const x=240-129*sin(t),y=170-129*cos(t)
+  ray(x,y,240,170,red);dot(x,y,10,gold,red)
+  ray(240,170,240+129*sin(t),y,blue)
+  if(experiment&&!tir)ray(240,170,240+128*sin(b),170+128*cos(b),"#087361")
+  if(angle){
+   ctx.beginPath();ctx.arc(240,170,50,-PI/2-t,-PI/2+t);ctx.strokeStyle="#8e6996";ctx.stroke()
+  }
+  label("入射",135,24,red,19);label("反射",362,24,blue,19)
+  if(experiment)label(tir?"全反射":"折射",389,309,"#087361")
+  let msg="入射角 "+angle+"°，反射角 "+angle+"°。"
+  if(experiment){
+   msg+=tir?"全反射，沒有折射光。":"折射角約 "+(b/rad).toFixed(1)+"°。"
+   if(advanced)msg+="折射率 "+n1+" → "+n2+(reverse?"，臨界角約 "+(Math.asin(1/n)/rad).toFixed(1)+"°。":"")
+  }else if(advanced)msg+="光線與鏡面的夾角是 "+(90-angle)+"°。"
+  return [msg,!experiment&&angle===45,tir&&!material,false]
+ }
+})
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

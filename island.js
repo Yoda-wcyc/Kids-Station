@@ -245,7 +245,7 @@
     $('isl-h1').textContent = x ? (x.icon || '🏝️') + ' ' + x.name + (kg.tag(x.track) ? '・' + kg.tag(x.track) : '') : '🏝️ 小朋友學習島';
     const row = document.getElementById('all-row');
     if (row) row.querySelectorAll('a[href^="#s/"]').forEach(a => { a.hidden = I.on.indexOf(a.getAttribute('href').split('/')[1]) < 0; });
-    const ex = row && row.querySelector('details'); if (ex) ex.hidden = !ex.querySelector('a:not([hidden])');   // 🧩 探索裡全藏（國中島沒有地理、歷史漫畫）＝整個下拉不出現
+    const ex = row && row.querySelector('details'); if (ex) ex.hidden = !ex.querySelector('a[href^="#s/"]:not([hidden])');   // 🧩 探索裡全藏（國中島沒有地理、歷史漫畫）＝整個下拉不出現
   }
   function draw() {
     LIGHTS = [];

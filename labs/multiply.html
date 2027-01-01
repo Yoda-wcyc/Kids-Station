@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>乘法練功</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}#pad{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:16px}#pad button{font-size:24px;background:var(--c1)}#pad button:disabled{background:var(--line)}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="2"></script><script>
+"use strict";
+let solo=0,turn=0,pull=0,a,b,table=0,answers=[],last="",correct=[0,0],chain=0
+const rand=n=>Math.floor(Math.random()*n)
+function question(){
+ b=table||(advanced?2+rand(8):1+rand(9))
+ a=advanced?10*(1+rand(9))+Math.ceil(10/b)+rand(10-Math.ceil(10/b)):1+rand(9)
+ const options=new Set([a*b])
+ while(options.size<4){
+  const v=a*b+[1,-1,b,-b,10,-10,a,-a,2][rand(9)]
+  if(v>0)options.add(v)
+ }
+ answers=[...options]
+ for(let i=3;i;i--){const j=rand(i+1);[answers[i],answers[j]]=[answers[j],answers[i]]}
+}
+function restart(){
+ turn=pull=chain=0;correct=[0,0];last="";question()
+}
+const team=i=>i?"橘隊":"藍隊"
+function play(v){
+ if(abs(pull)>=3)return
+ const ok=v===a*b
+ last=team(turn)+(ok?"答對了！":"選了 "+v+"。")+a+" × "+b+" = "+a*b
+ if(!ok&&advanced)last+="（"+(a-a%10)*b+" + "+(a%10)*b+"）"
+ if(ok){correct[turn]++;chain++;pull+=turn?1:-1}
+ else{chain=0;if(solo)pull++}
+ if(abs(pull)<3){if(!solo)turn=1-turn;question()}
+ refresh()
+}
+function newGame(){
+restart()
+lab({
+ hint:"選出乘積，把旗子拉到自己這邊。",
+ tasks:["答對一題九九乘法","答對一題進位乘法","把旗子拉到任一終點"],
+ help:"雙人輪流答，答對拉一格，答錯換手。旗子離中間三格就贏了。單人時你是藍隊，答錯橘隊拉一格。換模式、程度或乘數會重開。進位題可以拆成幾十和幾個一，分別乘好再相加。",
+ controls(c,r){
+  const pad=document.createElement("div");pad.id="pad";$("controls").append(pad)
+  for(let i=0;i<4;i++){
+   const key=document.createElement("button");pad.append(key);key.onclick=()=>play(answers[i])
+  }
+  c("賽制",["雙人輪流","單人挑戰"],()=>solo,i=>{solo=i;restart()})
+  c("乘數",["混合","1","2","3","4","5","6","7","8","9"],()=>table,i=>{table=i;restart()},$("controls"),()=>!advanced)
+  c("進位乘數",["混合","2","3","4","5","6","7","8","9"],()=>table?table-1:0,i=>{table=i?i+1:0;restart()},$("controls"),()=>advanced)
+  c("",["重新開局"],()=>-1,newGame)
+  Array.from($("level").querySelectorAll("button")).forEach((key,i)=>{
+   key.textContent=i?"進位乘法":"九九乘法"
+   key.onclick=()=>{advanced=!!i;if(advanced&&table===1)table=0;restart();refresh()}
+  })
+ },
+ draw(){
+  const win=abs(pull)===3,orange="#bb4c16",x=240+pull*32
+  bg("#dff6ff")
+  for(let i=0;i<2;i++){
+   const col=i?orange:blue,cx=i?420:60
+   dot(cx,43,39,white);label(team(i),cx,32,col,19);label(correct[i]+" 題",cx,57,col,18)
+  }
+  label(win?team(+(pull>0))+"獲勝！":team(turn)+"作答",240,37,win?ink:turn?orange:blue,25)
+  label(win?"再來一局？":a+" × "+b+" = ?",240,102,ink,43)
+  line([[0,275],[480,275],[480,340],[0,340]],ink,0,"#b8e986")
+  for(let i=-3;i<=3;i++){
+   const px=240+i*32
+   line([[px,269],[px,290]],abs(i)===3?red:ink,i===0?5:2)
+   if(abs(i)===3)label("終點",px,311,red,19)
+  }
+  for(let i=0;i<2;i++){
+   ctx.save();ctx.translate((i?407:73)+pull*6,0);ctx.scale(i?-1:1,1)
+   line([[-30,271],[-8,239],[32,271]],ink,10)
+   line([[-8,238],[-18,204]],i?orange:blue,30)
+   dot(-24,175,23,"#ffdfaf",ink)
+   line([[-47,166],[-1,166]],i?orange:blue,9)
+   dot(-12,177,3,ink)
+   line([[-15,205],[27,220]],ink,9);ctx.restore()
+  }
+  line([[42+pull*6,220],[438+pull*6,220]],"#88572d",10)
+  for(let j=-5;j<=5;j++)dot(240+j*23+pull*6,220,3,gold)
+  line([[x,220],[x,155],[x+32,173],[x,189]],red,4,"#ff6565")
+  label("起點",240,311,ink,19)
+  Array.from($("pad").children).forEach((key,i)=>{key.textContent=answers[i];key.disabled=win})
+  return [(last||"選出正確答案，拉動旗子。")+(win?"　比賽結束":solo?"　連對 "+chain+" 題":""),!advanced&&chain>0,advanced&&chain>0,win]
+ }
+})
+
+}
+newGame()
+// 返回已結束的活動時，讓下一位從頭開始。
+window.addEventListener("pageshow",e=>{
+ if(e.persisted&&(abs(pull)===3||document.querySelectorAll("li.done").length===3))location.reload()
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

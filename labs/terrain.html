@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>3D 大地的變動</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>fieldset{min-inline-size:0}canvas{height:auto}button[aria-pressed=true]{background:var(--c4)}#result{line-height:1.5}section:first-child{border-color:var(--c2)}@media(min-width:741px){section:first-child{position:sticky;top:10px}}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="12"></script>
+<script src="../vendor/three-island.js?v=2066e3e5f6"></script>
+<script>
+"use strict";
+let yaw=-.32,tilt=.43,faces=[],scale=40;
+function fit(height,depth,width){
+ let extent=height*cos(tilt)+(depth*cos(yaw)+width*abs(sin(yaw)))*sin(tilt);
+ scale=Math.min(43,128/extent)
+}
+const upAxis=new THREE.Vector3(0,1,0),rightAxis=new THREE.Vector3(1,0,0);
+function project([x,y,z]){
+ const p=new THREE.Vector3(x,y-2,z).applyAxisAngle(upAxis,yaw).applyAxisAngle(rightAxis,tilt);
+ return [240+p.x*scale,170-p.y*scale,p.z]
+}
+function face(points,c){
+ let pts=points.map(project);
+ faces.push([pts.reduce((a,p)=>a+p[2],0)/pts.length,pts,c])
+}
+function render(){
+ faces.sort((a,b)=>a[0]-b[0]);
+ for(let [,pts,c] of faces)line([...pts,pts[0]],c,1,c);
+ faces=[]
+}
+function rotate(dx,dy){yaw=clamp(yaw+dx*.009,-1.13,1.13);tilt=clamp(tilt+dy*.006,.04,.77)}
+function views(c){
+ c("拖曳模型轉動，或選視角",["左側","正面","俯看","右側"],()=>-1,i=>{yaw=[.95,0,0,-.95][i];tilt=[.32,.04,.76,.32][i]})
+}
+function patchGrid(nx,nz,point,color){
+ for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+  let a=i/nx,b=(i+1)/nx,u=j/nz,v=(j+1)/nz;
+  face([point(a,u),point(b,u),point(b,v),point(a,v)],color((a+b)/2,(u+v)/2))
+ }
+}
+const visited=new Set();
+let kind=0,amount=30,flow=1,playing=false,started=false;
+const titles=["河流塑造地表","擠壓形成褶皺","拉張形成正斷層","擠壓形成逆斷層","水平錯動"];
+function block(sign,m,p){
+ let slide=m===2?p:m===3?-p:0;
+ function vertex(u,v,w){
+  let x=4*(u+(sign<0?-1:0)),z=v*4-2,y=w*2.35;
+  if(!m){
+   let center=.52*sin(x*1.45),dist=abs(z-center);
+   let valley=Math.exp(-dist*dist*3);
+   y=w*(2.28-.35*x-(.16+.73*p*flow*(4-x)/8)*valley+
+     p*flow*.24*Math.exp(-((x-3)**2))*Math.exp(-((dist-.7)**2)*5))
+  }else if(m===1){
+   y+=p*.63*cos(x*1.45);x*=1-.17*p
+  }else if(m===4){
+   z+=sign*p*.82
+  }else{
+   x+=(1.18-y)*.45+sign*.225*slide;
+   y-=sign*.5*slide
+  }
+  return [x,y,z]
+ }
+ let rock=["#8c5048","#ffbf74","#aa6550","#f4d48d","#ba7958","#f9b879"];
+ for(let side of [0,1]){
+  patchGrid(18,6,(u,w)=>vertex(u,side,w),(u,w)=>rock[Math.floor(w*6)]);
+  patchGrid(14,6,(v,w)=>vertex(side,v,w),(v,w)=>["#713f43","#dfa059","#914947","#dcb472","#a0604b","#d49462"][Math.floor(w*6)])
+ }
+ patchGrid(26,32,(u,v)=>vertex(u,v,1),(u,v)=>{
+  let [x,,z]=vertex(u,v,1);
+  if(!m){
+   let d=abs(z-.52*sin(x*1.45));
+   if(d<.19+.07*flow)return d<.11?"#86e9ff":"#238ece";
+   if(x>4-p*flow*1.6&&d<.42+p*flow*.62)return "#f0c374";
+   if(d<.4+p*.32)return "#c28858"
+  }
+  if(m===4&&abs(v-.5)<.055)return "#ffecad";
+  return (Math.floor(u*8)+Math.floor(v*9))%2?"#8dcc68":"#96d972"
+ })
+}
+lab({
+ hint:"拖曳立體地層，調整變動進度",
+ help:"河水把泥沙沖走，叫侵蝕。泥沙跟著水走，叫搬運。水流變慢時，部分泥沙會堆積。看下游的黃色區域。切到國中，轉到正面，比一比斜斷層兩邊同色的岩層。斷層面上方的岩塊叫上盤。跟下盤比，上盤往下移是正斷層，往上移是逆斷層。水平錯動時，從上面看淡黃線。模型只示範局部變形。",
+ tasks:["選大水量，讓河流作用達 80%","讓擠壓褶皺達 70%，看岩層彎起來","切到國中，讓拉張和擠壓斷層各達 60%"],
+ drag:rotate,
+ controls(c,r){
+  // 共用程式先同步按鈕再繪圖，切回國小前先退出國中斷層模式。
+  $("level").querySelector("button").addEventListener("click",()=>{
+   if(kind>1)kind=0;
+  },true);
+  c("地表作用",["河流","擠壓褶皺"],()=>kind,i=>{kind=i;started=true});
+  c("板塊運動下的斷層",["拉張","擠壓","水平錯動"],()=>kind-2,i=>{kind=i+2;started=true},$("controls"),()=>advanced);
+  c("水量",["小","中","大"],()=>flow*2-1,i=>flow=(i+1)/2,$("controls"),()=>!kind||(!advanced&&kind>1));
+  r("變動進度",0,100,1,()=>amount,v=>{amount=v;playing=false;started=true},v=>v+"%");
+  c("時間",["播放","暫停","回到起點"],()=>playing?0:1,i=>{started=true;playing=i===0;if(i===2||playing&&amount===100)amount=0});
+  views(c)
+ },
+ draw(){
+
+  let p=amount/100;
+  fit(kind===1?2.65:kind===0?2:2.5,kind===4?2.85:2,kind===2||kind===3?4.8:4);
+  bg("#e5f6ff");block(-1,kind,p);block(1,kind,p);render();
+  label(titles[kind],240,21);
+  label(["上游侵蝕　→　下游堆積","→　兩側往內推　←","←　兩側往外拉　→","→　兩側往內推　←","兩側沿斷層反向滑動"][kind],240,318,ink,19);
+  if(started&&amount>=60)visited.add(kind);
+  let msg=["藍色河道往低處流，觀察河谷深度和下游沙地。","同色岩層連在一起，受擠壓會彎曲。","右側上盤沿斜面往下滑。","右側上盤沿斜面往上推。","俯看淡黃線，兩側水平錯開。"][kind];
+  return [amount?msg:"起點｜記住岩層和河道的位置。",!kind&&flow===1.5&&amount>=80,kind===1&&amount>=70,visited.has(2)&&visited.has(3)]
+ }
+});
+function tick(){if(playing&&!document.hidden){amount++;if(amount>=100)playing=false;refresh()}}
+setInterval(tick,100)
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

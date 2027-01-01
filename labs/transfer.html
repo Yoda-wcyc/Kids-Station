@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>熱的傳播與應用</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>fieldset{min-inline-size:0}canvas{height:auto}button[aria-pressed=true]{background:var(--c4)}#result{line-height:1.5}section:first-child{border-color:var(--c2)}@media(min-width:741px){section:first-child{position:sticky;top:10px}}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="11"></script>
+
+<script>
+"use strict";
+let mode=0,material=0,hot=80,thick=1,side=0,reflect=20,sun=80,t=0,run=true;
+const names=["銅","玻璃","木材"],colors=["#e78e58","#94d9df","#ca9d64"],seen=new Set([0]);
+function box(x,y,w,h,c,r=10){
+ ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill()
+}
+function arrow(x,y,u,v,c,w=5){
+ let a=Math.atan2(v-y,u-x);
+ line([[x,y],[u,v]],c,w);
+ for(let d of [-.6,.6])line([[u,v],[u-11*cos(a+d),v-11*sin(a+d)]],c,w)
+}
+function paint(){
+ bg("#eff8fa");
+ if(mode===0){
+  label("熱端 "+hot+"°C",77,30,red);label("冷端 20°C",403,30,blue);
+  const n=advanced?thick:1,d=68*n,a=240-d/2,b=240+d/2;
+  box(26,62,a-16,129,"#ffb489");box(b-10,62,464-b,129,"#8ad3ff");
+  box(a,80,d,95,colors[material]);label(names[material],240,108);
+  let rate=[1,.48,.19][material]*(hot-20)/60/n;
+  if(rate){
+   arrow(a+8,148,b-8,148,ink);
+   for(let j=0;j<4;j++)dot(a+6+((t*rate*110+j*(d-12)/4)%(d-12)),134,4,white)
+  }
+  label("相同條件下的傳熱快慢（示意）",240,216,ink,19);
+  names.forEach((m,i)=>{
+   let y=248+i*34;
+   label(m,57,y,ink,18);box(98,y-10,345,20,"#d8e6eb");
+   if(rate)box(98,y-10,345*[1,.48,.19][i]*(hot-20)/60/n,20,colors[i],3);
+   if(i===material)dot(19,y,7,ink)
+  })
+ }else if(mode===1){
+  label("水槽裡的流動",240,27);
+  ctx.save();if(side===1){ctx.translate(480,0);ctx.scale(-1,1)}
+  let g=ctx.createLinearGradient(60,250,430,70);
+  g.addColorStop(0,"#ffaf8c");g.addColorStop(1,"#78cafa");
+  box(50,65,380,201,side===2?"#bbdff2":g);
+  line([[49,52],[49,267],[431,267],[431,52]],ink,6);
+  if(side!==2){
+   box(62,277,129,12,red);
+   for(let i=0;i<24;i++){
+    let a=i*PI/12+t*1.3;
+    dot(240+151*cos(a),165+74*sin(a),i%3?5:8,white)
+   }
+   arrow(89,189,89,141,red);arrow(391,141,391,189,blue);
+   arrow(208,91,272,91,ink);arrow(272,239,208,239,ink)
+  }
+  ctx.restore();
+  if(side===2)label("水溫均勻",240,165);
+  else {label("暖水上升",side?328:152,165,red,19);label("冷水下降",side?152:328,165,blue,19)}
+  label(side===2?"不加熱": "熱源",side===2?240:side?354:126,310,red)
+ }else{
+  dot(77,62,34,gold);
+  for(let j=0;j<12;j++){let a=j*PI/6;line([[77+42*cos(a),62+42*sin(a)],[77+50*cos(a),62+50*sin(a)]],"#e98d26")}
+  box(74,190,332,112,"#ffdfa2");box(99,224,61,54,"#85c8ed");box(309,224,64,54,"#85c8ed");
+  box(45,175,390,26,"hsl(207 20% "+(reflect+9)+"%)");
+  for(let j=0;j<sun/10;j++){
+   let x=154+16*j;
+   arrow(x-43,65,x,164,"#d9761b",3);
+   dot(x-43+43*(t%1),65+99*(t%1),4,gold)
+  }
+  if(sun){
+   arrow(298,164,397,57,blue,2+reflect*sun/900);
+   arrow(236,209,236,265,red,2+(100-reflect)*sun/900)
+  }
+  label("反射",344,41,blue);label("吸收",236,288,red);
+  label("屋頂反射率 "+reflect+"%",240,322,ink,19)
+ }
+}
+lab({
+ hint:"切換三種傳熱實驗",
+ help:"傳導時，熱從高溫處傳到低溫處。鍋身用金屬，握把可用木材隔熱。兩端溫度固定時，材料越厚，傳熱通常越慢。水槽一邊持續加熱、另一邊散熱，暖水上升，較冷的水補進來。陽光靠輻射傳到屋頂。屋頂不透光，反射越多，吸收越少。圖中的速度和長條只用來比較。",
+ tasks:["先選「傳導」，讓熱端溫度高於 20°C，再分別選「銅」和「木材」","把水槽的熱源從左邊換到右邊","讓屋頂在日照 100 格時只吸收 20 格"],
+ controls(c,r){
+  c("實驗",["傳導","對流","輻射"],()=>mode,i=>{mode=i;if(!i&&hot>20)seen.add(material)});
+  c("夾層材料",names,()=>material,i=>{material=i;if(hot>20)seen.add(i)},$("controls"),()=>!mode);
+  r("熱端溫度",20,80,5,()=>hot,v=>{hot=v;if(hot>20)seen.add(material)},v=>v+"°C",()=>!mode);
+  r("夾層厚度",1,3,1,()=>thick,v=>thick=v,v=>v+" 倍",()=>advanced&&!mode);
+  c("從哪裡加熱",["左邊","右邊","均溫對照"],()=>side,i=>{if(side===0&&i===1)seen.add(4);side=i},$("controls"),()=>mode===1);
+  c("屋頂",["低反射","中反射","高反射"],()=>(reflect-20)/30,i=>reflect=20+30*i,$("controls"),()=>mode===2);
+  r("日照",0,100,10,()=>sun,v=>sun=v,v=>v+" 格",()=>mode===2);
+  c("動畫",["播放","暫停"],()=>+!run,i=>run=!i)
+ },
+ draw(){
+  paint();
+  let a=sun*reflect/100,n=advanced?thick:1;
+  let msg=[hot===20?"兩端同溫，沒有淨熱流。":names[material]+"夾層｜熱由左往右傳。"+(advanced?"溫差 "+(hot-20)+"°C，同材質傳熱速率為原來的 "+(n===1?"1":"1/"+n)+" 倍。":"銅最快，木材最慢。"),
+  side===2?"水溫相同，沒有熱對流。":(side?"右":"左")+"側的水受熱上升。"+(advanced?"水受熱膨脹，密度變小。":"跟著白點看水怎麼繞一圈。"),
+  "反射 "+a+" 格，吸收 "+(sun-a)+" 格。"+(advanced?"吸收率 "+(100-reflect)+"%。":"")][mode];
+  return [msg,seen.has(0)&&seen.has(2),seen.has(4),mode===2&&sun===100&&reflect===80]
+ }
+});
+setInterval(()=>{if(run&&!document.hidden){t+=.04;paint()}},40)
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

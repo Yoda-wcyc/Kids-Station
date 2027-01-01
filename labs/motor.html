@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>電與磁應用</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+fieldset:nth-of-type(2n) button[aria-pressed=true]{background:var(--c4)}
+#level fieldset{margin:0}
+canvas{user-select:none}
+fieldset{min-inline-size:0}
+button{max-width:100%;overflow-wrap:anywhere}
+#controls fieldset:last-child{margin-bottom:0}
+#compare{padding:10px 12px;margin-top:8px;border-radius:12px;background:#edf5ff;font-size:16px}
+#compare:empty{display:none}
+@media(min-width:741px){main section:first-child{position:sticky;top:12px}}
+@media(max-width:740px){main section:first-child{position:sticky;top:0;z-index:1}}
+@media(max-height:700px), (min-width:500px) and (max-height:900px){main section:first-child{position:static}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head>
+<body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="20"></script>
+<script>
+"use strict";
+let gen=0,running=0,field=1,polarity=1,speed=1,theta=0,manual=0;
+let inspect=false,lastDrag=0;
+let previous=0,release,turnsSeen=new Set(),signs=new Set(),reversed=false;
+const spin=()=>running?speed*polarity*(gen?1:field):manual;
+function stop(){
+ running=0;inspect=false;manual=0;clearTimeout(release)
+}
+function stepMotor(i){
+ stop();inspect=true;
+ theta=i===2?0:theta+(i?1:-1)*PI/6
+}
+function graph(){
+ const chart=$("cycle");
+ chart.hidden=!advanced;
+ if(!advanced)return;
+ const original=ctx;
+ ctx=chart.getContext("2d");
+ ctx.setTransform(2,0,0,2,0,0);
+ bg("#173454");
+ const a=(theta%(2*PI)+2*PI)%(2*PI);
+ const w=spin();
+ const value=t=>gen?-field*w*cos(t):running||inspect?abs(cos(t)):0;
+ const y=t=>gen?134-26*value(t):210-146*value(t);
+ const x=t=>44+392*t/(2*PI);
+ const zero=gen?134:210;
+ line([[44,52],[44,210],[436,210]],"#8ba6bd",2);
+ line([[44,zero],[436,zero]],white,2);
+ for(let j=0;j<=4;j++){
+  const u=44+j*98;
+  line([[u,52],[u,210]],"#8ba6bd",1);
+  label(j*90+"°",u,234,white,21)
+ }
+ label(gen?"+3":"1",20,60,white,20);label("0",20,zero,white,20);
+ if(gen)label("−3",20,210,white,20);
+ // 直接畫曲線，省去每幀建立 181 組座標再逐點解構。
+ ctx.beginPath();
+ ctx.moveTo(x(0),y(0));
+ for(let i=1;i<=180;i++){
+  const t=i*PI/90;
+  ctx.lineTo(x(t),y(t))
+ }
+ ctx.lineWidth=4;ctx.strokeStyle=gold;ctx.stroke();
+ line([[x(a),52],[x(a),210]],"#83e7da",3);
+ dot(x(a),y(a),8,"#83e7da",white);
+ label(gen?"固定目前轉速時的相對感應電壓":"相對轉矩大小",240,24,white,22);
+ label("黃點位置角度  "+(round(a/rad)%360)+"°",240,275,gold,22);
+ label("向右為 0°，順時針增加",240,310,white,21);
+ ctx=original
+}
+function machine(){
+ graph();
+ const w=spin(),e=gen?-field*w*cos(theta):0;
+ bg("#fff3dc");
+ label(gen?"手搖發電機 · 轉動 → 電能":"直流馬達 · 電能 → 轉動",240,22,ink,21);
+ for(let j=0;j<2;j++){
+  let x=45+j*390,north=j===(field>0?0:1);
+  line([[x,87],[x,215]],north?red:blue,64);label(north?"N":"S",x,151,white,34)
+ }
+ for(let y of [88,151,214]){
+  line([[85,y],[395,y]],"#d4b980",2);
+  for(let x of [112,368])line([[x-field*10,y-6],[x,y],[x-field*10,y+6]],"#856123",3)
+ }
+ dot(240,151,83,"#ffffff99","#dbc59a",3);
+ let x=76*cos(theta),y=76*sin(theta);
+ line([[240-x,151-y],[240+x,151+y]],ink,19);
+ line([[240-x,151-y],[240+x,151+y]],"#df8a3d",12);
+ dot(240,151,13,ink);dot(240,151,6,white);
+ for(let j of [-1,1]){
+  let u=240+j*x,v=151+j*y,into=polarity*j*Math.sign(cos(theta));
+  dot(u,v,17,j===1?gold:white,ink);
+  if(!gen&&(running||inspect)&&Math.abs(x)>.01){
+   const d=into*field;
+   if(advanced){
+    if(into>0)for(let k of [-1,1])line([[u-7,v-7*k],[u+7,v+7*k]],ink,4);
+    else dot(u,v,5,ink)
+   }
+   line([[u,v+19*d],[u,v+42*d]],"#076b58",4);
+   line([[u-7,v+34*d],[u,v+42*d],[u+7,v+34*d]],"#076b58",4)
+  }
+ }
+ if(gen){
+  const value=Math.abs(e)<.005?0:e;
+  line([[100,285],[380,285]],"#b2a481",5);
+  for(let j=-3;j<=3;j++)line([[240+j*46,279],[240+j*46,291]],ink,2);
+  label("−",76,285,blue,26);label("+",404,285,red,26);
+  dot(240+value*46,285,10,value<0?blue:value>0?red:ink);
+  label("感應電壓（相對值） "+value.toFixed(2),240,317,ink,19)
+ }else{
+  label(advanced?"⊗ 電流向內　⊙ 電流向外":"綠色箭頭代表導線受力方向",240,291,ink,19);
+  label(advanced?"相對轉矩 "+(w||inspect?Math.abs(cos(theta)):0).toFixed(2)+"　綠箭頭是力":"黃色圓點跟著線圈轉",240,318,ink,19)
+ }
+ if(gen&&Math.abs(e)>=.005)signs.add(Math.sign(e));
+ if(!gen&&running)turnsSeen.add(Math.sign(w));
+ return [turnsSeen.has(1),reversed&&turnsSeen.has(-1),signs.size===2]
+}
+lab({
+ hint:"沿轉軸看線圈。左右拖動可用手轉動線圈",
+ help:"兩個圓點是線圈的兩邊。先啟動馬達，追著黃點看。只交換磁極或只反接電池，轉向會改變。兩個都換呢？<br>馬達的導線通電後，在磁場中受到力。換向器每半圈把線圈裡的電流反向，讓轉動能繼續。這裡省略換向器和接線，用固定動畫速度示意。國中模式可用定格按鈕，觀察通電時不同角度的受力。在垂直位置，模型把換向瞬間的電流設為零。<br>切到發電機，左右拖動或連續手搖。穿過線圈的磁場量叫磁通量。它改變得越快，感應電壓的大小越大。停住後電壓歸零。國中模式的黃線表示固定當下轉速時，各角度的電壓。綠點跟著目前角度移動。<br>交換磁極按鈕代表換好後的狀態，略去換磁鐵的過程。",
+ tasks:["啟動馬達，讓黃點順時針轉。","電池保持原接法，交換磁極讓馬達逆時針轉。","用發電機讓電壓表出現正值和負值。"],
+ controls(c,r){
+  c("能量怎麼變",["馬達","發電機"],()=>gen,i=>{stop();gen=i;polarity=1;theta=0});
+  c("馬達開關",["停機","啟動"],()=>inspect?-1:running,i=>{stop();running=i},$("controls"),()=>!gen);
+  c("通電定格",["逆轉 30°","順轉 30°","回到 0°"],()=>-1,stepMotor,$("controls"),()=>!gen&&advanced);
+  c("電池",["原接法","反接"],()=>+(polarity<0),i=>polarity=i?-1:1,$("controls"),()=>!gen);
+  c("連續手搖",["停下","順時針","逆時針"],()=>running?(polarity>0?1:2):0,i=>{stop();running=+!!i;polarity=i===2?-1:1},$("controls"),()=>!!gen);
+  c("磁鐵位置",["左 N 右 S","左 S 右 N"],()=>+(field<0),i=>field=i?-1:1);
+  r("手搖速度",1,3,1,()=>speed,i=>speed=i,i=>["","慢","中","快"][i],()=>!!gen);
+  $("controls").insertAdjacentHTML("beforeend",'<canvas id="cycle" width="960" height="680" aria-label="線圈各角度的相對量曲線"></canvas>')
+ },
+ drag(dx){
+  if(!dx)return;
+  stop();theta+=dx*.02;
+  if(gen){
+   const now=performance.now(),dt=now-lastDrag;
+   manual=clamp(dx*.02*1000/(dt>0&&dt<120?dt:32)/(PI/2),-3,3);
+   lastDrag=now;
+   release=setTimeout(()=>{manual=0;refresh()},120)
+  }
+ },
+ draw(){
+  if(!advanced)inspect=false;
+  if(!gen&&running&&field<0&&polarity>0)reversed=true;
+  const w=spin(),direction=w>0?"順時針":"逆時針";
+  let msg=w?(gen?direction+"轉動，電壓會交替變號。":direction+"轉動。試著只換一項，觀察轉向。"):(gen?"左右拖動，或按手搖方向開始發電。":"按「啟動」讓線圈轉動。也可以左右拖動試轉。");
+  if(inspect)msg=abs(cos(theta))<1e-6?"換向瞬間，轉矩為零。":"定格觀察。看綠箭頭，想想哪一側會往下。";
+  if(advanced)msg+=gen?"磁通量變化最快時，電壓大小最大。":"轉矩越大，力的轉動效果越明顯。";
+  return [msg,...machine()]
+ }
+});
+function animate(now){
+ if(running){
+  const dt=previous?Math.min(.05,(now-previous)/1000):0;
+  theta=(theta+dt*spin()*PI/2)%(2*PI);
+  const total=signs.size;
+  machine();
+  if(total!==signs.size)refresh()
+ }
+ previous=now;
+ requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate);
+</script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
+</html>

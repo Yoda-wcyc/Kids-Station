@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>基礎力學</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>fieldset{min-inline-size:0}canvas{height:auto}button[aria-pressed=true]{background:var(--c4)}#result{line-height:1.5}section:first-child{border-color:var(--c2)}@media(min-width:741px){section:first-child{position:sticky;top:10px}}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="13"></script>
+
+<script>
+"use strict";
+let surface=1,mass=2,pull=0,x=0,v=0,time=0,running=true,samples=[],dragging=false;
+const floors=["無摩擦","較滑","粗糙"],muS=[0,.25,.6],muK=[0,.15,.4];
+const fmt=n=>Math.abs(n)<.005?"0":String(+n.toFixed(2));
+function forces(){
+ let limit=muS[surface]*mass*10;
+ let friction=v===0?-clamp(pull,-limit,limit):-Math.sign(v)*muK[surface]*mass*10;
+ return {limit,friction,net:pull+friction,a:(pull+friction)/mass}
+}
+function reset(){
+ x=v=time=pull=0;samples=[];running=true
+}
+function step(dt){
+ let {a}=forces();
+ if(v*(v+a*dt)<0){
+  let stop=-v/a;
+  x+=v*stop/2;v=0;dt-=stop;a=forces().a
+ }
+ x+=v*dt+a*dt*dt/2;v+=a*dt;
+ if(abs(v)<1e-8)v=0
+}
+function vector(y,f,c,name){
+ let tail=240,head=240+f*3.5;
+ if(f){
+  line([[tail,y],[head,y]],c,5);
+  let d=Math.sign(f)*Math.min(10,abs(f)*2);
+  line([[head-d,y-6],[head,y],[head-d,y+6]],c,3,c)
+ }else dot(240,y,4,c);
+ label(name+" "+fmt(f)+" N",f<0?382:94,y,c,18)
+}
+function scene(){
+ bg("#eaf7ff");
+ vector(24,pull,blue,"拉力");
+ if(advanced){vector(55,forces().friction,red,"摩擦力");vector(86,forces().net,"#266842","合力")}
+ else label(v===0?"靜止":v>0?"向右移動 →":"← 向左移動",240,76);
+ ctx.fillStyle=["#92d9ea","#aad58c","#e1b274"][surface];ctx.fillRect(0,188,480,49);
+ for(let i=Math.floor(x)-4;i<=Math.ceil(x)+4;i++){
+  let px=240+76*(i-x);
+  line([[px,188],[px,200]],ink,2);label(i,px,218,ink,18);
+  if(surface===2)for(let j=0;j<6;j++)dot(px+j*13,193,3,"#925837")
+ }
+ line([[0,188],[480,188]],ink,3);
+ line([[191,114],[289,114],[289,187],[191,187],[191,114]],"#824937",4,"#f1a260");
+ for(let i of [-1,1])line([[240-i*42,121],[240+i*42,180]],"#b66837",6);
+ line([[201,132],[279,132],[279,170],[201,170],[201,132]],ink,2,gold);
+ label(mass+" kg",240,152);
+ if(pull)line([[240+Math.sign(pull)*49,149],[240+Math.sign(pull)*65+pull*4,149]],blue,5);
+ label("位置 "+fmt(x)+" m　｜　"+fmt(time)+" 秒",240,256,ink,19);
+ if(!advanced)label("在畫面上左右拖曳施力，放手就鬆開",240,301,blue,19);
+ else{
+  label("速度",44,301,blue,18);
+  line([[88,302],[460,302]],"#87aaba",2);
+  let max=Math.max(1,...samples.map(Math.abs));
+  if(samples.length>1)line(samples.map((n,i)=>[460-(samples.length-i-1)*3.6,302-30*n/max]),blue,3)
+ }
+}
+lab({
+ hint:"向左右拖曳拉木箱，或調整拉力",
+ help:"向右是正，向左是負。試著拉動箱子，再鬆手。畫面會跟著箱子移動，地面數字是位置（公尺）。換地面或質量會重新開始。每輪 10 秒。拉力單位是牛頓（N）。國中模式中，靜摩擦力可抵住小拉力。箱子滑動後，動摩擦力和滑動方向相反。水平合力除以質量就是加速度。每公斤的重量約取 10 N。速度線看最近 4 秒，中央是零，上方往右，下方往左，縱軸會自動縮放。",
+ tasks:["在粗糙地面用 5 N 向右拉，箱子仍靜止","把箱子拉到起點左邊 1 公尺以外","在無摩擦地面拉動箱子，再放手讓它滑行"],
+ controls(c,r){
+  c("水平地面",floors,()=>surface,i=>{surface=i;reset()});
+  r("質量",1,5,1,()=>mass,n=>{mass=n;reset()},n=>n+" kg");
+  r("水平拉力",-30,30,1,()=>pull,n=>pull=n,n=>n+" N");
+  c("快速施力",["左拉 15 N","放手","右拉 15 N"],()=>[-15,0,15].indexOf(pull),i=>pull=(i-1)*15);
+  c("實驗",["開始","暫停","重來"],()=>running?0:1,i=>{if(i===2||i===0&&time>=10)reset();running=i!==1});
+  stage.className="drag";
+  function setPull(e){
+   let bounds=stage.getBoundingClientRect();
+   pull=clamp(round(((e.clientX-bounds.left)/bounds.width-.5)*80),-30,30);refresh()
+  }
+  stage.onpointerdown=e=>{if(time>=10)reset();running=dragging=true;stage.setPointerCapture(e.pointerId);setPull(e)};
+  stage.onpointermove=e=>{if(dragging&&stage.hasPointerCapture(e.pointerId))setPull(e)};
+  stage.onlostpointercapture=()=>{dragging=false;pull=0;refresh()}
+ },
+ draw(){
+  scene();
+  let {limit,a}=forces();
+  let msg=(time>=10?"本輪結束，按重來。":"")+(advanced?
+   "速度 "+fmt(v)+" m/s，加速度 "+fmt(a)+" m/s²。最大靜摩擦力 "+fmt(limit)+" N。":
+   "秒速 "+fmt(abs(v))+" 公尺。"+(v===0&&pull&&a===0?"靜摩擦力抵住了拉力。":!pull&&v?"放手後，注意速度怎麼變。":"試試不同地面。"));
+  return [msg,running&&surface===2&&pull===5&&v===0&&a===0,x< -1,running&&!surface&&pull===0&&abs(v)>.01]
+ }
+});
+setInterval(()=>{
+ if(!running||document.hidden||(!pull&&!v&&!time))return;
+ step(.04);time=round((time+.04)*100)/100;
+ samples.push(v);if(samples.length>101)samples.shift();
+ if(time>=10)running=false;
+ scene();if(round(time*100)%20===0||!running)refresh()
+},40)
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

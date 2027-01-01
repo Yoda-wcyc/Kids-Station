@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>槓桿平衡挑戰</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="22"></script>
+<script>
+"use strict";
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ stage.onpointermove=e=>{if(e.pointerId===id)run(move,e)};
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function wash(a,b){
+ const g=ctx.createLinearGradient(0,0,0,340);g.addColorStop(0,a);g.addColorStop(1,b);bg(g)
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+let level=0,L=3,R=1,left=-4,right=4,pivot=0,held="",pointer,msg="",movedPivot=false;
+function begin(i){
+ level=i;L=i?4:3;R=i?2:1;left=i?-3:-4;right=4;pivot=0;movedPivot=false;held="";msg=""
+}
+function change(k,d){
+ const n=k==="L"?L:R;
+ msg=n+d<1?"每邊至少留一個砝碼，試著改另一邊。":n+d>6?"每邊最多放六個砝碼，試著減少另一邊。":"";
+ if(k==="L")L=clamp(n+d,1,6);else R=clamp(n+d,1,6)
+}
+function movePivot(v){
+ if(v!==pivot)movedPivot=true;
+ pivot=v;msg=""
+}
+function model(){
+ const a=pivot-left,b=right-pivot,u=L*a,v=R*b;
+ const angle=Math.sign(v-u)*Math.min(.18,.08+abs(v-u)*.012);
+ const at=i=>[240+pivot*37+(i-pivot)*37*cos(angle),143+(i-pivot)*37*sin(angle)];
+ return {a,b,u,v,at}
+}
+function weight(x,y,c){
+ box(x-21,y-7,42,14,ink,4);box(x-19,y-5,38,10,c,3);
+ line([[x-13,y-2],[x-6,y-2]],white,2)
+}
+function scene(s){
+ wash("#d7edff","#fff8d8");
+ const {at,a,b,u,v}=s,[px,py]=at(pivot);
+ box(0,284,480,56,"#acd5b8");box(0,284,480,8,"#70ad94");
+ line([[px,py],[px-39,281],[px+39,281]],ink,4,"#f7b846");
+ box(px-51,271,102,15,ink);
+ label("支點",px,250,ink,17);
+ for(const [x,n,d,c] of [[13,L,a,"#bce3ff"],[312,R,b,"#ffcaba"]]){
+  box(x,10,155,65,white);box(x+4,14,147,33,c);
+  label(n+" 牛頓",x+77,31);label("力臂 "+d+" m",x+77,60,ink,18)
+ }
+ box(173,16,134,51,u===v?"#137558":ink);
+ label(u===v?"平衡":u>v?"左邊下降":"右邊下降",240,42,white,20);
+ line([at(-5.5),at(5.5)],ink,22);line([at(-5.5),at(5.5)],"#d18b53",15);
+ for(let i=-5;i<=5;i++){
+  const [x,y]=at(i);
+  dot(x,y,i===pivot?10:4,white,ink,2);
+  if(level)label(i===pivot?"0":String(abs(i-pivot)),x,y-24,ink,18)
+ }
+ for(const [i,n,c] of [[left,L,"#529ada"],[right,R,"#f47652"]]){
+  const [x,y]=at(i);
+  if(!level){
+   line([[x,y],[x-49,y+94],[x+49,y+94],[x,y]],ink,2);
+   box(x-56,y+92,112,11,ink,5);
+   for(let j=0;j<n;j++)weight(x+(j%2?23:-23),y+84-Math.floor(j/2)*15,c)
+  }else{
+   line([[x,y],[x,y+24]],ink,4);
+   for(let j=0;j<n;j++)weight(x,y+24+j*14,c)
+  }
+ }
+ if(level){
+  label("往左或往右拖砝碼和支點",240,314,ink,19)
+ }else{
+  box(128,295,224,39,white);weight(165,315,gold);label("砝碼盒 · 每個 1 N",263,315,ink,18);
+  if(held)weight(...pointer,gold)
+ }
+}
+lab({
+ hint:"第一關拖砝碼到秤盤，第二關拖支點和兩側砝碼",
+ help:"每個砝碼重 1 牛頓（N）。第一關兩邊一樣長，可從盒子拿砝碼，也可把砝碼放回盒子。第二關每格 1 公尺（m），整組砝碼能左右移動。力臂是支點到力的作用線的垂直距離。這裡用橫桿水平時的力臂計算。左邊向下拉使桿逆時針轉，右邊使桿順時針轉。忽略桿重和摩擦，傾斜只表示轉動方向。",
+ tasks:["第一關讓兩邊一樣重","第二關把支點移離中央，再讓橫桿平衡","第二關讓右邊力較小，橫桿仍平衡"],
+ controls(choice,range){
+  choice("選關",["第一關 等臂天平","第二關 移支點"],()=>level,i=>{if(i!==level)begin(i);else msg="已經在這一關，按重新開始可恢復原位。"});
+  for(const k of ["L","R"])choice(k==="L"?"左邊砝碼":"右邊砝碼",["減一個","加一個"],()=>-1,i=>change(k,i?1:-1));
+  range("支點位置",-1,1,1,()=>pivot,movePivot,x=>x<0?"左一格":x?"右一格":"中央",()=>level);
+  range("左砝碼距中央",2,5,1,()=>-left,v=>{left=-v;msg=""},v=>v+" 格",()=>level);
+  range("右砝碼距中央",2,5,1,()=>right,v=>{right=v;msg=""},v=>v+" 格",()=>level);
+  choice("本關",["重新開始"],()=>-1,()=>begin(level))
+ },
+ draw(){
+  const s=model(),{u,v,a,b}=s,balanced=u===v;scene(s);
+  let out="水平起算 · "+(balanced?"兩邊平衡":u>v?"左邊往下轉":"右邊往下轉")+"\n左 "+L+" N，力臂 "+a+" m　右 "+R+" N，力臂 "+b+" m";
+  if(advanced)out+="\n逆時針力矩 "+L+" × "+a+"＝"+u+" N·m\n順時針力矩 "+R+" × "+b+"＝"+v+" N·m\n合力矩 "+(balanced?"0":(u>v?"逆時針 ":"順時針 ")+abs(u-v))+" N·m";
+  tip(msg||(balanced?"成功！改變一邊的重量，再找一次平衡。":level?"拖動黃色支點，或把往下沉那邊的砝碼移近支點。":"從下方砝碼盒拖一個到較高的秤盤。"));
+  return [out,!level&&balanced,level&&movedPivot&&pivot!==0&&balanced,level&&R<L&&balanced]
+ }
+});
+function target(x,y){
+ if(y>=288&&!level&&abs(x-240)<=118)return "box";
+ const {at}=model();
+ for(const [k,i] of [["L",left],["R",right]]){
+  const [u,v]=at(i);
+  if(abs(x-u)<(level?34:63)&&y>v-28&&y<v+118)return k
+ }
+ if(level&&abs(x-at(pivot)[0])<=36&&y>=112&&y<=286)return "pivot";
+ return ""
+}
+function drag(x,y){
+ pointer=[x,y];
+ if(!level||!held)return;
+ const n=round((x-240)/37);
+ if(held==="pivot")movePivot(clamp(n,-1,1));
+ else if(held==="L")left=clamp(n,-5,-2);
+ else right=clamp(n,2,5);
+ const at=held==="pivot"?pivot:held==="L"?left:right;
+ msg=n===at?"":"已到可移動的邊界，往回拖一格。"
+}
+gesture((x,y)=>{
+ pointer=[x,y];held=target(x,y);
+ msg=held?"":level?"請從砝碼或黃色支點開始拖。":"請從砝碼盒或秤盤開始拖。"
+},drag,(x,y)=>{
+ if(!held)return;
+ if(level)drag(x,y);
+ else{
+  const to=target(x,y);
+  if(!to||to===held)msg="把砝碼放到另一個秤盤或下方的盒子。";
+  else if(held!=="box"&&(held==="L"?L:R)===1)msg="每邊至少留一個，請改從盒子拿。";
+  else if(to!=="box"&&(to==="L"?L:R)===6)msg="這邊已放滿，請改拿走另一邊的砝碼。";
+  else {if(held!=="box")change(held,-1);if(to!=="box")change(to,1)}
+ }
+ held=""
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

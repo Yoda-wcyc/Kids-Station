@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="../nocopy.js?v=0ddb862c72"></script>
+<title>循環系統</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c"><style>output{float:none;margin-left:8px}button{max-width:100%}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="24"></script><script>
+"use strict";
+
+advanced=true;
+const stops=[
+ [155,120,"右心室","收縮時，血液通過肺動脈瓣，往肺出發。"],
+ [51,80,"肺動脈","把含氧較少的血送去肺。"],
+ [240,40,"肺微血管","血液從肺泡得到氧，並把二氧化碳送入肺泡。"],
+ [429,80,"肺靜脈","把含氧較多的血送回心臟。"],
+ [325,120,"左心房","血液通過二尖瓣，進入左心室。"],
+ [325,192,"左心室","收縮時，血液通過主動脈瓣，送往全身。"],
+ [429,244,"主動脈","血液流進分支，送氧給身體各處。"],
+ [240,302,"組織微血管","氧進入組織，二氧化碳進入血液。"],
+ [51,244,"大靜脈","把含氧較少的血送回心臟。"],
+ [155,192,"右心房","血液通過三尖瓣，進入右心室。"]
+];
+let pos=0,path=0,running=false,clockId,visited=new Set([0]),answer="",quiz=false,score=0;
+const routes=[[0,1,2,3,4,5,6,7,8,9,0],[0,1,2,3,4],[5,6,7,8,9]];
+const here=()=>routes[path][pos],end=()=>pos===routes[path].length-1;
+function pause(){clearInterval(clockId);running=false}
+function rewind(){pause();pos=0;visited=new Set([here()]);quiz=false;answer=""}
+function advance(){
+ if(end())return;
+ pos++;visited.add(here());if(end())pause()
+}
+function ask(){
+ pause();if(end())rewind();quiz=true;answer="";
+ let n=(here()+1)%10,opts=[n,(n+3)%10,(n+6)%10];
+ opts.sort((a,b)=>a-b);
+ $("answers").replaceChildren();
+ for(const k of opts){
+ let b=document.createElement("button");b.textContent=stops[k][2];$("answers").append(b);
+ b.onclick=()=>{
+ if(k===n){score++;advance();quiz=false;answer="答對了！已前進一站。"}
+ else answer="再想想，沿著箭頭往前找。";
+ refresh()
+ }
+ }
+}
+lab({
+ hint:"選路線，再按下一站或播放",
+ help:"這是血流路線圖，左邊是人的右心。房和室的位置只用來表示血流順序。看金色外框找血球。藍色表示氧較少，紅色表示氧較多。血液本身都是紅色。<br>動脈把血送離心臟，靜脈把血送回心臟。瓣膜像單向門，能防止血液倒流。身體裡兩條循環同時進行。這裡一次跟著一顆血球走。",
+ tasks:["走完「肺循環」，抵達左心房。","走完「體循環」，抵達右心房。","按「猜下一站」，累計答對 3 次。"],
+ controls(c){
+ c("追蹤路線",["完整一圈","肺循環","體循環"],()=>path,i=>{path=i;rewind()});
+ c("跟著血球走",["播放","暫停","下一站","回起點"],()=>running?0:-1,i=>{
+ pause();quiz=false;answer="";
+ if(i===3)rewind();
+ if(i===0){if(end())rewind();running=true;clockId=setInterval(()=>{advance();refresh()},1600)}
+ if(i===2){if(end())rewind();else advance()}
+ });
+ c("方向挑戰",["猜下一站"],()=>quiz?0:-1,ask);
+ $("controls").insertAdjacentHTML("beforeend",'<div id="answers" class="row"></div><p id="score"></p>')
+ },
+ draw(){
+ const n=here(),route=routes[path];
+ $("answers").hidden=!quiz;$("score").textContent="答對 "+score+" 次　"+answer;
+ bg("#f0f8ff");
+ dot(240,156,102,"#ffe1df");
+ for(let j=0;j<10;j++){
+ const [x,y]=stops[j],[u,v]=stops[(j+1)%10],color=j>=2&&j<7?red:blue;
+ const active=!path||route.slice(0,-1).includes(j);
+ ctx.globalAlpha=active?1:.15;
+ const bend=[[51,120],[51,40],[429,40],[429,120],null,[429,192],[429,302],[51,302],[51,192],null][j];
+ const points=bend?[[x,y],bend,[u,v]]:[[x,y],[u,v]];
+ line(points,color,6);
+ let [p,q]=points[0],[a,b]=points[1];
+ if(bend&&Math.hypot(a-p,b-q)<70&&Math.hypot(u-a,v-b)>70){p=a;q=b;a=u;b=v}
+ ctx.save();ctx.translate((p+a)/2,(q+b)/2);ctx.rotate(Math.atan2(b-q,a-p));line([[-6,-8],[6,0],[-6,8]],color,4);ctx.restore();
+ ctx.globalAlpha=1
+ }
+ stops.forEach(([x,y,t],j)=>{
+ let w=t.length*18+14;
+ ctx.fillStyle=j===n?gold:visited.has(j)?"#d6f5c0":white;
+ ctx.strokeStyle=j===n?"#b46b00":ink;ctx.lineWidth=j===n?4:1.5;
+ ctx.beginPath();ctx.roundRect(x-w/2,y-19,w,38,12);ctx.fill();ctx.stroke();
+ label(quiz&&j===(n+1)%10?"？":t,x,y,ink,18)
+ });
+ label("心臟",240,156,ink,18);
+ label("少氧",132,263,blue,18);label("多氧",348,263,red,18);
+ let oxygen=n===2?"取得氧":n===7?"送出氧":n>2&&n<7?"含氧較多":"含氧較少";
+ return [(pos+1)+" / "+route.length+"　"+stops[n][2]+"・"+oxygen+"　"+(quiz?"下一站在哪裡？":(advanced?stops[n][3]:"")+(end()?" 路線完成！":"")),
+ path===1&&end(),path===2&&end(),score>=3]
+ }
+});
+document.querySelectorAll("#level button").forEach((b,i)=>b.textContent=["觀察","國中"][i]);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

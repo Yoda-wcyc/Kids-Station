@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>臺灣天氣型態</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+fieldset:nth-of-type(2n) button[aria-pressed=true]{background:var(--c4)}
+#level fieldset{margin:0}
+canvas{user-select:none}
+fieldset{min-inline-size:0}
+button{max-width:100%;overflow-wrap:anywhere}
+#controls fieldset:last-child{margin-bottom:0}
+#compare{padding:10px 12px;margin-top:8px;border-radius:12px;background:#edf5ff;font-size:16px}
+#compare:empty{display:none}
+@media(min-width:741px){main section:first-child{position:sticky;top:12px}}
+@media(max-width:740px){main section:first-child{position:sticky;top:0;z-index:1}}
+@media(max-height:700px), (min-width:500px) and (max-height:900px){main section:first-child{position:static}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head>
+<body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="16"></script>
+<script>
+"use strict";
+const seasons=["春天","梅雨季","夏天","秋天","冬天"];
+const patterns=["春雨鋒面","梅雨鋒面","午後對流","東北季風","東北季風"];
+let season=4,wind=-1,wet=2,heat=1,front=1,started=false,crossed=false,saved=null;
+function preset(i){
+ started=false;season=i;wind=i===1||i===2?1:-1;wet=2;heat=1;front=1
+}
+function cloud(x,y,rain){
+ for(let k=0;k<rain*3;k++){
+  let a=x-34+(k%5)*16,b=y+19+Math.floor(k/5)*19;
+  line([[a,b],[a+wind*5,b+10]],blue,4)
+ }
+ const color=rain?"#607d9d":white;
+ for(const [dx,dy,r] of [[-26,0,14],[20,-2,17],[0,-10,23],[0,2,13]])dot(x+dx,y+dy,r,color)
+ line([[x-26,y+6],[x+22,y+6]],color,16)
+}
+function flow(x,y){
+ const d=wind;
+ line([[x-36*d,y],[x+36*d,y],[x+23*d,y-9]],blue,5);
+ line([[x+36*d,y],[x+23*d,y+9]],blue,5)
+}
+let ridge=1;
+const places=["西南側","中間","東北側"],amount=["無雨","小雨","有雨","雨較大"];
+function report(){
+ const mountain=!advanced||ridge,sw=wind>0;
+ const rain=[mountain&&sw?wet:0,0,mountain&&!sw?wet:0];
+ if(season<2)rain[front]=wet?3:0;
+ if(season===2)rain[1]=wet?Math.min(3,heat+wet-1):0;
+ const note=seasons[season]+"・"+(sw?"西南風":"東北風")+"・"+(mountain?"有山":"平地")+"・水氣"+["少","中","多"][wet]+(season<2?"・鋒面在"+places[front]:season===2?"・加熱"+["弱","中","強"][heat]:"");
+ return {rain,mountain,note}
+}
+lab({
+ hint:"臺灣山地剖面，箭頭指向風吹去的地方",
+ help:"風的名字告訴你風從哪裡來。東北風從東北方吹來，在這張圖中是從右往左吹。試著把風反過來，再減少水氣。<br>濕空氣爬上山坡時會變冷，水氣容易凝結成雲。翻過山的空氣往下走，通常比較乾。<br>春天和梅雨季，冷暖空氣相遇的鋒面附近容易下雨。夏天下午，地面曬熱了，空氣往上升，也可能下雷陣雨。<br>國中模式可把山移開，只比較地形造成的雨。鋒面或午後對流仍可能帶來降雨。<br>按季節會套用一種常見情況。改風向是假想實驗。實際天氣還會受颱風等因素影響。",
+ tasks:["秋天有山，吹東北風，讓東北坡下雨。","夏天選西南風，有山、水氣多、加熱強，讓山區出現閃電。","梅雨季把雨帶從西南移到東北，移動前後都要有雨。"],
+ controls(c,r){
+  c("選一個時節",seasons,()=>season,preset);
+  c("風從哪裡來",["西南風","東北風"],()=>wind<0?1:0,i=>wind=i?-1:1);
+  c("空氣中的水氣",["少","中等","多"],()=>wet,i=>wet=i);
+  r("鋒面雨帶的位置",0,2,1,()=>front,i=>front=i,i=>places[i],()=>season<2);
+  r("午後加熱",0,2,1,()=>heat,i=>heat=i,i=>["弱","中","強"][i],()=>season===2);
+  c("地形實驗",["平地","有山"],()=>ridge,i=>ridge=i,$("controls"),()=>advanced);
+  c("對照兩次天氣",["記下這次","清除對照"],()=>-1,i=>saved=i?null:report());
+  $("controls").insertAdjacentHTML("beforeend",'<div id="compare" role="status"></div>')
+ },
+ draw(){
+  const sw=wind>0,fr=season<2,summer=season===2;
+  const {rain,mountain}=report();
+  if(season===1&&rain[front]){
+   if(front===0)started=true;
+   if(front===2&&started)crossed=true
+  }
+  $("compare").textContent=saved?"上次 "+saved.note+"。降雨變化（上次 → 這次）"+places.map((p,j)=>p+" "+amount[saved.rain[j]]+" → "+amount[rain[j]]).join("、"):"";
+  bg("#c6edff");
+  dot(424,93,summer?19+heat*5:20,gold);
+  label(seasons[season]+" · "+(wind===(season===1||summer?1:-1)?patterns[season]:"改變風向實驗"),240,24,ink,22);
+  flow(66,61);flow(414,61);
+  label(sw?"西南風 →":"← 東北風",240,60,blue);
+  line([[0,274],[480,274],[480,340],[0,340]],blue,0,"#71c6e9");
+  if(mountain){
+  line([[24,276],[94,243],[157,224],[233,146],[267,188],[289,173],[341,231],[446,276]],"#357e68",3,"#8ad497");
+  line([[48,275],[143,242],[189,249],[281,215],[359,248],[424,275]],ink,0,"#58b18b");
+  }else line([[24,276],[70,251],[410,251],[456,276]],"#357e68",3,"#8ad497");
+  for(let j=0;j<3;j++){
+   let x=[95,239,385][j],y=j===1?111:158;
+   if(wet&&(rain[j]||wet===2))cloud(x,y,j===1&&mountain?Math.min(1,rain[j]):rain[j]);
+   if(fr&&j===front)label("雨帶",x,j===1?111:y-43,wet?white:red,19);
+   if(mountain&&summer&&heat===2&&j===1&&rain[j]===3)
+    line([[248,115],[228,138],[243,138],[231,164],[261,131],[246,131]],ink,2,gold);
+   label((mountain?["西南坡","山區","東北坡"]:places)[j],x,292,ink,20);
+   label(amount[rain[j]],x,319,ink,19)
+  }
+  if(advanced&&mountain){
+   label(sw?"迎風":"背風",143,258);
+   label(sw?"背風":"迎風",327,258)
+  }
+  const why=wet===0?"水氣少，這次沒有下雨。":fr?"雨帶在"+places[front]+"，鋒面附近的空氣上升。":summer?"午後地面加熱，這次中間地區"+amount[rain[1]]+"。":!mountain?"移開山，空氣不用沿山坡上升。":(sw?"西南":"東北")+"坡先碰到濕空氣，容易下雨。";
+  return [why+(advanced&&mountain?(sw?"西南":"東北")+"坡迎風，另一側背風。":"" )+"（情境示意，非預報）",mountain&&season===3&&!sw&&wet>0,summer&&sw&&heat===2&&wet===2&&mountain,crossed]
+ }
+});
+</script>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
+</html>

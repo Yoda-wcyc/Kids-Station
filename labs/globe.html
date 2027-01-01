@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>轉轉地球儀</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="1"></script><script src="data/land-110m.js?v=cad2701f75"></script>
+<script>
+"use strict";
+const dist=(x,y,a,b)=>Math.hypot(x-a,y-b);
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ let pending=false;
+ stage.onpointermove=e=>{
+  if(e.pointerId!==id)return;
+  const r=stage.getBoundingClientRect();
+  move((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);
+  if(!pending){pending=true;requestAnimationFrame(()=>{pending=false;if(id!==null)refresh()})}
+ };
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;rotating=false;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+function halo(x,y,r,c){
+ const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c+"00");dot(x,y,r,g)
+}
+// 逐弧解差分座標，負索引的弧段反向讀取。
+function texture(data){
+ const {scale,translate}=data.transform;
+ const arcs=data.arcs.map(a=>{
+  let x=0,y=0;
+  return a.map(([dx,dy])=>[((x+=dx)*scale[0]+translate[0]+180)*6,(90-((y+=dy)*scale[1]+translate[1]))*6])
+ });
+ const map=document.createElement("canvas");map.width=2160;map.height=1080;
+ const g=map.getContext("2d");g.fillStyle="#fff";
+ for(const polygon of data.objects.land.geometries[0].arcs){
+  g.beginPath();
+  for(const ring of polygon){
+   let first=true;
+   for(const id of ring){
+    for(const [x,y] of id<0?arcs[~id].slice().reverse():arcs[id]){
+     if(first)g.moveTo(x,y);else g.lineTo(x,y);first=false
+    }
+   }
+   g.closePath()
+  }
+  g.fill("evenodd")
+ }
+ return g.getImageData(0,0,2160,1080).data
+}
+const land=texture(LAND110);
+function surface(scale){
+ const image=document.createElement("canvas");
+ image.width=480*scale;image.height=340*scale;
+ const paint=image.getContext("2d"),pixels=paint.createImageData(image.width,image.height);
+ return {image,paint,pixels,scale,key:""}
+}
+const detail=surface(1.5),preview=surface(.75);
+let rotating=false;
+let lon=121,lat=24,zoom=1,night=1,grid=1,hour=6,season=0,mark=null,msg="",travel=0;
+const wrap=x=>((x+180)%360+360)%360-180;
+const coord=(l,p)=>(abs(p)>89.999?"極點":(abs(l)<.05?"":l<0?"西經":"東經")+abs(l).toFixed(1)+"°")+" "+(abs(p)<.05?"":p<0?"南緯":"北緯")+abs(p).toFixed(1)+"°";
+function inverse(x,y){
+ const u=(x-240)/(151*zoom),v=(170-y)/(151*zoom),w=1-u*u-v*v;
+ if(w<0)return null;
+ const z=sqrt(w),a=lat*rad;
+ return [wrap(lon+Math.atan2(u,z*cos(a)-v*sin(a))/rad),Math.asin(clamp(v*cos(a)+z*sin(a),-1,1))/rad]
+}
+function project(l,p){
+ const a=lat*rad,b=p*rad,d=(l-lon)*rad,r=151*zoom,z=cos(b)*cos(d);
+ return [240+r*cos(b)*sin(d),170-r*(sin(b)*cos(a)-z*sin(a)),sin(b)*sin(a)+z*cos(a)]
+}
+const delta=()=>advanced?[0,23.44,0,-23.44][season]:0;
+function globe(d,sun){
+ sky();
+ const r=151*zoom,s=sin(lat*rad),c=cos(lat*rad),D=(sun-lon)*rad;
+ const ex=cos(d*rad)*sin(D),ey=sin(d*rad)*c-cos(d*rad)*cos(D)*s,ez=sin(d*rad)*s+cos(d*rad)*cos(D)*c;
+ const layer=rotating?preview:detail;
+ const {image,paint,pixels,scale}=layer;
+ const key=[lon,lat,zoom,night,d,sun].join(",");
+ if(key!==layer.key){
+ const buf=pixels.data;buf.fill(0);
+ for(let j=0;j<image.height;j++){
+  const y=(170*scale-j)/(scale*r);
+  for(let i=0;i<image.width;i++){
+   const x=(i-240*scale)/(scale*r),q=1-x*x-y*y;
+   if(q<0)continue;
+   const z=sqrt(q),p=Math.asin(clamp(y*c+z*s,-1,1))/rad,l=wrap(lon+Math.atan2(x,z*c-y*s)/rad);
+   const a=land[4*(clamp(Math.floor((90-p)*6),0,1079)*2160+Math.floor((180+l)*6))+3]/255;
+   const light=night?clamp(.66+6*(x*ex+y*ey+z*ez),.32,1):1;
+   const k=(j*image.width+i)*4,f=(.72+.28*z)*light;
+   buf[k]=(31+119*a)*f;buf[k+1]=(149+73*a)*f;buf[k+2]=(218-85*a)*f+23*(1-light);buf[k+3]=255
+  }
+ }
+ paint.putImageData(pixels,0,0);layer.key=key
+ }
+ dot(240,170,r+3,"#a9ecff");ctx.drawImage(image,0,0,480,340);
+ function arc(vertical,value,color,w){
+  ctx.beginPath();let prev=false;
+  for(let t=vertical?-90:-180;t<=(vertical?90:180);t++){
+   const [x,y,z]=vertical?project(value,t):project(t,value);
+   if(z>=0){if(prev)ctx.lineTo(x,y);else ctx.moveTo(x,y)}
+   prev=z>=0
+  }
+  ctx.lineWidth=w;ctx.strokeStyle=color;ctx.stroke()
+ }
+ if(grid){
+  for(let i=-180;i<180;i+=30)arc(true,i,i?"#ffffff61":white,i?1:2);
+  for(let i=-60;i<=60;i+=30)arc(false,i,i?"#ffffff70":gold,i?1:3);
+  for(const t of [-1,1]){arc(false,t*23.44,"#ff985d",2);arc(false,t*66.56,"#fad2ff",2)}
+ }
+ if(advanced){
+  const [x,y,z]=project(sun,d);
+  if(z>=0){halo(x,y,29,"#ffbf20");dot(x,y,10,gold,white)}
+ }
+ if(mark){
+  const [x,y,z]=project(...mark);
+  if(z>=0){dot(x,y,10,red,white,3);dot(x,y,3,white)}
+ }
+ line([[231,170],[249,170]],ink,2);line([[240,161],[240,179]],ink,2);
+ box(8,8,83,34,"#0e203acc");label(zoom.toFixed(1)+" 倍",49,26,white,18)
+}
+lab({
+ hint:"拖曳轉動，輕點球面插旗",
+ help:"十字是畫面中心，紅點是你選的地方。白色粗線是本初經線。回歸線在南北緯約 23.44°，極圈在約 66.56°。暗的地方是夜晚。國小固定在春分。國中可改節氣，金點是太陽直射點。理想時區每 15° 分一區，實際鐘點由各地規定。為了方便模擬，這裡假設 UTC 12 時，經度 0° 的地方剛好是太陽正午。",
+ tasks:["轉到畫面中心在南半球","放大到 1.5 倍以上，點選北半球","點選赤道附近（緯度 5° 以內）"],
+ controls(choice,range){
+  range("放大",1,3,.1,()=>zoom,v=>{zoom=v;msg=""},v=>v.toFixed(1)+" 倍");
+  choice("視角",["臺灣附近","南極上空","非洲中部","移到直射點"],()=>-1,i=>{
+   [lon,lat]=[[121,24],[0,-90],[20,0],[(12-hour)*15,delta()]][i];lon=wrap(lon);zoom=1;msg=""
+  });
+  choice("定位",["標記中心","回到紅點","清除紅點"],()=>-1,i=>{
+   msg="";
+   if(!i)mark=[lon,lat,zoom];
+   else if(!mark)msg="先點一下球面，留下紅點。";
+   else if(i===1)[lon,lat]=mark;
+   else mark=null
+  });
+  range("中心緯度",-90,90,1,()=>round(lat),v=>{lat=v;msg=""},v=>v?(v>0?"北緯":"南緯")+abs(v)+"°":"赤道");
+  range("中心經度",-180,180,1,()=>round(lon),v=>{lon=wrap(v);msg=""},v=>v?(v>0?"東經":"西經")+abs(v)+"°":"本初經線");
+  choice("參考線",["隱藏","顯示"],()=>grid,i=>{grid=i;msg=""});
+  choice("日照",["全亮","晝夜"],()=>night,i=>{night=i;msg=""});
+  range("世界時 UTC",0,23,1,()=>hour,v=>{hour=v;night=1;msg=""},v=>v+" 時");
+  choice("節氣",["春分","夏至","秋分","冬至"],()=>season,i=>{season=i;night=1;msg=""},$("controls"),()=>advanced)
+ },
+ draw(){
+  const d=delta(),sun=wrap(180-hour*15);
+  globe(d,sun);
+  const [l,p]=mark||[lon,lat],offset=round(l/15);
+  const lit=sin(p*rad)*sin(d*rad)+cos(p*rad)*cos(d*rad)*cos((l-sun)*rad);
+  let result="中心 "+coord(lon,lat)+"\n"+(mark?"紅點 "+coord(l,p):"中心日照")+" · "+(abs(lit)<.001?"晨昏線":lit>0?"白天":"夜晚");
+  if(mark)result+=" · "+(abs(p)<.00001?"赤道":p>0?"北半球":"南半球");
+  if(advanced)result+="\n直射 "+coord(sun,d)+(abs(p)>89.999?"":"\n"+(mark?"紅點":"中心")+"理想時區 UTC"+(offset>=0?"+":"")+offset+"　"+((hour+offset+24)%24)+" 時"+(hour+offset<0?"（前一天）":hour+offset>=24?"（隔天）":""));
+  const hidden=mark&&(([x,y,z])=>z<0||x<0||x>480||y<0||y>340)(project(...mark));
+  tip(msg||(hidden?"紅點在畫面外，輕點球面可以重新定位。":"拖曳轉地球，輕點球面查看經緯度。"));
+  return [result,lat<0,mark&&mark[1]>0&&mark[2]>=1.5,mark&&abs(mark[1])<=5]
+ }
+});
+$("stage").insertAdjacentHTML("afterend",'<div style="background:#193657;text-align:center;border-radius:8px;margin-top:5px"><b style="color:#ffd166">━ 赤道　</b><b style="color:#ff985d">━ 回歸線　</b><b style="color:#fad2ff">━ 極圈</b></div>');
+$("tip").parentNode.insertAdjacentHTML("beforeend","<br><small>地圖資料：Natural Earth（公眾領域）</small>");
+let origin;
+gesture((x,y)=>{origin=[x,y,lon,lat];travel=0;msg=""},(x,y)=>{
+ const [u,v,a,b]=origin;travel=Math.max(travel,dist(x,y,u,v));
+ if(travel>5){rotating=true;lon=wrap(a-(x-u)*.45/zoom);lat=clamp(b+(y-v)*.45/zoom,-90,90);msg=abs(lat)===90?"已到極點，往回拖就能離開。":""}
+},(x,y)=>{
+ rotating=false;
+ if(travel>5)return;
+ const point=inverse(x,y);
+ if(point){mark=[...point,zoom];msg=zoom<1.5&&point[1]>0?"放大到 1.5 倍，再點一次北半球。":""}else msg="請點在地球裡，星空沒有經緯度。"
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>電磁波應用</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+fieldset:nth-of-type(2n) button[aria-pressed=true]{background:var(--c4)}
+#level fieldset{margin:0}
+canvas{user-select:none}
+fieldset{min-inline-size:0}
+button{max-width:100%;overflow-wrap:anywhere}
+#controls fieldset:last-child{margin-bottom:0}
+#compare{padding:10px 12px;margin-top:8px;border-radius:12px;background:#edf5ff;font-size:16px}
+#compare:empty{display:none}
+@media(min-width:741px){main section:first-child{position:sticky;top:12px}}
+@media(max-width:740px){main section:first-child{position:sticky;top:0;z-index:1}}
+@media(max-height:700px), (min-width:500px) and (max-height:900px){main section:first-child{position:static}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head>
+<body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="21"></script>
+<script>
+"use strict";
+const bands=[
+ ["無線電波",3,"3 公尺","FM 收音機","天線接收電台送來的訊號，再由喇叭發出聲音。","#ffb571"],
+ ["微波",.03,"3 公分","氣象雷達測雨","雷達接收雨滴反射回來的微波。","#ffdc67"],
+ ["紅外線",1e-5,"10 微米","熱像儀看溫差","熱像儀把物體發出的紅外線變成看得見的圖。","#ff8387"],
+ ["可見光",550e-9,"550 奈米","肉眼看綠葉","葉子反射的綠光進入眼睛。","#88e8ae"],
+ ["紫外線",200e-9,"200 奈米","太空望遠鏡找高溫年輕恆星","年輕又很熱的恆星會發出強烈的紫外線。","#cda8ff"],
+ ["X 射線",5e-11,"0.05 奈米","拍骨骼影像","骨頭比周圍的軟組織更能擋住 X 射線。","#83ddff"],
+ ["伽瑪射線",1e-12,"1 皮米","衛星偵測伽瑪射線暴","宇宙中有些爆發會短暫送出強烈的伽瑪射線。","#f6a8da"]
+];
+const order=[2,5,0,4,1,6,3],matched=new Set();
+let reference=null;
+let cursor=3,attempt=-1,scale=1;
+const selected=()=>round(cursor);
+function tune(i){
+ cursor=clamp(i,0,6);attempt=-1;scale=1
+}
+function wavelength(w){
+ const [unit,n]=[[1,"公尺"],[.01,"公分"],[1e-6,"微米"],[1e-9,"奈米"],[1e-12,"皮米"]].find(([size])=>w>=size)||[1e-12,"皮米"];
+ return +(w/unit).toPrecision(5)+" "+n
+}
+function compare(i,w){
+ if(!advanced||!reference)return "";
+ const ratio=w/reference.w;
+ if(abs(ratio-1)<1e-9)return "已記下 "+bands[i][0]+"（"+wavelength(w)+"）。換波段或微調波長，比較頻率。";
+ const factor=Math.max(ratio,1/ratio);
+ const times=factor>=1e4?factor.toExponential(2).replace("e+"," × 10^"):+factor.toPrecision(4);
+ return "上次 "+bands[reference.i][0]+"（"+wavelength(reference.w)+"）。"+(ratio>1?"這次的波長是上次的 ":"上次的波長是這次的 ")+times+" 倍，"+(ratio>1?"上次的頻率是這次的 ":"這次的頻率是上次的 ")+times+" 倍。"
+}
+function freq(w){
+ const n=+(299792458/w).toPrecision(3),p=Math.floor(Math.log10(n));
+ return (n/10**p).toFixed(2)+" × 10"+String(p).split("").map(j=>"⁰¹²³⁴⁵⁶⁷⁸⁹"[j]).join("")+" Hz"
+}
+function startRound(){
+ matched.clear();
+ reference=null;
+ tune(3);
+ // 每一輪重新建立任務計數，保留目前程度，不必重載離線檔案。
+ lab({
+ hint:"左右拖動波段，再按下方用途配對",
+ help:"每種波都看不見嗎？只有可見光能讓人眼直接看到。波形顏色只用來分辨波段，不代表光的實際顏色。波峰到下一個波峰的距離叫波長。<br>先挑一種波，再按最適合的用途。猜錯時看提示，換一種波再試。配對完成的波會亮起勾勾。<br>微波也是廣義無線電波的一部分，這裡分開探索。太空望遠鏡有不同設計，這裡找的是觀察高溫年輕恆星的例子。<br>真空中，光速＝頻率 × 波長。Hz 是赫茲，表示每秒振動幾次。選國中後先記下波長，再微調或換波段。波長縮短，頻率會怎麼變？圖中數值是範例，用途配對只看波段。圖中波峰間距經過壓縮，只比較長短。",
+ tasks:["配對眼睛能直接看到的波。","讓 FM 收音機和氣象雷達收到對應的波。","集滿七種波的用途。"],
+ controls(c,r){
+  r("選擇波段",0,6,1,selected,tune,i=>bands[i][0]);
+  c("直接跳到",bands.map(b=>b[0]),selected,tune);
+  r("微調範例波長",95,105,1,()=>round(scale*100),i=>scale=i/100,i=>i+"%",()=>advanced);
+  c("比較頻率",["記下波長","清除比較"],()=>-1,j=>reference=j?null:{i:selected(),w:bands[selected()][1]*scale},$("controls"),()=>advanced);
+  $("controls").insertAdjacentHTML("beforeend",'<div id="compare" role="status"></div>');
+  c("按用途配對",order.map(i=>bands[i][3]),()=>order.indexOf(attempt),j=>{
+   attempt=order[j];if(attempt===selected())matched.add(attempt)
+  });
+  c("",["下一個未配對","全部重玩"],()=>-1,j=>{
+   if(j){startRound();return}
+   for(let n=1;n<=7;n++){
+    const next=(selected()+n)%7;
+    if(!matched.has(next)){tune(next);return}
+   }
+  })
+ },
+ drag(dx){if(dx)tune(cursor+dx/62)},
+ draw(){
+  const i=selected(),[name,w,unit,use,tip,color]=bands[i],k=advanced?scale:1;
+  $("controls").lastElementChild.querySelector("button").hidden=matched.size===7;
+  $("compare").textContent=compare(i,w*k);
+  sky();
+  label(name,240,28,color,26);
+  if(i===3)label("波形顏色只供示意",300,56,white,16);
+  const period=290/(1+i*.8)*k;
+  line([[16,117],[464,117]],"#50678a",2);
+  line(Array.from({length:449},(_,x)=>[16+x,117-34*cos((x-46)*2*PI/period)]),color,4);
+  const x=62+period;
+  line([[62,78],[62,66],[x,66],[x,78]],white,2);
+  label("波長",62+period/2,54,white,17);
+  label(advanced?(k===1?unit:wavelength(w*k))+"　"+freq(w*k):i===3?"眼睛看得見":"眼睛看不見",240,181,white,20);
+  for(let j=0;j<7;j++){
+   const a=54+j*62;
+   if(i===j){ctx.fillStyle=white;ctx.fillRect(a-30,208,60,53)}
+   ctx.fillStyle=bands[j][5];ctx.fillRect(a-26,212,52,45);
+   label(["電波","微波","紅外","可見","紫外","X","伽瑪"][j],a,235,ink,19);
+   if(matched.has(j))line([[a-8,273],[a-2,279],[a+9,267]],"#88e8ae",4)
+  }
+  label("長波",52,306,white,19);label("短波",428,306,white,19);
+  label(advanced?"頻率越來越高 →":"← 左右拖動 →",240,306,gold,20);
+  let feedback=attempt<0?"選一個用途，看看能不能配對。":attempt===i?"配對成功！"+tip:"再試一次。這個用途要找波長更"+(attempt<i?"長":"短")+"的波。";
+  if(matched.size===7&&attempt<0)feedback="七種都找到了！可以切到國中，比一比各種波的頻率。";
+  return ["已配對 "+matched.size+" / 7　"+feedback,matched.has(3),matched.has(0)&&matched.has(1),matched.size===7]
+ }
+ });
+}
+startRound();
+
+// 返回已結束的活動時，讓下一位從頭開始。
+window.addEventListener("pageshow",e=>{
+ if(e.persisted&&document.querySelectorAll("li.done").length===3)location.reload()
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body>
+</html>

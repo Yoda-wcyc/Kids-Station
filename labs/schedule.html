@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>課表與行程表</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+input,select,textarea{font:inherit;color:inherit;background:white;border:2px solid var(--line);border-radius:10px;width:100%;min-height:44px;padding:4px}
+.row>label{flex:1 1 105px}
+.row{margin:8px 0}
+.primary{background:var(--c1);border-color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+#work{padding:12px}
+#work h2{margin-top:0}
+@media print{nav,aside,details,footer,header .row,.tools,#result{display:none!important}body{background:white;padding:0}main{display:block}#work{border:none;box-shadow:none}*{print-color-adjust:exact}}
+
+#week{display:grid;grid-template-columns:52px repeat(var(--days),minmax(44px,1fr));gap:5px;align-items:stretch;text-align:center;font-size:15px}
+#week>span{align-self:center;font-size:13px;line-height:1.3}
+#week button{padding:3px 1px;min-height:54px;box-shadow:none;border:2px solid transparent;border-radius:10px;line-height:1.25;touch-action:none}
+#week .slot{background:#eef1f6;font-size:13px;touch-action:manipulation}
+#week button[aria-pressed=true],#week button.over{border-color:#154779;outline:1px solid #154779}
+#week b{font-size:15px}
+#week .current{text-decoration:underline 3px var(--pri)}
+#week .empty{background:#f4f6fa;color:var(--muted)}
+#week small{display:block;font-size:12px;color:inherit}
+#editor{border-radius:12px;background:#f2f7fc;padding:8px;margin-top:10px}
+#editor h2{font-size:18px}
+#metrics{margin-top:12px;font-size:15px}
+@media(max-width:480px){#work{padding:8px}#week{gap:3px;font-size:14px;grid-template-columns:46px repeat(var(--days),minmax(44px,1fr))}#week button{font-size:14px}}
+@media print{#week{grid-template-columns:56px repeat(7,1fr)}#week button{min-height:48px}#week button[aria-pressed=true]{outline:none;border-color:transparent}#week .current{text-decoration:none}}
+
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="30"></script>
+<header><h1>課表與行程表</h1><div class="row"><button id="junior">國小</button><button id="senior">國中</button><button id="print">列印</button></div></header>
+<main><section id="work"><h2 id="heading"></h2>
+<div class="tools">
+<div class="row"><button id="weekday">週一至五</button><button id="weekend">週六、日</button><button id="undo">復原</button></div>
+<div class="row"><button id="edit">編輯</button><button id="move">換時段</button><button id="copy">複製</button></div>
+</div>
+<div id="week"></div>
+<div id="editor" class="tools">
+<h2 id="picked"></h2>
+<div class="row"><label><span id="what"></span><select id="entry"></select></label><button id="put" class="primary">填入</button><button id="erase">清空此格</button></div>
+<div id="timeBox">
+<div class="row"><label>開始<input type="time" id="from" required></label><label>結束<input type="time" id="to" required></label></div>
+<button id="saveTime">調整整排時間</button>
+</div>
+</div>
+<p id="metrics"></p><div id="result" role="status"></div></section>
+<aside><section><h2>我的一週</h2>
+<p id="summary"></p>
+<div class="row"><button id="add">增加一排</button><button id="remove">刪除末排</button></div>
+<div class="row"><button id="sample">載入範例</button><button id="blank">清空全週</button></div>
+<small>兩種模式各有一張表。重整頁面後會回到範例。列印會印出目前模式的整週。</small></section>
+<section style="margin-top:14px"><h2>試試看 <small id="progress">0 / 3</small></h2><ul aria-live="polite"><li>○ 在空格填入一個項目</li><li>○ 把項目換到另一格</li><li>○ 調整國中行程表的一排時間</li></ul></section>
+<details><summary>怎麼玩？</summary><p>點一格‍‍⁠‍⁠‍‍⁠‍‍‍⁠⁠‍‍⁠‍⁠‍‍⁠⁠⁠‍‍‍‍‍⁠‍⁠‍，選項目再按「填入」。拖到另一格就能交換，也可以選「換時段」再點兩格。要跨到週末，點好第一格再切換到週末。國中版可以改一整排的時間。先按左邊的時間，再填開始和結束。</p></details></aside></main>
+<script>
+document.body.insertAdjacentHTML("afterbegin",nav);
+document.body.insertAdjacentHTML("beforeend",foot);
+$("print").onclick=()=>window.print();
+function report(message){$("result").textContent=message}
+function finish(i){
+ const item=document.querySelectorAll("li")[i];
+ if(item.className)return;
+ item.className="done";item.textContent="✓ 完成　"+item.textContent.slice(2);
+ $("progress").textContent=document.querySelectorAll(".done").length+" / 3";
+}
+function levels(){
+ if(labBand)$(labBand==="J"?"junior":"senior").hidden=true;
+ $("junior").setAttribute("aria-pressed",!advanced);
+ $("senior").setAttribute("aria-pressed",advanced);
+}
+$("junior").onclick=()=>setMode(false);
+$("senior").onclick=()=>setMode(true);
+const days=[..."一二三四五六日"];
+const subjects=["國語","數學","英語","自然","社會","體育","音樂","美勞","閱讀","綜合","生活","健康","本土語","資訊","彈性","班會","午休","社團","打掃","自習"];
+const events=["晨讀","上課","午餐","午休","運動","作業","複習","社團","休息","閱讀","練琴","家事","用餐","討論","實驗","美術","國文","英語","數學","自然","社會","科技","健體","藝術","綜合","班會","彈性","打掃","自習"];
+const times=[[450,480],[490,535],[545,590],[720,750],[960,1020],[1080,1110],[1140,1200],[1230,1260]];
+function example(mode){
+ const rows=mode?[
+ ["晨讀","晨讀","晨讀","晨讀","晨讀"],
+ ["國文","數學","英語","社會","自然"],
+ ["英語","社會","數學","國文","科技"],
+ ["午餐","午餐","午餐","午餐","午餐","用餐","用餐"],
+ ["運動","","社團","","運動","閱讀"],
+ ["用餐","用餐","用餐","用餐","用餐"],
+ ["作業","複習","作業","複習","","","複習"],
+ ["閱讀","","休息"]
+ ]:[
+ ["國語","數學","國語","英語","國語"],
+ ["數學","國語","自然","國語","數學"],
+ ["體育","音樂","自然","數學","社會"],
+ ["英語","生活","閱讀","社會","班會"],
+ ["美勞","健康","","綜合","資訊"],
+ ["美勞","體育","","綜合","彈性"],
+ ["","閱讀","","社團",""]
+ ];
+ return {slots:rows.map((_,i)=>mode?times[i].slice():[0,0]),cells:rows.flatMap(row=>days.map((_,d)=>row[d]||""))};
+}
+const plans=[example(false),example(true)],undoLists=[[],[]];
+let plan,historyList,selected=0,action="edit",source=null,weekend=false;
+function clock(minutes){return [Math.floor(minutes/60),minutes%60].map(v=>String(v).padStart(2,"0")).join(":")}
+function readTime(id){
+ const [hour,minute]=$(id).value.split(":").map(Number);
+ return hour*60+minute;
+}
+function remember(){
+ historyList.push(JSON.stringify(plan));
+ if(historyList.length>50)historyList.shift();
+}
+function slotName(r){return advanced?plan.slots[r].map(clock).join("～"):"第 "+(r+1)+" 節"}
+function cellName(i){return "週"+days[i%7]+" "+slotName(Math.floor(i/7))}
+function board(printAll=false){
+ const week=$("week"),start=printAll?0:weekend?5:0,end=printAll||weekend?7:5;
+ week.replaceChildren();week.style.setProperty("--days",end-start);
+ function title(t,current=false){
+  const b=document.createElement("b");b.textContent=t;if(current)b.className="current";week.append(b);
+ }
+ title(advanced?"時間":"節次");
+ for(let d=start;d<end;d++)title("週"+days[d],selected%7===d);
+ plan.slots.forEach((slot,r)=>{
+  const head=document.createElement("button");head.className="slot";
+  head.innerHTML=advanced?slot.map(clock).join("<br>"):r+1;
+  head.setAttribute("aria-label","選取"+slotName(r));head.onclick=()=>{action="edit";source=null;selected=r*7+(selected%7>=start&&selected%7<end?selected%7:start);render("已選取"+slotName(r))};
+  week.append(head);
+  for(let d=start;d<end;d++){
+   const i=r*7+d,name=plan.cells[i],b=document.createElement("button");
+   b.dataset.pos=i;b.textContent=name||(printAll?"":"＋");
+   b.setAttribute("aria-label",cellName(i)+" "+(name||"空格"));
+   b.setAttribute("aria-pressed",(action==="edit"?selected:source)===i);
+   if(name)b.style.background="var(--c"+((advanced?events:subjects).indexOf(name)%5+1)+")";
+   else b.className="empty";
+   week.append(b);
+  }
+ });
+}
+function render(message){
+ board();
+ for(const id of ["edit","move","copy"])$(id).setAttribute("aria-pressed",action===id);
+ $("weekday").setAttribute("aria-pressed",!weekend);$("weekend").setAttribute("aria-pressed",weekend);
+ $("editor").hidden=action!=="edit";$("timeBox").hidden=!advanced;
+ $("heading").textContent=advanced?"一週行程表":"我的週課表";
+ $("picked").textContent=cellName(selected)+" · "+(plan.cells[selected]||"空格");
+ $("what").textContent=advanced?"活動或科目":"科目或活動";
+ if(plan.cells[selected])$("entry").value=plan.cells[selected];
+ const r=Math.floor(selected/7);
+ $("from").value=clock(plan.slots[r][0]);$("to").value=clock(plan.slots[r][1]);
+ $("undo").disabled=!historyList.length;$("erase").disabled=!plan.cells[selected];
+ $("remove").disabled=plan.slots.length===1;$("add").disabled=plan.slots.length===12;
+ const filled=plan.cells.filter(Boolean).length;
+ $("summary").textContent="每週已排 "+filled+" 格，還有 "+(plan.cells.length-filled)+" 格可用。";
+ $("metrics").textContent=days.map((day,d)=>{
+  const total=plan.slots.reduce((sum,[a,b],k)=>sum+(plan.cells[k*7+d]?(advanced?b-a:1):0),0);
+  return "週"+day+" "+total+(advanced?" 分鐘":" 節");
+ }).join(" · ");
+ report(message);
+}
+function change(i,j,copy=false){
+ const a=plan.cells[i],b=plan.cells[j];
+ if(i===j||a===b||(!a&&copy)){source=null;return render("內容沒有改變，請重新選格。")}
+ remember();
+ plan.cells[j]=a;
+ if(!copy){plan.cells[i]=b;finish(1)}
+ if(!b&&a)finish(0);
+ action="edit";source=null;selected=a?j:i;weekend=selected%7>=5;
+ render(copy?"已複製。":"已交換兩格。");
+}
+function choose(i){
+ if(action==="edit"){selected=i;return render("選好項目，再按「填入」。")}
+ if(source===null){
+  if(!plan.cells[i])return report("請先選有內容的一格。");
+  source=i;return render("已選 "+cellName(i)+" "+plan.cells[i]+"，再點目標格。");
+ }
+ change(source,i,action==="copy");
+}
+for(const id of ["edit","move","copy"])$(id).onclick=()=>{
+ action=id;source=null;
+ if(weekend!==(selected%7>=5))selected=Math.floor(selected/7)*7+(weekend?5:0);
+ render(id==="edit"?"點一格來編輯。":id==="copy"?"先點項目，再點要覆蓋的格子。":"點兩格交換位置。");
+};
+function switchDays(value){
+ weekend=value;selected=Math.floor(selected/7)*7+(value?5:0);
+ render(source===null?"請點選一格。":"已選 "+cellName(source)+" "+plan.cells[source]+"，請點目標格。");
+}
+$("weekday").onclick=()=>switchDays(false);$("weekend").onclick=()=>switchDays(true);
+$("put").onclick=()=>{
+ const name=$("entry").value;
+ if(plan.cells[selected]===name)return report("這一格已經是"+name+"。");
+ remember();if(!plan.cells[selected])finish(0);plan.cells[selected]=name;render("已填入"+name+"。");
+};
+$("erase").onclick=()=>{remember();plan.cells[selected]="";render("已清空這一格。")};
+$("saveTime").onclick=()=>{
+ if(!$("from").reportValidity()||!$("to").reportValidity())return;
+ const a=readTime("from"),b=readTime("to"),r=Math.floor(selected/7);
+ if(!(a<b))return report("結束時間要比開始時間晚。");
+ if(r&&plan.slots[r-1][1]>a)return report("和上一排衝突。請從 "+clock(plan.slots[r-1][1])+" 以後開始。");
+ if(plan.slots[r+1]&&plan.slots[r+1][0]<b)return report("和下一排衝突。請在 "+clock(plan.slots[r+1][0])+" 以前結束。");
+ if(a===plan.slots[r][0]&&b===plan.slots[r][1])return report("時間沒有改變。");
+ remember();plan.slots[r]=[a,b];finish(2);render("整排已更新，每次 "+(b-a)+" 分鐘。");
+};
+function resetSelection(){
+ selected=weekend?5:0;source=null;action="edit";
+}
+$("add").onclick=()=>{
+ const a=plan.slots.at(-1)[1];
+ if(advanced&&a>=1439)return report("今天沒有更多時間，請先縮短最後一排。");
+ remember();plan.slots.push(advanced?[a,Math.min(a+30,1439)]:[0,0]);
+ resetSelection();selected+=plan.cells.length;plan.cells.push(...days.map(()=>""));render("已增加一排。");
+};
+$("remove").onclick=()=>{
+ remember();plan.slots.pop();plan.cells.splice(-7);resetSelection();render("已刪除最後一排，需要時可按復原。");
+};
+$("blank").onclick=()=>{remember();plan.cells.fill("");resetSelection();render("已清空全週，保留原來的時段。")};
+$("sample").onclick=()=>{remember();plans[+advanced]=plan=example(advanced);resetSelection();render("已載入範例。")};
+$("undo").onclick=()=>{
+ if(!historyList.length)return;
+ plans[+advanced]=plan=JSON.parse(historyList.pop());resetSelection();render("已復原上一步。");
+};
+function setMode(value){
+ if(labBand && value !== (labBand==="J"))return;
+ advanced=value;levels();plan=plans[+value];historyList=undoLists[+value];weekend=false;resetSelection();
+ $("entry").replaceChildren(...(advanced?events:subjects).map(s=>new Option(s,s)));
+ render("拖曳交換兩格，或點一格編輯。");
+}
+function enableMove(board,activate,move){
+ // 避免快速拖曳結束後，瀏覽器將緊接的點按視為停止慣性捲動。
+ board.addEventListener("touchmove",e=>{
+  if(e.cancelable&&e.touches.length===1&&e.target.closest("button[data-pos]"))e.preventDefault();
+ },{passive:false});
+ let start,suppress=false;
+ board.onpointerdown=e=>{
+  const b=e.target.closest("[data-pos]");
+  if(!b||e.button!==0)return;
+  suppress=false;start={b,x:e.clientX,y:e.clientY,id:e.pointerId};
+  b.setPointerCapture(e.pointerId);
+ };
+ board.onpointermove=e=>{
+  if(!start||e.pointerId!==start.id)return;
+  if(Math.hypot(e.clientX-start.x,e.clientY-start.y)>8){
+   start.dragging=true;start.b.style.opacity=".5";
+   board.querySelector(".over")?.classList.remove("over");
+   document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-pos]")?.classList.add("over");
+  }
+ };
+ function clear(){
+  if(start)start.b.style.opacity="";
+  board.querySelector(".over")?.classList.remove("over");start=null;
+ }
+ board.onpointercancel=clear;
+ board.onpointerup=e=>{
+  if(!start||start.id!==e.pointerId)return;
+  const target=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-pos]");
+  const {b,dragging}=start;clear();suppress=dragging;
+  if(dragging&&target&&target!==b)move(+b.dataset.pos,+target.dataset.pos);
+ };
+ board.onclick=e=>{
+  if(e.detail&&suppress)return;
+  const b=e.target.closest("[data-pos]");
+  if(b)activate(+b.dataset.pos);
+ };
+}
+enableMove($("week"),choose,(a,b)=>change(a,b,action==="copy"));
+window.onbeforeprint=()=>board(true);
+window.onafterprint=()=>board();
+setMode(advanced);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

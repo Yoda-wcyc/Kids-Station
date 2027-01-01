@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>黃道十二宮</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>button{padding-inline:10px}output{margin-left:5px}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head>
+<body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="9"></script><script>
+"use strict";
+
+const signs="白羊 金牛 雙子 巨蟹 獅子 室女 天秤 天蠍 人馬 摩羯 寶瓶 雙魚".split(" ")
+const stars=signs.slice();stars.splice(8,0,"蛇夫")
+const starts=[28.687,53.417,90.140,117.988,138.038,173.851,217.810,241.047,247.638,266.238,299.656,327.488,351.650]
+let longitude=15,view=0,night=0,timer
+function move(deg){longitude=(round(deg)%360+360)%360}
+function point(deg,r){return [240+cos(deg*rad)*r,170-sin(deg*rad)*r]}
+function sector(deg){
+ const j=starts.findIndex(x=>x>deg)
+ return j<0?12:(j+12)%13
+}
+function arc(start,end,r,color,w){
+ ctx.beginPath();ctx.arc(240,170,r,-end*rad,-start*rad)
+ ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()
+}
+function pause(){clearInterval(timer);timer=null}
+lab({
+ hint:"沿圓盤拖動藍色地球，看太陽後方是哪一宮。",
+ tasks:["轉到春分，找白羊宮","打開背向太陽的視線","切到星座圈，找到蛇夫座"],
+ help:"想像從北面俯看地球繞太陽跑。從藍色地球看向太陽，線的另一端指著太陽背後的星空。從地球看，太陽一年中在星空背景上走過的路徑叫黃道。春分從 0° 開始，黃經每增加 30° 就換一宮。星座邊界另有規定，黃道穿過 13 個星座。這裡固定用西元 2000 年的座標，沒有推算今天的星空。",
+ controls(c,r){
+  c("外圈",["十二宮","星座圈"],()=>view,i=>view=i)
+  r("太陽黃經",0,359,1,()=>longitude,v=>{pause();move(v)},v=>v+"°")
+  c("轉動地球",["退 1°","公轉","暫停","進 1°"],()=>timer?1:-1,i=>{
+   pause()
+   if(i===1)timer=setInterval(()=>{move(longitude+1);refresh()},120)
+   if(i===0||i===3)move(longitude+(i===0?-1:1))
+  })
+  c("節氣定位",["春分","夏至","秋分","冬至"],()=>longitude/90,i=>{pause();move(i*90)})
+  c("背向太陽的視線",["關閉","打開"],()=>night,i=>night=i)
+ },
+ draw(){
+  sky()
+  const s=Math.floor(longitude/30),j=sector(longitude),back=(longitude+180)%360
+  ctx.lineCap="butt"
+  for(let i=0;i<(view?13:12);i++){
+   const a=view?starts[i]:i*30,b=view?starts[i+1]??starts[0]+360:a+30
+   const on=i===(view?j:s)
+   arc(a+0.35,b-0.35,137,on?gold:["#23527d","#324066","#226375"][i%3],43)
+   const mid=(a+b)/2
+   ctx.save();ctx.translate(...point(mid,137));ctx.rotate(-mid*rad+PI/2)
+   if(cos(mid*rad)<0)ctx.rotate(PI)
+   if(b-a<16)ctx.rotate(PI/2)
+   label(view?stars[i]:signs[i],0,0,on?ink:white,18)
+   ctx.restore()
+  }
+  ctx.lineCap="round"
+  arc(0,360,83,"#a6bce4",2)
+  const earth=point(longitude,-83)
+  line([earth,point(longitude,115)],gold,3)
+  dot(...point(longitude,113),5,gold)
+  if(night){line([earth,point(back,116)],"#9affee",4);dot(...point(back,114),5,"#9affee")}
+  for(let i=0;i<12;i++)line([point(i*30,24),point(i*30,30)],gold,3)
+  dot(240,170,19,gold,"#ffa043",4)
+  dot(...earth,13,"#419eff",white)
+  dot(earth[0]-3,earth[1]-3,6,"#7bed98")
+  label("太陽",42,47,gold,20);label("地球",438,47,"#8ad3ff",20)
+  label(view?"星座":"十二宮",43,292,white,19)
+  label(longitude+"°",435,292,gold,20)
+  let msg="太陽方向在"+signs[s]+"宮，背景約是"+stars[j]+"座。"
+  if(night)msg+="反方向是"+signs[Math.floor(back/30)]+"宮、"+stars[sector(back)]+"座。"
+  if(advanced)msg+="每宮 30°，"+stars[j]+"座沿黃道約占 "+((starts[j+1]??starts[0]+360)-starts[j]).toFixed(1)+"°（J2000）。"
+  return [msg,longitude===0,night,view&&j===8]
+ }
+})
+stage.className="drag"
+function turnDisk(e){
+ const box=stage.getBoundingClientRect(),x=(e.clientX-box.left)*480/box.width-240,y=(e.clientY-box.top)*340/box.height-170
+ if(x*x+y*y<500)return
+ pause();move(Math.atan2(y,-x)/rad);refresh()
+}
+stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);turnDisk(e)}
+stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))turnDisk(e)}
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><script src="../nocopy.js?v=0ddb862c72"></script>
+<title>物質組成與週期表</title>
+<link rel="stylesheet" href="labs.css?v=32d4a11e4c"><style>output{float:none;margin-left:8px}button{max-width:100%}#table{margin-top:16px}.jump{display:inline-flex;align-items:center;min-height:46px;font-weight:bold;color:#175e90}.period{display:grid;grid-template-columns:repeat(18,1fr);gap:5px;margin:10px 0}.period strong{grid-column:1/-1;font-size:14px}.period button{padding:3px 0;line-height:1.25;border-radius:8px}.period small{display:block;font-size:12px}.period:nth-child(odd) button[aria-pressed=false]{background:#f6efff}.period button.match[aria-pressed=false]{background:var(--c1)}#selected{position:sticky;top:0;background:#e1f5ff;padding:8px;border-radius:10px;font-weight:bold}#cells{overflow-x:auto}.period{min-width:949px}.period strong{position:sticky;left:0;width:max-content}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="25"></script><script>
+"use strict";
+
+advanced=true;
+const symbols="H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og".split(" ");
+const names=Array.from("氫氦鋰鈹硼碳氮氧氟氖鈉鎂鋁矽磷硫氯氬鉀鈣鈧鈦釩鉻錳鐵鈷鎳銅鋅鎵鍺砷硒溴氪銣鍶釔鋯鈮鉬鎝釕銠鈀銀鎘銦錫銻碲碘氙銫鋇鑭鈰鐠釹鉕釤銪釓鋱鏑鈥鉺銩鐿鎦鉿鉭鎢錸鋨銥鉑金汞鉈鉛鉍釙砈氡鍅鐳錒釷鏷鈾錼鈽鋂鋦鉳鉲鑀鐨鍆鍩鐒");
+const mass=[0,1,4,7,9,11,12,14,16,19,20,23,24,27,28,31,32,35,40,39,40];
+const ends=[0,2,10,18,36,54,86,118];
+function locate(z){
+ let p=ends.findIndex(x=>x>=z),i=z-ends[p-1];
+ let g=i<=2&&z!==2?i:18+z-ends[p];
+ if(p>=6&&i>=3&&i<=17)g=0;
+ return {p,g,family:g?"第 "+g+" 族":p===6?"鑭系":"錒系"}
+}
+const nameOf=z=>symbols[z-1]+" "+(names[z-1]||"");
+let z=8,n=8,e=8,mode=0,counts=[0,2,0],filter=0;
+function choose(z0){z=z0;e=z;n=z<=20?mass[z]-z:0;mode=z<=20?0:1}
+const mixNames=["氫氣 H₂","氧氣 O₂","水 H₂O"];
+function molecule(x,y,type){
+ const H=(a,b)=>dot(a,b,11,white,blue,3),O=(a,b)=>dot(a,b,17,"#ff877f",red);
+ if(type===0){H(x-11,y);H(x+11,y)}
+ if(type===1){O(x-16,y);O(x+16,y)}
+ if(type===2){O(x,y-6);H(x-17,y+10);H(x+17,y+10)}
+}
+lab({
+ hint:"調整粒子數，或點選下方週期表",
+ help:"質子決定元素。中子數不同、質子數相同，就是同一元素的不同同位素。電子比質子少，淨電荷就為正。質量數是質子和中子數的和。拼裝只做粒子計數，不保證能穩定存在。<br>換質子時會載入一個中性原子的例子。圓圈只表示電子分層，並非實際軌道。週期表橫排叫週期，直行叫族。小螢幕可左右滑動表格。底下兩排是另外列出的鑭系和錒系。<br>混合盒只把分子放在一起，沒有發生反應。只含一種分子的這些例子中，看原子有幾種，就能分辨元素和化合物。",
+ tasks:["拼出碳－14 中性原子（6 個質子、8 個中子）。","拼出鈉離子 Na⁺（11 個質子、10 個電子、12 個中子）。","在混合盒只留下 3 個水分子，再看氫、氧原子數。"],
+ controls(c,s){
+ c("探索方式",["拼原子","查元素","混合盒"],()=>mode,i=>{mode=i;if(!i&&z>20)choose(8)});
+ c("快速載入",["碳","氧","鈉","氯"],()=>[6,8,11,17].indexOf(z),i=>choose([6,8,11,17][i]),$("controls"),()=>!mode);
+ s("質子數",1,20,1,()=>Math.min(z,20),choose,v=>v,()=>!mode);
+ s("中子數",0,26,1,()=>n,v=>n=v,v=>v,()=>!mode);
+ s("電子數",0,22,1,()=>e,v=>e=v,v=>v,()=>!mode);
+ s("原子序",1,118,1,()=>z,v=>{choose(v);mode=1},v=>v,()=>mode===1);
+ mixNames.forEach((t,i)=>s(t,0,4,1,()=>counts[i],v=>counts[i]=v,v=>v+" 個",()=>mode===2));
+ c("分子組合",["清空","氧氣","氫氣＋氧氣"],()=>-1,i=>counts=[[0,0,0],[0,2,0],[2,1,0]][i].slice(),$("controls"),()=>mode===2);
+ $("controls").insertAdjacentHTML("beforeend",'<a class="jump" href="#table">↓ 展開週期表</a>');
+ const table=document.createElement("details");table.id="table";
+ $("controls").querySelector(".jump").onclick=()=>{table.open=true};
+ table.innerHTML='<summary>元素週期表（可左右滑動）</summary><div id="filters"></div><p id="selected"></p><div id="cells"></div><a class="jump" href="#stage">↑ 回到模型</a>';
+ document.querySelector("main").after(table);
+ c("標出相關元素",["全部","同週期","同族或同系列"],()=>filter,i=>filter=i,$("filters"));
+ for(let row=1;row<=9;row++){
+ let block=document.createElement("div");block.className="period";
+ block.innerHTML="<strong>"+(row<8?"第 "+row+" 週期":row===8?"第 6 週期・鑭系":"第 7 週期・錒系")+"</strong>";
+ $("cells").append(block);
+ symbols.forEach((sym,j)=>{
+ let k=j+1,{p,g,family}=locate(k);
+ if((g?p:p+2)!==row)return;
+ let b=document.createElement("button");
+ b.style.gridColumn=g||k-(p===6?54:86);
+ b.innerHTML="<small>"+k+"</small>"+sym+"<small>"+(names[j]||"")+"</small>";
+ b.title=nameOf(k)+"・"+family;b.id="z"+k;
+ b.onclick=()=>{choose(k);if(k<=20&&mode===0&&filter)mode=1;refresh()};
+ block.append(b)
+ })
+ }
+ },
+
+ draw(){
+ bg("#f5efff");
+ const {p,g,family}=locate(z),place="第 "+p+" 週期・"+family;
+ $("selected").textContent="選取 "+z+"　"+nameOf(z)+"　"+place;
+ symbols.forEach((sym,i)=>{
+ let b=$("z"+(i+1)),t=locate(i+1);
+ b.setAttribute("aria-pressed",String(i+1===z));
+ b.classList.toggle("match",filter===1?t.p===p:filter===2&&family===t.family)
+ });
+ let result="";
+ if(mode===2){
+ let [a,b,w]=counts,k=counts.filter(Boolean).length;
+ label("白色是氫，紅色是氧",240,28);
+ counts.forEach((v,i)=>{
+ label(mixNames[i],66,92+i*77,ink,18);
+ for(let j=0;j<v;j++)molecule(166+j*86,92+i*77,i)
+ });
+ label(k>1?"混合物":!k?"空盒":w?"純物質・化合物":"純物質・元素",240,307,blue);
+ result="共 "+(a+b+w)+" 個分子，含 "+(2*a+2*w)+" 個氫原子、"+(2*b+w)+" 個氧原子。"+(advanced&&a&&b&&!w?"混在一起還沒有生成水。":"")
+ }else if(mode===1){
+ label(nameOf(z),240,55,ink,42);label("原子序 "+z+"　"+place,240,110,blue);
+ for(let i=1;i<=7;i++)for(let j=1;j<=18;j++){
+ const exists=i===1?(j===1||j===18):i<=3?(j<=2||j>=13):!(i>=6&&j===3);
+ if(exists){ctx.fillStyle=g===j&&p===i?red:i===p?gold:j===g?"#7ac8ff":"#cfcae5";ctx.fillRect(25+j*22,125+i*17,19,14)}
+ }
+ for(let i=0;i<2;i++)for(let j=0;j<15;j++){
+ ctx.fillStyle=z===57+32*i+j?red:!g&&p===i+6?gold:"#cfcae5";ctx.fillRect(91+22*j,274+i*17,19,14)
+ }
+ label("紅格是目前的元素",240,323,red,18);
+ result="原子核有 "+z+" 個質子。"+(advanced?"中性原子有 "+z+" 個電子。":"")+"可在下方找同週期或同族的元素。"
+ }else{
+ const q=z-e,neutral=!q;
+ let layers=[],remain=e;
+ if(neutral)for(let cap of [2,8,8,2]){if(remain>0)layers.push(Math.min(cap,remain));remain-=Math.min(cap,remain)}
+ label(nameOf(z)+"　"+place,240,25,ink,20);
+ layers.forEach((v,i)=>{
+ let radius=64+i*22;
+ dot(145,175,radius,"transparent","#978cc3",2);
+ for(let j=0;j<v;j++)dot(145+radius*cos(2*PI*j/v+i),175+radius*sin(2*PI*j/v+i),6,blue)
+ });
+ if(!neutral)for(let i=0;i<e;i++)dot(52+i%8*26,245+23*Math.floor(i/8),6,blue);
+ for(let i=0;i<z+n;i++){
+ let a=i*2.4,radius=7*sqrt(i);
+ dot(145+radius*cos(a),175+radius*sin(a),6.5,i<z?red:"#777189",white,1)
+ }
+ label("質子　"+z,372,91,red);label("中子　"+n,372,133);label("電子　"+e,372,175,blue);
+ label(neutral?"中性":q>0?"正離子":"負離子",372,231);
+ label(neutral?"電子分層　"+layers.join("、"):"藍點只計數，不分層",240,319,blue,18);
+ result="原子序 "+z+"，質量數 "+(z+n)+"，淨電荷 "+(q>0?"+":"")+q+"（以基本電荷為單位）。"+(advanced?"質量數＝質子數＋中子數。":"")+"只做計數，未判斷穩定性。"
+ }
+ return [result,!mode&&z===6&&n===8&&e===6,!mode&&z===11&&n===12&&e===10,mode===2&&counts.join()==="0,0,3"]
+ }
+});
+document.querySelectorAll("#level button").forEach((b,i)=>b.textContent=["觀察","國中"][i]);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

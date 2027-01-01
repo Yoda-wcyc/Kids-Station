@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>名牌</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+input,select,textarea{font:inherit;color:inherit;background:white;border:2px solid var(--line);border-radius:10px;width:100%;min-height:44px;padding:4px}
+.row>label{flex:1 1 105px}
+.row{margin:8px 0}
+.primary{background:var(--c1);border-color:var(--ink)}
+button:disabled{opacity:.55;cursor:default}
+#work{padding:12px}
+#work h2{margin-top:0}
+@media print{nav,aside,details,footer,header .row,.tools,#result{display:none!important}body{background:white;padding:0}main{display:block}#work{border:none;box-shadow:none}*{print-color-adjust:exact}}
+
+#sheet{display:grid;gap:16px}
+.paper{display:grid;gap:12px}
+.tag{border:1px dashed #647187;container-type:inline-size;background:white;break-inside:avoid}
+.face{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2cqw;aspect-ratio:88/52;background:linear-gradient(165deg,var(--tone) 0 18%,white 18% 82%,var(--tone) 82%);border:1.6cqw solid var(--tone);line-height:1.2;padding:3cqw}
+.face b{font-size:var(--size);letter-spacing:.03em;white-space:nowrap}
+.face strong{font-size:max(14px,6cqw);border-radius:30px;padding:1cqw 5cqw;background:var(--tone)}
+.face span{font-size:5cqw;font-weight:bold}
+.back{transform:rotate(180deg);border-top:0}
+.back+.face{border-top:1px dashed #263445}
+.swatches button{padding:6px;box-shadow:none}
+.swatches [aria-pressed=true]{border:3px solid var(--ink)}
+@media screen{
+ .paper{width:min(100%,420px);margin:auto}
+ .paper:not(.active),.tag:not(.active){display:none}
+}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+ header,#work h2{display:none}
+ #work{padding:0}
+ #sheet{display:block}
+ .paper{grid-template-columns:88mm 88mm;gap:4mm;break-after:page}
+ .paper:last-child{break-after:auto}
+ .tag{width:88mm}
+ .face{height:52mm}
+}
+
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body>
+<link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="29"></script>
+<header><h1>名牌</h1><div class="row"><button id="junior">國小</button><button id="senior">國中</button><button id="print">列印</button></div></header>
+<main><section id="work"><h2 id="total"></h2>
+<div class="row tools" id="browse"><button id="prev">上一張</button><span id="counter"></span><button id="next">下一張</button></div>
+<div id="sheet"></div><div id="result" role="status"></div></section>
+<aside><section><h2>設計一張名牌</h2>
+<div class="row"><label>範例字<select id="word"><option>小樹</option><option>陽光</option><option>彩虹</option><option>星星</option><option>海浪</option><option>探險家</option><option>讀書隊</option><option>小小科學家</option><option value="">只放號碼</option></select></label>
+<label>版型<select id="fold"><option value="flat">平面卡</option><option value="tent">對摺桌牌</option></select></label></div>
+<label id="iconBox">圖示<select id="icon"><option>★ 星星</option><option>● 圓形</option><option>▲ 三角形</option><option>◆ 菱形</option><option>♥ 愛心</option></select></label>
+<div class="row" id="teamBox" hidden><label>起始組別<select id="team"></select></label><label>每組人數<select id="per"></select></label></div>
+<label>字體大小 <output id="scale"></output><input id="size" type="range" min="8" max="15" value="12"></label>
+<div>底色</div><div class="row swatches" id="colors"></div>
+<label>第二行<select id="role"><option>學習小隊</option><option>今日值日生</option><option>小組長</option><option>記錄員</option><option>報告員</option><option>材料長</option><option value="">留白</option></select></label>
+<h2>連號製作</h2><div class="row"><label>起始號碼<input type="number" id="first" min="1" max="99" required value="1"></label><label>張數<input type="number" id="amount" min="1" max="60" required value="1"></label></div>
+<div class="row"><button id="apply" class="primary">套用連號</button><button id="reset">回到範例</button></div>
+<small>只使用範例字和號碼。列印請選 A4 直式，開啟背景圖形。</small></section>
+<section style="margin-top:14px"><h2>試試看 <small id="progress">0 / 3</small></h2><ul aria-live="polite"><li>○ 換一種底色</li><li>○ 把字調大</li><li>○ 一次做出至少兩張對摺桌牌</li></ul></section>
+<details><summary>怎麼玩？</summary><p>選範例字‍‍⁠‍⁠‍‍⁠‍‍‍⁠⁠‍‍⁠‍⁠‍‍⁠⁠⁠‍‍‍‍‍⁠‍⁠‍，拉動滑桿改變字的大小。想做整組名牌，填好號碼和張數，再按「套用連號」。國中版每滿一組就換組號。沿外框剪下桌牌，沿中線對摺，兩面就都看得懂了。</p></details></aside></main>
+<script>
+document.body.insertAdjacentHTML("afterbegin",nav);
+document.body.insertAdjacentHTML("beforeend",foot);
+$("print").onclick=()=>window.print();
+function report(message){$("result").textContent=message}
+function finish(i){
+ const item=document.querySelectorAll("li")[i];
+ if(item.className)return;
+ item.className="done";item.textContent="✓ 完成　"+item.textContent.slice(2);
+ $("progress").textContent=document.querySelectorAll(".done").length+" / 3";
+}
+function levels(){
+ if(labBand)$(labBand==="J"?"junior":"senior").hidden=true;
+ $("junior").setAttribute("aria-pressed",!advanced);
+ $("senior").setAttribute("aria-pressed",advanced);
+}
+$("junior").onclick=()=>setMode(false);
+$("senior").onclick=()=>setMode(true);
+let tone=0,first=1,amount=1,preview=0;
+function showCard(index){
+ preview=clamp(index,0,amount-1);
+ $("sheet").querySelectorAll(".active").forEach(el=>el.classList.remove("active"));
+ const card=$("sheet").querySelectorAll(".tag")[preview];
+ card.classList.add("active");card.parentElement.classList.add("active");
+ $("browse").hidden=amount===1;
+ $("counter").textContent="預覽 "+(preview+1)+" / "+amount;
+ $("prev").disabled=preview===0;$("next").disabled=preview===amount-1;
+}
+$("prev").onclick=()=>showCard(preview-1);
+$("next").onclick=()=>showCard(preview+1);
+for(let i=1;i<=12;i++)$("team").add(new Option("第 "+i+" 組",i));
+for(let i=1;i<=10;i++)$("per").add(new Option(i+" 人",i));
+$("per").value=4;
+["黃","藍","粉","綠","紫"].forEach((name,i)=>{
+ const button=document.createElement("button");
+ button.textContent=name;button.style.background="var(--c"+(i+1)+")";
+ button.onclick=()=>{if(tone!==i)finish(0);tone=i;render()};
+ $("colors").append(button);
+});
+function render(){
+ const tent=$("fold").value==="tent",word=$("word").value;
+ const maxPerPage=tent?4:8,scale=+$("size").value;
+ $("scale").textContent=scale+"% 卡寬";
+ $("sheet").style.setProperty("--size",scale+"cqw");
+ $("sheet").style.setProperty("--tone","var(--c"+(tone+1)+")");
+ [...$("colors").children].forEach((b,i)=>b.setAttribute("aria-pressed",i===tone));
+ $("sheet").replaceChildren();
+ let page;
+ for(let i=0;i<amount;i++){
+  if(i%maxPerPage===0){
+   page=document.createElement("div");page.className=amount>1?"paper batch":"paper";
+   $("sheet").append(page);
+  }
+  const card=document.createElement("div"),face=document.createElement("div");
+  card.className="tag";face.className="face";
+  const team=+$("team").value+Math.floor(i/+$("per").value);
+  const number=String(first+i).padStart(2,"0")+" 號";
+  const badge=document.createElement("strong"),title=document.createElement("b");
+  badge.textContent=(advanced?"第 "+team+" 組":$("icon").value.split(" ")[0])+(word?"　"+number:"");
+  title.textContent=word||number;
+  face.append(badge,title);
+  if($("role").value){
+   const sub=document.createElement("span");sub.textContent=$("role").value;face.append(sub);
+  }
+  if(tent){
+   const back=face.cloneNode(true);back.classList.add("back");back.setAttribute("aria-hidden","true");card.append(back);
+  }
+  card.append(face);page.append(card);
+ }
+ showCard(preview);
+ $("total").textContent=(tent?"對摺桌牌":"平面卡")+" · "+amount+" 張 · A4 共 "+Math.ceil(amount/maxPerPage)+" 頁";
+ report("第 "+first+" 號到第 "+(first+amount-1)+" 號"+(tent?"，沿中線對摺。":"，沿外框剪下。"));
+ if(scale>12)finish(1);
+ if(tent&&amount>=2)finish(2);
+}
+function setMode(value){
+ if(labBand && value !== (labBand==="J"))return;
+ advanced=value;levels();$("iconBox").hidden=value;$("teamBox").hidden=!value;render();
+}
+for(const id of ["word","fold","icon","team","per","size","role"])$(id).oninput=render;
+function applyNumbers(){
+ if(!$("first").reportValidity()||!$("amount").reportValidity())return false;
+ const f=+$("first").value,a=+$("amount").value;
+ if(f+a>100){report("最後一張不能超過 99 號，請減少張數。");return false}
+ first=f;amount=a;render();return true;
+}
+$("apply").onclick=applyNumbers;
+$("print").onclick=()=>{if(applyNumbers())window.print()};
+$("reset").onclick=()=>{
+ document.querySelectorAll("select").forEach(s=>s.selectedIndex=0);
+ $("per").value=4;$("size").value=12;$("first").value=$("amount").value=1;tone=0;applyNumbers();
+};
+setMode(advanced);
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

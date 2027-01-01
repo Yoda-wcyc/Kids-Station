@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>地面天氣圖</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>fieldset{min-inline-size:0}canvas{height:auto}button[aria-pressed=true]{background:var(--c4)}#result{line-height:1.5}section:first-child{border-color:var(--c2)}@media(min-width:741px){section:first-child{position:sticky;top:10px}}:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style>
+</head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="15"></script>
+
+<script>
+"use strict";
+let type=0,cx=154,cy=151,strength=16,front=0,offset=0,wind=true,moved=false;
+const station=[282,170],fronts=["冷鋒","暖鋒","滯留鋒"];
+function pressure(x,y){
+ let r=Math.hypot(x-cx,y-cy);
+ return 1012+(type?-1:1)*strength*Math.exp(-r*r/20000)
+}
+function windAt(x,y){
+ let dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);
+ let a=Math.atan2(dy,dx)+1.23+(type?PI:0);
+ let gradient=d*abs(pressure(x,y)-1012)/10000;
+ return [a,gradient]
+}
+function arrow(x,y,a,len,c){
+ let u=x+len*cos(a),v=y+len*sin(a);
+ line([[x,y],[u,v]],c,3);
+ line([[u-8*cos(a-.53),v-8*sin(a-.53)],[u,v],[u-8*cos(a+.53),v-8*sin(a+.53)]],c,3)
+}
+function plot(){
+ let high=!type,col=high?blue:red;
+ for(let diff=4;diff<strength;diff+=4){
+  let radius=100*sqrt(2*Math.log(strength/diff));
+  ctx.beginPath();ctx.arc(cx,cy,radius,0,PI*2);
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke()
+ }
+ if(advanced&&wind){
+  for(let x=24;x<465;x+=56)for(let y=27;y<325;y+=53){
+   let [a,g]=windAt(x,y);
+   if(g<.014||Math.hypot(x-cx,y-cy)<51||Math.hypot(x-282,y-170)<55)continue;
+   arrow(x,y,a,8+g*170,"#247263")
+  }
+ }
+ for(let diff=4;diff<strength;diff+=4){
+  let radius=100*sqrt(2*Math.log(strength/diff));
+  let a=(cx<240?0:PI)+(cy<170?1:-1)*(cx<240?1:-1)*(.41+.29*(diff/4%3));
+  let x=cx+radius*cos(a),y=cy+radius*sin(a);
+  if(Math.hypot(x-282,y-170)<52){x=cx+radius*cos(-a);y=cy+radius*sin(-a)}
+  if(y<15||y>325||x<24||x>456){x=cx+(cx<240?1:-1)*radius;y=cy}
+  ctx.fillStyle="#effaff";ctx.fillRect(x-23,y-11,46,22);
+  label(1012+(high?diff:-diff),x,y,col,18)
+ }
+ dot(cx,cy,35,white,col,3);
+ label(high?"H":"L",cx,cy-10,col,30);label(pressure(cx,cy),cx,cy+16,col,18)
+}
+function frontX(y){return 240+offset+19*sin((y-170)/75)}
+function air(){
+ let edge=Array.from({length:35},(_,i)=>[frontX(i*10),i*10]);
+ line([[0,0],...edge,[0,340]],blue,0,"#c6eaff");
+ line([[480,0],...edge,[480,340]],red,0,"#ffe0cd");
+ label("冷空氣",64,45,blue,19);label("暖空氣",415,45,red,19);
+ for(let i=0;i<8;i++){
+  let y=(i+.5)*42.5,x=frontX(y),cold=front===0||front===2&&i%2===0;
+  let col=cold?blue:red;
+  line([[frontX(y-21.25),y-21.25],[x,y],[frontX(y+21.25),y+21.25]],col,4);
+  ctx.save();ctx.translate(x,y);ctx.rotate(-Math.atan(19/75*cos((y-170)/75)));
+  if(cold)line([[0,-12],[19,0],[0,12]],blue,2,blue);
+  else{ctx.beginPath();ctx.arc(0,0,13,PI/2,PI*1.5);ctx.fillStyle=red;ctx.fill()}
+  ctx.restore()
+ }
+ if(front===0)arrow(34,290,0,65,blue);
+ if(front===1)arrow(447,290,PI,65,red)
+}
+function move(x,y){
+ if(type===2)offset=clamp(round(x-240),-110,110);
+ else{cx=clamp(round(x),42,438);cy=clamp(round(y),44,296);moved=true}
+}
+lab({
+ hint:"北半球假想海面，點選或拖動氣壓中心或鋒面",
+ help:"上北下南，右東左西。H 是高氣壓，L 是低氣壓。等壓線連起氣壓相同的位置，相鄰線差 4 百帕。試把中心移近甲站。國中模式中，綠箭頭表示近地面空氣吹去的方向，風名看風吹來的方向。其他條件相同，等壓線越密，風通常越強。鋒面圖的三角形和半圓指向前進方向。滯留鋒兩側符號相反，位置變化小。拖曳只改圖上位置。這是假想天氣圖。",
+ tasks:["移動高氣壓中心，讓甲站達 1024 百帕以上","把冷鋒放在甲站東邊，讓甲站落在冷空氣裡","切到國中，顯示風向，讓低氣壓下的甲站低於 1000 百帕"],
+ controls(c,r){
+  c("北半球地面圖",["高氣壓 H","低氣壓 L","鋒面"],()=>type,i=>type=i);
+  c("鋒面符號",fronts,()=>front,i=>front=i,$("controls"),()=>type===2);
+  c("風向箭頭",["顯示","隱藏"],()=>+!wind,i=>wind=!i,$("controls"),()=>advanced&&type!==2);
+  r("中心與遠處氣壓差",8,24,4,()=>strength,n=>strength=n,n=>n+" 百帕",()=>type!==2);
+  r("中心東西位置",42,438,1,()=>cx,n=>move(n,cy),n=>n<240?"偏西":n===240?"中央":"偏東",()=>type!==2);
+  r("中心南北位置",44,296,1,()=>cy,n=>move(cx,n),n=>n<170?"偏北":n===170?"中央":"偏南",()=>type!==2);
+  r("鋒面位置",-110,110,1,()=>offset,n=>offset=n,n=>n<42?"甲站以西":n===42?"經過甲站":"甲站以東",()=>type===2);
+  c("快速定位",["西側","甲站","東側"],()=>-1,i=>move([140,282,350][i],170));
+  stage.className="drag";
+  function point(e){
+   let b=stage.getBoundingClientRect();
+   move((e.clientX-b.left)*480/b.width,(e.clientY-b.top)*340/b.height);refresh()
+  }
+  stage.onpointerdown=e=>{stage.setPointerCapture(e.pointerId);point(e)};
+  stage.onpointermove=e=>{if(stage.hasPointerCapture(e.pointerId))point(e)}
+ },
+ draw(){
+  bg("#effaff");
+  if(type===2)air();
+  else{
+   for(let i=0;i<480;i+=40)line([[i,0],[i,340]],"#cbe3ee",1);
+   for(let i=0;i<340;i+=40)line([[0,i],[480,i]],"#cbe3ee",1);
+   plot()
+  }
+  const d=Math.hypot(cx-282,cy-170);
+  if(type===2||d>43){
+   dot(...station,9,gold,ink,3);
+   label("甲",282,cy>170?144:197,ink,19)
+  }else {dot(...station,40,"#0000","#a26c00",3);label("甲",282,cy>170?114:226,ink,19)}
+  label("北 ↑",36,18,ink,18);
+  let p=pressure(...station),[a,g]=windAt(...station);
+  let from=["西","西北","北","東北","東","東南","南","西南"][(round(a*4/PI)+8)%8];
+  let msg=type===2?fronts[front]+"｜"+["冷空氣往東推。","暖空氣往西推。","冷暖空氣交界大致不動。"][front]+(offset===42?"鋒面在甲站。":"甲站在"+(offset>42?"冷":"暖")+"空氣裡。"):
+   "甲站 "+p.toFixed(1)+" 百帕｜"+(type?"低壓中心":"高壓中心")+(d<=43?"靠近甲站。":"可拖曳。");
+  if(type!==2&&advanced&&wind)msg+=(type?"逆時針向內。":"順時針向外。")+(g<.014?"甲站風很弱。":"甲站約吹"+from+"風。");
+  return [msg,type===0&&moved&&p>=1024,type===2&&front===0&&offset>42,type===1&&advanced&&wind&&p<1000]
+ }
+})
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>

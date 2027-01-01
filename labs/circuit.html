@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../nocopy.js?v=0ddb862c72"></script>
+<title>立體電路工作臺</title><link rel="stylesheet" href="labs.css?v=32d4a11e4c">
+<style>
+body{background:radial-gradient(ellipse at top left,#dff6ff,transparent 48%),var(--bg)}
+section:first-child{position:sticky;top:8px}
+#result{white-space:pre-line;line-height:1.55;font-size:16px}
+#tip{padding:7px 8px;color:#164c65;font-weight:700;background:#e2f6f5;border-radius:10px;margin:4px 0}
+legend{color:#37516c}button:hover{border-color:#23778b}
+@media(max-width:740px){section:first-child{position:static}body{padding-top:4px}header{margin-bottom:6px}}
+:root{--ease-q:cubic-bezier(.38224,.00765,.17436,.57453)}</style></head><body><link rel="icon" href="../favicon.ico"><script src="../grades.js?v=4d14a81f53"></script><script src="../lab-links.js?v=aa626014f3"></script><script src="labs.js?v=1f9819efa9" data-no="5"></script>
+<script src="../vendor/three-island.js?v=2066e3e5f6"></script><script>
+"use strict";
+const dist=(x,y,a,b)=>Math.hypot(x-a,y-b);
+function tip(t){
+ let el=$("tip");
+ if(!el){el=document.createElement("div");el.id="tip";$("result").after(el)}
+ el.textContent=t
+}
+function gesture(start,move,end=()=>{}){
+ stage.className="drag";
+ let id=null;
+ function run(fn,e){
+  const r=stage.getBoundingClientRect();
+  fn((e.clientX-r.left)*480/r.width,(e.clientY-r.top)*340/r.height);refresh()
+ }
+ stage.onpointerdown=e=>{
+  if(id!==null)return;
+  stage.setPointerCapture(id=e.pointerId);run(start,e)
+ };
+ stage.onpointermove=e=>{if(e.pointerId===id)run(move,e)};
+ stage.onpointerup=e=>{if(e.pointerId===id){id=null;run(end,e)}};
+ stage.onpointercancel=()=>{id=null;refresh();tip("拖曳中斷了，請再試一次。")}
+}
+function wash(a,b){
+ const g=ctx.createLinearGradient(0,0,0,340);g.addColorStop(0,a);g.addColorStop(1,b);bg(g)
+}
+function box(x,y,w,h,c,r=10){
+ ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill()
+}
+function halo(x,y,r,c){
+ const g=ctx.createRadialGradient(x,y,1,x,y,r);g.addColorStop(0,c);g.addColorStop(1,c+"00");dot(x,y,r,g)
+}
+const slots=[[-110,85],[110,85],[-110,-85],[110,-85]];
+let layout=[0,1,2,3],wires=[[0,4],[5,2]],closed=false,V=3,R=6,yaw=0,tilt=64;
+let pick=null,part=-1,cursor=null,start,mode="",msg="";
+const pairs=[[[0,4],[5,2],[3,1]],[[0,4],[5,6],[7,2],[3,1]],[[0,4],[4,6],[5,7],[7,2],[3,1]]];
+function reset(){pick=null;cursor=null;part=-1;mode="";msg=""}
+// 端點 0、1 為電池，2、3 為開關，4～7 為兩顆燈。先合併等電位點。
+function solve(switchOn=closed){
+ const parent=Array.from({length:8},(_,i)=>i);
+ function root(i){while(i!==parent[i])i=parent[i];return i}
+ function join(a,b){parent[root(a)]=root(b)}
+ wires.forEach(([a,b])=>join(a,b));if(switchOn)join(2,3);
+ const [p,m,,,a,b,c,d]=parent.map((_,i)=>root(i));
+ const v=advanced?V:3,r=advanced?R:6,short=p===m;
+ const across=(x,y)=>x===p&&y===m||x===m&&y===p;
+ const A=!short&&across(a,b),B=!short&&across(c,d);
+ const series=!short&&!A&&!B&&a!==b&&c!==d&&
+  (a===c&&across(b,d)||a===d&&across(b,c)||b===c&&across(a,d)||b===d&&across(a,c));
+ const ia=series?v/(6+r):A?v/6:0,ib=series?ia:B?v/r:0;
+ return {short,series,parallel:A&&B,ia,ib,total:series?ia:ia+ib,v,r}
+}
+function pos(x,z,h=0){
+ const t=new THREE.Vector3(x,h,z);
+ t.applyAxisAngle(new THREE.Vector3(0,1,0),yaw*rad);
+ t.applyAxisAngle(new THREE.Vector3(1,0,0),tilt*rad);
+ return [240+t.x,168-t.y*.85]
+}
+const center=i=>pos(...slots[layout[i]]);
+function port(i){
+ const [x,z]=slots[layout[i>>1]];
+ return pos(x+(i%2?73:-73),z,6)
+}
+function wire(a,b,color){
+ const [x,y]=port(a),[X,Y]=port(b);
+ const bend=(a%2?1:-1)*31,end=(b%2?1:-1)*31;
+ for(const [c,w] of [[white,11],[ink,8],[color,5]]){
+  ctx.beginPath();ctx.moveTo(x,y);
+  if(layout[a>>1]===layout[b>>1]||abs(y-Y)<65&&abs(x-X)>120){
+   const lift=y<168?-62:62;
+   ctx.bezierCurveTo(x,y+lift,X,Y+lift,X,Y)
+  }else ctx.bezierCurveTo(x+bend,y,X+end,Y,X,Y);
+  ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()
+ }
+}
+function component(i,x,y,s){
+ function caption(text,color=ink){
+  // 下排導線會繞過底板邊緣，標示再往下留出導線空間。
+  const cy=y>168?y+68:y+44;
+  box(x-34,cy-13,68,26,white);
+  label(text,x,cy,color,18)
+ }
+ box(x-42,y-22,84,50,"#7395a8");
+ box(x-42,y-27,84,49,"#eef7ff");
+ if(i===0){
+  box(x-37,y-21,74,39,ink);box(x-35,y-19,23,35,"#ff9955");
+  label("+",x-24,y-2);label("−",x+23,y-2,white);
+  caption(s.v+" V")
+ }else if(i===1){
+  const h=closed?0:28;
+  line([[x-25,y],[x+25,y-h]],ink,10);
+  dot(x-25,y,8,blue);dot(x+25,y,8,blue);dot(x+25,y-h,8,red);
+  caption(closed?"接通":"斷開")
+ }else{
+  const I=i===2?s.ia:s.ib,power=I*I*(i===2?6:s.r);
+  box(x-16,y-18,32,34,ink);
+  for(let k=0;k<3;k++)line([[x-12,y+k*5],[x+12,y+k*5]],"#91a8c0",3);
+  const top=y-16;
+  if(I)halo(x,top,37+Math.min(28,power*12),"#ffaf00");
+  dot(x,top,25,I?"#ffe155":"#c8dcec",ink,3);
+  dot(x-11,top-12,5,white);label(i===2?"A":"B",x,top+2);
+  caption(I?"亮":"熄",I?"#934207":ink)
+ }
+}
+function board(s){
+ wash("#bfdeed","#eaf9f5");
+ const corners=[[-208,-131],[208,-131],[208,131],[-208,131]];
+ for(const h of [-12,0])line(corners.map(p=>pos(...p,h)),ink,3,h?"#799aae":"#fff9e8");
+ for(let x=-190;x<=190;x+=20)for(let z=-115;z<=115;z+=20)dot(...pos(x,z),2,"#d8cfbc");
+ for(let i=0;i<4;i++)line([port(2*i),port(2*i+1)],"#789095",7);
+ wires.forEach(([a,b],i)=>wire(a,b,s.short?red:["#078773","#d5671b","#5162da","#a43f81","#2184ad"][i%5]));
+ for(let i=0;i<4;i++)component(i,...center(i),s);
+ for(let i=0;i<8;i++){
+  const [x,y]=port(i);
+  dot(x,y,17,i===pick?gold:white,ink,3);
+  label(["+","−","1","2","3","4","5","6"][i],x,y,i===0?red:ink,19)
+ }
+ if(mode==="wire"&&cursor&&pick!==null)line([port(pick),cursor],red,5);
+ if(mode==="part"&&cursor){ctx.save();ctx.globalAlpha=.78;component(part,...cursor,s);ctx.restore()}
+ box(118,2,244,30,s.short?red:ink);
+ label(s.short?"短路 · 電源保護":s.series?"兩燈串聯":s.parallel?"兩燈並聯":s.total?"單燈通路":"沒有通路",240,17,white,18)
+}
+const pinNames=["＋","−","1","2","3","4","5","6"];
+function listWires(){
+ const group=$("wireList");
+ if(!group)return;
+ const key=JSON.stringify(wires);
+ if(group.dataset.links===key)return;
+ group.dataset.links=key;group.replaceChildren();
+ wires.forEach(([a,b],i)=>{
+  const btn=document.createElement("button");
+  btn.textContent="拆 "+pinNames[a]+" ↔ "+pinNames[b];
+  btn.onclick=()=>{reset();wires.splice(i,1);refresh()};
+  group.append(btn)
+ });
+ group.parentNode.hidden=!wires.length
+}
+function guide(s){
+ if(pick!==null)return "已選 "+pinNames[pick]+"，再選一個圓點來接線或拆線。";
+ if(s.short)return "短路了，請拆掉讓正負極直接相通的線。";
+ if(msg)return msg;
+ if(!wires.length)return "從正極拖一條線到 3。";
+ const other=solve(!closed);
+ if(!closed&&other.short)return "一接通就會短路，請先讓電流經過燈泡。";
+ if(!s.total&&other.total)return "電線接好了，點一下開關讓電流通過。";
+ if(!s.total){
+  const missing=pairs[0].find(([a,b])=>!wires.some(w=>w.includes(a)&&w.includes(b)));
+  if(missing&&wires.length<3)return "試試單燈接法，從 "+pinNames[missing[0]]+" 拖到 "+pinNames[missing[1]]+"。";
+  return "還沒有通路，檢查能否從正極經過燈泡回到負極。"
+ }
+ if(other.ia===s.ia&&other.ib===s.ib)return "電流繞過開關了，把開關接在電池和燈泡之間。";
+ return closed?"試試斷開開關，觀察哪盞燈熄滅。":"還有一條路能通電，接通開關比較兩盞燈。"
+}
+function connect(a,b){
+ if(a===b){msg="請選另一個圓點。";return}
+ const k=wires.findIndex(w=>w.includes(a)&&w.includes(b));
+ if(k>=0){wires.splice(k,1);msg="這條線已拆下，可以重新接線。"}
+ else {wires.push([a,b]);msg=""}
+ pick=null
+}
+lab({
+ hint:"拖兩個圓點接線，拖元件交換位置，拖底板旋轉",
+ help:"正極接燈 A 的 3，從 4 接開關的 1，再從 2 接負極。按開關看結果。線交叉時不相接，只有圓點能接線。同一對接點再連一次就會拆線。拖元件到另一格可交換，線會跟著移動。只在模型裡試短路。國小用 3 V，兩燈各 6 Ω。國中把燈當固定電阻，電流＝電壓÷電阻，功率＝電流²×電阻。串聯分電壓，並聯分電流。短路時模型切斷電源。",
+ tasks:["讓 A 亮、B 熄","讓兩顆燈串聯發亮","讓兩顆燈並聯發亮"],
+ controls(choice,range){
+  choice("開關",["斷開","接通"],()=>+closed,i=>{reset();closed=!!i});
+  choice("電線",["取消選點","拆最後一條","全部拆掉"],()=>-1,i=>{
+   reset();if(i===1&&!wires.pop())msg="還沒有電線，先拖兩個圓點接線。";if(i===2)wires=[]
+  });
+  choice("載入接線（會換掉原來的線）",["單燈","串聯","並聯","空白"],()=>-1,i=>{
+   reset();layout=[0,1,2,3];closed=false;wires=i===3?[]:pairs[i].map(a=>a.slice());
+   if(i!==3)msg="線接好了，試著接通開關。"
+  });
+  range("電池電壓",1.5,6,1.5,()=>V,v=>V=v,v=>v+" V",()=>advanced);
+  range("燈 B 電阻",3,15,3,()=>R,v=>R=v,v=>v+" Ω",()=>advanced);
+  range("左右轉",-10,10,1,()=>yaw,v=>yaw=v,v=>v+"°");
+  range("俯視角度",53,78,1,()=>tilt,v=>tilt=v,v=>v+"°")
+ },
+ draw(){
+  const s=solve();board(s);
+  let out=s.short?"短路！正、負極之間沒有經過燈泡。":"燈 A "+(s.ia?"亮":"熄")+"　燈 B "+(s.ib?"亮":"熄")+"　共 "+wires.length+" 條線";
+  if(advanced&&!s.short){
+   out+="\n總電流 "+s.total.toFixed(3)+" A";
+   for(const [id,i,r] of [["A",s.ia,6],["B",s.ib,s.r]])out+="\n"+id+" · "+r+" Ω　"+(i*r).toFixed(2)+" V　"+i.toFixed(3)+" A　"+(i*i*r).toFixed(2)+" W"
+  }
+  listWires();tip(guide(s));
+  return [out,s.ia>0&&!s.ib,s.series,s.parallel]
+ }
+});
+$("controls").insertAdjacentHTML("beforeend",'<fieldset><legend>已接的線 · 點一下拆掉</legend><div class="row" id="wireList"></div></fieldset>');
+listWires();
+function nearest(x,y,fn,n,r){
+ let k=-1;
+ for(let i=0;i<n;i++){const d=dist(x,y,...fn(i));if(d<r){r=d;k=i}}
+ return k
+}
+gesture((x,y)=>{
+ start=[x,y,yaw,tilt];msg="";cursor=null;
+ const i=nearest(x,y,port,8,33);
+ if(i>=0){
+  if(pick!==null&&pick!==i){connect(pick,i);mode="";return}
+  pick=i;mode="wire";return
+ }
+ pick=null;part=nearest(x,y,center,4,38);
+ mode=part<0?"rotate":"part"
+},(x,y)=>{
+ cursor=[x,y];
+ if(mode==="rotate"){
+  yaw=clamp(round(start[2]+(x-start[0])/4),-10,10);
+  tilt=clamp(round(start[3]+(y-start[1])/3),53,78)
+ }
+},(x,y)=>{
+ const moved=dist(x,y,...start)>7;
+ if(mode==="wire"&&moved){
+  const j=nearest(x,y,port,8,36);
+  if(j<0){pick=null;msg="請把線尾放在另一個圓點上。"}else connect(pick,j)
+ }else if(mode==="part"){
+  const k=nearest(x,y,center,4,74);
+  if(!moved&&part===1)closed=!closed;
+  else if(k>=0&&k!==part){
+   [layout[k],layout[part]]=[layout[part],layout[k]];
+   msg="元件已換位置，接線也跟著移動。"
+  }else msg="把元件拖到另一個元件上，就能交換位置。"
+ }else if(mode==="rotate"&&!moved)msg="拖底板可以轉動，拖圓點可以接線。";
+ mode="";cursor=null;part=-1
+});
+</script><svg width="0" height="0" aria-hidden="true" style="position:absolute"><path d="M.27487 .19563L.32776 .40090"/></svg></body></html>
